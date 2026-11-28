@@ -179,6 +179,11 @@ public class ValueSetSource : IValueSetDictionary
     private volatile FrozenDictionary<string, InMemoryValueSet>? _frozenValueSets;
 
     /// <summary>
+    /// The read-only table that <see cref="FreezeLoadedValueSets"/> made, or <see langword="null"/> before that call.
+    /// </summary>
+    internal IReadOnlyDictionary<string, InMemoryValueSet>? FrozenValueSets => _frozenValueSets;
+
+    /// <summary>
     /// Copies the value sets that this source holds at the time of the call to a read-only table, which the
     /// membership tests search before the table that value sets are added to.
     /// </summary>

@@ -64,9 +64,24 @@ public class InMemoryValueSetIndexTests
 
     private static readonly CqlCode[] CodesWithoutSystemContents = [new("a", null), new("b", null)];
 
+    // A code in more code systems than the index keeps in an array, one in exactly that number, and one in fewer.
+    private static readonly CqlCode[] ManySystemsContents =
+    [
+        .. Enumerable.Range(0, 20).Select(system => new CqlCode("a", $"http://example.org/system-{system}")),
+        new("a", null),
+        new("a", ""),
+        new("A", "HTTP://EXAMPLE.ORG/SYSTEM-1"),
+        .. Enumerable.Range(0, 8).Select(system => new CqlCode("b", $"http://example.org/system-{system}")),
+        .. Enumerable.Range(0, 7).Select(system => new CqlCode("c", $"http://example.org/system-{system}")),
+        new("c", null),
+        new("C", null),
+        .. Enumerable.Range(0, 20).Select(system => new CqlCode(null, $"http://example.org/system-{system}")),
+    ];
+
     private static readonly CqlCode[][] ContentsTable =
     [
         MixedContents,
+        ManySystemsContents,
         OneSystemContents,
         OneSystemAndEntryWithoutCodeContents,
         EntryWithoutCodeAndSystemContents,
@@ -79,6 +94,7 @@ public class InMemoryValueSetIndexTests
     private static readonly string?[] QuerySystems =
     [
         null, "", " ", "\0", System1, "HTTP://EXAMPLE.ORG/SYSTEM-1", System2, System3, "http://example.org/system-4", "http://example.org/system",
+        "http://example.org/system-7", "http://example.org/system-8", "http://example.org/system-19", "HTTP://EXAMPLE.ORG/SYSTEM-19", "http://example.org/system-20",
     ];
 
     private static InMemoryValueSet Indexed(IEnumerable<CqlCode> contents) => new(contents);
@@ -271,6 +287,26 @@ public class InMemoryValueSetIndexTests
             foreach (var answer in answers)
                 CollectionAssert.AreEqual(expected, answer, $"round {round}");
         }
+    }
+
+    [TestMethod]
+    [DataRow("1", DisplayName = "One code in many code systems")]
+    [DataRow(null, DisplayName = "Entries without a code in many code systems")]
+    public void IsCodeInValueSet_ManyCodeSystemsForOneCode_BuildsTheIndexInTimeProportionalToTheContents(string? code)
+    {
+        // An index that searches the code systems of a code one by one takes minutes to build for this many of them.
+        const int systemCount = 100_000;
+        var contents = Enumerable.Range(0, systemCount).Select(system => new CqlCode(code, $"http://example.org/system-{system}")).ToList();
+        var valueSet = new InMemoryValueSet(contents);
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var first = IsCodeInValueSet(valueSet, code, "HTTP://EXAMPLE.ORG/SYSTEM-0");
+        stopwatch.Stop();
+
+        Assert.IsTrue(first);
+        Assert.IsTrue(IsCodeInValueSet(valueSet, code, $"http://example.org/system-{systemCount - 1}"));
+        Assert.IsFalse(IsCodeInValueSet(valueSet, code, $"http://example.org/system-{systemCount}"));
+        Assert.IsTrue(stopwatch.Elapsed < TimeSpan.FromSeconds(20), $"The first test took {stopwatch.Elapsed}.");
     }
 
     private sealed class CountingCodes(IReadOnlyCollection<CqlCode> codes) : IEnumerable<CqlCode>

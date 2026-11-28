@@ -111,6 +111,34 @@ public class ValueSetSourceFrozenLookupTests
     }
 
     [TestMethod]
+    public void ToValueSetDictionary_ValueSets_CopiesThemToTheReadOnlyTable()
+    {
+        var dictionary = CreateDictionary();
+
+        var frozen = dictionary.FrozenValueSets;
+
+        Assert.IsNotNull(frozen);
+        CollectionAssert.AreEquivalent(new[] { FirstValueSet, SecondValueSet, SeveralSystemsValueSet }, frozen.Keys.ToArray());
+        foreach (var canonical in frozen.Keys)
+        {
+            Assert.IsTrue(dictionary.TryGetCodesInValueSet(canonical, out var held));
+            Assert.AreSame(held, frozen[canonical]);
+            Assert.IsTrue(frozen.TryGetValue(canonical.ToUpperInvariant(), out var foundInUpperCase));
+            Assert.AreSame(held, foundInUpperCase);
+        }
+
+        Assert.IsFalse(frozen.ContainsKey(UnknownValueSet));
+    }
+
+    [TestMethod]
+    public async System.Threading.Tasks.Task FrozenValueSets_SourceThatValueSetsWereAddedTo_IsNull()
+    {
+        var source = await CreateSourceWithoutCopy();
+
+        Assert.IsNull(source.FrozenValueSets);
+    }
+
+    [TestMethod]
     public void IsCodeInValueSet_DictionaryFromValueSets_FindsTheValueSetIgnoringCaseOfItsCanonical()
     {
         var dictionary = CreateDictionary();

@@ -21,15 +21,22 @@ namespace Benchmarks;
 /// <see cref="ValueSetSource"/> that value sets were added to, and through the dictionary that
 /// <see cref="ValueSetExtensions.ToValueSetDictionary"/> makes.
 /// </summary>
+/// <remarks>
+/// The class runs as a short job. Add <c>--job medium</c> on the command line for figures to compare.
+/// </remarks>
 [ShortRunJob]
 [MemoryDiagnoser]
 public class ValueSetMembershipBenchmarks
 {
     private const int ValueSetCount = 200;
     private const int CodesPerValueSet = 500;
-    private const string CodeSystem = "http://example.org/fhir/CodeSystem/benchmark";
-    private const string HeldCode = "C000250";
-    private const string AbsentCode = "X000250";
+    private const string CodeSystemOfEntries = "http://example.org/fhir/CodeSystem/benchmark";
+
+    // The strings of a test are other instances than the strings of the entries, as those of a coding in a resource
+    // are, so no comparison ends on the identity of two references.
+    private static readonly string CodeSystem = new(CodeSystemOfEntries.AsSpan());
+    private static readonly string HeldCode = new("C000250".AsSpan());
+    private static readonly string AbsentCode = new("X000250".AsSpan());
 
     private static readonly string ValueSetUri = UriOf(ValueSetCount / 2);
 
@@ -40,7 +47,7 @@ public class ValueSetMembershipBenchmarks
     private static string UriOf(int valueSet) => $"http://example.org/fhir/ValueSet/benchmark-{valueSet:D4}";
 
     private static IEnumerable<CqlCode> Codes() =>
-        Enumerable.Range(0, CodesPerValueSet).Select(code => new CqlCode($"C{code:D6}", CodeSystem));
+        Enumerable.Range(0, CodesPerValueSet).Select(code => new CqlCode($"C{code:D6}", CodeSystemOfEntries));
 
     [GlobalSetup]
     public void Setup()
