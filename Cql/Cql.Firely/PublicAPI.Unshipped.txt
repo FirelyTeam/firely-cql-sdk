@@ -3,4 +3,4 @@
 *REMOVED*Hl7.Cql.Fhir.ValueSetSource.Add(string! canonical, System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlCode!>! codes) -> Hl7.Cql.ValueSets.IValueSetFacade!
 *REMOVED*Hl7.Cql.Fhir.ValueSetSource.Add(System.Collections.Generic.IEnumerable<Hl7.Fhir.Model.ValueSet!>! vsList) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<Hl7.Cql.ValueSets.IValueSetFacade!>!>!
 *REMOVED*Hl7.Cql.Fhir.ValueSetSource.Intern(Hl7.Cql.Primitives.CqlCode! code) -> Hl7.Cql.Primitives.CqlCode!
-Hl7.Cql.Fhir.ValueSetSource.Add(string! canonical, System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlCode!>! codes) -> void
+*REMOVED*Hl7.Cql.Fhir.ValueSetSource.Load(string! canonical) -> System.Threading.Tasks.Task<Hl7.Cql.ValueSets.IValueSetFacade?>!

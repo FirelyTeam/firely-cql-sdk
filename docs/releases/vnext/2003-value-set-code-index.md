@@ -1,12 +1,14 @@
 ## Breaking
 
-- **Runtime (`Hl7.Cql.Fhir`)** — The public surface of `ValueSetSource` is reduced to its constructor, the members of
-  `IValueSetDictionary`, `Load(canonical)` and `Add(canonical, codes)`. The class is sealed. `Intern`, `Add(ValueSet)`
-  and `Add(IEnumerable<ValueSet>)` are removed, and `Add(canonical, codes)` returns nothing. To use `ValueSet` resources,
-  call `ToValueSetDictionary` on them or give the source a resource resolver that holds them; to read the codes of a
-  value set, call `Load` or `TryGetCodesInValueSet`. A code that the source reads from an expansion is a `CqlCode` of
-  its own with the letter case of that expansion: the source does not replace it with the code that another value set
-  held first and that is equal ignoring case. (#2003)
+- **Runtime (`Hl7.Cql.Fhir`)** — The public surface of `ValueSetSource` is reduced to its constructor and the members of
+  `IValueSetDictionary`, and the class is sealed. `Intern`, `Load`, `Add(ValueSet)`, `Add(IEnumerable<ValueSet>)` and
+  `Add(canonical, codes)` are removed. Give the source a resource resolver that holds the value sets, or call
+  `ToValueSetDictionary` on `ValueSet` resources. To load a value set ahead of an evaluation and to read its codes,
+  call `TryGetCodesInValueSet`; with a terminology service that expands, that call also asks the service for a value
+  set that the resolver does not hold. To answer from codes that the host holds, implement `IValueSetDictionary` over
+  `InMemoryValueSet`. A code that the source reads from an expansion is a `CqlCode` of its own with the letter case of
+  that expansion: the source does not replace it with the code that another value set held first and that is equal
+  ignoring case. (#2003)
 
 ## Performance
 

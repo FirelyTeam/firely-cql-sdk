@@ -48,11 +48,10 @@ namespace Hl7.Cql.Fhir;
 /// expansion it was keyed on alive, so when a host's conformance cache evicts or replaces a valueset,
 /// the expansion arriving in its place misses the memo and the entry built from the old one dies with
 /// the object it hung on: there is nothing to wire up, nothing to clear, and no state in which a stale
-/// facade is served for a canonical. A host that wants lifetime and scoping under its own control does
-/// not need the memo to offer them - it can seed each source through
-/// <see cref="Add(string, IEnumerable{CqlCode})"/> with an <see cref="InMemoryValueSet"/> it holds onto, which reuses the hashed
-/// contents rather than rebuilding them (see <see cref="InMemoryValueSet"/>) - at the price of owning
-/// the invalidation that such a lifetime brings with it.
+/// facade is served for a canonical. A host that wants lifetime and scoping under its own control
+/// does not need the memo to offer them - it can keep the <see cref="InMemoryValueSet"/>s it reads through
+/// <see cref="TryGetCodesInValueSet"/> and answer from them in an <see cref="IValueSetDictionary"/> of its own -
+/// at the price of owning the invalidation that such a lifetime brings with it.
 /// </para>
 /// <para>
 /// Keying on the expansion rather than on the valueset instance is what makes the contract tractable,
@@ -108,8 +107,7 @@ namespace Hl7.Cql.Fhir;
 /// facade layer memoizes only the valuesets added or loaded directly, and the copying resolver
 /// deliberately keeps no memo of its own, so a canonical reached solely as another valueset's include
 /// is expanded anew for every resolver lookup that pulls it in; a host that wants reuse across sources
-/// or across includes can serve valuesets with static expansions or seed sources via
-/// <see cref="Add(string, IEnumerable{CqlCode})"/>.
+/// or across includes can serve valuesets with static expansions.
 /// </para>
 /// </remarks>
 public sealed class ValueSetSource : IValueSetDictionary
@@ -431,7 +429,7 @@ public sealed class ValueSetSource : IValueSetDictionary
     /// cache, or uses the resolver to load it. The resolved instance is not modified; see the remarks
     /// on this class.
     /// </summary>
-    public async Task<IValueSetFacade?> Load(string canonical)
+    internal async Task<IValueSetFacade?> Load(string canonical)
     {
         if (TryGetLoadedValueSet(canonical, out var valueSet)) return valueSet;
 
@@ -445,7 +443,7 @@ public sealed class ValueSetSource : IValueSetDictionary
     /// Adds the value set with the given canonical and codes to this source.
     /// Does nothing if this source holds a value set with that canonical.
     /// </summary>
-    public void Add(string canonical, IEnumerable<CqlCode> codes)
+    internal void Add(string canonical, IEnumerable<CqlCode> codes)
     {
         if (_valueSets.ContainsKey(canonical)) return;
 
