@@ -20,8 +20,9 @@ namespace CoreTests
     using TypeConverter = Hl7.Cql.Conversion.TypeConverter;
 
     /// <summary>
-    /// A FHIR date, dateTime, instant or time element holds the CQL value converted from it. These tests show
-    /// that a conversion of an element that holds a value gives the result a conversion of a new element gives.
+    /// A converter that was asked to leaves the CQL value converted from a FHIR date, dateTime, instant or time
+    /// element on that element. These tests show that a conversion of an element that holds a value gives the
+    /// result a conversion of a new element gives, and that a converter that was not asked to holds nothing.
     /// </summary>
     [TestClass]
     [TestCategory("UnitTest")]
@@ -29,10 +30,13 @@ namespace CoreTests
     {
         private const string TimePrecisionExtensionUrl = FhirTypeConverter.TimePrecisionExtensionUrl;
 
-        private static readonly TypeConverter Converter = FhirTypeConverter.Create(ModelInfo.ModelInspector);
+        private static readonly TypeConverter Converter =
+            FhirTypeConverter.Create(ModelInfo.ModelInspector, defaultTimezoneOffset: null, holdConvertedDateTimeValues: true);
 
         private static readonly TypeConverter ConverterWithDefaultOffset =
-            FhirTypeConverter.Create(ModelInfo.ModelInspector, TimeSpan.FromHours(-5));
+            FhirTypeConverter.Create(ModelInfo.ModelInspector, TimeSpan.FromHours(-5), holdConvertedDateTimeValues: true);
+
+        private static readonly TypeConverter ConverterThatHoldsNothing = FhirTypeConverter.Create(ModelInfo.ModelInspector);
 
         private static readonly Type HeldDateTimeOfDateTime =
             typeof(FhirTypeConverter.HeldValue<FhirTypeConverter.ParsedValue<FhirSystemDateTime>, CqlDateTime>);
@@ -78,6 +82,130 @@ namespace CoreTests
         private static string? Describe(CqlTime? value) => value is null ? null : $"{value} {value.Value.Precision}";
 
         private static string Describe(int? component) => component?.ToString(CultureInfo.InvariantCulture) ?? "-";
+
+        #region A converter holds values only when asked to
+
+        [TestMethod]
+        public void Create_HoldConvertedDateTimeValuesOmitted_ConverterHoldsNothing()
+        {
+            Assert.AreSame(FhirTypeConverter.Default, ConverterThatHoldsNothing);
+            Assert.AreSame(FhirTypeConverter.Default, FhirTypeConverter.Create(ModelInfo.ModelInspector, null));
+            Assert.AreSame(FhirTypeConverter.Default, FhirTypeConverter.Create(ModelInfo.ModelInspector, null, holdConvertedDateTimeValues: false));
+
+            var dateTime = new FhirDateTime("2024-02-29T10:30:15Z");
+            var date = new Date("2024-02-29");
+            var time = new Time("10:30:15");
+            var instant = new Instant(new DateTimeOffset(2024, 2, 29, 10, 30, 15, TimeSpan.Zero));
+
+            foreach (var converter in new[] { FhirTypeConverter.Default, FhirTypeConverter.Create(ModelInfo.ModelInspector, TimeSpan.FromHours(2)) })
+            {
+                var first = converter.Convert<CqlDateTime>(dateTime);
+                var second = converter.Convert<CqlDateTime>(dateTime);
+                Assert.AreEqual(first, second);
+                Assert.AreNotSame(first, second);
+                Assert.AreNotSame(converter.Convert<CqlDate>(dateTime), converter.Convert<CqlDate>(dateTime));
+                Assert.AreNotSame(converter.Convert<CqlDate>(date), converter.Convert<CqlDate>(date));
+                Assert.AreNotSame(converter.Convert<CqlDateTime>(date), converter.Convert<CqlDateTime>(date));
+                Assert.AreNotSame(converter.Convert<CqlTime>(time), converter.Convert<CqlTime>(time));
+                Assert.AreNotSame(converter.Convert<CqlDateTime>(instant), converter.Convert<CqlDateTime>(instant));
+            }
+
+            Assert.AreEqual(0, HeldCount(dateTime, HeldDateTimeOfDateTime));
+            Assert.AreEqual(0, HeldCount(date, HeldDateOfDate));
+            Assert.AreEqual(0, HeldCount(date, HeldDateTimeOfDate));
+            Assert.AreEqual(0, HeldCount(time, HeldTimeOfTime));
+            Assert.AreEqual(0, HeldCount(instant, HeldDateTimeOfInstant));
+            Assert.AreEqual(0, dateTime.Annotations(typeof(object)).Count());
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Create_SameArguments_ReturnsTheSameConverterAndNeverOneOfTheOtherKind(bool customModel)
+        {
+            var model = customModel ? new Hl7.Fhir.Introspection.ModelInspector(Hl7.Fhir.Specification.FhirRelease.R4) : ModelInfo.ModelInspector;
+            foreach (var offset in new TimeSpan?[] { null, TimeSpan.Zero, TimeSpan.FromHours(2) })
+            {
+                var holding = FhirTypeConverter.Create(model, offset, holdConvertedDateTimeValues: true);
+                var plain = FhirTypeConverter.Create(model, offset, holdConvertedDateTimeValues: false);
+
+                Assert.AreNotSame(holding, plain);
+                Assert.AreSame(holding, FhirTypeConverter.Create(model, offset, holdConvertedDateTimeValues: true));
+                Assert.AreSame(plain, FhirTypeConverter.Create(model, offset, holdConvertedDateTimeValues: false));
+                Assert.AreSame(plain, FhirTypeConverter.Create(model, offset));
+
+                var element = new FhirDateTime("2024-02-29T10:30:15Z");
+                Assert.AreNotSame(plain.Convert<CqlDateTime>(element), plain.Convert<CqlDateTime>(element));
+                Assert.AreEqual(0, HeldCount(element, HeldDateTimeOfDateTime));
+                Assert.AreSame(holding.Convert<CqlDateTime>(element), holding.Convert<CqlDateTime>(element));
+                Assert.AreEqual(1, HeldCount(element, HeldDateTimeOfDateTime));
+            }
+        }
+
+        [TestMethod]
+        public void Convert_ConverterThatHoldsNothingOnElementThatHoldsAValue_ConvertsAndLeavesTheHeldValue()
+        {
+            var element = new FhirDateTime("2024-02-29T10:30:15Z");
+            var held = Converter.Convert<CqlDateTime>(element);
+
+            var plain = ConverterThatHoldsNothing.Convert<CqlDateTime>(element);
+
+            Assert.AreEqual(held, plain);
+            Assert.AreNotSame(held, plain);
+            Assert.AreSame(held, Converter.Convert<CqlDateTime>(element));
+
+            element.Value = "2025-01-01T00:00:00Z";
+            Assert.AreEqual("2025-01-01T00:00:00Z Second offset 0:0", Describe(ConverterThatHoldsNothing.Convert<CqlDateTime>(element)));
+            Assert.AreEqual("2025-01-01T00:00:00Z Second offset 0:0", Describe(Converter.Convert<CqlDateTime>(element)));
+        }
+
+        [TestMethod]
+        public void FhirCqlContext_HoldConvertedDateTimeValues_DecidesWhetherElementsHoldValues()
+        {
+            Assert.IsFalse(FhirCqlContextOptions.Default.HoldConvertedDateTimeValues);
+            Assert.IsFalse(new FhirCqlContextOptions().HoldConvertedDateTimeValues);
+
+            var element = new FhirDateTime("2024-02-29T10:30:15Z");
+            var now = new DateTimeOffset(2024, 3, 1, 0, 0, 0, TimeSpan.FromHours(2));
+
+            foreach (var context in new[] { FhirCqlContext.ForBundle(), FhirCqlContext.ForBundle(now: now), FhirCqlContext.WithDataSource() })
+            {
+                var operators = context.Operators;
+                Assert.AreNotSame(operators.Convert<CqlDateTime>(element), operators.Convert<CqlDateTime>(element));
+            }
+
+            Assert.AreEqual(0, HeldCount(element, HeldDateTimeOfDateTime));
+
+            var options = new FhirCqlContextOptions { HoldConvertedDateTimeValues = true };
+            var holding = FhirCqlContext.ForBundle(options: options).Operators;
+            var holdingWithNow = FhirCqlContext.WithDataSource(now: now, options: options).Operators;
+            var first = holding.Convert<CqlDateTime>(element);
+
+            Assert.AreSame(first, holding.Convert<CqlDateTime>(element));
+            Assert.AreSame(first, holdingWithNow.Convert<CqlDateTime>(element));
+            Assert.AreEqual(1, HeldCount(element, HeldDateTimeOfDateTime));
+        }
+
+        [TestMethod]
+        public void FhirCqlContext_OverrideTypeConverter_ConverterDecidesWhetherElementsHoldValues()
+        {
+            var element = new FhirDateTime("2024-02-29T10:30:15Z");
+
+            // The option does not change a converter the host supplies.
+            var plain = FhirCqlContext.ForBundle(options: new FhirCqlContextOptions
+            {
+                OverrideTypeConverter = ConverterThatHoldsNothing,
+                HoldConvertedDateTimeValues = true
+            }).Operators;
+            Assert.AreNotSame(plain.Convert<CqlDateTime>(element), plain.Convert<CqlDateTime>(element));
+            Assert.AreEqual(0, HeldCount(element, HeldDateTimeOfDateTime));
+
+            var holding = FhirCqlContext.ForBundle(options: new FhirCqlContextOptions { OverrideTypeConverter = Converter }).Operators;
+            Assert.AreSame(holding.Convert<CqlDateTime>(element), holding.Convert<CqlDateTime>(element));
+            Assert.AreEqual(1, HeldCount(element, HeldDateTimeOfDateTime));
+        }
+
+        #endregion
 
         #region The same result as a new element gives
 

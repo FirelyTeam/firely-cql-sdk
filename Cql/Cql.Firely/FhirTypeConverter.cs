@@ -34,17 +34,17 @@ namespace Hl7.Cql.Fhir
         /// </summary>
         public static TypeConverter Default => DefaultLazy.Value;
 
-        private static readonly ConcurrentDictionary<(ModelInspector, (int, int)?), WeakReference<TypeConverter>> ConverterCache = new ();
+        private static readonly ConcurrentDictionary<(ModelInspector, (int, int)?, bool), WeakReference<TypeConverter>> ConverterCache = new ();
 
-        // Converters over the default model are held strongly, keyed by the default timezone offset that
-        // distinguishes them: building one reflects over every FHIR enum, and a service creating a context
+        // Converters over the default model are held strongly, keyed by what distinguishes them, the default
+        // timezone offset and whether converted date and time values are held on their elements: building one reflects over every FHIR enum, and a service creating a context
         // per request on a host that is not on UTC would otherwise rebuild it whenever a garbage collection
         // clears the weak cache. The offsets in play come from host timezones, so the live set is one or two
         // entries; the bound keeps an unusual caller from pinning memory, and anything past it falls back to
         // the weak cache. A caller-supplied ModelInspector stays weakly cached — the user's model is never
         // pinned.
         private const int MaxStronglyCachedConverters = 64;
-        private static readonly ConcurrentDictionary<(int Hours, int Minutes), TypeConverter> DefaultModelConverterCache = new();
+        private static readonly ConcurrentDictionary<((int Hours, int Minutes)? DefaultTimezoneOffset, bool HoldConvertedDateTimeValues), TypeConverter> DefaultModelConverterCache = new();
 
         /// <summary>
         /// Allows for the creation of a converter with the specified model
@@ -66,37 +66,57 @@ namespace Hl7.Cql.Fhir
         /// <returns>the type converter</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="defaultTimezoneOffset"/> is not a whole
         /// number of minutes within ±14:00.</exception>
-        public static TypeConverter Create(ModelInspector model, TimeSpan? defaultTimezoneOffset)
+        public static TypeConverter Create(ModelInspector model, TimeSpan? defaultTimezoneOffset) =>
+            Create(model, defaultTimezoneOffset, holdConvertedDateTimeValues: false);
+
+        /// <summary>
+        /// Allows for the creation of a converter with the specified model and default timezone offset, which
+        /// holds converted date and time values on their FHIR elements when asked to.
+        /// </summary>
+        /// <param name="model">the model</param>
+        /// <param name="defaultTimezoneOffset">the timezone offset used when a CQL value without one has to be
+        /// emitted as a FHIR <c>dateTime</c> carrying a time component; <see langword="null"/> means UTC. See
+        /// <see cref="Create(ModelInspector,Nullable{TimeSpan})"/>.</param>
+        /// <param name="holdConvertedDateTimeValues">when <see langword="true"/>, the first conversion of a FHIR
+        /// <c>date</c>, <c>dateTime</c>, <c>instant</c> or <c>time</c> element to a <see cref="CqlDate"/>,
+        /// <see cref="CqlDateTime"/> or <see cref="CqlTime"/> leaves the CQL value on that element as an annotation,
+        /// and a later conversion of the same element returns it. See
+        /// <see cref="FhirCqlContextOptions.HoldConvertedDateTimeValues"/> for when to use it.</param>
+        /// <returns>the type converter</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="defaultTimezoneOffset"/> is not a whole
+        /// number of minutes within ±14:00.</exception>
+        public static TypeConverter Create(ModelInspector model, TimeSpan? defaultTimezoneOffset, bool holdConvertedDateTimeValues)
         {
             var offset = NormalizeDefaultTimezoneOffset(defaultTimezoneOffset);
 
             if (DisableReuseForBenchmarks)
-                return CreateImpl(model, offset);
+                return CreateImpl(model, offset, holdConvertedDateTimeValues);
 
-            return (model == M.ModelInfo.ModelInspector, offset) switch
+            return (model == M.ModelInfo.ModelInspector, offset, holdConvertedDateTimeValues) switch
             {
-                (true, null)      => Default,
-                (true, { } o)     => GetOrCreateDefaultModelConverter(o),
-                _                 => GetOrCreateConverter(model, offset)
+                (true, null, false) => Default,
+                (true, _, _)        => GetOrCreateDefaultModelConverter(offset, holdConvertedDateTimeValues),
+                _                   => GetOrCreateConverter(model, offset, holdConvertedDateTimeValues)
             };
 
-            static TypeConverter GetOrCreateDefaultModelConverter((int Hours, int Minutes) defaultTimezoneOffset)
+            static TypeConverter GetOrCreateDefaultModelConverter((int Hours, int Minutes)? defaultTimezoneOffset, bool holdConvertedDateTimeValues)
             {
-                if (DefaultModelConverterCache.TryGetValue(defaultTimezoneOffset, out var converter))
+                var key = (defaultTimezoneOffset, holdConvertedDateTimeValues);
+                if (DefaultModelConverterCache.TryGetValue(key, out var converter))
                     return converter;
 
                 if (DefaultModelConverterCache.Count >= MaxStronglyCachedConverters)
-                    return GetOrCreateConverter(M.ModelInfo.ModelInspector, defaultTimezoneOffset);
+                    return GetOrCreateConverter(M.ModelInfo.ModelInspector, defaultTimezoneOffset, holdConvertedDateTimeValues);
 
                 // Racing callers may both build; the loser's converter is simply discarded, exactly as
                 // in the weak cache below.
-                return DefaultModelConverterCache.GetOrAdd(defaultTimezoneOffset,
-                    static k => CreateImpl(M.ModelInfo.ModelInspector, k));
+                return DefaultModelConverterCache.GetOrAdd(key,
+                    static k => CreateImpl(M.ModelInfo.ModelInspector, k.DefaultTimezoneOffset, k.HoldConvertedDateTimeValues));
             }
 
-            static TypeConverter GetOrCreateConverter(ModelInspector model, (int Hours, int Minutes)? defaultTimezoneOffset)
+            static TypeConverter GetOrCreateConverter(ModelInspector model, (int Hours, int Minutes)? defaultTimezoneOffset, bool holdConvertedDateTimeValues)
             {
-                var key = (model, ((int, int)?)defaultTimezoneOffset);
+                var key = (model, ((int, int)?)defaultTimezoneOffset, holdConvertedDateTimeValues);
                 if (ConverterCache.TryGetValue(key, out var weakRef) && weakRef.TryGetTarget(out var converter))
                 {
                     return converter;
@@ -112,7 +132,7 @@ namespace Hl7.Cql.Fhir
                         ConverterCache.TryRemove(entry);
                 }
 
-                var newConverter = CreateImpl(model, defaultTimezoneOffset);
+                var newConverter = CreateImpl(model, defaultTimezoneOffset, holdConvertedDateTimeValues);
                 ConverterCache[key] = new WeakReference<TypeConverter>(newConverter);
                 return newConverter;
             }
@@ -157,14 +177,15 @@ namespace Hl7.Cql.Fhir
 
         private static TypeConverter CreateImpl(
             ModelInspector model,
-            (int Hours, int Minutes)? defaultTimezoneOffset = null)
+            (int Hours, int Minutes)? defaultTimezoneOffset = null,
+            bool holdConvertedDateTimeValues = false)
         {
             var converter = TypeConverter
                             .Create()
                             .ConvertDataTypeChoices()
                             .CreateQuantityConversions()
                             .ConvertSystemTypes()
-                            .ConvertFhirToCqlPrimitives()
+                            .ConvertFhirToCqlPrimitives(holdConvertedDateTimeValues)
                             .ConvertCqlPrimitivesToFhir(defaultTimezoneOffset)
                             .ConvertCodeTypes(model)
                             .ConvertEnumToStrings()
@@ -184,7 +205,7 @@ namespace Hl7.Cql.Fhir
             return converter;
         }
 
-        internal static TypeConverter ConvertFhirToCqlPrimitives(this TypeConverter converter)
+        internal static TypeConverter ConvertFhirToCqlPrimitives(this TypeConverter converter, bool holdConvertedDateTimeValues = false)
         {
             HashSet<Type> toTypes = new();
 
@@ -194,20 +215,20 @@ namespace Hl7.Cql.Fhir
             add((M.FhirDecimal p) => p.Value);
             add((M.Markdown p) => p.Value);
             add((M.Instant p) => p.Value);
-            add((M.Instant p) => InstantToCqlDateTime(p));
+            add((M.Instant p) => InstantToCqlDateTime(p, holdConvertedDateTimeValues));
             add((M.FhirUrl p) => p.Value);
             add((M.Integer c) => new M.UnsignedInt(c.Value));
             add((M.Integer c) => new M.PositiveInt(c.Value));
             add((M.Code c) => c.Value);
             add((M.Code c) => new CqlCode { code = c.Value });
-            add((M.Date f) => FhirDateToCqlDate(f));
-            add((M.Date f) => FhirDateToCqlDateTime(f));
+            add((M.Date f) => FhirDateToCqlDate(f, holdConvertedDateTimeValues));
+            add((M.Date f) => FhirDateToCqlDateTime(f, holdConvertedDateTimeValues));
             add((M.Date f) => f.ToString());
-            add((M.Time f) => FhirTimeToCqlTime(f));
+            add((M.Time f) => FhirTimeToCqlTime(f, holdConvertedDateTimeValues));
             add((M.Time f) => f.ToString());
-            add((M.FhirDateTime f) => FhirDateTimeToCqlDateTime(f));
+            add((M.FhirDateTime f) => FhirDateTimeToCqlDateTime(f, holdConvertedDateTimeValues));
             add((M.FhirDateTime f) => f.ToString());
-            add((M.FhirDateTime f) => FhirDateTimeToCqlDateTime(f)?.DateOnly);
+            add((M.FhirDateTime f) => FhirDateTimeToCqlDateTime(f, holdConvertedDateTimeValues)?.DateOnly);
             add((M.Quantity f) => new CqlQuantity(f.Value, f.Unit));
             add((M.Quantity f) => f.Value);
             add((M.Quantity f) => (int?)f.Value);
@@ -615,12 +636,13 @@ namespace Hl7.Cql.Fhir
 
         // The inverse of CqlTimeToFhirTime: a time-precision extension marks zero-padded components,
         // so drop them to restore the value's original partial precision.
-        private static CqlTime? FhirTimeToCqlTime(M.Time f)
+        private static CqlTime? FhirTimeToCqlTime(M.Time f, bool hold)
         {
             if (!f.TryToSystemTime(out var time))
                 return null;
 
             return HeldValue<ParsedValue<FhirSystemTime>, CqlTime>.GetOrConvert(
+                hold,
                 f,
                 new ParsedValue<FhirSystemTime>(time!, GetDeclaredTimePrecision(f)),
                 static source =>
@@ -639,17 +661,18 @@ namespace Hl7.Cql.Fhir
 
         // The conversion registered for FhirDateTime: the precision a time-precision extension declares,
         // when there is one, is part of the resulting value, so it is read per value.
-        private static CqlDateTime? FhirDateTimeToCqlDateTime(M.FhirDateTime f) =>
-            f.Value is null ? null : FhirDateTimeToCqlDateTime(f, GetDeclaredTimePrecision(f));
+        private static CqlDateTime? FhirDateTimeToCqlDateTime(M.FhirDateTime f, bool hold) =>
+            f.Value is null ? null : FhirDateTimeToCqlDateTime(f, GetDeclaredTimePrecision(f), hold);
 
         // The inverse of CqlDateTimeToFhirDateTime; declaredPrecision comes from the time-precision
         // extension and truncates the zero-padded components it marks.
-        private static CqlDateTime? FhirDateTimeToCqlDateTime(M.FhirDateTime f, DateTimePrecision? declaredPrecision)
+        private static CqlDateTime? FhirDateTimeToCqlDateTime(M.FhirDateTime f, DateTimePrecision? declaredPrecision, bool hold)
         {
             if (!f.TryToSystemDateTime(out var dt))
                 return null;
 
             return HeldValue<ParsedValue<FhirSystemDateTime>, CqlDateTime>.GetOrConvert(
+                hold,
                 f,
                 new ParsedValue<FhirSystemDateTime>(dt!, declaredPrecision),
                 static source =>
@@ -667,25 +690,28 @@ namespace Hl7.Cql.Fhir
                 });
         }
 
-        private static CqlDate? FhirDateToCqlDate(M.Date f) =>
+        private static CqlDate? FhirDateToCqlDate(M.Date f, bool hold) =>
             f.TryToSystemDate(out var date)
                 ? HeldValue<ParsedValue<FhirSystemDate>, CqlDate>.GetOrConvert(
+                    hold,
                     f,
                     new ParsedValue<FhirSystemDate>(date!, DeclaredPrecision: null),
                     static source => new CqlDate(source.Value.Years!.Value, source.Value.Months, source.Value.Days))
                 : null;
 
-        private static CqlDateTime? FhirDateToCqlDateTime(M.Date f) =>
+        private static CqlDateTime? FhirDateToCqlDateTime(M.Date f, bool hold) =>
             f.TryToSystemDate(out var date)
                 ? HeldValue<ParsedValue<FhirSystemDate>, CqlDateTime>.GetOrConvert(
+                    hold,
                     f,
                     new ParsedValue<FhirSystemDate>(date!, DeclaredPrecision: null),
                     static source => new CqlDateTime(source.Value.Years!.Value, source.Value.Months, source.Value.Days, 0, 0, 0, 0, 0, 0))
                 : null;
 
-        private static CqlDateTime? InstantToCqlDateTime(M.Instant p) =>
+        private static CqlDateTime? InstantToCqlDateTime(M.Instant p, bool hold) =>
             p.Value is { } dto
                 ? HeldValue<ExactInstant, CqlDateTime>.GetOrConvert(
+                    hold,
                     p,
                     new ExactInstant(dto),
                     static source =>
@@ -749,11 +775,16 @@ namespace Hl7.Cql.Fhir
             /// Returns the value <paramref name="element"/> holds for <paramref name="source"/>. When it holds
             /// none, converts <paramref name="source"/> and leaves the result on the element.
             /// </summary>
+            /// <param name="hold">When <see langword="false"/>, converts <paramref name="source"/> and neither
+            /// reads nor changes what <paramref name="element"/> holds.</param>
             /// <param name="element">The FHIR element that <paramref name="source"/> was read from.</param>
             /// <param name="source">Everything <paramref name="convert"/> reads.</param>
             /// <param name="convert">The conversion. Its result must depend on <paramref name="source"/> only.</param>
-            public static TValue GetOrConvert(M.Base element, TSource source, Func<TSource, TValue> convert)
+            public static TValue GetOrConvert(bool hold, M.Base element, TSource source, Func<TSource, TValue> convert)
             {
+                if (!hold)
+                    return convert(source);
+
                 var held = Find(element.Annotations(typeof(HeldValue<TSource, TValue>)), source, out var heldCount);
                 if (held is null)
                     held = new HeldValue<TSource, TValue>(source, convert(source));

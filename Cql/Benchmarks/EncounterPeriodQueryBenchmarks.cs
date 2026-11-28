@@ -41,14 +41,25 @@ public class EncounterPeriodQueryBenchmarks
     [Params(1, 5, 20)]
     public int Definitions { get; set; }
 
+    /// <summary>
+    /// Whether a date or time element holds the CQL value converted from it.
+    /// </summary>
+    [Params(false, true)]
+    public bool HoldConvertedDateTimeValues { get; set; }
+
+    private FhirCqlContextOptions _options = null!;
+
     [GlobalSetup]
-    public void Setup() =>
+    public void Setup()
+    {
+        _options = new FhirCqlContextOptions { HoldConvertedDateTimeValues = HoldConvertedDateTimeValues };
         _periods = Enumerable
             .Range(0, Encounters)
             .Select(i => (
                 $"{2023 + (i % 3)}-{(i % 12) + 1:00}-{(i % 28) + 1:00}T09:00:00+00:00",
                 $"{2023 + (i % 3)}-{(i % 12) + 1:00}-{(i % 28) + 1:00}T09:{i % 60:00}:00+00:00"))
             .ToArray();
+    }
 
     /// <summary>
     /// The part of <see cref="Evaluate"/> that converts nothing: the bundle and the context.
@@ -57,14 +68,14 @@ public class EncounterPeriodQueryBenchmarks
     public int NewBundleAndContext()
     {
         var bundle = NewBundle();
-        var context = FhirCqlContext.ForBundle(bundle);
+        var context = FhirCqlContext.ForBundle(bundle, options: _options);
         return context is null ? 0 : bundle.Entry.Count;
     }
 
     [Benchmark(Description = "New bundle and context, definitions evaluated")]
     public int Evaluate()
     {
-        var context = FhirCqlContext.ForBundle(NewBundle());
+        var context = FhirCqlContext.ForBundle(NewBundle(), options: _options);
         var count = 0;
         for (var definition = 0; definition < Definitions; definition++)
         {

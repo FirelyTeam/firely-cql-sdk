@@ -38,10 +38,19 @@ public class TypeConversionBenchmarks
     [Params(200)]
     public int Values { get; set; }
 
+    /// <summary>
+    /// Whether a date or time element holds the CQL value converted from it. It only matters to the date and time
+    /// conversions.
+    /// </summary>
+    [Params(false, true)]
+    public bool HoldConvertedDateTimeValues { get; set; }
+
     [GlobalSetup]
     public void Setup()
     {
-        _operators = FhirCqlContext.WithDataSource().Operators;
+        _operators = FhirCqlContext
+            .WithDataSource(options: new FhirCqlContextOptions { HoldConvertedDateTimeValues = HoldConvertedDateTimeValues })
+            .Operators;
 
         // Boxed up front: the generated code boxes the enum at the Convert<T>(object?) call site, but that cost
         // belongs to the operator signature rather than to the resolution being measured here.

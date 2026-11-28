@@ -1,1 +1,4 @@
 #nullable enable
+Hl7.Cql.Fhir.FhirCqlContextOptions.HoldConvertedDateTimeValues.get -> bool
+Hl7.Cql.Fhir.FhirCqlContextOptions.HoldConvertedDateTimeValues.init -> void
+static Hl7.Cql.Fhir.FhirTypeConverter.Create(Hl7.Fhir.Introspection.ModelInspector! model, System.TimeSpan? defaultTimezoneOffset, bool holdConvertedDateTimeValues) -> Hl7.Cql.Conversion.TypeConverter!
