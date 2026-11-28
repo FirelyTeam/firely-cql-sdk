@@ -7,4 +7,4 @@
   `StringComparer.Create(...)`, shares nothing, so keep the comparer. Contexts whose options have a `MetricService`
   share one instance per `FhirCqlContextOptions` object, so keep that object and pass it to every context. In a
   stopwatch measurement, creating a context over a small bundle went from about 22 µs and 55 KB to about 2 µs and
-  6 KB. No public API changes, and CQL evaluation results are the same. (#NNNN)
+  6 KB. No public API changes, and CQL evaluation results are the same. (#1999)
