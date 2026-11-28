@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/cql-sdk/main/LICENSE
  */
 
+using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Exceptions;
@@ -171,6 +172,25 @@ public class ValueSetSource : IValueSetDictionary
     private readonly IAsyncResourceResolver? _resourceResolver;
     private readonly ICodeValidationTerminologyService? _termService;
     private readonly ConcurrentDictionary<string, InMemoryValueSet> _valueSets = new(StringComparer.OrdinalIgnoreCase);
+
+    // A read-only copy of _valueSets, made by FreezeLoadedValueSets, that the membership tests search first. A value
+    // set is added to _valueSets once and is never replaced or removed, so an entry of the copy stays valid. A
+    // canonical that the copy does not hold is looked up in _valueSets.
+    private volatile FrozenDictionary<string, InMemoryValueSet>? _frozenValueSets;
+
+    /// <summary>
+    /// Copies the value sets that this source holds at the time of the call to a read-only table, which the
+    /// membership tests search before the table that value sets are added to.
+    /// </summary>
+    /// <remarks>
+    /// A value set that is added or loaded after the call is found as one that was added before it.
+    /// </remarks>
+    internal void FreezeLoadedValueSets() =>
+        _frozenValueSets = _valueSets.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    private bool TryGetLoadedValueSet(string valueSetUri, [NotNullWhen(true)] out InMemoryValueSet? valueSet) =>
+        (_frozenValueSets is { } frozen && frozen.TryGetValue(valueSetUri, out valueSet))
+        || _valueSets.TryGetValue(valueSetUri, out valueSet);
 
     /// <summary>
     /// Construct a new ValueSetSource with the given <see cref="IAsyncResourceResolver"/> and <see cref="ICodeValidationTerminologyService"/>.
@@ -441,7 +461,7 @@ public class ValueSetSource : IValueSetDictionary
     /// <see cref="CqlUnresolvedValueSetError"/>.
     /// </exception>
     public bool IsCodeInValueSet(string valueSetUri, CqlCode code) =>
-        _valueSets.TryGetValue(valueSetUri, out var cached)
+        TryGetLoadedValueSet(valueSetUri, out var cached)
             ? cached.IsCodeInValueSet(code)
             : ResolveThenCheck(valueSetUri, code);
 
@@ -462,7 +482,7 @@ public class ValueSetSource : IValueSetDictionary
     /// error is a <see cref="CqlAmbiguousStringInValueSetError"/>.
     /// </exception>
     public bool IsCodeInValueSet(string valueSetUri, string code) =>
-        _valueSets.TryGetValue(valueSetUri, out var cached)
+        TryGetLoadedValueSet(valueSetUri, out var cached)
             ? cached.IsStringInValueSet(valueSetUri, code)
             : ResolveThenCheck(valueSetUri, code);
 
@@ -479,7 +499,7 @@ public class ValueSetSource : IValueSetDictionary
     /// <see cref="CqlUnresolvedValueSetError"/>.
     /// </exception>
     public bool IsCodeInValueSet(string valueSetUri, string code, string? system) =>
-        _valueSets.TryGetValue(valueSetUri, out var cached)
+        TryGetLoadedValueSet(valueSetUri, out var cached)
             ? cached.IsCodeInValueSet(code, system)
             : ResolveThenCheck(valueSetUri, code, system);
 
@@ -565,6 +585,7 @@ public static class ValueSetExtensions
         var valueSetResolver = new InMemoryResourceResolver(values);
         var result = new ValueSetSource(resourceResolver: valueSetResolver);
         _ = await result.Add(values).ConfigureAwait(false);
+        result.FreezeLoadedValueSets();
 
         return result;
     }

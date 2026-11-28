@@ -30,6 +30,11 @@ namespace Hl7.Cql.ValueSets
 
         private readonly Lazy<bool> _lazyHoldsCodesFromSeveralSystems;
 
+        // The codes by code system and code, for the membership tests that take a code as a string. It is present
+        // when the comparer is DefaultComparer and answers those tests as ContentsByCode does, which is then never
+        // built. With another comparer it is null and ContentsByCode answers them.
+        private readonly Lazy<HashSet<(string? System, string? Code)>>? _lazySystemAndCodeIndex;
+
         private IReadOnlySet<CqlCode> Contents => _lazyContents.Value;
 
         private IReadOnlySet<CqlCode> ContentsByCode => _lazyContentsByCode.Value;
@@ -58,6 +63,7 @@ namespace Hl7.Cql.ValueSets
                 _lazyContents = imvs._lazyContents;
                 _lazyContentsByCode = imvs._lazyContentsByCode;
                 _lazyHoldsCodesFromSeveralSystems = imvs._lazyHoldsCodesFromSeveralSystems;
+                _lazySystemAndCodeIndex = imvs._lazySystemAndCodeIndex;
             }
             else
             {
@@ -70,7 +76,45 @@ namespace Hl7.Cql.ValueSets
                 IEnumerable<CqlCode> makeContentsWithNullSystem() => contents.Select(c => new CqlCode(c.code, NullCodeSystem));
 
                 _lazyHoldsCodesFromSeveralSystems = new Lazy<bool>(() => HoldsCodesFromSeveralSystems(Contents));
+
+                if (ReferenceEquals(comparer, DefaultComparer))
+                    _lazySystemAndCodeIndex = new Lazy<HashSet<(string? System, string? Code)>>(() => BuildSystemAndCodeIndex(contents));
             }
+        }
+
+        // The index holds two keys for every entry of the value set: one with the code system of the entry and one
+        // with NullCodeSystem, which is the key of a test that names no code system.
+        private static HashSet<(string? System, string? Code)> BuildSystemAndCodeIndex(IEnumerable<CqlCode> contents)
+        {
+            var index = new HashSet<(string? System, string? Code)>(SystemAndCodeComparer.Instance);
+            foreach (var entry in contents)
+            {
+                index.Add(SystemAndCodeKey(entry.system, entry.code));
+                index.Add(SystemAndCodeKey(NullCodeSystem, entry.code));
+            }
+
+            return index;
+        }
+
+        // DefaultComparer calls two codes equivalent when both have a code, the codes are equal ignoring case, and
+        // the code systems are both absent or equal ignoring case. SystemAndCodeComparer compares two keys in that
+        // way. DefaultComparer treats a CqlCode without a code as null, whatever its code system is, and the set of
+        // ContentsByCode tells such entries apart by a hash code that takes an absent code system as an empty one.
+        // The key of an entry without a code therefore holds an empty code system in place of an absent one.
+        private static (string? System, string? Code) SystemAndCodeKey(string? system, string? code) =>
+            (code is null ? system ?? string.Empty : system, code);
+
+        private sealed class SystemAndCodeComparer : IEqualityComparer<(string? System, string? Code)>
+        {
+            public static readonly SystemAndCodeComparer Instance = new();
+
+            public bool Equals((string? System, string? Code) x, (string? System, string? Code) y) =>
+                StringComparer.OrdinalIgnoreCase.Equals(x.Code, y.Code) &&
+                StringComparer.OrdinalIgnoreCase.Equals(x.System, y.System);
+
+            // A code is in few code systems, so the code alone spreads the keys.
+            public int GetHashCode((string? System, string? Code) key) =>
+                key.Code is { } code ? StringComparer.OrdinalIgnoreCase.GetHashCode(code) : 0;
         }
 
         // Code systems are told apart ignoring case, as the default comparer compares them. A code without a system
@@ -123,11 +167,16 @@ namespace Hl7.Cql.ValueSets
             if (_lazyHoldsCodesFromSeveralSystems.Value)
                 throw new CqlAmbiguousStringInValueSetError(valueSetUri, code).ToException();
 
-            return ContentsByCode.Contains(new CqlCode(code, NullCodeSystem));
+            return ContainsSystemAndCode(NullCodeSystem, code);
         }
 
         /// <inheritdoc/>
-        public bool IsCodeInValueSet(string code, string? system) => ContentsByCode.Contains(new CqlCode(code, system));
+        public bool IsCodeInValueSet(string code, string? system) => ContainsSystemAndCode(system, code);
+
+        private bool ContainsSystemAndCode(string? system, string? code) =>
+            _lazySystemAndCodeIndex is { } index
+                ? index.Value.Contains(SystemAndCodeKey(system, code))
+                : ContentsByCode.Contains(new CqlCode(code, system));
 
         /// <inheritdoc/>
         public bool IsCodeInValueSet(CqlCode code) => Contents.Contains(code);
