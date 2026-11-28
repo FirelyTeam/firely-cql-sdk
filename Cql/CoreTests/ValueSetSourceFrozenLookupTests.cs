@@ -16,9 +16,10 @@ using Hl7.Fhir.Model;
 namespace CoreTests;
 
 /// <summary>
-/// The dictionary that <see cref="ValueSetExtensions.ToValueSetDictionary"/> makes searches a read-only copy of its
-/// value sets first. It must answer as a <see cref="ValueSetSource"/> that the same value sets were added to, and a
-/// value set that is added to it afterwards must be found.
+/// A <see cref="ValueSetSource"/> searches a read-only copy of its value sets first. The dictionary that
+/// <see cref="ValueSetExtensions.ToValueSetDictionary"/> makes has the copy at once, and any other source makes it after
+/// a number of look-ups. A source with the copy must answer as one without it, and a value set that is added
+/// afterwards must be found and must reach the next copy.
 /// </summary>
 [TestClass]
 public class ValueSetSourceFrozenLookupTests
@@ -131,11 +132,114 @@ public class ValueSetSourceFrozenLookupTests
     }
 
     [TestMethod]
-    public async System.Threading.Tasks.Task FrozenValueSets_SourceThatValueSetsWereAddedTo_IsNull()
+    public async System.Threading.Tasks.Task FrozenValueSets_SourceBeforeAnyMembershipTest_IsEmpty()
     {
         var source = await CreateSourceWithoutCopy();
 
-        Assert.IsNull(source.FrozenValueSets);
+        Assert.AreEqual(0, source.FrozenValueSets.Count);
+    }
+
+    private const int Minimum = ValueSetSource.MinimumLookupsBeforeFreeze;
+    private const int PerValueSet = ValueSetSource.LookupsPerValueSetBeforeFreeze;
+
+    private static void LookUp(ValueSetSource source, string canonical, string code, int times)
+    {
+        for (var i = 0; i < times; i++)
+            Assert.IsTrue(source.IsCodeInValueSet(canonical, code, CodeSystem));
+    }
+
+    [TestMethod]
+    public async System.Threading.Tasks.Task IsCodeInValueSet_RepeatedOnASourceThatValueSetsWereAddedTo_CopiesThemToTheReadOnlyTable()
+    {
+        var source = await CreateSourceWithoutCopy();
+
+        LookUp(source, FirstValueSet, "a", Minimum - 1);
+        Assert.AreEqual(0, source.FrozenValueSets.Count, "the copy is made at the last look-up of the minimum");
+
+        LookUp(source, FirstValueSet, "a", 1);
+
+        CollectionAssert.AreEquivalent(new[] { FirstValueSet, SecondValueSet, SeveralSystemsValueSet }, source.FrozenValueSets.Keys.ToArray());
+        Assert.IsTrue(source.TryGetCodesInValueSet(SecondValueSet, out var held));
+        Assert.AreSame(held, source.FrozenValueSets[SecondValueSet]);
+    }
+
+    [TestMethod]
+    public void IsCodeInValueSet_RepeatedOnAValueSetAddedAfterTheCopy_CopiesItToTheReadOnlyTable()
+    {
+        var dictionary = CreateDictionary();
+        dictionary.Add(AddedValueSet, [new CqlCode("z", CodeSystem)]);
+        Assert.IsFalse(dictionary.FrozenValueSets.ContainsKey(AddedValueSet));
+
+        for (var i = 0; i < Minimum; i++)
+        {
+            Assert.IsFalse(dictionary.FrozenValueSets.ContainsKey(AddedValueSet));
+            LookUp(dictionary, FirstValueSet, "a", 1);
+            LookUp(dictionary, AddedValueSet, "z", 1);
+        }
+
+        Assert.IsTrue(dictionary.FrozenValueSets.ContainsKey(AddedValueSet));
+        Assert.AreEqual(4, dictionary.FrozenValueSets.Count);
+    }
+
+    [TestMethod]
+    public async System.Threading.Tasks.Task IsCodeInValueSet_AfterACopyThatTheSourceMade_CountsTheLookUpsAnew()
+    {
+        var source = await CreateSourceWithoutCopy();
+        LookUp(source, FirstValueSet, "a", Minimum);
+        Assert.AreEqual(3, source.FrozenValueSets.Count);
+        source.Add(AddedValueSet, [new CqlCode("z", CodeSystem)]);
+
+        LookUp(source, AddedValueSet, "z", Minimum - 1);
+        Assert.IsFalse(source.FrozenValueSets.ContainsKey(AddedValueSet));
+
+        LookUp(source, AddedValueSet, "z", 1);
+        Assert.IsTrue(source.FrozenValueSets.ContainsKey(AddedValueSet));
+    }
+
+    [TestMethod]
+    public void IsCodeInValueSet_SourceWithManyValueSets_CopiesAfterTheLookUpsPerValueSet()
+    {
+        const int valueSetCount = 40;
+        Assert.IsTrue(PerValueSet * valueSetCount > Minimum);
+        var source = new ValueSetSource();
+        for (var i = 0; i < valueSetCount; i++)
+        {
+            source.Add($"http://example.org/ValueSet/{i}", [new CqlCode("a", CodeSystem)]);
+            source.Add($"http://example.org/ValueSet/{i}", [new CqlCode("a", CodeSystem)]);
+        }
+
+        LookUp(source, "http://example.org/ValueSet/0", "a", PerValueSet * valueSetCount - 1);
+        Assert.AreEqual(0, source.FrozenValueSets.Count, "a canonical that is added twice counts once");
+
+        LookUp(source, "http://example.org/ValueSet/0", "a", 1);
+
+        Assert.AreEqual(valueSetCount, source.FrozenValueSets.Count);
+    }
+
+    [TestMethod]
+    public async System.Threading.Tasks.Task Load_RepeatedOnASourceThatResolvedTheValueSet_CopiesItToTheReadOnlyTable()
+    {
+        var source = new ValueSetSource(new Hl7.Fhir.Specification.Source.InMemoryResourceResolver(ValueSets()));
+        var loaded = await source.Load(FirstValueSet);
+        Assert.IsNotNull(loaded);
+
+        for (var i = 0; i < Minimum; i++)
+            Assert.AreSame(loaded, await source.Load(FirstValueSet));
+
+        Assert.AreSame(loaded, source.FrozenValueSets[FirstValueSet]);
+        Assert.AreSame(loaded, await source.Load(FirstValueSet));
+    }
+
+    [TestMethod]
+    public async System.Threading.Tasks.Task TryGetCodesInValueSet_SameCodeInAnotherCaseInTwoValueSets_GivesEachValueSetItsOwnCode()
+    {
+        var source = new ValueSetSource();
+        await source.Add(ValueSetOf(FirstValueSet, ("a", CodeSystem)));
+        await source.Add(ValueSetOf(SecondValueSet, ("A", CodeSystem)));
+
+        Assert.IsTrue(source.TryGetCodesInValueSet(SecondValueSet, out var codes));
+
+        Assert.AreEqual("A", codes?.Single().code);
     }
 
     [TestMethod]
@@ -218,13 +322,17 @@ public class ValueSetSourceFrozenLookupTests
         {
             var canonical = $"{AddedValueSet}-{added}";
             dictionary.Add(canonical, [new CqlCode($"z{added}", CodeSystem)]);
-            if (!dictionary.IsCodeInValueSet(canonical, $"z{added}", CodeSystem))
-                failures.Enqueue($"The code of added value set {added} was not found.");
+            for (var lookUp = 0; lookUp < 2 * PerValueSet; lookUp++)
+            {
+                if (!dictionary.IsCodeInValueSet(canonical, $"z{added}", CodeSystem))
+                    failures.Enqueue($"The code of added value set {added} was not found.");
+            }
         }
 
         Volatile.Write(ref done, true);
         readers.ForEach(reader => reader.Join());
 
         Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Distinct()));
+        Assert.IsTrue(dictionary.FrozenValueSets.Count > addedCount / 2, "the source copied value sets while the threads tested");
     }
 }

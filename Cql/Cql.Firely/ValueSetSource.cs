@@ -8,7 +8,6 @@
 
 using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
-using Hl7.Cql.Comparers;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.ValueSets;
@@ -51,7 +50,7 @@ namespace Hl7.Cql.Fhir;
 /// the object it hung on: there is nothing to wire up, nothing to clear, and no state in which a stale
 /// facade is served for a canonical. A host that wants lifetime and scoping under its own control does
 /// not need the memo to offer them - it can seed each source through
-/// <see cref="Add(string, IEnumerable{CqlCode})"/> with a facade it holds onto, which reuses the hashed
+/// <see cref="Add(string, IEnumerable{CqlCode})"/> with an <see cref="InMemoryValueSet"/> it holds onto, which reuses the hashed
 /// contents rather than rebuilding them (see <see cref="InMemoryValueSet"/>) - at the price of owning
 /// the invalidation that such a lifetime brings with it.
 /// </para>
@@ -65,7 +64,7 @@ namespace Hl7.Cql.Fhir;
 /// </item>
 /// <item>
 /// <em>Replacing</em> <see cref="ValueSet.Expansion"/> on a retained instance is honored: the
-/// replacement is a different key, so the next <see cref="Add(ValueSet)"/> builds a facade from it.
+/// replacement is a different key, so the next source that resolves the valueset builds a facade from it.
 /// Handing out a copy of the whole valueset (the FHIR SDK's <c>DeepCopy</c>) works for the same reason.
 /// </item>
 /// <item>
@@ -89,8 +88,8 @@ namespace Hl7.Cql.Fhir;
 /// belongs to the resolver, which may be serving the same object to every consumer in the process -
 /// and the underlying expander writes into its argument (and clears the expansion on failure), so
 /// running it on the original would edit, or on failure damage, an object this class does not own.
-/// This class therefore never modifies the valueset handed to <see cref="Add(ValueSet)"/> or resolved
-/// by <see cref="Load"/>. The copy does reach further: the expander pulls <c>compose.include</c>
+/// This class therefore never modifies the valueset handed to <see cref="ValueSetExtensions.ToValueSetDictionary"/>
+/// or resolved by <see cref="Load"/>. The copy does reach further: the expander pulls <c>compose.include</c>
 /// dependencies from the resolver on its own, and an expansion-less <em>included</em> valueset it
 /// resolves that way is expanded in place too - that is the expander's own behavior, tracked upstream
 /// as adjacent defect B of <see href="https://github.com/FirelyTeam/firely-net-sdk/issues/3582"/>. The
@@ -113,10 +112,8 @@ namespace Hl7.Cql.Fhir;
 /// <see cref="Add(string, IEnumerable{CqlCode})"/>.
 /// </para>
 /// </remarks>
-public class ValueSetSource : IValueSetDictionary
+public sealed class ValueSetSource : IValueSetDictionary
 {
-    private static readonly IEqualityComparer<CqlCode> OrdinalIgnoreCaseEqualityComparer = CqlCodeCqlComparer.OrdinalIgnoreCase.ToEqualityComparer();
-
     /// <summary>
     /// The process-wide, second cache layer described in the remarks on this class: the facade built
     /// from the <see cref="ValueSet.ExpansionComponent"/> a resolved valueset carries, memoized against
@@ -160,49 +157,92 @@ public class ValueSetSource : IValueSetDictionary
     /// </summary>
     internal static int BuildFromExpansionCount;
 
-    private readonly ConcurrentDictionary<CqlCode, CqlCode> _internHash;
-
-    /// <summary>
-    /// Internalize the given <see cref="CqlCode"/>. This method will return the same instance for the same code.
-    /// </summary>
-    public CqlCode Intern(CqlCode code) => _internHash.GetOrAdd(code, code);
-
     private const int MAXIMUM_EXPANSION_SIZE = 5000;
 
     private readonly IAsyncResourceResolver? _resourceResolver;
     private readonly ICodeValidationTerminologyService? _termService;
     private readonly ConcurrentDictionary<string, InMemoryValueSet> _valueSets = new(StringComparer.OrdinalIgnoreCase);
 
-    // A read-only copy of _valueSets, made by FreezeLoadedValueSets, that the membership tests search first. A value
-    // set is added to _valueSets once and is never replaced or removed, so an entry of the copy stays valid. A
-    // canonical that the copy does not hold is looked up in _valueSets.
-    private volatile FrozenDictionary<string, InMemoryValueSet>? _frozenValueSets;
+    // A read-only copy of _valueSets that the membership tests search first. A value set is added to _valueSets once
+    // and is never replaced or removed, so an entry of the copy stays valid. A canonical that the copy does not hold
+    // is looked up in _valueSets.
+    private volatile FrozenDictionary<string, InMemoryValueSet> _frozenValueSets = FrozenDictionary<string, InMemoryValueSet>.Empty;
+
+    // The number of value sets in _valueSets, and the number of look-ups since the last copy that _valueSets answered
+    // and the copy did not. Both are read without a lock: they only decide when the next copy is made.
+    private int _valueSetCount;
+    private int _lookupsPastFrozen;
+
+    // 1 while a thread makes the copy, so that one thread makes it at a time.
+    private int _freezing;
 
     /// <summary>
-    /// The read-only table that <see cref="FreezeLoadedValueSets"/> made, or <see langword="null"/> before that call.
+    /// The number of look-ups past the read-only table, per value set that this source holds, after which the source
+    /// makes the copy. Making the copy takes about as long per value set as this number of such look-ups takes
+    /// longer than look-ups in the copy, so the copies at most double the time of the look-ups they follow.
     /// </summary>
-    internal IReadOnlyDictionary<string, InMemoryValueSet>? FrozenValueSets => _frozenValueSets;
+    internal const int LookupsPerValueSetBeforeFreeze = 8;
 
     /// <summary>
-    /// Copies the value sets that this source holds at the time of the call to a read-only table, which the
-    /// membership tests search before the table that value sets are added to.
+    /// The smallest number of look-ups past the read-only table after which the source makes the copy.
+    /// </summary>
+    internal const int MinimumLookupsBeforeFreeze = 64;
+
+    /// <summary>
+    /// The read-only table that the membership tests search first.
+    /// </summary>
+    internal IReadOnlyDictionary<string, InMemoryValueSet> FrozenValueSets => _frozenValueSets;
+
+    /// <summary>
+    /// Copies the value sets that this source holds at the time of the call to the read-only table that the
+    /// membership tests search first.
     /// </summary>
     /// <remarks>
-    /// A value set that is added or loaded after the call is found as one that was added before it.
+    /// The source makes this copy by itself after <see cref="LookupsPerValueSetBeforeFreeze"/> look-ups per value set
+    /// it holds, and at least <see cref="MinimumLookupsBeforeFreeze"/>, that the read-only table could not answer.
+    /// A caller that has added every value set can call this method to make the copy at once. The call returns
+    /// without a copy when another thread is making one.
     /// </remarks>
-    internal void FreezeLoadedValueSets() =>
-        _frozenValueSets = _valueSets.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    internal void FreezeLoadedValueSets()
+    {
+        if (Interlocked.Exchange(ref _freezing, 1) != 0) return;
 
-    private bool TryGetLoadedValueSet(string valueSetUri, [NotNullWhen(true)] out InMemoryValueSet? valueSet) =>
-        (_frozenValueSets is { } frozen && frozen.TryGetValue(valueSetUri, out valueSet))
-        || _valueSets.TryGetValue(valueSetUri, out valueSet);
+        try
+        {
+            _frozenValueSets = _valueSets.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+            Volatile.Write(ref _lookupsPastFrozen, 0);
+        }
+        finally
+        {
+            Volatile.Write(ref _freezing, 0);
+        }
+    }
+
+    private bool TryGetLoadedValueSet(string valueSetUri, [NotNullWhen(true)] out InMemoryValueSet? valueSet)
+    {
+        if (_frozenValueSets.TryGetValue(valueSetUri, out valueSet)) return true;
+        if (!_valueSets.TryGetValue(valueSetUri, out valueSet)) return false;
+
+        var lookupsBeforeFreeze = Math.Max(MinimumLookupsBeforeFreeze, (long)LookupsPerValueSetBeforeFreeze * Volatile.Read(ref _valueSetCount));
+        if (Interlocked.Increment(ref _lookupsPastFrozen) >= lookupsBeforeFreeze)
+            FreezeLoadedValueSets();
+
+        return true;
+    }
+
+    private InMemoryValueSet GetOrAddValueSet(string canonical, InMemoryValueSet valueSet)
+    {
+        if (!_valueSets.TryAdd(canonical, valueSet)) return _valueSets[canonical];
+
+        Interlocked.Increment(ref _valueSetCount);
+        return valueSet;
+    }
 
     /// <summary>
     /// Construct a new ValueSetSource with the given <see cref="IAsyncResourceResolver"/> and <see cref="ICodeValidationTerminologyService"/>.
     /// </summary>
     public ValueSetSource(IAsyncResourceResolver? resourceResolver = null, ICodeValidationTerminologyService? termService = null)
     {
-        _internHash = new ConcurrentDictionary<CqlCode, CqlCode>(OrdinalIgnoreCaseEqualityComparer);
         _resourceResolver = resourceResolver;
         _termService = termService;
     }
@@ -274,7 +314,7 @@ public class ValueSetSource : IValueSetDictionary
     /// <summary>
     /// Adds a list of <see cref="ValueSet"/>s to the cache, so they will not be retrieved using the resolver.
     /// </summary>
-    public async Task<IReadOnlyCollection<IValueSetFacade>> Add(IEnumerable<ValueSet> vsList)
+    internal async Task<IReadOnlyCollection<IValueSetFacade>> Add(IEnumerable<ValueSet> vsList)
     {
         var result = new ConcurrentBag<IValueSetFacade>();
         await Parallel.ForEachAsync(vsList, async (v,_) => result.Add(await Add(v))).ConfigureAwait(false);
@@ -286,7 +326,7 @@ public class ValueSetSource : IValueSetDictionary
     /// The instance is not modified: an expansion this source has to compute is computed on a private
     /// copy. See the remarks on this class.
     /// </summary>
-    public async Task<IValueSetFacade> Add(ValueSet vs)
+    internal async Task<IValueSetFacade> Add(ValueSet vs)
     {
         if(vs.Url is null) throw new ArgumentException("ValueSet must have a URL to be added to the cache.", nameof(vs));
 
@@ -297,7 +337,7 @@ public class ValueSetSource : IValueSetDictionary
 
         // Add it, or return whatever was in the cache by now. If we were pre-empted, this might be
         // another instance than ours.
-        return _valueSets.GetOrAdd(vs.Url, newVs);
+        return GetOrAddValueSet(vs.Url, newVs);
 
         async Task<InMemoryValueSet> build(ValueSet vs)
         {
@@ -367,22 +407,11 @@ public class ValueSetSource : IValueSetDictionary
     /// Builds the immutable facade for a <see cref="ValueSet"/> that holds an expansion.
     /// </summary>
     /// <remarks>
-    /// The codes are interned into this source's table (see <see cref="Intern"/>), so a memoized facade
-    /// can hand out <see cref="CqlCode"/> instances owned by whichever source happened to build it
-    /// first. Membership <em>through <see cref="IValueSetFacade"/></em> is decided by a comparer and
-    /// never by reference, so a shared facade answers those queries exactly as a private one would.
-    /// Interning is not equally inert on the <see cref="IEnumerable{T}"/> surface:
-    /// <see cref="CqlCode"/> is a record, so LINQ over the facade compares ordinal and case-sensitively,
-    /// while the intern table uses <see cref="CqlCodeCqlComparer.OrdinalIgnoreCase"/> - interning has
-    /// been collapsing case-variant codes into one object, and a memoized facade no longer interns into
-    /// the source that reads it. What it does mean is that two facades held by one source need not
-    /// intern into the same table, so the same code reached through two of its valuesets is not
-    /// guaranteed to be one object; compare codes with a comparer, never by reference.
     /// The codes are materialized here rather than left as a deferred query, so the facade that comes
     /// out holds a reference neither to this source nor to <paramref name="vs"/> - it is the snapshot of
     /// the expansion that the memo hands to every later caller, not a window onto it.
     /// </remarks>
-    private InMemoryValueSet BuildFromExpansion(ValueSet vs)
+    private static InMemoryValueSet BuildFromExpansion(ValueSet vs)
     {
         Interlocked.Increment(ref BuildFromExpansionCount);
 
@@ -404,7 +433,7 @@ public class ValueSetSource : IValueSetDictionary
     /// </summary>
     public async Task<IValueSetFacade?> Load(string canonical)
     {
-        if (_valueSets.TryGetValue(canonical, out var valueSet)) return valueSet;
+        if (TryGetLoadedValueSet(canonical, out var valueSet)) return valueSet;
 
         if(_resourceResolver is null) return null;
 
@@ -413,14 +442,14 @@ public class ValueSetSource : IValueSetDictionary
     }
 
     /// <summary>
-    /// Adds a new <see cref="IValueSetFacade"/> to the cache, based on the codes and the canonical.
-    /// Is a no-op if the canonical is already in the cache.
+    /// Adds the value set with the given canonical and codes to this source.
+    /// Does nothing if this source holds a value set with that canonical.
     /// </summary>
-    public IValueSetFacade Add(string canonical, IEnumerable<CqlCode> codes)
+    public void Add(string canonical, IEnumerable<CqlCode> codes)
     {
-        if (_valueSets.TryGetValue(canonical, out var valueSet)) return valueSet;
+        if (_valueSets.ContainsKey(canonical)) return;
 
-        return _valueSets.GetOrAdd(canonical, _ => new InMemoryValueSet(codes));
+        GetOrAddValueSet(canonical, new InMemoryValueSet(codes));
     }
 
     /// <summary>
@@ -451,8 +480,8 @@ public class ValueSetSource : IValueSetDictionary
     private static int CountConcepts(IEnumerable<ValueSet.ContainsComponent>? contains) =>
         contains?.Sum(c => 1 + CountConcepts(c.Contains)) ?? 0;
 
-    private IEnumerable<CqlCode> ToCodes(IEnumerable<ValueSet.ContainsComponent> expansion) =>
-        expansion.SelectMany(c => ToCodes(c.Contains).Prepend(Intern(new CqlCode(c.Code, c.System, c.Version, c.Display))));
+    private static IEnumerable<CqlCode> ToCodes(IEnumerable<ValueSet.ContainsComponent> expansion) =>
+        expansion.SelectMany(c => ToCodes(c.Contains).Prepend(new CqlCode(c.Code, c.System, c.Version, c.Display)));
 
     // A membership test against an already-loaded value set is the overwhelmingly common case, and
     // it needs neither of the lambdas that CheckInternalAndExternalTs takes. Those lambdas capture
@@ -546,7 +575,7 @@ public class ValueSetSource : IValueSetDictionary
     public bool TryGetCodesInValueSet(string valueSetUri, out IEnumerable<CqlCode>? codes)
     {
         // Fast path: a warm cache hit does not need the sync-over-async machinery in Load.
-        if (_valueSets.TryGetValue(valueSetUri, out var cachedValueSet))
+        if (TryGetLoadedValueSet(valueSetUri, out var cachedValueSet))
         {
             codes = cachedValueSet;
             return true;

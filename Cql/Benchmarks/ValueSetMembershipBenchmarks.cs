@@ -19,7 +19,8 @@ namespace Benchmarks;
 /// <summary>
 /// Measures one test of whether a code is in a value set: on an <see cref="InMemoryValueSet"/> alone, through a
 /// <see cref="ValueSetSource"/> that value sets were added to, and through the dictionary that
-/// <see cref="ValueSetExtensions.ToValueSetDictionary"/> makes.
+/// <see cref="ValueSetExtensions.ToValueSetDictionary"/> makes. The source has made its read-only table of value sets
+/// during the warm-up, so both find the value set in the same way.
 /// </summary>
 /// <remarks>
 /// The class runs as a short job. Add <c>--job medium</c> on the command line for figures to compare.
