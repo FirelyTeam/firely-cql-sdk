@@ -59,7 +59,7 @@ public class CqlComparersDirectComparersTests
 
     private static readonly string?[] Strings =
     [
-        null, "", " ", "a", "A", "b", "a b", "a  b", "a\tb", "a\nb", "a\rb", " a", "a ", "é", "é", "É", "abc", "ABC",
+        null, "", " ", "a", "A", "b", "a b", "a  b", "a\tb", "a\nb", "a\rb", " a", "a ", "\u00E9", "e\u0301", "\u00C9", "abc", "ABC",
         "http://hl7.org/fhir/sid/us-npi", "Patient/1", "patient/1",
     ];
 
