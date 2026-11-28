@@ -107,13 +107,13 @@ A host that supplies its own converter through `FhirCqlContextOptions.OverrideTy
 
 | Element and conversions | Kept per element |
 | --- | --- |
-| `FhirDateTime` to `CqlDateTime` (and to `CqlDate`, which is part of that value) | 1,024 B |
-| `Instant` to `CqlDateTime` | 1,024 B |
+| `FhirDateTime` to `CqlDateTime` (and to `CqlDate`, which is part of that value) | 1,024 B for a value in UTC, about 1,180 B with another offset |
+| `Instant` to `CqlDateTime` | 1,024 B for a value in UTC, about 1,180 B with another offset |
 | `Time` to `CqlTime` | 736 B |
 | `Date` to `CqlDate` | 472 B |
-| `Date` to both `CqlDate` and `CqlDateTime` | 1,260 B |
+| `Date` to both `CqlDate` and `CqlDateTime` | 1,264 B |
 
-The first conversion of an element allocates about 500 B more than a conversion that holds nothing, and every later one allocates nothing. An element that is converted once therefore costs more than it saves; from the second conversion on it saves. `EncounterPeriodQueryBenchmarks` and `TypeConversionBenchmarks` in [`Cql/Benchmarks`](../Cql/Benchmarks) measure both sides.
+The first conversion of an element allocates about 500 B per held value more than a conversion that holds nothing, and every later one allocates nothing. An element that is converted once therefore costs more than it saves; from the second conversion on it saves. `EncounterPeriodQueryBenchmarks` and `TypeConversionBenchmarks` in [`Cql/Benchmarks`](../Cql/Benchmarks) measure both sides.
 
 `DeepCopy` and `CopyTo` copy annotations, so a copy starts with the holder of the original. The copy has its own parsed value, so its first conversion converts again and replaces the holder. Serialization and `IsExactly` do not read annotations.
 

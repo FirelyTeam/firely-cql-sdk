@@ -37,12 +37,12 @@ namespace Hl7.Cql.Fhir
         private static readonly ConcurrentDictionary<(ModelInspector, (int, int)?, bool), WeakReference<TypeConverter>> ConverterCache = new ();
 
         // Converters over the default model are held strongly, keyed by what distinguishes them, the default
-        // timezone offset and whether converted date and time values are held on their elements: building one reflects over every FHIR enum, and a service creating a context
-        // per request on a host that is not on UTC would otherwise rebuild it whenever a garbage collection
-        // clears the weak cache. The offsets in play come from host timezones, so the live set is one or two
-        // entries; the bound keeps an unusual caller from pinning memory, and anything past it falls back to
-        // the weak cache. A caller-supplied ModelInspector stays weakly cached — the user's model is never
-        // pinned.
+        // timezone offset and whether converted date and time values are held on their elements: building
+        // one reflects over every FHIR enum, and a service creating a context per request on a host that is
+        // not on UTC would otherwise rebuild it whenever a garbage collection clears the weak cache. The
+        // offsets in play come from host timezones, so the live set is a few entries; the bound keeps an
+        // unusual caller from pinning memory, and anything past it falls back to the weak cache. A
+        // caller-supplied ModelInspector stays weakly cached — the user's model is never pinned.
         private const int MaxStronglyCachedConverters = 64;
         private static readonly ConcurrentDictionary<((int Hours, int Minutes)? DefaultTimezoneOffset, bool HoldConvertedDateTimeValues), TypeConverter> DefaultModelConverterCache = new();
 
