@@ -1130,4 +1130,109 @@ public class CqlComparersTests
         object keyValuePair = new KeyValuePair<int, string>(1, "a");
         Assert.AreEqual(true, operators.Equivalent(keyValuePair, keyValuePair));
     }
+
+    [TestMethod]
+    public void CloseRegistration_ThenRegister_Throws()
+    {
+        var comparers = new CqlComparers().CloseRegistration();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.Register(typeof(BaseThing), new BaseThingComparer()));
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.Register(typeof(List<>), (_, _) => new BaseThingComparer()));
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.ConfigureTypeSwapPredicates(predicates => predicates.Clear()));
+    }
+
+    [TestMethod]
+    public void CloseRegistration_ThenCompare_ResolvesComparersAsBefore()
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(typeof(BaseThing), new BaseThingComparer());
+        comparers.CloseRegistration();
+
+        // A registered type, a type resolved through its base type, a list and a type built by a factory.
+        Assert.AreEqual(true, comparers.Equals(new BaseThing { Value = 1 }, new BaseThing { Value = 1 }, null));
+        Assert.AreEqual(false, comparers.Equals(new DerivedThing { Value = 1 }, new DerivedThing { Value = 2 }, null));
+        Assert.AreEqual(true, comparers.Equals(new List<BaseThing> { new DerivedThing { Value = 1 } }, new List<BaseThing> { new BaseThing { Value = 1 } }, null));
+        Assert.AreEqual(true, comparers.Equals(new KeyValuePair<string, int?>("k", 1), new KeyValuePair<string, int?>("k", 1), null));
+        Assert.AreEqual(comparers.GetHashCode(new DerivedThing { Value = 1 }), comparers.GetHashCode(new BaseThing { Value = 1 }));
+    }
+
+    public class PublicThing
+    {
+        public int Value;
+    }
+
+    private sealed class PublicThingComparer : CqlComparer<PublicThing>
+    {
+        protected override int? CompareValues(PublicThing x, PublicThing y, string? precision) =>
+            x.Value.CompareTo(y.Value);
+
+        protected override int GetHashCodeValue(PublicThing value) =>
+            value.Value;
+    }
+
+    /// <summary>
+    /// Comparers can live longer than a collectible <see cref="System.Runtime.Loader.AssemblyLoadContext"/>.
+    /// They compare the values of a type from such a context, and keep no reference to the type.
+    /// </summary>
+    [TestMethod]
+    public void CollectibleType_IsCompared_AndCanStillBeUnloaded()
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(typeof(PublicThing), new PublicThingComparer());
+
+        var weakType = CompareValuesOfACollectibleType(comparers);
+
+        var collected = false;
+        for (var round = 0; round < 20 && !collected; round++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            collected = !weakType.IsAlive;
+        }
+
+        Assert.IsTrue(collected, "the comparers must keep no reference to a collectible type");
+        GC.KeepAlive(comparers);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CompareValuesOfACollectibleType(CqlComparers comparers)
+    {
+        var assembly = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("CollectibleThings"), System.Reflection.Emit.AssemblyBuilderAccess.RunAndCollect);
+        var type = assembly.DefineDynamicModule("CollectibleThings")
+            .DefineType("CollectibleThing", TypeAttributes.Public | TypeAttributes.Class, typeof(PublicThing))
+            .CreateType();
+        Assert.IsTrue(type.IsCollectible);
+
+        var one = (PublicThing)Activator.CreateInstance(type)!;
+        var same = (PublicThing)Activator.CreateInstance(type)!;
+        var other = (PublicThing)Activator.CreateInstance(type)!;
+        other.Value = 7;
+
+        // Resolved through the base type.
+        Assert.AreEqual(true, comparers.Equals(one, same, null));
+        Assert.AreEqual(false, comparers.Equals(one, other, null));
+        Assert.AreEqual(comparers.GetHashCode(one), comparers.GetHashCode(same));
+
+        // A list of the type, and a type that a factory builds a comparer for.
+        var listType = typeof(List<>).MakeGenericType(type);
+        Assert.AreEqual(true, comparers.Equals(NewList(one), NewList(same), null));
+        Assert.AreEqual(false, comparers.Equals(NewList(one), NewList(other), null));
+
+        var pairType = typeof(KeyValuePair<,>).MakeGenericType(typeof(string), type);
+        Assert.AreEqual(true, comparers.Equals(NewPair(one), NewPair(same), null));
+        Assert.AreEqual(false, comparers.Equals(NewPair(one), NewPair(other), null));
+
+        return new WeakReference(type);
+
+        object NewList(PublicThing thing)
+        {
+            var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
+            list.Add(thing);
+            return list;
+        }
+
+        object NewPair(PublicThing thing) => Activator.CreateInstance(pairType, "k", thing)!;
+    }
 }
