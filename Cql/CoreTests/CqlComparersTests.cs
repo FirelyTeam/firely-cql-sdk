@@ -1217,22 +1217,22 @@ public class CqlComparersTests
 
         // A list of the type, and a type that a factory builds a comparer for.
         var listType = typeof(List<>).MakeGenericType(type);
-        Assert.AreEqual(true, comparers.Equals(NewList(one), NewList(same), null));
-        Assert.AreEqual(false, comparers.Equals(NewList(one), NewList(other), null));
+        Assert.AreEqual(true, comparers.Equals(newList(one), newList(same), null));
+        Assert.AreEqual(false, comparers.Equals(newList(one), newList(other), null));
 
         var pairType = typeof(KeyValuePair<,>).MakeGenericType(typeof(string), type);
-        Assert.AreEqual(true, comparers.Equals(NewPair(one), NewPair(same), null));
-        Assert.AreEqual(false, comparers.Equals(NewPair(one), NewPair(other), null));
+        Assert.AreEqual(true, comparers.Equals(newPair(one), newPair(same), null));
+        Assert.AreEqual(false, comparers.Equals(newPair(one), newPair(other), null));
 
         return new WeakReference(type);
 
-        object NewList(PublicThing thing)
+        object newList(PublicThing thing)
         {
             var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
             list.Add(thing);
             return list;
         }
 
-        object NewPair(PublicThing thing) => Activator.CreateInstance(pairType, "k", thing)!;
+        object newPair(PublicThing thing) => Activator.CreateInstance(pairType, "k", thing)!;
     }
 }

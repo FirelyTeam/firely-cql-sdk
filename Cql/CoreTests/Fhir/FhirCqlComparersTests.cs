@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using System.Collections.Concurrent;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
@@ -243,15 +241,15 @@ public class FhirCqlComparersTests
         for (var i = 0; i < values.Length; i++)
         {
             if (values[i] is { } value)
-                Check($"GetHashCode [{i}]", c => c.GetHashCode(value));
+                check($"GetHashCode [{i}]", c => c.GetHashCode(value));
 
             for (var j = 0; j < values.Length; j++)
             {
                 foreach (var precision in precisions)
                 {
-                    Check($"Compare [{i}] [{j}] {precision}", c => c.Compare(values[i], values[j], precision));
-                    Check($"Equals [{i}] [{j}] {precision}", c => c.Equals(values[i], values[j], precision));
-                    Check($"Equivalent [{i}] [{j}] {precision}", c => c.Equivalent(values[i], values[j], precision));
+                    check($"Compare [{i}] [{j}] {precision}", c => c.Compare(values[i], values[j], precision));
+                    check($"Equals [{i}] [{j}] {precision}", c => c.Equals(values[i], values[j], precision));
+                    check($"Equivalent [{i}] [{j}] {precision}", c => c.Equivalent(values[i], values[j], precision));
                 }
             }
         }
@@ -261,10 +259,10 @@ public class FhirCqlComparersTests
         // The table has to exercise the comparers, not only make them refuse.
         exceptionCount.Should().BeLessThan(outcomeCount / 2);
 
-        void Check(string what, Func<CqlComparers, object?> compare)
+        void check(string what, Func<CqlComparers, object?> compare)
         {
-            var expected = Outcome(() => compare(ofOneContext));
-            var actual = Outcome(() => compare(shared));
+            var expected = outcomeOf(() => compare(ofOneContext));
+            var actual = outcomeOf(() => compare(shared));
             outcomeCount++;
             if (expected is Type)
                 exceptionCount++;
@@ -273,7 +271,7 @@ public class FhirCqlComparersTests
         }
 
         // An exception counts as an outcome: the shared comparers have to refuse what the others refuse.
-        static object Outcome(Func<object?> compare)
+        static object outcomeOf(Func<object?> compare)
         {
             try
             {
@@ -415,13 +413,13 @@ public class FhirCqlComparersTests
     [TestMethod]
     public void GetShared_OptionsWithOwnMetricServiceReleased_ReleasesTheirComparers()
     {
-        var (weakOptions, weakMetricService, weakComparers) = ComparersOfNewOptions();
+        var (weakOptions, weakMetricService, weakComparers) = comparersOfNewOptions();
 
         CollectUntil(() => !weakOptions.IsAlive && !weakMetricService.IsAlive && !weakComparers.IsAlive)
             .Should().BeTrue("the comparers of an options object live as long as that object");
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static (WeakReference, WeakReference, WeakReference) ComparersOfNewOptions()
+        static (WeakReference, WeakReference, WeakReference) comparersOfNewOptions()
         {
             var options = new FhirCqlContextOptions { MetricService = NewMetricService() };
             var comparers = FhirCqlComparers.GetShared(options);
@@ -433,13 +431,13 @@ public class FhirCqlComparersTests
     [TestMethod]
     public void GetShared_ResourceIdComparerReleased_ReleasesItsComparers()
     {
-        var (weakIdComparer, weakComparers) = ComparersOfANewIdComparer();
+        var (weakIdComparer, weakComparers) = comparersOfANewIdComparer();
 
         CollectUntil(() => !weakIdComparer.IsAlive && !weakComparers.IsAlive)
             .Should().BeTrue("the comparers of a resource id comparer live as long as that comparer");
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static (WeakReference, WeakReference) ComparersOfANewIdComparer()
+        static (WeakReference, WeakReference) comparersOfANewIdComparer()
         {
             var idComparer = new OwnStringComparer();
             var comparers = FhirCqlComparers.GetShared(new FhirCqlContextOptions { ResourceIdComparer = idComparer });
@@ -488,7 +486,7 @@ public class FhirCqlComparersTests
     {
         const int threadCount = 12;
         var values = Values();
-        var expected = Outcomes(ComparersOfOneContext(null, StringComparer.OrdinalIgnoreCase, CodeInOperatorSemantics.Equivalent));
+        var expected = outcomesOf(ComparersOfOneContext(null, StringComparer.OrdinalIgnoreCase, CodeInOperatorSemantics.Equivalent));
 
         for (var round = 0; round < 5; round++)
         {
@@ -506,28 +504,28 @@ public class FhirCqlComparersTests
                 barrier.SignalAndWait();
                 var options = ownMetricService ? sharedOptions : new FhirCqlContextOptions { ResourceIdComparer = idComparer };
                 var context = FhirCqlContext.ForBundle(new Bundle(), options: options);
-                actual[thread] = Outcomes((CqlComparers)context.Operators.Comparer);
+                actual[thread] = outcomesOf((CqlComparers)context.Operators.Comparer);
             });
 
             actual.Should().AllSatisfy(outcomes => outcomes.Should().Equal(expected));
         }
 
-        string[] Outcomes(CqlComparers comparers)
+        string[] outcomesOf(CqlComparers comparers)
         {
             var outcomes = new List<string>();
             for (var i = 1; i < values.Length; i++)
             {
                 var value = values[i]!;
-                outcomes.Add(Outcome(() => comparers.GetHashCode(value)));
-                outcomes.Add(Outcome(() => comparers.Compare(value, values[i - 1], null)));
-                outcomes.Add(Outcome(() => comparers.Equals(value, value, null)));
-                outcomes.Add(Outcome(() => comparers.Equivalent(value, values[i - 1], null)));
+                outcomes.Add(outcomeOf(() => comparers.GetHashCode(value)));
+                outcomes.Add(outcomeOf(() => comparers.Compare(value, values[i - 1], null)));
+                outcomes.Add(outcomeOf(() => comparers.Equals(value, value, null)));
+                outcomes.Add(outcomeOf(() => comparers.Equivalent(value, values[i - 1], null)));
             }
 
             return [.. outcomes];
         }
 
-        static string Outcome(Func<object?> compare)
+        static string outcomeOf(Func<object?> compare)
         {
             try
             {
