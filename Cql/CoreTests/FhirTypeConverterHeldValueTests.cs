@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Primitives;
@@ -691,6 +689,52 @@ namespace CoreTests
 
         #endregion
 
+        #region The annotations of the Firely SDK
+
+        [TestMethod]
+        public void Find_AnnotationsThatAreNotAList_FindsTheHeldValue()
+        {
+            var element = new FhirDateTime("2024-02-29T10:30:15Z");
+            var converted = Converter.Convert<CqlDateTime>(element);
+            Assert.IsTrue(element.TryToSystemDateTime(out var parsed));
+            var source = new FhirTypeConverter.ParsedValue<FhirSystemDateTime>(parsed!, DeclaredPrecision: null);
+            var otherSource = new FhirTypeConverter.ParsedValue<FhirSystemDateTime>(parsed!, DateTimePrecision.Hour);
+            var annotations = element.Annotations(HeldDateTimeOfDateTime).Concat([new object(), "another annotation"]);
+            Assert.IsNotInstanceOfType<IReadOnlyList<object>>(annotations);
+
+            var found = FhirTypeConverter.HeldValue<FhirTypeConverter.ParsedValue<FhirSystemDateTime>, CqlDateTime>
+                .Find(annotations, source, out var heldCount);
+            var foundForOtherSource = FhirTypeConverter.HeldValue<FhirTypeConverter.ParsedValue<FhirSystemDateTime>, CqlDateTime>
+                .Find(annotations, otherSource, out var heldCountForOtherSource);
+
+            Assert.IsNotNull(found);
+            Assert.AreSame(converted, found.Value);
+            Assert.AreEqual(1, heldCount);
+            Assert.IsNull(foundForOtherSource);
+            Assert.AreEqual(1, heldCountForOtherSource);
+        }
+
+        [TestMethod]
+        public void Annotations_AnnotationAddedAfterwards_ListHandedOutBeforeStaysAsItWas()
+        {
+            // HeldValue reads the list of annotations while other threads may add theirs. That is safe as long
+            // as the Firely SDK stores a new list for every change and leaves a list it handed out alone.
+            var element = new FhirDateTime("2024-02-29T10:30:15Z");
+            element.AddAnnotation("first");
+            var before = element.Annotations(typeof(string));
+            var snapshot = before.ToArray();
+
+            element.AddAnnotation("second");
+            var afterAdd = element.Annotations(typeof(string));
+            element.RemoveAnnotations(typeof(string));
+
+            CollectionAssert.AreEqual(snapshot, before.ToArray());
+            CollectionAssert.AreEqual(new object[] { "first", "second" }, afterAdd.ToArray());
+            Assert.AreEqual(0, element.Annotations(typeof(string)).Count());
+        }
+
+        #endregion
+
         #region Several threads
 
         [TestMethod]
@@ -709,8 +753,8 @@ namespace CoreTests
                 var time = new Time(timeText);
                 var instant = new Instant { JsonValue = text };
 
-                // The Firely SDK parses an element on first use and that is not safe for several threads,
-                // so each element is parsed here before the threads start.
+                // Each element is parsed here, so that every thread reads the same parsed value and the
+                // results can be compared exactly. Convert_ManyThreadsOnElementsNotParsedBefore covers the rest.
                 Assert.IsTrue(dateTime.TryToSystemDateTime(out _));
                 Assert.IsTrue(date.TryToSystemDate(out _));
                 Assert.IsTrue(time.TryToSystemTime(out _));
@@ -756,18 +800,115 @@ namespace CoreTests
                     Assert.AreEqual(expectedInstant, result.Item6);
                 }
 
-                // Threads that converted at the same time may each have left a value. All are for the same
-                // source, so later conversions use the first.
+                // Threads that converted at the same time may each have left a value, all for the same source.
                 HeldCount(dateTime, HeldDateTimeOfDateTime).Should().BeInRange(1, threads);
                 HeldCount(date, HeldDateOfDate).Should().BeInRange(1, threads);
                 HeldCount(date, HeldDateTimeOfDate).Should().BeInRange(1, threads);
                 HeldCount(time, HeldTimeOfTime).Should().BeInRange(1, threads);
                 HeldCount(instant, HeldDateTimeOfInstant).Should().BeInRange(1, threads);
 
+                // The next conversion uses the first of them and removes the others.
                 var afterwards = Converter.Convert<CqlDateTime>(dateTime);
                 Assert.AreEqual(expectedDateTime, afterwards);
-                Assert.AreSame(afterwards, ConverterWithDefaultOffset.Convert<CqlDateTime>(dateTime));
                 results.Select(result => result.Item1).Should().Contain(held => ReferenceEquals(held, afterwards));
+                Assert.AreEqual(expectedDate, Converter.Convert<CqlDate>(date));
+                Assert.AreEqual(expectedDateAsDateTime, Converter.Convert<CqlDateTime>(date));
+                Assert.AreEqual(expectedTime, Converter.Convert<CqlTime>(time));
+                Assert.AreEqual(expectedInstant, Converter.Convert<CqlDateTime>(instant));
+
+                Assert.AreEqual(1, HeldCount(dateTime, HeldDateTimeOfDateTime));
+                Assert.AreEqual(1, HeldCount(date, HeldDateOfDate));
+                Assert.AreEqual(1, HeldCount(date, HeldDateTimeOfDate));
+                Assert.AreEqual(1, HeldCount(time, HeldTimeOfTime));
+                Assert.AreEqual(1, HeldCount(instant, HeldDateTimeOfInstant));
+                Assert.AreSame(afterwards, ConverterWithDefaultOffset.Convert<CqlDateTime>(dateTime));
+            }
+        }
+
+        [TestMethod]
+        public void Convert_ManyThreadsOnElementsNotParsedBefore_NoThreadGetsAnotherValue()
+        {
+            const int threads = 8;
+            const int elements = 2000;
+
+            var texts = Enumerable.Range(0, elements)
+                .Select(i => $"2024-{(i % 12) + 1:00}-{(i % 28) + 1:00}T10:{i % 60:00}:15+02:00")
+                .ToArray();
+            var dateTimes = texts.Select(text => new FhirDateTime(text)).ToArray();
+            var dates = texts.Select(text => new Date(text[..10])).ToArray();
+            var times = texts.Select(text => new Time(text[11..19])).ToArray();
+            var instants = texts.Select(text => new Instant { JsonValue = text }).ToArray();
+            var results = new (CqlDateTime?, CqlDate?, CqlTime?, CqlDateTime?)[threads][];
+
+            using var barrier = new Barrier(threads);
+            var workers = Enumerable.Range(0, threads).Select(t => new Thread(() =>
+            {
+                var mine = results[t] = new (CqlDateTime?, CqlDate?, CqlTime?, CqlDateTime?)[elements];
+                barrier.SignalAndWait();
+                for (var i = 0; i < elements; i++)
+                {
+                    mine[i] = (
+                        valueOrNull(() => Converter.Convert<CqlDateTime>(dateTimes[i])),
+                        valueOrNull(() => Converter.Convert<CqlDate>(dates[i])),
+                        valueOrNull(() => Converter.Convert<CqlTime>(times[i])),
+                        valueOrNull(() => Converter.Convert<CqlDateTime>(instants[i])));
+                }
+            })).ToArray();
+
+            // The first parse of an element by the Firely SDK is not atomic. A thread that reads while another
+            // thread parses can get no parsed value from the SDK: the conversion then returns null or throws a
+            // NullReferenceException, with or without a held value. Both count as "no value" here.
+            static T? valueOrNull<T>(Func<T?> convert) where T : class
+            {
+                try
+                {
+                    return convert();
+                }
+                catch (NullReferenceException)
+                {
+                    return null;
+                }
+            }
+
+            foreach (var worker in workers) worker.Start();
+            foreach (var worker in workers) worker.Join();
+
+            for (var i = 0; i < elements; i++)
+            {
+                var expectedDateTime = Converter.Convert<CqlDateTime>(new FhirDateTime(texts[i]));
+                var expectedDate = Converter.Convert<CqlDate>(new Date(texts[i][..10]));
+                var expectedTime = Converter.Convert<CqlTime>(new Time(texts[i][11..19]));
+                var expectedInstant = Converter.Convert<CqlDateTime>(new Instant { JsonValue = texts[i] });
+                Assert.IsNotNull(expectedDateTime);
+                Assert.IsNotNull(expectedDate);
+                Assert.IsNotNull(expectedTime);
+                Assert.IsNotNull(expectedInstant);
+
+                // Any value that a thread did get is the value of a new element.
+                foreach (var ofThread in results)
+                {
+                    var (dateTime, date, time, instant) = ofThread[i];
+                    if (dateTime is not null) Assert.AreEqual(expectedDateTime, dateTime);
+                    if (date is not null) Assert.AreEqual(expectedDate, date);
+                    if (time is not null) Assert.AreEqual(expectedTime, time);
+                    if (instant is not null) Assert.AreEqual(expectedInstant, instant);
+                }
+
+                // A thread that got no value left nothing behind: the element converts to its value afterwards.
+                Assert.AreEqual(expectedDateTime, Converter.Convert<CqlDateTime>(dateTimes[i]));
+                Assert.AreEqual(expectedDate, Converter.Convert<CqlDate>(dates[i]));
+                Assert.AreEqual(expectedTime, Converter.Convert<CqlTime>(times[i]));
+                Assert.AreEqual(expectedInstant, Converter.Convert<CqlDateTime>(instants[i]));
+
+                // A second conversion leaves one held value, whatever the threads left.
+                Converter.Convert<CqlDateTime>(dateTimes[i]);
+                Converter.Convert<CqlDate>(dates[i]);
+                Converter.Convert<CqlTime>(times[i]);
+                Converter.Convert<CqlDateTime>(instants[i]);
+                Assert.AreEqual(1, HeldCount(dateTimes[i], HeldDateTimeOfDateTime));
+                Assert.AreEqual(1, HeldCount(dates[i], HeldDateOfDate));
+                Assert.AreEqual(1, HeldCount(times[i], HeldTimeOfTime));
+                Assert.AreEqual(1, HeldCount(instants[i], HeldDateTimeOfInstant));
             }
         }
 

@@ -739,7 +739,11 @@ namespace Hl7.Cql.Fhir
             where TValue : class
         {
             private readonly TSource _source = source;
-            private readonly TValue _value = value;
+
+            /// <summary>
+            /// The CQL value converted from the source.
+            /// </summary>
+            internal TValue Value { get; } = value;
 
             /// <summary>
             /// Returns the value <paramref name="element"/> holds for <paramref name="source"/>. When it holds
@@ -750,33 +754,57 @@ namespace Hl7.Cql.Fhir
             /// <param name="convert">The conversion. Its result must depend on <paramref name="source"/> only.</param>
             public static TValue GetOrConvert(M.Base element, TSource source, Func<TSource, TValue> convert)
             {
-                // The Firely SDK never changes a list of annotations after it handed it out: adding an
-                // annotation stores a copy of the list. Reading it here is safe while other threads add theirs.
-                var annotations = element.Annotations(typeof(HeldValue<TSource, TValue>));
-                var holdsOtherSource = false;
+                var held = Find(element.Annotations(typeof(HeldValue<TSource, TValue>)), source, out var heldCount);
+                if (held is null)
+                    held = new HeldValue<TSource, TValue>(source, convert(source));
+                else if (heldCount == 1)
+                    return held.Value;
+
+                // An element keeps one held value. More are present after its value changed, and after
+                // several threads converted it at the same time: each of those adds one, all for the same
+                // source and with equal values.
+                if (heldCount > 0)
+                    element.RemoveAnnotations(typeof(HeldValue<TSource, TValue>));
+
+                element.AddAnnotation(held);
+                return held.Value;
+            }
+
+            /// <summary>
+            /// Returns the first of <paramref name="annotations"/> that holds a value for
+            /// <paramref name="source"/>, or <see langword="null"/> when there is none.
+            /// </summary>
+            /// <param name="annotations">The annotations of this type on an element.</param>
+            /// <param name="source">The source the held value must have been converted from.</param>
+            /// <param name="heldCount">The number of held values among <paramref name="annotations"/>, for any source.</param>
+            internal static HeldValue<TSource, TValue>? Find(IEnumerable<object> annotations, TSource source, out int heldCount)
+            {
+                HeldValue<TSource, TValue>? found = null;
+                heldCount = 0;
+
+                // The Firely SDK hands out a list. Reading it by index allocates nothing.
                 if (annotations is IReadOnlyList<object> list)
                 {
                     for (var i = 0; i < list.Count; i++)
-                    {
-                        if (list[i] is not HeldValue<TSource, TValue> held)
-                            continue;
-
-                        if (held._source.Equals(source))
-                            return held._value;
-
-                        holdsOtherSource = true;
-                    }
+                        examine(list[i], ref heldCount);
+                }
+                else
+                {
+                    foreach (var annotation in annotations)
+                        examine(annotation, ref heldCount);
                 }
 
-                var value = convert(source);
+                return found;
 
-                // An element holds one value per source it currently has. Threads that convert the same
-                // element at the same time may each add one, for the same source and with equal values.
-                if (holdsOtherSource)
-                    element.RemoveAnnotations(typeof(HeldValue<TSource, TValue>));
+                void examine(object annotation, ref int count)
+                {
+                    if (annotation is not HeldValue<TSource, TValue> held)
+                        return;
 
-                element.AddAnnotation(new HeldValue<TSource, TValue>(source, value));
-                return value;
+                    count++;
+                    if (found is null && held._source.Equals(source))
+                        found = held;
+                }
             }
         }
 
