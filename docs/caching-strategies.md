@@ -13,10 +13,10 @@ Evaluating CQL goes through roughly four stages. Each has its own cache:
 | Translate CQL → ELM → C# → assembly | Package once, ship the assemblies | Build time | n/a — see [cql-packager.md](cql-packager.md) |
 | Load assemblies + JIT-compile them | [`LibrarySetInvokerPool`](#2-library-set-pooling-across-evaluations) | Process | **off** |
 | Evaluate a definition | [`CqlContext` evaluation cache](#3-evaluation-caching-within-one-context) | One `CqlContext` | **off** |
-| Convert `FhirDateTime` → `CqlDateTime` | [None — the conversion is not cached](#4-fhir-datetime-conversion-not-cached) | n/a | n/a |
+| Convert a FHIR `date`, `dateTime`, `instant` or `time` element to a CQL value | [The element holds its converted value](#4-fhir-datetime-conversion-held-on-the-element) | One FHIR element | on |
 | Extract codings from a bundle for retrieves | Automatic, inside `BundleDataSource` | One bundle | on |
 
-The last one needs no configuration: retrieves over a `Bundle` extract each resource's codings once per bundle and reuse them. It is listed only so you know it is already handled.
+The last two need no configuration. Retrieves over a `Bundle` extract each resource's codings once per bundle and reuse them, and a FHIR date or time element holds the CQL value converted from it. They are listed only so you know they are already handled.
 
 ## 2. Library-set pooling (across evaluations)
 
@@ -80,13 +80,23 @@ Use `EvaluationCacheProfile.Concurrent` instead only when several threads evalua
 
 Runnable example: **340 Caching Example**.
 
-## 4. FHIR date/time conversion (not cached)
+## 4. FHIR date/time conversion (held on the element)
 
-Converting `FhirDateTime` values to `CqlDateTime` is not memoized, and there is nothing to configure. Every conversion parses the value and builds a fresh `CqlDateTime`; the result depends only on the FHIR value, so converting the same value twice yields equal results.
+**Problem it solves.** CQL reads the same FHIR element many times during one evaluation: every definition that compares an encounter period or a birth date converts those elements again. Each conversion of a `FhirDateTime`, `Date`, `Instant` or `Time` to a `CqlDateTime`, `CqlDate` or `CqlTime` builds a new CQL value.
 
-What *is* reused is the `TypeConverter` itself. One is built per (model, default timezone offset) pair and shared by every context that asks for that pair, because building one reflects over every FHIR enum. `FhirCqlContextOptions.OverrideModelInspector` and `FhirCqlContextOptions.OverrideConverterTimezoneOffset` select the pair; `OverrideTypeConverter` bypasses the sharing entirely.
+**What happens.** The first conversion of an element leaves the CQL value on that element, as a Firely SDK annotation of a type internal to this SDK. A later conversion of the same element returns that value. There is nothing to configure.
 
-Measurement is the reason there is no conversion cache. A process-wide LRU over this conversion saved no measurable wall-clock time, while consulting it — hashing and looking up the ISO 8601 string on every conversion — cost about 8.6 % of active CPU on the conversion path. Removing it trades a modest, gen0-only allocation increase for less work per conversion, and drops process-wide mutable state keyed by patient data. See [#1483](https://github.com/FirelyTeam/firely-cql-sdk/issues/1483) and [#1487](https://github.com/FirelyTeam/firely-cql-sdk/issues/1487).
+**The result is the result of converting again.** A held value is returned only while the element still has what the value was converted from: the value the Firely SDK parsed from the element, and the precision its `time-precision` extension declares. The Firely SDK replaces the parsed value whenever the value of the element is set, so an element that was changed is converted again, and its held value is replaced. A value that does not convert (absent or invalid text) holds nothing and is converted on every call, with the same `null` or exception as the first call.
+
+**Scope and lifetime.** The value belongs to the element. It is reachable only through that element and is collected with it, so no data of one bundle is reachable from another, and no state is shared between contexts beyond the elements they share. The conversion reads the element only, so every `TypeConverter` gives the same value for an element, whatever its default timezone offset: that offset applies to the other direction, CQL to FHIR. Several threads may convert the same element at the same time; each gets a value equal to that of a single conversion.
+
+**What it costs.** A converted element keeps its CQL value and the annotation that holds it for as long as the element lives: about 0.5 KB for a `Date` and about 1 KB for a `FhirDateTime`. `DeepCopy` and `CopyTo` copy annotations, so a copy starts with the holder of the original; the copy has its own parsed value, so its first conversion converts again and replaces it. Serialization and `IsExactly` do not read annotations.
+
+**CQL values are shared.** Two conversions of one element return the same `CqlDateTime` instance. Treat a converted value as immutable, like every other CQL value.
+
+What is also reused is the `TypeConverter` itself. One is built per (model, default timezone offset) pair and shared by every context that asks for that pair, because building one reflects over every FHIR enum. `FhirCqlContextOptions.OverrideModelInspector` and `FhirCqlContextOptions.OverrideConverterTimezoneOffset` select the pair; `OverrideTypeConverter` bypasses the sharing entirely.
+
+There is no process-wide conversion cache keyed by the text of the value. Measurement is the reason: an LRU over this conversion saved no measurable wall-clock time, while consulting it — hashing and looking up the ISO 8601 string on every conversion — cost about 8.6 % of active CPU on the conversion path, and it was process-wide mutable state keyed by patient data. See [#1483](https://github.com/FirelyTeam/firely-cql-sdk/issues/1483) and [#1487](https://github.com/FirelyTeam/firely-cql-sdk/issues/1487). The value held on the element has none of these costs: finding it hashes no text and takes no lock, and it helps exactly where a conversion repeats, on the same element.
 
 ## 5. Sharing one context across threads
 

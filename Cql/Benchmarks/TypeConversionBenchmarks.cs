@@ -29,6 +29,8 @@ public class TypeConversionBenchmarks
     private object[] _enums = null!;
     private object[] _dateTimes = null!;
     private object[] _quantities = null!;
+    private object[] _dates = null!;
+    private string[] _dateTimeTexts = null!;
 
     /// <summary>
     /// How many values are converted, i.e. how many elements the surrounding query has.
@@ -51,6 +53,16 @@ public class TypeConversionBenchmarks
         _dateTimes = Enumerable
             .Range(0, Values)
             .Select(i => (object)new FhirDateTime($"2024-{(i % 12) + 1:00}-{(i % 28) + 1:00}T09:00:00+00:00"))
+            .ToArray();
+
+        _dateTimeTexts = Enumerable
+            .Range(0, Values)
+            .Select(i => $"2024-{(i % 12) + 1:00}-{(i % 28) + 1:00}T09:00:00+00:00")
+            .ToArray();
+
+        _dates = Enumerable
+            .Range(0, Values)
+            .Select(i => (object)new Date($"2024-{(i % 12) + 1:00}-{(i % 28) + 1:00}"))
             .ToArray();
 
         _quantities = Enumerable
@@ -83,6 +95,49 @@ public class TypeConversionBenchmarks
         foreach (var value in _dateTimes)
         {
             if (_operators.Convert<CqlDateTime>(value) is not null)
+                count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// The first conversion of an element: each element is created here and converted once. Compare it with
+    /// <see cref="CreateFhirDateTime"/>, which creates the same elements and converts none.
+    /// </summary>
+    [Benchmark(Description = "New FhirDateTime to CqlDateTime, once")]
+    public int NewFhirDateTimeToCqlDateTime()
+    {
+        var count = 0;
+        foreach (var text in _dateTimeTexts)
+        {
+            if (_operators.Convert<CqlDateTime>(new FhirDateTime(text)) is not null)
+                count++;
+        }
+
+        return count;
+    }
+
+    [Benchmark(Description = "New FhirDateTime, not converted")]
+    public int CreateFhirDateTime()
+    {
+        var count = 0;
+        foreach (var text in _dateTimeTexts)
+        {
+            if (new FhirDateTime(text).Value is not null)
+                count++;
+        }
+
+        return count;
+    }
+
+    [Benchmark(Description = "Date to CqlDate")]
+    public int DateToCqlDate()
+    {
+        var count = 0;
+        foreach (var value in _dates)
+        {
+            if (_operators.Convert<CqlDate>(value) is not null)
                 count++;
         }
 

@@ -15,6 +15,9 @@ using Hl7.Fhir.Utility;
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Fhir.Model;
 using M = Hl7.Fhir.Model;
+using FhirSystemDate = Hl7.Fhir.ElementModel.Types.Date;
+using FhirSystemDateTime = Hl7.Fhir.ElementModel.Types.DateTime;
+using FhirSystemTime = Hl7.Fhir.ElementModel.Types.Time;
 
 namespace Hl7.Cql.Fhir
 {
@@ -191,18 +194,14 @@ namespace Hl7.Cql.Fhir
             add((M.FhirDecimal p) => p.Value);
             add((M.Markdown p) => p.Value);
             add((M.Instant p) => p.Value);
-            add((M.Instant p) => p.Value switch
-            {
-                { } dto => new CqlDateTime(dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, dto.Offset.Minutes),
-                _ => null
-            });
+            add((M.Instant p) => InstantToCqlDateTime(p));
             add((M.FhirUrl p) => p.Value);
             add((M.Integer c) => new M.UnsignedInt(c.Value));
             add((M.Integer c) => new M.PositiveInt(c.Value));
             add((M.Code c) => c.Value);
             add((M.Code c) => new CqlCode { code = c.Value });
-            add((M.Date f) => f.TryToSystemDate(out var date) ? new CqlDate(date!.Years!.Value, date.Months, date.Days) : null);
-            add((M.Date f) => f.TryToSystemDate(out var date) ? new CqlDateTime(date!.Years!.Value, date.Months, date.Days, 0, 0, 0, 0, 0, 0) : null);
+            add((M.Date f) => FhirDateToCqlDate(f));
+            add((M.Date f) => FhirDateToCqlDateTime(f));
             add((M.Date f) => f.ToString());
             add((M.Time f) => FhirTimeToCqlTime(f));
             add((M.Time f) => f.ToString());
@@ -590,15 +589,29 @@ namespace Hl7.Cql.Fhir
         /// <see langword="null"/> when the extension is absent or carries a code that does not describe
         /// a time component (coarser precisions are natively representable and never need the extension).
         /// </summary>
-        private static DateTimePrecision? GetDeclaredTimePrecision(M.PrimitiveType element) =>
-            element.GetExtensionValue<M.Code>(TimePrecisionExtensionUrl)?.Value switch
+        private static DateTimePrecision? GetDeclaredTimePrecision(M.PrimitiveType element)
+        {
+            // The first extension with the URL decides, as it does for GetExtensionValue. The loop reads the
+            // list in place, because this runs on every conversion of the element.
+            var extensions = element.Extension;
+            for (var i = 0; i < extensions.Count; i++)
             {
-                "h" => DateTimePrecision.Hour,
-                "min" => DateTimePrecision.Minute,
-                "s" => DateTimePrecision.Second,
-                "ms" => DateTimePrecision.Millisecond,
-                _ => null
-            };
+                var extension = extensions[i];
+                if (extension.Url != TimePrecisionExtensionUrl)
+                    continue;
+
+                return (extension.Value as M.Code)?.Value switch
+                {
+                    "h" => DateTimePrecision.Hour,
+                    "min" => DateTimePrecision.Minute,
+                    "s" => DateTimePrecision.Second,
+                    "ms" => DateTimePrecision.Millisecond,
+                    _ => null
+                };
+            }
+
+            return null;
+        }
 
         // The inverse of CqlTimeToFhirTime: a time-precision extension marks zero-padded components,
         // so drop them to restore the value's original partial precision.
@@ -607,14 +620,21 @@ namespace Hl7.Cql.Fhir
             if (!f.TryToSystemTime(out var time))
                 return null;
 
-            var hours = time!.Hours!.Value;
-            return GetDeclaredTimePrecision(f) switch
-            {
-                DateTimePrecision.Hour => new CqlTime(hours, null, null, null, null, null),
-                DateTimePrecision.Minute => new CqlTime(hours, time.Minutes, null, null, null, null),
-                DateTimePrecision.Second => new CqlTime(hours, time.Minutes, time.Seconds, null, null, null),
-                _ => new CqlTime(hours, time.Minutes, time.Seconds, time.Millis, null, null)
-            };
+            return HeldValue<ParsedValue<FhirSystemTime>, CqlTime>.GetOrConvert(
+                f,
+                new ParsedValue<FhirSystemTime>(time!, GetDeclaredTimePrecision(f)),
+                static source =>
+                {
+                    var time = source.Value;
+                    var hours = time.Hours!.Value;
+                    return source.DeclaredPrecision switch
+                    {
+                        DateTimePrecision.Hour => new CqlTime(hours, null, null, null, null, null),
+                        DateTimePrecision.Minute => new CqlTime(hours, time.Minutes, null, null, null, null),
+                        DateTimePrecision.Second => new CqlTime(hours, time.Minutes, time.Seconds, null, null, null),
+                        _ => new CqlTime(hours, time.Minutes, time.Seconds, time.Millis, null, null)
+                    };
+                });
         }
 
         // The conversion registered for FhirDateTime: the precision a time-precision extension declares,
@@ -629,15 +649,135 @@ namespace Hl7.Cql.Fhir
             if (!f.TryToSystemDateTime(out var dt))
                 return null;
 
-            var offsetHours = dt!.HasOffset ? dt.Offset!.Value.Hours : (int?)null;
-            var offsetMinutes = dt.HasOffset ? dt.Offset!.Value.Minutes : (int?)null;
-            return declaredPrecision switch
+            return HeldValue<ParsedValue<FhirSystemDateTime>, CqlDateTime>.GetOrConvert(
+                f,
+                new ParsedValue<FhirSystemDateTime>(dt!, declaredPrecision),
+                static source =>
+                {
+                    var dt = source.Value;
+                    var offsetHours = dt.HasOffset ? dt.Offset!.Value.Hours : (int?)null;
+                    var offsetMinutes = dt.HasOffset ? dt.Offset!.Value.Minutes : (int?)null;
+                    return source.DeclaredPrecision switch
+                    {
+                        DateTimePrecision.Hour => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, null, null, null, offsetHours, offsetMinutes),
+                        DateTimePrecision.Minute => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, null, null, offsetHours, offsetMinutes),
+                        DateTimePrecision.Second => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, dt.Seconds, null, offsetHours, offsetMinutes),
+                        _ => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, dt.Seconds, dt.Millis, offsetHours, offsetMinutes)
+                    };
+                });
+        }
+
+        private static CqlDate? FhirDateToCqlDate(M.Date f) =>
+            f.TryToSystemDate(out var date)
+                ? HeldValue<ParsedValue<FhirSystemDate>, CqlDate>.GetOrConvert(
+                    f,
+                    new ParsedValue<FhirSystemDate>(date!, DeclaredPrecision: null),
+                    static source => new CqlDate(source.Value.Years!.Value, source.Value.Months, source.Value.Days))
+                : null;
+
+        private static CqlDateTime? FhirDateToCqlDateTime(M.Date f) =>
+            f.TryToSystemDate(out var date)
+                ? HeldValue<ParsedValue<FhirSystemDate>, CqlDateTime>.GetOrConvert(
+                    f,
+                    new ParsedValue<FhirSystemDate>(date!, DeclaredPrecision: null),
+                    static source => new CqlDateTime(source.Value.Years!.Value, source.Value.Months, source.Value.Days, 0, 0, 0, 0, 0, 0))
+                : null;
+
+        private static CqlDateTime? InstantToCqlDateTime(M.Instant p) =>
+            p.Value is { } dto
+                ? HeldValue<ExactInstant, CqlDateTime>.GetOrConvert(
+                    p,
+                    new ExactInstant(dto),
+                    static source =>
+                    {
+                        var dto = source.Value;
+                        return new CqlDateTime(dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, dto.Offset.Minutes);
+                    })
+                : null;
+
+        /// <summary>
+        /// The value the Firely SDK parsed from a FHIR date, dateTime or time element, together with the
+        /// precision its <see cref="TimePrecisionExtensionUrl"/> extension declares: all that a conversion
+        /// of that element to a CQL value reads.
+        /// </summary>
+        /// <remarks>
+        /// Two instances are equal only when they hold the same parsed object. The Firely SDK keeps that
+        /// object on the element and replaces it whenever the value of the element is set, so an element
+        /// that was changed never equals what was read from it before.
+        /// </remarks>
+        internal readonly record struct ParsedValue<T>(T Value, DateTimePrecision? DeclaredPrecision)
+            where T : class
+        {
+            public bool Equals(ParsedValue<T> other) =>
+                ReferenceEquals(Value, other.Value) && DeclaredPrecision == other.DeclaredPrecision;
+
+            public override int GetHashCode() =>
+                HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Value), DeclaredPrecision);
+        }
+
+        /// <summary>
+        /// The value of a FHIR instant element. Two instances are equal only when they have both the same
+        /// point in time and the same offset, because the converted CQL value carries the offset.
+        /// </summary>
+        internal readonly record struct ExactInstant(DateTimeOffset Value)
+        {
+            public bool Equals(ExactInstant other) => Value.EqualsExact(other.Value);
+
+            public override int GetHashCode() => HashCode.Combine(Value.UtcTicks, Value.Offset);
+        }
+
+        /// <summary>
+        /// An annotation on a FHIR element that holds the CQL value converted from it, together with the
+        /// source that value was converted from.
+        /// </summary>
+        /// <remarks>
+        /// An instance is immutable. The held value is returned only for a source equal to the one it was
+        /// converted from, so an element whose value changed is converted again.
+        /// </remarks>
+        internal sealed class HeldValue<TSource, TValue>(TSource source, TValue value)
+            where TSource : struct, IEquatable<TSource>
+            where TValue : class
+        {
+            private readonly TSource _source = source;
+            private readonly TValue _value = value;
+
+            /// <summary>
+            /// Returns the value <paramref name="element"/> holds for <paramref name="source"/>. When it holds
+            /// none, converts <paramref name="source"/> and leaves the result on the element.
+            /// </summary>
+            /// <param name="element">The FHIR element that <paramref name="source"/> was read from.</param>
+            /// <param name="source">Everything <paramref name="convert"/> reads.</param>
+            /// <param name="convert">The conversion. Its result must depend on <paramref name="source"/> only.</param>
+            public static TValue GetOrConvert(M.Base element, TSource source, Func<TSource, TValue> convert)
             {
-                DateTimePrecision.Hour => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, null, null, null, offsetHours, offsetMinutes),
-                DateTimePrecision.Minute => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, null, null, offsetHours, offsetMinutes),
-                DateTimePrecision.Second => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, dt.Seconds, null, offsetHours, offsetMinutes),
-                _ => new CqlDateTime(dt.Years!.Value, dt.Months, dt.Days, dt.Hours, dt.Minutes, dt.Seconds, dt.Millis, offsetHours, offsetMinutes)
-            };
+                // The Firely SDK never changes a list of annotations after it handed it out: adding an
+                // annotation stores a copy of the list. Reading it here is safe while other threads add theirs.
+                var annotations = element.Annotations(typeof(HeldValue<TSource, TValue>));
+                var holdsOtherSource = false;
+                if (annotations is IReadOnlyList<object> list)
+                {
+                    for (var i = 0; i < list.Count; i++)
+                    {
+                        if (list[i] is not HeldValue<TSource, TValue> held)
+                            continue;
+
+                        if (held._source.Equals(source))
+                            return held._value;
+
+                        holdsOtherSource = true;
+                    }
+                }
+
+                var value = convert(source);
+
+                // An element holds one value per source it currently has. Threads that convert the same
+                // element at the same time may each add one, for the same source and with equal values.
+                if (holdsOtherSource)
+                    element.RemoveAnnotations(typeof(HeldValue<TSource, TValue>));
+
+                element.AddAnnotation(new HeldValue<TSource, TValue>(source, value));
+                return value;
+            }
         }
 
         // CQL Time values have no date component; anchor them on the minimum FHIR date
