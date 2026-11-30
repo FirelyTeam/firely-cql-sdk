@@ -722,6 +722,43 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("sort by a, b, c", new[] { 3, 6, 1, 4, 5, 2 })]
+        [DataRow("sort by a desc, b, c desc", new[] { 2, 5, 6, 3, 4, 1 })]
+        [DataRow("sort by a, b desc, c", new[] { 1, 4, 3, 6, 5, 2 })]
+        public void Sort_by_three_columns_orders_ties_by_each_next_item(string sort, int[] expectedIds)
+        {
+            // Every pair of rows that ties on a and b is ordered by c alone.
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression($$"""
+                (({ Tuple { id: 1, a: 1, b: 2, c: 1 },
+                    Tuple { id: 2, a: 2, b: 1, c: 2 },
+                    Tuple { id: 3, a: 1, b: 1, c: 1 },
+                    Tuple { id: 4, a: 1, b: 2, c: 2 },
+                    Tuple { id: 5, a: 2, b: 1, c: 1 },
+                    Tuple { id: 6, a: 1, b: 1, c: 2 } }) T {{sort}}) S return S.id
+                """);
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            ((Query)query.source[0].expression).sort.by.Should().HaveCount(3);
+            Run<IEnumerable<int?>>(query, lib).Should().Equal(expectedIds.Cast<int?>());
+        }
+
+        [TestMethod]
+        [DataRow("sort by a, b", new[] { 4, 2, 3, 1 })]
+        [DataRow("sort by a desc, b", new[] { 1, 3, 4, 2 })]
+        [DataRow("sort by a desc, b desc", new[] { 1, 3, 2, 4 })]
+        public void Sort_by_two_columns_orders_nulls_in_the_first_key_by_the_second(string sort, int[] expectedIds)
+        {
+            // Null sorts first ascending and last descending; the rows whose first key is null tie on it.
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression($$"""
+                (({ Tuple { id: 1, a: 2, b: 1 },
+                    Tuple { id: 2, a: null as Integer, b: 5 },
+                    Tuple { id: 3, a: 1, b: 3 },
+                    Tuple { id: 4, a: null as Integer, b: 4 } }) T {{sort}}) S return S.id
+                """);
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            Run<IEnumerable<int?>>(query, lib).Should().Equal(expectedIds.Cast<int?>());
+        }
+
+        [TestMethod]
         public void UnresolvedQuerySourceIsReported()
         {
             var library = CreateCqlToolkit().MakeLibrary("""
