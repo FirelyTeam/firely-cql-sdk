@@ -183,6 +183,14 @@ namespace Hl7.Cql.CqlToElm
 
             // An error on a node that never received a locator of its own takes the closest enclosing one.
             library.FillMissingErrorPositions();
+
+            // Every error names the library it was found in, unless it already names another one.
+            foreach (var error in library.GetErrors().Where(e => e.libraryId is null))
+            {
+                error.librarySystem = string.IsNullOrEmpty(Identifier.system) ? null : Identifier.system;
+                error.libraryId = Identifier.id;
+                error.libraryVersion = Identifier.version;
+            }
             return library;
         }
 
