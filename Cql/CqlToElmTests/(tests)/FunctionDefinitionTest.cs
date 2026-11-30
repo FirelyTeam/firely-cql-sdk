@@ -77,6 +77,50 @@ namespace Hl7.Cql.CqlToElm.Test
             library.statements.OfType<FunctionDef>().Where(f => f.name == "Twice").Should().ContainSingle();
         }
 
+        private static Library Translate(string cql)
+        {
+            var source = CqlLibraryString.Parse(cql);
+            return CreateCqlToolkit().AddCqlLibraries([source]).TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+        }
+
+        [DataTestMethod]
+        [DataRow("Procedure", "AllergyIntolerance")]
+        [DataRow("Integer", "AllergyIntolerance")]
+        [DataRow("AllergyIntolerance", "Any")]
+        public void Overloads_That_Clash_Only_Because_An_Operand_Type_Is_Unresolved_Report_The_Operand_Types(string first, string second)
+        {
+            // Without the model, Procedure and AllergyIntolerance fall back to Any, so the overloads can have the same
+            // operand types; that is a consequence of the unresolved types, which are what is reported.
+            var library = Translate($"""
+                library FuncTest version '1.0.0'
+                using Unknown version '1.0.0'
+                define function f(x {first}): 1
+                define function f(x {second}): 2
+                """);
+
+            var errors = library.GetErrors();
+            errors.Select(e => e.message).Should().NotContain(m => m.Contains("already defined"));
+            errors.Select(e => e.message).Should().Contain("Model Unknown version 1.0.0 is not available.");
+            var unresolved = new[] { first, second }.Count(t => t is not ("Integer" or "Any"));
+            errors.Where(e => e.message == "A named type is required in this context.").Should().HaveCount(unresolved)
+                  .And.OnlyContain(e => e.HasPosition());
+        }
+
+        [TestMethod]
+        public void An_Unresolved_Operand_Type_Does_Not_Hide_A_Redefinition_Of_Another_Overload()
+        {
+            var library = Translate("""
+                library FuncTest version '1.0.0'
+                using Unknown version '1.0.0'
+                define function f(x Procedure): 1
+                define function f(x Integer): 2
+                define function f(x Integer): 3
+                """);
+
+            library.GetErrors().Select(e => e.message).Should()
+                   .Contain("A function named f with the same type of arguments is already defined in this library.");
+        }
+
         [TestMethod]
         public void OverloadWithADifferentSignatureIsAllowed()
         {

@@ -208,6 +208,11 @@ namespace Hl7.Cql.CqlToElm
         }
 
         /// <summary>
+        /// Adds an error that belongs to the library as a whole, keeping the position it already has.
+        /// </summary>
+        public void AddError(CqlToElmError error) => errors.Add(error);
+
+        /// <summary>
         /// Enters a scope that is directly descended from this Library's root scope.
         /// This can be used, e.g. while evaluating function definitions to ensure that
         /// building a FunctionDef while in the midst of building another one does not allow

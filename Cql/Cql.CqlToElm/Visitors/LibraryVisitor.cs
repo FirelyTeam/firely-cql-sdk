@@ -352,10 +352,31 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         if (!table.TryAdd(dd))
                         {
                             // The name is taken either by a function with the same operand types or by a non-function.
-                            var message = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement
-                                ? MessagingProvider.FunctionRedefined(dd.Name)
-                                : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
-                            LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            var isFunction = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement;
+                            var operandErrors = signature
+                                .SelectMany(op => op.GetErrors().Select(error =>
+                                {
+                                    // The operand is not in the library, so its errors get their position here.
+                                    if (!error.HasPosition())
+                                        error.TrySetPosition(op.locator ?? fdCtx.Locator());
+                                    return error;
+                                }))
+                                .ToArray();
+                            if (isFunction && (operandErrors.Length > 0 || clashesWithOperandErrors(existing!, dd)))
+                            {
+                                // An operand type that could not be resolved falls back to Any, so the operand types
+                                // can be the same only because of that error. Report the operand errors of the function
+                                // that is left out, as the definition carrying them is not in the library.
+                                foreach (var error in operandErrors)
+                                    LibraryBuilder.AddError(error);
+                            }
+                            else
+                            {
+                                var message = isFunction
+                                    ? MessagingProvider.FunctionRedefined(dd.Name)
+                                    : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
+                                LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            }
                         }
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)
@@ -445,6 +466,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                     return functionDef;
                 }
+            }
+
+            /// <summary>
+            /// Whether <paramref name="function"/> has the same operand types as an overload of <paramref name="existing"/>
+            /// whose operands carry errors, so that the two are the same only because an operand type could not be resolved.
+            /// </summary>
+            private static bool clashesWithOperandErrors(IDefinitionElement existing, IHasSignature function)
+            {
+                IEnumerable<IHasSignature> overloads = existing switch
+                {
+                    OverloadedFunctionDef ol => ol.Functions,
+                    IHasSignature f => [f],
+                    _ => []
+                };
+                return overloads.Any(o => Compiler.ExpressionSignatureComparer.Instance.Equals(o, function)
+                                          && o.Operands.Any(op => op.GetErrors().Length > 0));
             }
 
             private void add(IDefinitionElement s)

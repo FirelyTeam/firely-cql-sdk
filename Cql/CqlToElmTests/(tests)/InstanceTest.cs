@@ -63,5 +63,37 @@ namespace Hl7.Cql.CqlToElm.Test
             instance.element[0].value.resultTypeSpecifier.Should().Be(
                 new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}ClaimResponse.Item.Adjudication").ToNamedType().ToListType());
         }
+
+        [TestMethod]
+        public void Instance_Element_Set_To_A_List_Of_A_Type_Declared_Through_A_Nested_Specifier()
+        {
+            // Parameters.Parameter.part is a list whose element type is a nested NamedTypeSpecifier.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NestedPart version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define "P": FHIR.Parameters.Parameter { name: FHIR.string { value: 'x' }, part: { FHIR.Parameters.Parameter { name: FHIR.string { value: 'y' } } } }
+                """);
+
+            var instance = library.ShouldDefine<ExpressionDef>("P").expression.Should().BeOfType<Instance>().Subject;
+            instance.element.Single(e => e.name == "part").value.resultTypeSpecifier.Should().Be(
+                new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Parameters.Parameter").ToNamedType().ToListType());
+        }
+
+        [TestMethod]
+        public void Instance_Element_Set_To_A_List_Of_A_Type_Declared_By_Name()
+        {
+            // Account.identifier is a list whose element type is given by the elementType attribute.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NamedListElement version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define "A": FHIR.Account { identifier: { FHIR.Identifier { value: FHIR.string { value: 'x' } } } }
+                """);
+
+            var instance = library.ShouldDefine<ExpressionDef>("A").expression.Should().BeOfType<Instance>().Subject;
+            instance.element.Single(e => e.name == "identifier").value.resultTypeSpecifier.Should().Be(
+                new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Identifier").ToNamedType().ToListType());
+        }
     }
 }
