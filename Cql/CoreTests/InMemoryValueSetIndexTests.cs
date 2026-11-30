@@ -118,6 +118,72 @@ public class InMemoryValueSetIndexTests
         }
     }
 
+    // A string with the characters of <paramref name="value"/> that is another instance than any entry of a value set.
+    private static string Copy(string value) => new(value.ToCharArray());
+
+    [TestMethod]
+    public void IsCodeInValueSet_DefaultComparer_AllocatesNothing()
+    {
+        const int manySystems = 40;
+        List<CqlCode> contents = [new("one", System1), new("few", System1), new("few", System2), new("few", null)];
+        for (var system = 0; system < manySystems; system++)
+            contents.Add(new CqlCode("many", $"http://example.org/many-{system}"));
+
+        var valueSet = Indexed(contents);
+
+        // A test of a code without a code system needs a value set with codes from one code system.
+        var oneSystemValueSet = Indexed(OneSystemContents);
+
+        // (code, code system, expected answer): a code in one code system, in a few (an array) and in many (a set),
+        // each asked for a code system that holds it and one that does not, an absent code system and an absent code.
+        (string Code, string? System, bool Expected)[] codeAndSystemTests =
+        [
+            (Copy("one"), Copy(System1), true),
+            (Copy("ONE"), Copy(System1.ToUpperInvariant()), true),
+            (Copy("one"), Copy(System2), false),
+            (Copy("one"), null, false),
+            (Copy("few"), Copy(System2), true),
+            (Copy("few"), null, true),
+            (Copy("few"), Copy(System3), false),
+            (Copy("many"), Copy("http://example.org/many-39"), true),
+            (Copy("many"), Copy(System1), false),
+            (Copy("many"), null, false),
+            (Copy("absent"), Copy(System1), false),
+            (Copy("absent"), null, false),
+        ];
+        (string Code, bool Expected)[] codeTests = [(Copy("a"), true), (Copy("b"), true), (Copy("v"), true), (Copy("absent"), false)];
+
+        const int rounds = 2000;
+        var wrongAnswers = 0;
+
+        void Ask()
+        {
+            foreach (var (code, system, expected) in codeAndSystemTests)
+            {
+                if (valueSet.IsCodeInValueSet(code, system) != expected)
+                    wrongAnswers++;
+            }
+
+            foreach (var (code, expected) in codeTests)
+            {
+                if (oneSystemValueSet.IsCodeInValueSet(code) != expected)
+                    wrongAnswers++;
+            }
+        }
+
+        // The first tests build the index and let the runtime compile the code under test.
+        for (var round = 0; round < rounds; round++)
+            Ask();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var round = 0; round < rounds; round++)
+            Ask();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreEqual(0, wrongAnswers);
+        Assert.AreEqual(0L, allocated, $"{rounds} rounds of {codeAndSystemTests.Length + codeTests.Length} tests allocated {allocated} B.");
+    }
+
     [TestMethod]
     public void IsCodeInValueSet_CodeAndSystem_AnswersAsTheSetOfCodes()
     {
