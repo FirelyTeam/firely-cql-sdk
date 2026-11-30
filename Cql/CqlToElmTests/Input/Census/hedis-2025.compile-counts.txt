@@ -3,6 +3,6 @@
 # Only counts are kept here because the corpus is licensed content; see README.md.
 # Refresh by copying the candidate file the test writes next to its report over this one.
 compiled=108
-blocked=2
+blocked=0
 failed=1
-cascade=270
+cascade=273

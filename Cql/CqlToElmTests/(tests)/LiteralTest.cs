@@ -102,15 +102,30 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
+        [DataTestMethod]
+        [DataRow("0.123456789")]
+        [DataRow("7.99999999999999999")]
+        [DataRow("0.000000001")]
+        public void Decimal_With_More_Than_8_Digits_After_The_Decimal_Point(string value)
+        {
+            // The 8 digits of scale in the specification are a minimum, and the reference translator accepts more.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalScale version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+
+            var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
+            literal.valueType.Name.Should().Be($"{{{SystemUri}}}Decimal");
+            literal.value.Should().Be(value);
+            decimal.Parse(literal.value, System.Globalization.CultureInfo.InvariantCulture)
+                   .ToString(System.Globalization.CultureInfo.InvariantCulture).Should().Be(value);
+        }
+
         [TestMethod]
         public void DecimalErrors()
         {
-            CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors1 version '1.0.0'
-
-                define private Decimal_Literal: 0.123456789
-                """, "Decimal literals cannot have a mantissa longer than 8 digits.");
-
             // exactly 28 digits
             CreateCqlToolkit().MakeLibrary("""
                 library DecimalErrors2 version '1.0.0'

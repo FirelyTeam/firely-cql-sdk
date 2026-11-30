@@ -260,16 +260,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     abs = abs[1..];
                 var parts = abs.Split('.');
 
-                if (CqlToElmOptions.ValidateLiterals ?? true)
+                // The 8 digits of scale in the specification are a minimum an implementation supports, not a limit on
+                // literals, so more digits after the decimal point are accepted, as the reference translator accepts them.
+                if ((CqlToElmOptions.ValidateLiterals ?? true) && parts.Sum(p => p.Length) > 28)
                 {
-                    if (parts.Sum(p => p.Length) > 28)
-                    {
-                        literal.AddError("Decimal literals cannot be longer than 28 digits.", ErrorType.syntax);
-                    }
-                    else if (parts.Length > 1 && parts[1].Length > 8)
-                    {
-                        literal.AddError("Decimal literals cannot have a mantissa longer than 8 digits.", ErrorType.syntax);
-                    }
+                    literal.AddError("Decimal literals cannot be longer than 28 digits.", ErrorType.syntax);
                 }
                 typeSpecifier = SystemTypes.DecimalType;
             }
