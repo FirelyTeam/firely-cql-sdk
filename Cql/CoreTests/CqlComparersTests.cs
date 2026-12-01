@@ -12,6 +12,7 @@ using Hl7.Cql.Comparers;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
+using Hl7.Fhir.Model;
 
 namespace CoreTests;
 
@@ -939,5 +940,63 @@ public class CqlComparersTests
         Assert.AreEqual(-1, comparers.Compare(value, null, null));
         Assert.AreEqual(0, comparers.Compare(null, null, null));
         Assert.AreEqual(0, comparers.Compare(null, null, null));
+    }
+
+
+    private static ExplanationOfBenefit NewEob(string id, params int[] sequences) => new()
+    {
+        Id = id,
+        Item = sequences.Select(s => new ExplanationOfBenefit.ItemComponent { Sequence = s }).ToList(),
+    };
+
+    // At runtime CQL tuples are value tuples whose first slot is the CqlTupleMetadata; TupleBaseType is only a design-time placeholder.
+    private static readonly CqlTupleMetadata EobItemMetadata =
+        new([typeof(ExplanationOfBenefit), typeof(ExplanationOfBenefit.ItemComponent)], ["eob", "item"]);
+
+    [TestMethod]
+    public void Distinct_SameEobDifferentItems_KeepsAll()
+    {
+        var ctx = FhirCqlContext.WithDataSource();
+        var eob = NewEob("eob-1", 1, 2);
+        var tuples = eob.Item.Select(i => (EobItemMetadata, eob, item: i)).ToList();
+
+        var result = ctx.Operators.Distinct(tuples)!.ToList();
+
+        result.Should().HaveCount(2);
+    }
+
+    private static Claim.ItemComponent NewClaimItem(int sequence, string code, decimal net) => new()
+    {
+        Sequence = sequence,
+        ProductOrService = new CodeableConcept("http://example.org/cs", code),
+        Net = new Money { Value = net }, // Currency omitted: Code<T> hashing is reference-based, see CodeOfTComparer
+    };
+
+    [TestMethod]
+    public void Distinct_ClaimItems_IdenticalContentFromDifferentClaims_Collapses()
+    {
+        var ctx = FhirCqlContext.WithDataSource();
+        var claim1 = new Claim { Id = "c1", Item = [NewClaimItem(1, "A", 10m)] };
+        var claim2 = new Claim { Id = "c2", Item = [NewClaimItem(1, "A", 10m)] };
+        var other = NewClaimItem(2, "B", 20m);
+
+        var result = ctx.Operators.Distinct<Claim.ItemComponent>([claim1.Item[0], claim2.Item[0], other])!.ToList();
+
+        Console.WriteLine($"Distinct count (identical content, different claims + 1 other): {result.Count}");
+        result.Should().HaveCount(2);
+    }
+
+    [TestMethod]
+    public void Distinct_ClaimItems_DifferentSequence_DoesNotCollapse()
+    {
+        var ctx = FhirCqlContext.WithDataSource();
+        var a = NewClaimItem(1, "A", 10m);
+        var aDifferentSequence = NewClaimItem(2, "A", 10m);
+        var other = NewClaimItem(3, "B", 20m);
+
+        var result = ctx.Operators.Distinct<Claim.ItemComponent>([a, aDifferentSequence, other])!.ToList();
+
+        Console.WriteLine($"Distinct count (same content, different sequence + 1 other): {result.Count}");
+        result.Should().HaveCount(3);
     }
 }
