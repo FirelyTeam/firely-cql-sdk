@@ -70,6 +70,7 @@ namespace Hl7.Cql.Comparers
                 return cqlComparer;
             });
 
+            _directComparers = DirectComparers.From(Comparers);
         }
 
         /// <summary>
@@ -111,7 +112,7 @@ namespace Hl7.Cql.Comparers
 
             ICqlComparer cqlComparer = comparer as ICqlComparer // All derived from CqlComparer<T> will also be ICqlComparer
                                        ?? new PlainCqlComparerWrapper<T>(comparer);
-            Comparers.AddOrUpdate(type, cqlComparer, (_, _) => cqlComparer);
+            SetComparer(type, cqlComparer);
             return this;
         }
 

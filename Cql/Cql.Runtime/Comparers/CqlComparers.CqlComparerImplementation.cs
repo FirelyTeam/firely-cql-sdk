@@ -87,6 +87,12 @@ partial class CqlComparers : CqlComparer<object>
         string? precision,
         out bool comparable)
     {
+        if (TryCompareDirectly(x, y, precision, out var directOrder))
+        {
+            comparable = true;
+            return directOrder;
+        }
+
         bool xySwapped = false;
         var xType = GetKeyTypeForComparers(x);
         {
@@ -173,6 +179,9 @@ partial class CqlComparers : CqlComparer<object>
         object y,
         string? precision)
     {
+        if (TryEquivalentDirectly(x, y, precision, out var directEquivalent))
+            return directEquivalent;
+
         var xType = GetKeyTypeForComparers(x);
         {
             var yType = GetKeyTypeForComparers(y);

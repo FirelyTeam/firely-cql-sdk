@@ -79,9 +79,29 @@ namespace Hl7.Cql.Fhir
         private readonly TimeSpan? _overrideConverterTimezoneOffset;
 
         /// <summary>
-        /// The default <see cref="TypeConverter"/> to use is <see cref="FhirTypeConverter.Create(ModelInspector,Nullable{TimeSpan})"/>, unless otherwise overridden here.
+        /// The default <see cref="TypeConverter"/> to use is
+        /// <see cref="FhirTypeConverter.Create(ModelInspector,Nullable{TimeSpan},bool)"/>, unless otherwise overridden here.
         /// </summary>
         public TypeConverter? OverrideTypeConverter { get; init; }
+
+        /// <summary>
+        /// When <see langword="true"/>, the first conversion of a FHIR <c>date</c>, <c>dateTime</c>,
+        /// <c>instant</c> or <c>time</c> element to a CQL value leaves that value on the element, as an annotation
+        /// of a type internal to this SDK, and a later conversion of the same element returns it.
+        /// The default is <see langword="false"/>: every conversion builds a new CQL value.
+        /// </summary>
+        /// <remarks>
+        /// <para>Enable this when CQL logic reads the same elements several times during an evaluation. An element
+        /// that is converted once costs more time and allocation than without this option, and every converted
+        /// element keeps its CQL value for as long as the element lives.</para>
+        /// <para>Conversion results are the same with and without this option. An element whose value or
+        /// <c>time-precision</c> extension changed is converted again. Two conversions of one element return the
+        /// same CQL value instance, so treat a converted value as immutable.</para>
+        /// <para>Changing this value, will create a new <see cref="TypeConverter"/>, unless a custom one was
+        /// provided in <see cref="OverrideTypeConverter"/>. A custom converter decides for itself: create it with
+        /// <see cref="FhirTypeConverter.Create(ModelInspector,Nullable{TimeSpan},bool)"/> to hold values.</para>
+        /// </remarks>
+        public bool HoldConvertedDateTimeValues { get; init; }
 
         /// <summary>
         /// The <see cref="IMetricService"/> to use for UCUM unit conversions, or <see langword="null"/> to use the default service.
