@@ -17,6 +17,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private readonly Regex DecimalExpression = new Regex(@"^-?\d*(\.\d+)$", RegexOptions.Compiled);
 
         /// <summary>
+        /// The largest integer a .NET <see cref="decimal"/> scales, <see cref="decimal.MaxValue"/> without a decimal point.
+        /// </summary>
+        private static readonly System.Numerics.BigInteger MaxDecimalUnscaledValue = new(decimal.MaxValue);
+
+        /// <summary>
         /// The locator of the <paramref name="length"/> characters starting at <paramref name="index"/> in the text of
         /// the single token that makes up <paramref name="context"/>.
         /// </summary>
@@ -263,14 +268,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (CqlToElmOptions.ValidateLiterals ?? true)
                 {
                     var integerPart = parts[0];
-                    var fractionPart = parts.Length > 1 ? parts[1] : "";
-                    var significantDigits = (integerPart + fractionPart).TrimStart('0').Length;
+                    // Trailing zeros after the decimal point do not change the value.
+                    var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
 
-                    // A .NET decimal holds 28 significant digits and at most 28 digits after the decimal point, so
-                    // a literal beyond either cannot be represented, although the reference translator accepts it.
-                    if (significantDigits > 28 || fractionPart.Length > 28)
+                    // A .NET decimal is an integer of at most 96 bits scaled by at most 28 digits after the decimal
+                    // point, so a literal beyond either cannot be represented exactly, although the reference translator
+                    // accepts it.
+                    if (fractionPart.Length > 28
+                        || System.Numerics.BigInteger.Parse("0" + integerPart + fractionPart, CultureInfo.InvariantCulture) > MaxDecimalUnscaledValue)
                     {
-                        literal.AddError("Decimal literals cannot have more than 28 significant digits or more than 28 digits after the decimal point.", ErrorType.syntax);
+                        literal.AddError("Decimal literals must be representable exactly: at most 28 digits after the decimal point, and at most 79228162514264337593543950335 when the decimal point is left out.", ErrorType.syntax);
                     }
                     else if (fractionPart.Length > 8)
                     {

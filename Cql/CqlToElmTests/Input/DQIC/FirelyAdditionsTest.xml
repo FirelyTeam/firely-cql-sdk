@@ -17,7 +17,7 @@
 			<output>0.1</output>
 		</test>
 		<test name="DecimalSeventeenDigitsAfterThePointIsNotRoundedUp">
-			<expression>7.99999999999999999 &lt; 8.0</expression>
+			<expression>1.99999999999999999 &lt; 2.0</expression>
 			<output>true</output>
 		</test>
 	</group>
