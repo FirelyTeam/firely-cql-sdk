@@ -370,7 +370,8 @@ namespace Hl7.Cql.Elm
 
             if (!CanCombine(allFunctions))
             {
-                var funcs = string.Join(", ", allFunctions.Select(f => $"'{f}'"));
+                var funcs = string.Join(", ", allFunctions.Select(f =>
+                    $"'{f.Name}({string.Join(", ", f.Operands.Select(o => o.operandTypeSpecifier?.ToString() ?? o.operandType?.ToString() ?? "?"))})'"));
                 throw new ArgumentException($"Cannot combine functions {funcs} into an overload, as they are not unique.", nameof(elements));
             }
 
@@ -440,6 +441,10 @@ namespace Hl7.Cql.Elm
 
         public T Resolve() => Definition.Value;
 
+        /// <summary>
+        /// Whether the definition has been resolved, so that it can be inspected without resolving it.
+        /// </summary>
+        internal bool IsResolved => Definition.IsValueCreated;
 
         public IDefinitionElement AddError(CqlToElmError error) => Definition.Value.AddError(error);
 

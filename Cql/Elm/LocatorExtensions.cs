@@ -62,28 +62,32 @@ namespace Hl7.Cql.Elm
         /// <summary>
         /// Gives every <see cref="CqlToElmError"/> in the tree rooted in <paramref name="root"/> that has no position
         /// yet the position of the closest element, the error's own element or one of its ancestors, that has a
-        /// locator.
+        /// locator. The errors in <paramref name="leaveAlone"/>, which belong to another tree, are left as they are.
         /// </summary>
-        public static void FillMissingErrorPositions(this Element root)
+        public static void FillMissingErrorPositions(this Element root, IReadOnlySet<CqlToElmError>? leaveAlone = null)
         {
-            if (root.GetErrors().All(e => e.HasPosition()))
+            leaveAlone ??= new HashSet<CqlToElmError>();
+            if (root.GetErrors().All(e => e.HasPosition() || leaveAlone.Contains(e)))
                 return;
 
-            new ErrorPositionFiller().Start(root);
+            new ErrorPositionFiller(leaveAlone).Start(root);
         }
 
-        private sealed class ErrorPositionFiller : BaseElmTreeWalker
+        private sealed class ErrorPositionFiller(IReadOnlySet<CqlToElmError> leaveAlone) : BaseElmTreeWalker
         {
             protected override bool Process(object node)
             {
                 if (node is Element { annotation: { } annotations }
-                    && annotations.OfType<CqlToElmError>().Any(e => !e.HasPosition()))
+                    && annotations.OfType<CqlToElmError>().Any(e => !e.HasPosition() && !leaveAlone.Contains(e)))
                 {
                     // The context stack runs from the root to this node.
                     var locator = Enumerable.Reverse(GetContextStack())
                                   .Select(t => (t.node as Element)?.locator)
                                   .FirstOrDefault(l => l is not null);
-                    ((Element)node).FillErrorPositions(locator);
+                    if (locator is not null)
+                        foreach (var error in annotations.OfType<CqlToElmError>())
+                            if (!error.HasPosition() && !leaveAlone.Contains(error))
+                                error.TrySetPosition(locator);
                 }
 
                 return false;

@@ -352,10 +352,31 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         if (!table.TryAdd(dd))
                         {
                             // The name is taken either by a function with the same operand types or by a non-function.
-                            var message = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement
-                                ? MessagingProvider.FunctionRedefined(dd.Name)
-                                : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
-                            LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            var isFunction = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement;
+                            var operandErrors = signature
+                                .SelectMany(op => op.GetErrors().Select(error =>
+                                {
+                                    // The operand is not in the library, so its errors get their position here.
+                                    if (!error.HasPosition())
+                                        error.TrySetPosition(op.locator ?? fdCtx.Locator());
+                                    return error;
+                                }))
+                                .ToArray();
+
+                            // The function is left out, so the errors of its operands are reported here, as the
+                            // definition carrying them is not in the library.
+                            foreach (var error in operandErrors)
+                                LibraryBuilder.AddError(error);
+
+                            // An operand type that could not be resolved falls back to Any, so a clash of a function with
+                            // such an operand says nothing about a redefinition: its operand errors are what is reported.
+                            if (!isFunction || operandErrors.Length == 0)
+                            {
+                                var message = isFunction
+                                    ? MessagingProvider.FunctionRedefined(dd.Name)
+                                    : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
+                                LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            }
                         }
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)

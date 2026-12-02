@@ -132,7 +132,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 }
                                 else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { } listTypeSpecifier)
                                 {
-                                    if (ModelProvider.TryGetTypeSpecifierForQualifiedName(listTypeSpecifier.elementType, out var elt))
+                                    // A list that declares its element type neither by name nor nested has no element type to resolve.
+                                    if (listTypeSpecifier.elementType is null)
+                                        return new Instance()
+                                            .AddError($"Element {elementName} does not have any declared type.")
+                                            .WithLocator(context.Locator())
+                                            .WithResultType(type);
+                                    else if (ModelProvider.TryGetTypeSpecifierForQualifiedName(listTypeSpecifier.elementType, out var elt))
                                         elementType = elt.ToListType();
                                     else
                                         return new Instance()
