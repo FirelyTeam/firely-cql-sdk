@@ -112,59 +112,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             }
                             else
                             {
-                                Elm.TypeSpecifier elementType;
-                                if (classElement.typeSpecifier is not null)
-                                    elementType = classElement.typeSpecifier.ToElm(ModelProvider);
-                                else if (classElement.type is not null)
-                                {
-                                    if (ModelProvider.TryGetTypeSpecifierForQualifiedName(classElement.type, out var ent))
-                                        elementType = ent!;
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{classElement.type}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { elementTypeSpecifier: not null } nestedListTypeSpecifier)
-                                {
-                                    // The model declares the list's element type as a nested type specifier rather than by name.
-                                    elementType = nestedListTypeSpecifier.ToElm(ModelProvider);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { } listTypeSpecifier)
-                                {
-                                    // A list that declares its element type neither by name nor nested has no element type to resolve.
-                                    if (listTypeSpecifier.elementType is null)
-                                        return new Instance()
-                                            .AddError($"Element {elementName} does not have any declared type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                    else if (ModelProvider.TryGetTypeSpecifierForQualifiedName(listTypeSpecifier.elementType, out var elt))
-                                        elementType = elt.ToListType();
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{listTypeSpecifier.elementType}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ChoiceTypeSpecifier { } choiceTypeSpecifier)
-                                {
-                                    var ct = choiceTypeSpecifier.choice.Select(c => c.ToElm(ModelProvider)).ToArray();
-                                    elementType = new Elm.ChoiceTypeSpecifier { choice = ct };
-                                }
-                                else if (classElement.elementType is not null)
-                                {
-                                    if (ModelProvider.TryGetTypeSpecifierForQualifiedName(classElement.elementType, out var ent))
-                                        elementType = ent!;
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{classElement.elementType}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else
+                                if (!classElement.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var typeError))
                                 {
                                     return new Instance()
-                                        .AddError($"Element {elementName} does not have any declared type.")
+                                        .AddError(typeError)
                                         .WithLocator(context.Locator())
                                         .WithResultType(type);
                                 }
@@ -411,7 +362,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             if (type is ClassInfo ci && ModelProvider.TryGetElement(ci, memberName, out var elementInfo))
             {
-                return prop.WithResultType(elementInfo!.GetTypeSpecifierForElement(ModelProvider));
+                return elementInfo!.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var error)
+                    ? prop.WithResultType(elementType)
+                    : prop.AddError(error).WithResultType(SystemTypes.AnyType);
             }
             else
             {

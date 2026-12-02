@@ -96,7 +96,7 @@ namespace Hl7.Cql.CqlToElm
             {
                 if (provider.TryGetTypeSpecifierForQualifiedName(its.pointType, out var stuff))
                     pts = stuff;
-                else throw new ArgumentException($"Could not resolve invertal point type {its.pointType}", nameof(its));
+                else throw new ArgumentException($"Could not resolve interval point type {its.pointType}", nameof(its));
             }
             return new()
             {
@@ -126,9 +126,9 @@ namespace Hl7.Cql.CqlToElm
             var ets = lts.elementTypeSpecifier?.ToElm(provider);
             if (ets is null)
             {
-                if (provider.TryGetTypeSpecifierForQualifiedName(lts.elementType, out var stuff))
+                if (lts.elementType is not null && provider.TryGetTypeSpecifierForQualifiedName(lts.elementType, out var stuff))
                     ets = stuff;
-                else throw new ArgumentException($"Could not resolve invertal point type {lts.elementType}", nameof(lts));
+                else throw new ArgumentException($"Could not resolve list element type {lts.elementType}", nameof(lts));
             }
             return new()
             {
@@ -225,19 +225,59 @@ namespace Hl7.Cql.CqlToElm
 
 
 
-        internal static Elm.TypeSpecifier GetTypeSpecifierForElement(this ClassInfoElement element, IModelProvider provider)
+        /// <summary>
+        /// Resolves the type of <paramref name="element"/>, which the model info declares with a <c>typeSpecifier</c> or
+        /// <c>elementTypeSpecifier</c> child, or by name with a <c>type</c> or <c>elementType</c> attribute.
+        /// </summary>
+        /// <param name="element">The element of a class in the model info.</param>
+        /// <param name="provider">The provider that resolves the type names.</param>
+        /// <param name="typeSpecifier">The type of the element, when it can be resolved.</param>
+        /// <param name="error">Why the type cannot be resolved, when it cannot.</param>
+        /// <returns>Whether the type can be resolved.</returns>
+        internal static bool TryGetTypeSpecifierForElement(
+            this ClassInfoElement element,
+            IModelProvider provider,
+            [NotNullWhen(true)] out Elm.TypeSpecifier? typeSpecifier,
+            [NotNullWhen(false)] out string? error)
         {
-            if (element.elementTypeSpecifier is not null)
-                return element.elementTypeSpecifier.ToElm(provider);
-            else if (element.elementType is not null
-                && provider.TryGetTypeSpecifierForQualifiedName(element.elementType, out var elementType)
-                && elementType is not null)
-                return elementType;
-            else if (element.type is not null
-                && provider.TryGetTypeSpecifierForQualifiedName(element.type, out var type)
-                && type is not null)
-                return type;
-            else throw new InvalidOperationException($"Element {element.name} does not have a type specifier.");
+            typeSpecifier = null;
+            error = null;
+            var declared = element.typeSpecifier ?? element.elementTypeSpecifier;
+            // A list that gives its element type neither by name nor nested declares no type.
+            if (declared is Model.ListTypeSpecifier { elementTypeSpecifier: null, elementType: null })
+                declared = null;
+            var typeName = element.type ?? element.elementType;
+
+            if (declared is null && typeName is null)
+            {
+                error = $"Element {element.name} does not have any declared type.";
+                return false;
+            }
+
+            try
+            {
+                if (declared is not null)
+                {
+                    typeSpecifier = declared.ToElm(provider);
+                    return true;
+                }
+
+                if (provider.TryGetTypeSpecifierForQualifiedName(typeName!, out var named) && named is not null)
+                {
+                    typeSpecifier = named;
+                    return true;
+                }
+
+                error = $"The named type '{typeName}' for element {element.name} could not be resolved to any model type.";
+                return false;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+            {
+                // Converting a model type specifier, or a type name without a model, throws when a model or type it
+                // names cannot be resolved.
+                error = $"The type of element {element.name} could not be resolved: {e.Message}";
+                return false;
+            }
         }
 
 
