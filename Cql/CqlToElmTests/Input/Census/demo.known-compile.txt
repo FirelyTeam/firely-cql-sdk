@@ -1,10 +1,13 @@
 # Libraries in LibrarySets/Demo/Cql whose .NET-translated ELM compiles to an assembly
 # Checked by TranslatorCensusTest: a listed library that no longer compiles fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+BCSEHEDISMY2022-1.0.0
 DevDays-2023.0.0
 FHIRHelpers-4.0.001
 MeasureExample-0.0.1
+NCQAAdvancedIllnessandFrailty-1.0.0
 NCQACQLBase-1.0.0
+NCQAClaims-1.0.0
 NCQAEncounter-1.0.0
 NCQAFHIRBase-1.0.0
 NCQAHealthPlanEnrollment-1.0.0
