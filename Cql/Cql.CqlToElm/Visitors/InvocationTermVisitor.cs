@@ -247,7 +247,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             // An alternative that has the member, but whose model gives the member a type that cannot be resolved,
             // keeps that error.
-            foreach (var error in members.SelectMany(member => member.GetErrors()))
+            foreach (var error in members.SelectMany(member => member.GetErrors()).DistinctBy(error => error.message))
                 prop.AddError(error);
 
             return memberTypes switch
@@ -277,15 +277,29 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         /// <summary>
         /// Whether a class or tuple type declares <paramref name="memberName"/>, whether or not the type of that
-        /// member can be resolved, or <see langword="null"/> for any other type.
+        /// member can be resolved, looking through lists and the alternatives of choices; <see langword="null"/> when
+        /// that cannot be told from the type, as for an interval.
         /// </summary>
-        private bool? declaresMember(Elm.TypeSpecifier type, string memberName) => type switch
+        private bool? declaresMember(Elm.TypeSpecifier type, string memberName)
         {
-            Elm.NamedTypeSpecifier nts => ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
-                                          && ModelProvider.TryGetElement(ci, memberName, out _),
-            Elm.TupleTypeSpecifier tts => tts.element.Any(e => e.name == memberName),
-            _ => null,
-        };
+            switch (type)
+            {
+                case Elm.NamedTypeSpecifier nts:
+                    return ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
+                           && ModelProvider.TryGetElement(ci, memberName, out _);
+                case Elm.TupleTypeSpecifier tts:
+                    return tts.element.Any(e => e.name == memberName);
+                case Elm.ListTypeSpecifier lts:
+                    return declaresMember(lts.elementType, memberName);
+                case Elm.ChoiceTypeSpecifier cts:
+                    var alternatives = ElmFactory.FlattenChoice(cts).Select(alternative => declaresMember(alternative, memberName)).ToArray();
+                    return alternatives.Any(declares => declares == true) ? true
+                        : alternatives.All(declares => declares == false) ? false
+                        : null;
+                default:
+                    return null;
+            }
+        }
 
         private Expression navigateIntoList(Expression source, Elm.ListTypeSpecifier lts, string memberName)
         {

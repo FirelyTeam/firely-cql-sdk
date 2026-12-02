@@ -228,55 +228,59 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Resolves the type of <paramref name="element"/>, which the model info declares with an
         /// <c>elementTypeSpecifier</c> child or an <c>elementType</c> attribute, or with the <c>typeSpecifier</c> child or
-        /// <c>type</c> attribute that the model info schema deprecates. The forms are tried in that order, and the first
-        /// that resolves is the type; a list or interval that gives no element or point type declares nothing.
+        /// <c>type</c> attribute that the model info schema deprecates. The first of these forms that is present, in that
+        /// order, declares the type; a list or interval that gives no element or point type declares nothing.
         /// </summary>
         /// <param name="element">The element of a class in the model info.</param>
         /// <param name="provider">The provider that resolves the models and types.</param>
         /// <param name="typeSpecifier">The type of the element, when it can be resolved.</param>
         /// <param name="error">Why the type cannot be resolved, when it cannot.</param>
         /// <returns>Whether the type can be resolved.</returns>
-        /// <exception cref="NotSupportedException">The element is declared with a kind of type specifier the translator
-        /// does not support.</exception>
         internal static bool TryGetTypeSpecifierForElement(
             this ClassInfoElement element,
             IModelProvider provider,
             [NotNullWhen(true)] out Elm.TypeSpecifier? typeSpecifier,
             [NotNullWhen(false)] out string? error)
         {
-            string? firstReason = null;
-            foreach (var declared in new object?[] { element.elementTypeSpecifier, element.elementType, element.typeSpecifier, element.type })
+            var declared = new object?[] { element.elementTypeSpecifier, element.elementType, element.typeSpecifier, element.type }
+                .FirstOrDefault(form => form is not (null
+                    or Model.ListTypeSpecifier { elementTypeSpecifier: null, elementType: null }
+                    or Model.IntervalTypeSpecifier { pointTypeSpecifier: null, pointType: null }));
+
+            string? reason;
+            if (declared is Model.TypeSpecifier specifier)
             {
-                string? reason = null;
-                switch (declared)
+                if (specifier.TryResolve(provider, out typeSpecifier, out reason))
                 {
-                    case Model.ListTypeSpecifier { elementTypeSpecifier: null, elementType: null }:
-                    case Model.IntervalTypeSpecifier { pointTypeSpecifier: null, pointType: null }:
-                        continue;
-                    case Model.TypeSpecifier specifier when specifier.TryResolve(provider, out typeSpecifier, out reason):
-                        error = null;
-                        return true;
-                    case string name when provider.TryResolveTypeName(name, out var named, out reason):
-                        typeSpecifier = named;
-                        error = null;
-                        return true;
-                    case null:
-                        continue;
+                    error = null;
+                    return true;
                 }
-                firstReason ??= reason;
+            }
+            else if (declared is string name)
+            {
+                if (provider.TryResolveTypeName(name, out var named, out reason))
+                {
+                    typeSpecifier = named;
+                    error = null;
+                    return true;
+                }
+            }
+            else
+            {
+                typeSpecifier = null;
+                error = $"Element {element.name} does not have any declared type.";
+                return false;
             }
 
             typeSpecifier = null;
-            error = firstReason is null
-                ? $"Element {element.name} does not have any declared type."
-                : $"The type of element {element.name} could not be resolved: {firstReason}.";
+            error = $"The type of element {element.name} could not be resolved: {reason}.";
             return false;
         }
 
         /// <summary>
-        /// Converts a model type specifier to ELM, checking that every model and type it names exists.
+        /// Converts a model type specifier to ELM, checking that every model and type it names exists. A kind of specifier
+        /// the translator does not support is reported as a reason, like any other.
         /// </summary>
-        /// <exception cref="NotSupportedException">The specifier is of a kind the translator does not support.</exception>
         private static bool TryResolve(
             this Model.TypeSpecifier specifier,
             IModelProvider provider,
@@ -288,7 +292,7 @@ namespace Hl7.Cql.CqlToElm
             switch (specifier)
             {
                 case Model.NamedTypeSpecifier named:
-                    var modelName = named.@namespace ?? named.modelName;
+                    var modelName = string.IsNullOrEmpty(named.@namespace) ? named.modelName : named.@namespace;
                     if (string.IsNullOrEmpty(modelName))
                     {
                         reason = $"the type {named.name} names no model";
@@ -348,7 +352,8 @@ namespace Hl7.Cql.CqlToElm
                     return true;
 
                 default:
-                    throw new NotSupportedException($"Model type specifiers of kind {specifier.GetType().Name} are not supported.");
+                    reason = $"the translator does not support model type specifiers of kind {specifier.GetType().Name}";
+                    return false;
             }
 
             bool TryResolveNestedOrNamed(Model.TypeSpecifier? nested, string? name, string missing,
@@ -388,18 +393,29 @@ namespace Hl7.Cql.CqlToElm
 
             var modelName = qualifiedName[..dot];
             var typeName = qualifiedName[(dot + 1)..];
-            if (!provider.TryGetModelFromName(modelName, out var model))
+            ModelInfo? model;
+            try
             {
-                reason = $"model {modelName} is not available";
+                if (!provider.TryGetModelFromName(modelName, out model))
+                {
+                    reason = $"model {modelName} is not available";
+                    return false;
+                }
+            }
+            catch (ArgumentException e)
+            {
+                // The provider cannot tell which model is meant, for example when two versions of it are loaded.
+                reason = e.Message;
                 return false;
             }
-            if (!model.TryGetTypeInfoFor(typeName, out _))
+            if (!model.TryGetTypeInfoFor(typeName, out var typeInfo) || typeInfo!.GetNameFromTypeInfo() is not { } canonicalName)
             {
                 reason = $"model {modelName} has no type {typeName}";
                 return false;
             }
 
-            type = model.MakeQualifiedTypeName(typeName).ToNamedType();
+            // The name as the model declares it, without the model prefix a name may carry.
+            type = model.MakeQualifiedTypeName(canonicalName).ToNamedType();
             reason = null;
             return true;
         }

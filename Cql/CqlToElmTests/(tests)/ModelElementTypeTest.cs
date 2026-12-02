@@ -49,6 +49,15 @@ namespace Hl7.Cql.CqlToElm.Test
                 <element name="fallback" elementType="System.String">
                   <elementTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Nowhere" name="Thing"/>
                 </element>
+                <element name="bound">
+                  <elementTypeSpecifier xsi:type="BoundParameterTypeSpecifier" parameterName="T"/>
+                </element>
+                <element name="modelNameOnly">
+                  <elementTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="" modelName="System" name="Integer"/>
+                </element>
+                <element name="prefixed">
+                  <elementTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Widgets" name="Widgets.Gadget"/>
+                </element>
                 <element name="parts">
                   <elementTypeSpecifier xsi:type="ListTypeSpecifier"/>
                 </element>
@@ -111,7 +120,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("range", "Interval<Integer>")]
         [DataRow("pair", "Tuple { a Integer }")]
         [DataRow("both", "String")]      // the elementType comes before the deprecated typeSpecifier
-        [DataRow("fallback", "String")]  // the elementTypeSpecifier names an unavailable model, so the elementType is used
+        [DataRow("modelNameOnly", "Integer")]
         public void Navigating_To_An_Element_Gives_Its_Declared_Type(string element, string expectedType)
         {
             var library = Translate($"(null as Widget).{element}");
@@ -129,6 +138,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("unqualified", "The type of element unqualified could not be resolved: the type name Thing is not qualified with a model.")]
         [DataRow("unknownList", "The type of element unknownList could not be resolved: model Nowhere is not available.")]
         [DataRow("unknownNamespace", "The type of element unknownNamespace could not be resolved: model Nowhere is not available.")]
+        [DataRow("fallback", "The type of element fallback could not be resolved: model Nowhere is not available.")] // no fallback to the elementType
+        [DataRow("bound", "The type of element bound could not be resolved: the translator does not support model type specifiers of kind BoundParameterTypeSpecifier.")]
         [DataRow("tupleNoType", "The type of element tupleNoType could not be resolved: the tuple element a gives no type.")]
         public void Navigating_To_An_Element_Whose_Type_Cannot_Be_Resolved_Is_An_Error(string element, string expectedError)
         {
@@ -167,8 +178,7 @@ namespace Hl7.Cql.CqlToElm.Test
             // than the alternatives being dropped as if they lacked it.
             var library = Translate("(null as Choice<Widget, Gadget>).untyped");
 
-            library.GetErrors().Select(e => e.message).Should().OnlyContain(m => m == "Element untyped does not have any declared type.")
-                   .And.NotBeEmpty();
+            library.GetErrors().Should().ContainSingle().Which.message.Should().Be("Element untyped does not have any declared type.");
         }
 
         [TestMethod]
@@ -181,9 +191,22 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void A_Member_Of_The_Sorted_Element_Whose_Type_Cannot_Be_Resolved_Keeps_Its_Error()
+        public void A_Type_Name_Prefixed_With_Its_Model_Is_Emitted_As_The_Model_Declares_It()
         {
-            var library = Translate("({ Widget { size: 1 } }) W sort by untyped");
+            var library = Translate("(null as Widget).prefixed");
+
+            library.GetErrors().Should().BeEmpty();
+            library.statements.Single().expression.resultTypeSpecifier.Should().BeOfType<NamedTypeSpecifier>()
+                   .Which.name.Name.Should().Be("{urn:example:widgets}Gadget");
+        }
+
+        [DataTestMethod]
+        [DataRow("({ Widget { size: 1 } }) W sort by untyped")]
+        [DataRow("({ (null as Choice<Widget, Gadget>) }) W sort by untyped")]
+        [DataRow("({ { Widget { size: 1 } } }) W sort by untyped")]
+        public void A_Member_Of_The_Sorted_Element_Whose_Type_Cannot_Be_Resolved_Keeps_Its_Error(string query)
+        {
+            var library = Translate(query);
 
             library.GetErrors().Select(e => e.message).Should().Contain("Element untyped does not have any declared type.")
                    .And.NotContain(m => m.StartsWith("Could not resolve identifier"));
