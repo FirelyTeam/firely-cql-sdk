@@ -104,7 +104,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "W": Widget { parts: { 1 } }
                 """,
-                "The named type '' for element parts could not be resolved to any model type.");
+                "Element parts does not have any declared type.");
 
             library.ShouldDefine<ExpressionDef>("W").expression.Should().BeOfType<Instance>();
         }

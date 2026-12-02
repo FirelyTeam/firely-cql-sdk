@@ -39,7 +39,7 @@ namespace Hl7.Cql.CqlToElm
         {
             var conflicts = new List<string>();
             conflictingNames = conflicts;
-            var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider);
+            var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider, isReferenceLibrary: true);
             var symbols = builder.SymbolTable;
 
             // The symbol table combines the overloads of a function, so the overloads added so far are kept to tell
@@ -135,9 +135,14 @@ namespace Hl7.Cql.CqlToElm
         }
 
         public LibraryBuilder(VersionedIdentifier identifier, SystemLibrary systemLibrary, LocalIdentifierProvider localIdentifierProvider)
+            : this(identifier, systemLibrary, localIdentifierProvider, isReferenceLibrary: false)
+        {
+        }
+
+        private LibraryBuilder(VersionedIdentifier identifier, SystemLibrary systemLibrary, LocalIdentifierProvider localIdentifierProvider, bool isReferenceLibrary)
         {
             Identifier = identifier;
-            SymbolTable = new SymbolTable(Identifier.ToString()!, systemLibrary);
+            SymbolTable = new SymbolTable(Identifier.ToString()!, systemLibrary) { IsReferenceLibrary = isReferenceLibrary };
             CurrentScope = SymbolTable;
             LocalIdentifierProvider = localIdentifierProvider;
         }
@@ -182,33 +187,60 @@ namespace Hl7.Cql.CqlToElm
             };
 
             // A reference shares its result type with the definition it refers to, so the errors of an included library
-            // can be reached from this one; they are left for that library to position and name.
-            var included = IncludedLibraryErrors();
+            // can be reached from this one. They are named after that library and keep the positions it gives them.
+            var unfinished = library.GetErrors().Where(e => e.libraryId is null || !e.HasPosition()).ToArray();
+            var owners = unfinished.Length == 0
+                ? new Dictionary<CqlToElmError, VersionedIdentifier?>()
+                : IncludedLibraryErrorOwners();
 
             // An error on a node that never received a locator of its own takes the closest enclosing one.
-            library.FillMissingErrorPositions(included);
+            library.FillMissingErrorPositions(new HashSet<CqlToElmError>(owners.Keys, ReferenceEqualityComparer.Instance));
 
-            // Every error names the library it was found in, unless it already names another one.
-            foreach (var error in library.GetErrors().Where(e => e.libraryId is null && !included.Contains(e)))
+            foreach (var error in unfinished.Where(e => e.libraryId is null))
             {
-                error.librarySystem = string.IsNullOrEmpty(Identifier.system) ? null : Identifier.system;
-                error.libraryId = Identifier.id;
-                error.libraryVersion = Identifier.version;
+                if (!owners.TryGetValue(error, out var owner))
+                    owner = Identifier;
+
+                // The errors of an ELM reference library are in the ELM the caller supplied, which is left as it is.
+                if (owner is null)
+                    continue;
+
+                error.librarySystem = string.IsNullOrEmpty(owner.system) ? null : owner.system;
+                error.libraryId = owner.id;
+                error.libraryVersion = owner.version;
             }
             return library;
         }
 
         /// <summary>
-        /// The errors in the definitions of the included libraries that this library can reach. A definition that is not
-        /// resolved yet cannot have been referenced, so it is not resolved here.
+        /// The errors in the resolved definitions of the libraries this library includes, directly or through other
+        /// includes, each with the identifier of the library it is in, or <see langword="null"/> for an ELM reference
+        /// library. An error of a library that is reached through another one is in the definitions of both, and belongs
+        /// to the library furthest down the includes. A definition that is not resolved yet cannot have been referenced,
+        /// so it is not resolved here.
         /// </summary>
-        private HashSet<CqlToElmError> IncludedLibraryErrors()
+        private Dictionary<CqlToElmError, VersionedIdentifier?> IncludedLibraryErrorOwners()
         {
-            var result = new HashSet<CqlToElmError>(ReferenceEqualityComparer.Instance);
+            var owners = new Dictionary<CqlToElmError, VersionedIdentifier?>(ReferenceEqualityComparer.Instance);
+            var visited = new HashSet<ISymbolScope>(ReferenceEqualityComparer.Instance);
             foreach (var included in SymbolTable.ReferencedLibraries)
+                visit(included);
+            return owners;
+
+            void visit(ReferencedLibrary included)
+            {
+                if (!visited.Add(included.Symbols))
+                    return;
+
+                // The libraries further down come first, so that their errors are theirs.
+                foreach (var further in included.Symbols.ReferencedLibraries)
+                    visit(further);
+
+                VersionedIdentifier? owner = included.Symbols is SymbolTable { IsReferenceLibrary: true } ? null : included.Id;
                 foreach (var definition in included.Symbols.SelectMany(resolvedElements))
-                    result.UnionWith(definition.GetErrors());
-            return result;
+                    foreach (var error in definition.GetErrors())
+                        owners.TryAdd(error, owner);
+            }
 
             static IEnumerable<Element> resolvedElements(IDefinitionElement definition) => definition switch
             {

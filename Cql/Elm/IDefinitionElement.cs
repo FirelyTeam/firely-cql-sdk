@@ -371,7 +371,7 @@ namespace Hl7.Cql.Elm
             if (!CanCombine(allFunctions))
             {
                 var funcs = string.Join(", ", allFunctions.Select(f =>
-                    $"'{f.Name}({string.Join(", ", f.Operands.Select(o => o.operandTypeSpecifier?.ToString() ?? o.operandType?.ToString()))})'"));
+                    $"'{f.Name}({string.Join(", ", f.Operands.Select(o => o.operandTypeSpecifier?.ToString() ?? o.operandType?.ToString() ?? "?"))})'"));
                 throw new ArgumentException($"Cannot combine functions {funcs} into an overload, as they are not unique.", nameof(elements));
             }
 

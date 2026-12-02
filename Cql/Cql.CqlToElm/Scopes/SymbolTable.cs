@@ -27,6 +27,12 @@ namespace Hl7.Cql.CqlToElm.Scopes
 
         public string Name { get; }
 
+        /// <summary>
+        /// Whether this table holds the definitions of an ELM reference library, which share their types with the ELM the
+        /// caller supplied.
+        /// </summary>
+        public bool IsReferenceLibrary { get; init; }
+
         public ISymbolScope? Parent { get; }
 
         public ISymbolScope EnterScope(string name) {

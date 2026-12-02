@@ -104,7 +104,61 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 e.libraryId.Should().Be("Lib1");
                 e.libraryVersion.Should().Be("2.0.0");
+                e.errorSeveritySpecified.Should().BeTrue();
             });
+        }
+
+        [TestMethod]
+        public void An_Error_Reached_Through_Two_Includes_Names_The_Library_It_Is_In()
+        {
+            // A is translated first, and reaches C's error through B's definition.
+            var a = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include B version '1.0.0'
+                define X: B.Q
+                """);
+            var b = CqlLibraryString.Parse("""
+                library B version '1.0.0'
+                include C version '1.0.0'
+                define Q: C.P
+                """);
+            var c = CqlLibraryString.Parse("""
+                library C version '1.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([a, b, c]).TranslateToElm().ArtifactsById;
+
+            var typeError = artifacts[c].ResultElmLibrary!.GetErrors().Single(e => e.message == "A named type is required in this context.");
+            typeError.libraryId.Should().Be("C");
+            artifacts[a].ResultElmLibrary!.GetErrors().Should().Contain(typeError);
+            artifacts[b].ResultElmLibrary!.GetErrors().Should().Contain(typeError);
+        }
+
+        [TestMethod]
+        public void Errors_Of_An_Elm_Reference_Library_Are_Left_As_They_Are()
+        {
+            // The ELM of a reference library is the caller's; its errors are neither named nor positioned here.
+            var type = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Integer") }
+                .AddError("An error in the reference library.");
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                statements = [new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = type }],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '1.0.0'
+                define X: Z.P
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            error.message.Should().Be("An error in the reference library.");
+            error.libraryId.Should().BeNull();
+            error.HasPosition().Should().BeFalse();
         }
 
         [TestMethod]
