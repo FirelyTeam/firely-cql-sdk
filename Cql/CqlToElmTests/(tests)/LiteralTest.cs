@@ -108,13 +108,17 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("0.000000001")]
         public void Decimal_With_More_Than_8_Digits_After_The_Decimal_Point(string value)
         {
-            // The 8 digits of scale in the specification are a minimum, and the reference translator accepts more.
+            // The reference translator accepts more than 8 digits after the decimal point; the specification is not
+            // clear whether they are allowed, so the literal translates with a warning.
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library DecimalScale version '1.0.0'
 
                 define private Decimal_Literal: {value}
                 """);
             library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle().Which.Should().Match<CqlToElmError>(e =>
+                e.errorSeverity == ErrorSeverity.warning
+                && e.message.StartsWith("Decimal literals with more than 8 digits after the decimal point"));
 
             var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
             literal.valueType.Name.Should().Be($"{{{SystemUri}}}Decimal");
@@ -123,22 +127,61 @@ namespace Hl7.Cql.CqlToElm.Test
                    .ToString(System.Globalization.CultureInfo.InvariantCulture).Should().Be(value);
         }
 
-        [TestMethod]
-        public void DecimalErrors()
+        [DataTestMethod]
+        [DataRow("1.0 included in Interval[0.000000001, 2.0]")]
+        [DataRow("1.0 properly included in Interval[0.000000001, 2.0]")]
+        public void A_Decimal_With_More_Than_8_Digits_After_The_Decimal_Point_In_A_Membership_Phrase(string expression)
         {
-            // exactly 28 digits
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalScaleIn version '1.0.0'
+
+                define private Membership: {expression}
+                """);
+            library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle().Which.errorSeverity.Should().Be(ErrorSeverity.warning);
+        }
+
+        [TestMethod]
+        public void Decimal_With_At_Most_8_Digits_After_The_Decimal_Point_Has_No_Warning()
+        {
             CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors2 version '1.0.0'
+                library DecimalScale8 version '1.0.0'
 
-                define private Decimal_Literal: -12345678901234567890.12345678
-                """).ShouldSucceed();
+                define private Decimal_Literal: 0.12345678
+                """).GetErrors().Should().BeEmpty();
+        }
 
-            // 29 digits
-            CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors3 version '1.0.0'
+        [DataTestMethod]
+        [DataRow("-12345678901234567890.12345678")]          // 28 significant digits
+        [DataRow("0.0000000000000000000000000001")]          // 28 digits after the decimal point, 1 significant
+        [DataRow("000000000012345678901234567890.12345678")] // leading zeros are not significant
+        [DataRow("0.1234567890123456789012345678")]          // 28 significant digits, all after the decimal point
+        public void Decimal_Within_28_Significant_Digits_Translates(string value)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalDigits version '1.0.0'
 
-                define private Decimal_Literal: -123456789012345678901.12345678
-                """, "Decimal literals cannot be longer than 28 digits.");
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+            var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
+            decimal.TryParse(literal.value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                   .Should().BeTrue();
+            parsed.Should().Be(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        [DataTestMethod]
+        [DataRow("-123456789012345678901.12345678")]  // 29 significant digits
+        [DataRow("0.00000000000000000000000000001")]  // 29 digits after the decimal point
+        [DataRow("123456789012345678901234567890.0")] // 31 significant digits
+        public void Decimal_Beyond_28_Significant_Digits_Is_An_Error(string value)
+        {
+            // A .NET decimal cannot hold these, although the reference translator accepts them.
+            CreateCqlToolkit().MakeLibrary($"""
+                library DecimalDigits version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """, "Decimal literals cannot have more than 28 significant digits or more than 28 digits after the decimal point.");
         }
 
         #endregion

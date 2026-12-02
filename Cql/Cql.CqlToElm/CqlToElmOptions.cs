@@ -79,6 +79,7 @@ namespace Hl7.Cql.CqlToElm
 
         /// <summary>
         /// When <see langword="true"/>, illegal literals that would fall outside the range of their minimum and maximum values will raise errors.
+        /// A Decimal literal with more than 8 digits after the decimal point raises a warning.
         /// The default value is <see langword="true"/>.
         /// </summary>
         /// <remarks>

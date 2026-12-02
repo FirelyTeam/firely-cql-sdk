@@ -260,11 +260,27 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     abs = abs[1..];
                 var parts = abs.Split('.');
 
-                // The 8 digits of scale in the specification are a minimum an implementation supports, not a limit on
-                // literals, so more digits after the decimal point are accepted, as the reference translator accepts them.
-                if ((CqlToElmOptions.ValidateLiterals ?? true) && parts.Sum(p => p.Length) > 28)
+                if (CqlToElmOptions.ValidateLiterals ?? true)
                 {
-                    literal.AddError("Decimal literals cannot be longer than 28 digits.", ErrorType.syntax);
+                    var integerPart = parts[0];
+                    var fractionPart = parts.Length > 1 ? parts[1] : "";
+                    var significantDigits = (integerPart + fractionPart).TrimStart('0').Length;
+
+                    // A .NET decimal holds 28 significant digits and at most 28 digits after the decimal point, so
+                    // a literal beyond either cannot be represented, although the reference translator accepts it.
+                    if (significantDigits > 28 || fractionPart.Length > 28)
+                    {
+                        literal.AddError("Decimal literals cannot have more than 28 significant digits or more than 28 digits after the decimal point.", ErrorType.syntax);
+                    }
+                    else if (fractionPart.Length > 8)
+                    {
+                        // The specification is not clear whether more than 8 digits after the decimal point are
+                        // allowed: the literal table in the developer's guide gives a range with a step of 10^-8,
+                        // while the type reference has implementations support at least 8 and possibly more. The
+                        // reference translator accepts them, so this is a warning, not an error.
+                        literal.AddError("Decimal literals with more than 8 digits after the decimal point go beyond the scale the specification requires; equality and comparison use only the first 8 digits.",
+                            ErrorType.syntax, ErrorSeverity.warning);
+                    }
                 }
                 typeSpecifier = SystemTypes.DecimalType;
             }

@@ -49,7 +49,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var cqlToolkit = CreateCqlToolkit();
             var expression = cqlToolkit.Expression(testCase.Expression);
-            var expressionErrors = expression.GetErrors();
+            // A warning does not keep the expression from compiling.
+            var expressionErrors = expression.GetErrors().Where(e => e.errorSeverity == ErrorSeverity.error).ToArray();
             if (expressionErrors.Any())
             {
                 var joinedExpressionMessages = string.Join("; ", expressionErrors.Select(e=>e.message));
@@ -72,7 +73,7 @@ namespace Hl7.Cql.CqlToElm.Test
             }
 
             var expectation = cqlToolkit.Expression(testCase.Expectation);
-            var expectationErrors = expectation.GetErrors();
+            var expectationErrors = expectation.GetErrors().Where(e => e.errorSeverity == ErrorSeverity.error).ToArray();
             if (expectationErrors.Any())
             {
                 var joinedMessages = string.Join("; ", expectationErrors.Select(e=>e.message));
