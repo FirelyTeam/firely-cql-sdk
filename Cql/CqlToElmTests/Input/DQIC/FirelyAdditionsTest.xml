@@ -7,6 +7,20 @@
 			<output>'ABC'</output>
 		</test>
 	</group>
+	<group name="DecimalScale">
+		<test name="DecimalNineDigitsAfterThePoint">
+			<expression>0.123456789 &gt; 0.1234567</expression>
+			<output>true</output>
+		</test>
+		<test name="DecimalNinthDigitAfterThePointIsKept">
+			<expression>0.000000001 * 100000000</expression>
+			<output>0.1</output>
+		</test>
+		<test name="DecimalSeventeenDigitsAfterThePointIsNotRoundedUp">
+			<expression>1.99999999999999999 &lt; 2.0</expression>
+			<output>true</output>
+		</test>
+	</group>
 	<group name="EndsWith">
 		<test name="EndsWithEmptySuffix">
 			<expression>EndsWith('ABC', '')</expression>

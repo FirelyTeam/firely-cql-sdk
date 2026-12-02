@@ -17,6 +17,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private readonly Regex DecimalExpression = new Regex(@"^-?\d*(\.\d+)$", RegexOptions.Compiled);
 
         /// <summary>
+        /// The largest integer a .NET <see cref="decimal"/> scales, <see cref="decimal.MaxValue"/> without a decimal point.
+        /// </summary>
+        private static readonly System.Numerics.BigInteger MaxDecimalUnscaledValue = new(decimal.MaxValue);
+
+        /// <summary>
         /// The locator of the <paramref name="length"/> characters starting at <paramref name="index"/> in the text of
         /// the single token that makes up <paramref name="context"/>.
         /// </summary>
@@ -262,13 +267,26 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 if (CqlToElmOptions.ValidateLiterals ?? true)
                 {
-                    if (parts.Sum(p => p.Length) > 28)
+                    var integerPart = parts[0];
+                    // Trailing zeros after the decimal point do not change the value.
+                    var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
+
+                    // A .NET decimal is an integer of at most 96 bits scaled by at most 28 digits after the decimal
+                    // point, so a literal beyond either cannot be represented exactly, although the reference translator
+                    // accepts it.
+                    if (fractionPart.Length > 28
+                        || System.Numerics.BigInteger.Parse("0" + integerPart + fractionPart, CultureInfo.InvariantCulture) > MaxDecimalUnscaledValue)
                     {
-                        literal.AddError("Decimal literals cannot be longer than 28 digits.", ErrorType.syntax);
+                        literal.AddError("Decimal literals must be representable exactly: at most 28 digits after the decimal point, and at most 79228162514264337593543950335 when the decimal point is left out.", ErrorType.syntax);
                     }
-                    else if (parts.Length > 1 && parts[1].Length > 8)
+                    else if (fractionPart.Length > 8)
                     {
-                        literal.AddError("Decimal literals cannot have a mantissa longer than 8 digits.", ErrorType.syntax);
+                        // The specification is not clear whether more than 8 digits after the decimal point are
+                        // allowed: the literal table in the developer's guide gives a range with a step of 10^-8,
+                        // while the type reference has implementations support at least 8 and possibly more. The
+                        // reference translator accepts them, so this is a warning, not an error.
+                        literal.AddError("Decimal literals with more than 8 digits after the decimal point go beyond the scale the specification requires; equality and comparison use only the first 8 digits.",
+                            ErrorType.syntax, ErrorSeverity.warning);
                     }
                 }
                 typeSpecifier = SystemTypes.DecimalType;
