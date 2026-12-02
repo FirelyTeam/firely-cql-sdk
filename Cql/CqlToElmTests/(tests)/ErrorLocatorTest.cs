@@ -108,6 +108,38 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Errors_Of_An_Included_Library_Reached_Through_A_Reference_Keep_That_Library()
+        {
+            // A is translated before Z, and its references share the result types of Z's definitions, which carry Z's
+            // errors; those errors still name Z and keep Z's positions.
+            var including = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '2.0.0'
+                define X: Z.P
+                define Y: Z.F(1)
+                """);
+            var included = CqlLibraryString.Parse("""
+                library Z version '2.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                define function F(x Integer): null as Encounter
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([including, included]).TranslateToElm().ArtifactsById;
+
+            var includedErrors = artifacts[included].ResultElmLibrary!.GetErrors();
+            includedErrors.Should().HaveCount(3).And.AllSatisfy(e =>
+            {
+                e.libraryId.Should().Be("Z");
+                e.libraryVersion.Should().Be("2.0.0");
+            });
+            var typeErrors = includedErrors.Where(e => e.message == "A named type is required in this context.").ToArray();
+            typeErrors.Select(e => (e.startLine, e.startChar)).Should().BeEquivalentTo([(3, 19), (4, 39)]);
+
+            // The including library reaches the same error objects; they still belong to Z.
+            artifacts[including].ResultElmLibrary!.GetErrors().Should().OnlyContain(e => typeErrors.Contains(e));
+        }
+
+        [TestMethod]
         public void Errors_In_A_Library_With_A_Namespace_Name_Its_System()
         {
             var library = CreateCqlToolkit().MakeLibrary("""

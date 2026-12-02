@@ -1,7 +1,13 @@
 ## Fixes
 
-- **CQL to ELM translation** — every translation error now names the library it was found in, through `libraryId`,
-  `libraryVersion` and, for a library with a namespace, `librarySystem`, as in the Java translator. (#1751)
-- **CQL to ELM translation** — when two overloads of a function have the same operand types only because an operand
-  type could not be resolved, for example because the model is not available, the unresolved operand types are
-  reported, no longer a redefinition of the function. (#877)
+- **CQL to ELM translation** — a translation error names the library it was found in, through `libraryId`,
+  `libraryVersion` and, for a library with a namespace, `librarySystem`. The Java translator fills `libraryId` and
+  `libraryVersion` the same way. An error of an included library that the including library reaches through a reference
+  keeps the included library's name and position. A library-level error now states its severity. (#1751)
+- **CQL to ELM translation** — when a function cannot be added because its operand types clash with another overload,
+  and one of its operand types could not be resolved, for example because the model is not available, the unresolved
+  operand types are reported, no longer a redefinition of the function. The operand errors of a function that is left
+  out because its name is taken are reported too. The exception thrown for overloads that cannot be combined names each
+  overload with its operand types. (#877)
+- **CQL to ELM translation** — an instance selector that sets an element whose model info declares a list without an
+  element type reports an error, no longer an `ArgumentNullException`. (#1674)

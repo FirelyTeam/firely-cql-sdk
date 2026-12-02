@@ -362,15 +362,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                     return error;
                                 }))
                                 .ToArray();
-                            if (isFunction && (operandErrors.Length > 0 || clashesWithOperandErrors(existing!, dd)))
-                            {
-                                // An operand type that could not be resolved falls back to Any, so the operand types
-                                // can be the same only because of that error. Report the operand errors of the function
-                                // that is left out, as the definition carrying them is not in the library.
-                                foreach (var error in operandErrors)
-                                    LibraryBuilder.AddError(error);
-                            }
-                            else
+
+                            // The function is left out, so the errors of its operands are reported here, as the
+                            // definition carrying them is not in the library.
+                            foreach (var error in operandErrors)
+                                LibraryBuilder.AddError(error);
+
+                            // An operand type that could not be resolved falls back to Any, so a clash of a function with
+                            // such an operand says nothing about a redefinition: its operand errors are what is reported.
+                            if (!isFunction || operandErrors.Length == 0)
                             {
                                 var message = isFunction
                                     ? MessagingProvider.FunctionRedefined(dd.Name)
@@ -466,22 +466,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                     return functionDef;
                 }
-            }
-
-            /// <summary>
-            /// Whether <paramref name="function"/> has the same operand types as an overload of <paramref name="existing"/>
-            /// whose operands carry errors, so that the two are the same only because an operand type could not be resolved.
-            /// </summary>
-            private static bool clashesWithOperandErrors(IDefinitionElement existing, IHasSignature function)
-            {
-                IEnumerable<IHasSignature> overloads = existing switch
-                {
-                    OverloadedFunctionDef ol => ol.Functions,
-                    IHasSignature f => [f],
-                    _ => []
-                };
-                return overloads.Any(o => Compiler.ExpressionSignatureComparer.Instance.Equals(o, function)
-                                          && o.Operands.Any(op => op.GetErrors().Length > 0));
             }
 
             private void add(IDefinitionElement s)

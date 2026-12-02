@@ -181,17 +181,43 @@ namespace Hl7.Cql.CqlToElm
                 annotation = errors.ToArray()
             };
 
+            // A reference shares its result type with the definition it refers to, so the errors of an included library
+            // can be reached from this one; they are left for that library to position and name.
+            var included = IncludedLibraryErrors();
+
             // An error on a node that never received a locator of its own takes the closest enclosing one.
-            library.FillMissingErrorPositions();
+            library.FillMissingErrorPositions(included);
 
             // Every error names the library it was found in, unless it already names another one.
-            foreach (var error in library.GetErrors().Where(e => e.libraryId is null))
+            foreach (var error in library.GetErrors().Where(e => e.libraryId is null && !included.Contains(e)))
             {
                 error.librarySystem = string.IsNullOrEmpty(Identifier.system) ? null : Identifier.system;
                 error.libraryId = Identifier.id;
                 error.libraryVersion = Identifier.version;
             }
             return library;
+        }
+
+        /// <summary>
+        /// The errors in the definitions of the included libraries that this library can reach. A definition that is not
+        /// resolved yet cannot have been referenced, so it is not resolved here.
+        /// </summary>
+        private HashSet<CqlToElmError> IncludedLibraryErrors()
+        {
+            var result = new HashSet<CqlToElmError>(ReferenceEqualityComparer.Instance);
+            foreach (var included in SymbolTable.ReferencedLibraries)
+                foreach (var definition in included.Symbols.SelectMany(resolvedElements))
+                    result.UnionWith(definition.GetErrors());
+            return result;
+
+            static IEnumerable<Element> resolvedElements(IDefinitionElement definition) => definition switch
+            {
+                OverloadedFunctionDef overloads => overloads.Functions.SelectMany(resolvedElements),
+                DeferredExpressionDef { IsResolved: true } deferred => [deferred.Resolve()],
+                DeferredFunctionDef { IsResolved: true } deferred => [deferred.Resolve()],
+                Element element => [element],
+                _ => []
+            };
         }
 
         private readonly List<CqlToElmError> errors = new();
@@ -209,6 +235,7 @@ namespace Hl7.Cql.CqlToElm
             {
                 message = message,
                 errorSeverity = ErrorSeverity.error,
+                errorSeveritySpecified = true,
                 errorType = errorType
             };
             error.TrySetPosition(locator);

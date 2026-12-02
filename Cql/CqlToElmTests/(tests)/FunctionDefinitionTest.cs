@@ -85,8 +85,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("Procedure", "AllergyIntolerance")]
-        [DataRow("Integer", "AllergyIntolerance")]
-        [DataRow("AllergyIntolerance", "Any")]
+        [DataRow("Integer", "AllergyIntolerance")] // no clash: Integer and Any
+        [DataRow("Any", "AllergyIntolerance")]
         public void Overloads_That_Clash_Only_Because_An_Operand_Type_Is_Unresolved_Report_The_Operand_Types(string first, string second)
         {
             // Without the model, Procedure and AllergyIntolerance fall back to Any, so the overloads can have the same
@@ -104,6 +104,48 @@ namespace Hl7.Cql.CqlToElm.Test
             var unresolved = new[] { first, second }.Count(t => t is not ("Integer" or "Any"));
             errors.Where(e => e.message == "A named type is required in this context.").Should().HaveCount(unresolved)
                   .And.OnlyContain(e => e.HasPosition());
+        }
+
+        [TestMethod]
+        public void A_Later_Overload_That_Clashes_With_An_Unresolved_One_Is_Reported()
+        {
+            // The first overload's operand type falls back to Any; the second, written as Any, is left out and says so.
+            var library = Translate("""
+                library FuncTest version '1.0.0'
+                using Unknown version '1.0.0'
+                define function f(x AllergyIntolerance): 1
+                define function f(x Any): 2
+                """);
+
+            var messages = library.GetErrors().Select(e => e.message).ToArray();
+            messages.Should().Contain("A function named f with the same type of arguments is already defined in this library.");
+            messages.Should().Contain("A named type is required in this context.");
+        }
+
+        [TestMethod]
+        public void A_Function_Whose_Name_Is_Taken_By_An_Expression_Reports_Its_Operand_Types_Too()
+        {
+            var library = Translate("""
+                library FuncTest version '1.0.0'
+                using Unknown version '1.0.0'
+                define f: 1
+                define function f(x Procedure): 2
+                """);
+
+            var messages = library.GetErrors().Select(e => e.message).ToArray();
+            messages.Should().Contain("Identifier f is already in use in this library.");
+            messages.Should().Contain("A named type is required in this context.");
+        }
+
+        [TestMethod]
+        public void Overloads_That_Cannot_Be_Combined_Are_Named_With_Their_Operand_Types()
+        {
+            var f1 = new FunctionDef { name = "f", operand = [new OperandDef { name = "x", operandTypeSpecifier = SystemTypes.IntegerType }] };
+            var f2 = new FunctionDef { name = "f", operand = [new OperandDef { name = "y", operandTypeSpecifier = SystemTypes.IntegerType }] };
+
+            var create = () => OverloadedFunctionDef.Create(f1, f2);
+
+            create.Should().Throw<ArgumentException>().WithMessage($"*'f({SystemTypes.IntegerType})', 'f({SystemTypes.IntegerType})'*");
         }
 
         [TestMethod]
