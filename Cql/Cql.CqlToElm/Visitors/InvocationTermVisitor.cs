@@ -112,59 +112,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             }
                             else
                             {
-                                Elm.TypeSpecifier elementType;
-                                if (classElement.typeSpecifier is not null)
-                                    elementType = classElement.typeSpecifier.ToElm(ModelProvider);
-                                else if (classElement.type is not null)
-                                {
-                                    if (ModelProvider.TryGetTypeSpecifierForQualifiedName(classElement.type, out var ent))
-                                        elementType = ent!;
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{classElement.type}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { elementTypeSpecifier: not null } nestedListTypeSpecifier)
-                                {
-                                    // The model declares the list's element type as a nested type specifier rather than by name.
-                                    elementType = nestedListTypeSpecifier.ToElm(ModelProvider);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { } listTypeSpecifier)
-                                {
-                                    // A list that declares its element type neither by name nor nested has no element type to resolve.
-                                    if (listTypeSpecifier.elementType is null)
-                                        return new Instance()
-                                            .AddError($"Element {elementName} does not have any declared type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                    else if (ModelProvider.TryGetTypeSpecifierForQualifiedName(listTypeSpecifier.elementType, out var elt))
-                                        elementType = elt.ToListType();
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{listTypeSpecifier.elementType}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else if (classElement.elementTypeSpecifier is Model.ChoiceTypeSpecifier { } choiceTypeSpecifier)
-                                {
-                                    var ct = choiceTypeSpecifier.choice.Select(c => c.ToElm(ModelProvider)).ToArray();
-                                    elementType = new Elm.ChoiceTypeSpecifier { choice = ct };
-                                }
-                                else if (classElement.elementType is not null)
-                                {
-                                    if (ModelProvider.TryGetTypeSpecifierForQualifiedName(classElement.elementType, out var ent))
-                                        elementType = ent!;
-                                    else
-                                        return new Instance()
-                                            .AddError($"The named type '{classElement.elementType}' for element {elementName} could not be resolved to any model type.")
-                                            .WithLocator(context.Locator())
-                                            .WithResultType(type);
-                                }
-                                else
+                                if (!classElement.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var typeError))
                                 {
                                     return new Instance()
-                                        .AddError($"Element {elementName} does not have any declared type.")
+                                        .AddError(typeError)
                                         .WithLocator(context.Locator())
                                         .WithResultType(type);
                                 }
@@ -284,36 +235,70 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return prop.AddError($"Member '{memberName}' of type {cts} is on its list alternative {listAlternative}, " +
                     $"which member access on a choice cannot navigate into. Cast the value to {listAlternative} with 'as' first.");
 
-            var memberTypes = alternatives
-                .Where(alternative => alternative is not Elm.ListTypeSpecifier)
+            var members = alternatives
+                .Where(alternative => alternative is not Elm.ListTypeSpecifier && hasMember(alternative))
                 .Select(probe)
+                .ToArray();
+            var memberTypes = members
                 .Where(member => member.GetErrors().Length == 0)
                 .SelectMany(member => ElmFactory.FlattenChoice(member.resultTypeSpecifier))
                 .Distinct()
                 .ToArray();
 
+            // An alternative that has the member, but whose model gives the member a type that cannot be resolved,
+            // keeps that error.
+            foreach (var error in members.SelectMany(member => member.GetErrors()).DistinctBy(error => error.message))
+                prop.AddError(error);
+
             return memberTypes switch
             {
-                [] => prop.AddError($"Type {cts} has no members."),
+                [] when members.Length == 0 => prop.AddError($"Type {cts} has no members."),
+                [] => prop.WithResultType(SystemTypes.AnyType),
                 [var single] => prop.WithResultType(single),
                 _ => prop.WithResultType(new Elm.ChoiceTypeSpecifier(memberTypes)),
             };
 
             // Navigates into an alternative on a stand-in reference, so that the "member not found"
-            // errors of the alternatives that lack the member stay off the resulting Property. Only
-            // an alternative that is neither a list nor a choice is probed, so an error here means
-            // the member is absent - never an unsupported navigation nested inside it.
+            // errors of the alternatives that lack the member stay off the resulting Property.
             Expression probe(Elm.TypeSpecifier alternative) =>
                 navigateIntoType(new AliasRef { name = "$this" }.WithResultType(alternative), memberName);
 
             // Whether the member can be reached from the type at all, looking through lists and
-            // choices to the types that are probed.
+            // choices to the types that are probed. A type that declares the member has it, even when
+            // the member's type cannot be resolved; for any other type, an error from the probe means
+            // the member is absent, as only a type that is neither a list nor a choice is probed.
             bool hasMember(Elm.TypeSpecifier type) => type switch
             {
                 Elm.ListTypeSpecifier list => hasMember(list.elementType),
                 Elm.ChoiceTypeSpecifier choice => ElmFactory.FlattenChoice(choice).Any(hasMember),
-                _ => probe(type).GetErrors().Length == 0,
+                _ => declaresMember(type, memberName) ?? probe(type).GetErrors().Length == 0,
             };
+        }
+
+        /// <summary>
+        /// Whether a class or tuple type declares <paramref name="memberName"/>, whether or not the type of that
+        /// member can be resolved, looking through lists and the alternatives of choices; <see langword="null"/> when
+        /// that cannot be told from the type, as for an interval.
+        /// </summary>
+        private bool? declaresMember(Elm.TypeSpecifier type, string memberName)
+        {
+            switch (type)
+            {
+                case Elm.NamedTypeSpecifier nts:
+                    return ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
+                           && ModelProvider.TryGetElement(ci, memberName, out _);
+                case Elm.TupleTypeSpecifier tts:
+                    return tts.element.Any(e => e.name == memberName);
+                case Elm.ListTypeSpecifier lts:
+                    return declaresMember(lts.elementType, memberName);
+                case Elm.ChoiceTypeSpecifier cts:
+                    var alternatives = ElmFactory.FlattenChoice(cts).Select(alternative => declaresMember(alternative, memberName)).ToArray();
+                    return alternatives.Any(declares => declares == true) ? true
+                        : alternatives.All(declares => declares == false) ? false
+                        : null;
+                default:
+                    return null;
+            }
         }
 
         private Expression navigateIntoList(Expression source, Elm.ListTypeSpecifier lts, string memberName)
@@ -411,7 +396,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             if (type is ClassInfo ci && ModelProvider.TryGetElement(ci, memberName, out var elementInfo))
             {
-                return prop.WithResultType(elementInfo!.GetTypeSpecifierForElement(ModelProvider));
+                return elementInfo!.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var error)
+                    ? prop.WithResultType(elementType)
+                    : prop.AddError(error).WithResultType(SystemTypes.AnyType);
             }
             else
             {
@@ -431,10 +418,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 if (LibraryBuilder.CurrentScope.TryResolveSymbol(null, "$this", out var @this))
                 {
-                    var propertyExpression = navigateIntoType(@this!.ToRef(null), identifier);
+                    var thisRef = @this!.ToRef(null);
+                    var propertyExpression = navigateIntoType(thisRef, identifier);
                     // in a query context, when a property doesn't exist on $this, a could not resolve
-                    // error is issued instead of a "member not found" error.
-                    if (@this.Name == "$this" && propertyExpression.GetErrors()?.Length > 0)
+                    // error is issued instead of a "member not found" error. A property that exists, but
+                    // whose type cannot be resolved, keeps its own error.
+                    if (@this.Name == "$this" && propertyExpression.GetErrors()?.Length > 0
+                        && (thisRef.resultTypeSpecifier is null || declaresMember(thisRef.resultTypeSpecifier, identifier) != true))
                         return new AliasRef { name = identifier }
                             .AddError(MessagingProvider.CouldNotResolveInCurrent(identifier))
                             .WithLocator(context.Locator())
