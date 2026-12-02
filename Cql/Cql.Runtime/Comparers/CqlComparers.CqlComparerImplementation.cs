@@ -21,6 +21,7 @@ partial class CqlComparers : CqlComparer<object>
     internal CqlComparers ConfigureTypeSwapPredicates(
         Mutator<ImmutableList<(string Name, Func<Type, Type, bool> ShouldSwap)>> configure)
     {
+        ThrowIfRegistrationClosed();
         _shouldTypeSwapPredicates = configure(_shouldTypeSwapPredicates);
         return this;
     }
@@ -127,8 +128,10 @@ partial class CqlComparers : CqlComparer<object>
 
         // Memoize a comparer resolved via the BaseType walk (below) onto the originally-queried
         // type, so later comparisons of this exact type hit the dictionary directly instead of
-        // re-walking the inheritance chain every time.
-        if (comparer is not null)
+        // re-walking the inheritance chain every time. A collectible type is left out: this
+        // instance can outlive the AssemblyLoadContext of the type, and an entry would keep that
+        // context loaded.
+        if (comparer is not null && !xType.IsCollectible)
             Comparers.TryAdd(xType, comparer);
 
         return comparer;
@@ -143,9 +146,7 @@ partial class CqlComparers : CqlComparer<object>
             var gtd = xType.GetGenericTypeDefinition();
             if (ComparerFactories.TryGetValue(gtd, out var factory))
             {
-                var gc = factory(xType, this);
-                Comparers.TryAdd(xType, gc);
-                comparer = gc;
+                comparer = factory(xType, this);
             }
             else if (x is IEnumerable && Comparers.TryGetValue(typeof(IEnumerable), out ICqlComparer? enumerableComparer))
             {

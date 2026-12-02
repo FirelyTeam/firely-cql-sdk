@@ -420,7 +420,7 @@ namespace Hl7.Cql.Operators
 
         #region MaxValue
 
-        protected readonly Dictionary<Type, object> MaxValues = new()
+        private static readonly Dictionary<Type, object> MaxValues = new()
         {
             { typeof(int?), int.MaxValue },
             { typeof(int), int.MaxValue },
@@ -442,7 +442,7 @@ namespace Hl7.Cql.Operators
 
         #region MinValue
 
-        protected readonly Dictionary<Type, object> MinValues = new()
+        private static readonly Dictionary<Type, object> MinValues = new()
         {
             { typeof(int), int.MinValue },
             { typeof(int?), int.MinValue },
