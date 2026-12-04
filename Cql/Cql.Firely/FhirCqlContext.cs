@@ -9,10 +9,8 @@
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Fhir.Comparers;
-using Hl7.Cql.Fhir.Extensions;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Operators;
-using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
 using Hl7.Cql.ValueSets;
 using Hl7.Fhir.Model;
@@ -25,15 +23,24 @@ namespace Hl7.Cql.Fhir
     /// </summary>
     public static class FhirCqlContext
     {
+        /// <summary>
+        /// Creates a context over the given data source.
+        /// </summary>
+        /// <remarks>
+        /// Without <paramref name="configureComparers"/>, the context uses the comparers that
+        /// <see cref="FhirCqlComparers.GetShared"/> returns for the options. With it, the context gets comparers
+        /// of its own, and the action registers more comparers on them.
+        /// </remarks>
         internal static CqlContext CreateContext(
             IDataSource? dataSource = null,
             IDictionary<string, object>? parameters = null,
             IValueSetDictionary? valueSets = null,
             DateTimeOffset? now = null,
-            FhirCqlContextOptions? options = null)
+            FhirCqlContextOptions? options = null,
+            Action<CqlComparers>? configureComparers = null)
         {
             options ??= FhirCqlContextOptions.Default;
-            ICqlOperators cqlOperators = CreateOperators(dataSource, valueSets, now, options);
+            ICqlOperators cqlOperators = CreateOperators(dataSource, valueSets, now, options, configureComparers);
             CqlContext cqlContext = new CqlContext(cqlOperators, parameters);
 
             if (options.EvaluationCache is { } evaluationCache)
@@ -46,7 +53,8 @@ namespace Hl7.Cql.Fhir
             IDataSource? dataSource,
             IValueSetDictionary? valueSets,
             DateTimeOffset? now,
-            FhirCqlContextOptions options)
+            FhirCqlContextOptions options,
+            Action<CqlComparers>? configureComparers)
         {
             // A CQL value without a timezone offset takes the offset of the evaluation request — the 'now'
             // argument — when it has to be emitted as a time-bearing FHIR dateTime, which FHIR requires to
@@ -57,10 +65,21 @@ namespace Hl7.Cql.Fhir
                 options.OverrideTypeConverter
                 ?? FhirTypeConverter.Create(
                     options.OverrideModelInspector ?? ModelInfo.ModelInspector,
-                    converterTimezoneOffset);
+                    converterTimezoneOffset,
+                    options.HoldConvertedDateTimeValues);
             DateTimeIso8601? nowIso8601 = now is null ? null : new DateTimeIso8601(now.Value, DateTimePrecision.Millisecond);
             var metricService = options.MetricService;
-            CqlComparers comparers = new CqlComparers(metricService);
+            CqlComparers comparers;
+            if (configureComparers is null)
+            {
+                comparers = FhirCqlComparers.GetShared(options);
+            }
+            else
+            {
+                comparers = FhirCqlComparers.Create(metricService, options.ResourceIdComparer, options.CodeInOperatorType);
+                configureComparers(comparers);
+            }
+
             FhirTypeResolver typeResolver = FhirTypeResolver.Default;
             IUnitConverter unitConverter = metricService is not null ? new UnitConverter(metricService) : UnitConverter.Default;
             FhirEnumComparer fhirEnumComparer = FhirEnumComparer.Default;
@@ -74,16 +93,6 @@ namespace Hl7.Cql.Fhir
                 nowIso8601,
                 fhirEnumComparer,
                 metricService);
-
-            comparers
-                .AddIntervalComparisons(operators)
-                .AddFhirComparers();
-
-            if (options?.ResourceIdComparer != null)
-                comparers.CompareResourcesById(options.ResourceIdComparer);
-
-            if (options?.CodeInOperatorType == FhirCqlContextOptions.CodeInOperatorSemantics.Equivalent)
-                comparers.Register(typeof(CqlCode), new CqlCodeCqlEquivalentComparer(StringComparer.OrdinalIgnoreCase));
 
             return operators;
         }
