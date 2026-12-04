@@ -1213,17 +1213,32 @@ namespace Hl7.Cql.Operators
 
         /// <summary>
         /// The result of a sort. Nothing is read or compared until the sequence is enumerated. The first enumeration
-        /// sorts, and every later enumeration returns the same list.
+        /// sorts, and every later enumeration returns the same list. Once sorted, the sequence holds only that list:
+        /// it lets go of the source and of the sort key.
         /// </summary>
         /// <remarks>
-        /// Two threads that enumerate for the first time together may each sort; both get the same elements in the
-        /// same order.
+        /// Two threads that enumerate for the first time together may each sort; the list of the first to finish is
+        /// the one both get, then and later.
         /// </remarks>
         private sealed class SortedSequence<T>(Func<List<T>> sort) : IEnumerable<T>
         {
+            // Holds the source and the sort key until the sort has run; null afterwards, so that they can be collected.
+            private Func<List<T>>? _sort = sort;
             private List<T>? _sorted;
 
-            public IEnumerator<T> GetEnumerator() => (_sorted ??= sort()).GetEnumerator();
+            public IEnumerator<T> GetEnumerator() => (Volatile.Read(ref _sorted) ?? Sort()).GetEnumerator();
+
+            private List<T> Sort()
+            {
+                // _sorted is written before _sort is cleared, so a thread that finds _sort cleared finds the list.
+                if (Volatile.Read(ref _sort) is not { } sort)
+                    return Volatile.Read(ref _sorted)!;
+
+                var sorted = sort();
+                sorted = Interlocked.CompareExchange(ref _sorted, sorted, null) ?? sorted;
+                Volatile.Write(ref _sort, null);
+                return sorted;
+            }
 
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }

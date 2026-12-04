@@ -38,6 +38,20 @@ public class SortOperatorTests
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    /// <summary>
+    /// Sorts a list that nothing else refers to, enumerates the result once, and returns the result with a weak
+    /// reference to the list. Not inlined, so that no local of the caller keeps the list alive.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (IEnumerable<int?> Sorted, WeakReference<List<int?>> Source) SortedOnceWithItsSource(
+        Func<IEnumerable<int?>, IEnumerable<int?>> sort)
+    {
+        var source = new List<int?> { 3, 1, 2 };
+        var sorted = sort(source);
+        _ = sorted.ToList();
+        return (sorted, new WeakReference<List<int?>>(source));
+    }
+
     [TestMethod]
     public void SortBy_ResultNotEnumerated_ReadsNoElementAndCallsNoKeySelector()
     {
@@ -96,6 +110,20 @@ public class SortOperatorTests
 
         Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
         Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
+    }
+
+    [TestMethod]
+    public void SortBy_AfterTheFirstEnumeration_NoLongerHoldsItsSource()
+    {
+        var (sorted, source) = SortedOnceWithItsSource(
+            items => Sut().SortBy(items, item => item!, ListSortDirection.Ascending)!);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(source.TryGetTarget(out _));
+        CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, sorted.ToList());
     }
 
     [TestMethod]
@@ -162,6 +190,19 @@ public class SortOperatorTests
         Assert.AreSame(milligrams, sorted[1]);
         Assert.AreSame(gram, sorted[2]);
         Assert.IsNull(sorted[3]);
+    }
+
+    [TestMethod]
+    public void ListSort_AfterTheFirstEnumeration_NoLongerHoldsItsSource()
+    {
+        var (sorted, source) = SortedOnceWithItsSource(items => Sut().ListSort(items, ListSortDirection.Ascending)!);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(source.TryGetTarget(out _));
+        CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, sorted.ToList());
     }
 
     [TestMethod]
