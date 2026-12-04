@@ -38,6 +38,9 @@ public class SortOperatorTests
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    /// <summary>A type the runtime has no comparer for.</summary>
+    private sealed class Incomparable;
+
     /// <summary>
     /// Sorts a list that nothing else refers to, enumerates the result once, and returns the result with a weak
     /// reference to the list. Not inlined, so that no local of the caller keeps the list alive.
@@ -110,6 +113,32 @@ public class SortOperatorTests
 
         Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
         Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
+    }
+
+    [TestMethod]
+    public void SortBy_SourceChangedAfterTheFirstEnumeration_LaterEnumerationsGiveTheFirstResult()
+    {
+        var source = new List<int?> { 3, 1, 2 };
+        var sorted = Sut().SortBy(source, item => item!, ListSortDirection.Ascending)!;
+
+        var first = sorted.ToList();
+        source.Add(0);
+        source[0] = 9;
+        var second = sorted.ToList();
+
+        CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, first);
+        CollectionAssert.AreEqual(first, second);
+    }
+
+    [TestMethod]
+    public void SortBy_SourceChangedBeforeTheFirstEnumeration_ShowsInTheResult()
+    {
+        var source = new List<int?> { 3, 1, 2 };
+        var sorted = Sut().SortBy(source, item => item!, ListSortDirection.Ascending)!;
+
+        source.Add(0);
+
+        CollectionAssert.AreEqual(new int?[] { 0, 1, 2, 3 }, sorted.ToList());
     }
 
     [TestMethod]
@@ -193,6 +222,21 @@ public class SortOperatorTests
     }
 
     [TestMethod]
+    public void ListSort_SourceChangedAfterTheFirstEnumeration_LaterEnumerationsGiveTheFirstResult()
+    {
+        var source = new List<int?> { 3, null, 1, 2 };
+        var sorted = Sut().ListSort(source, ListSortDirection.Ascending)!;
+
+        var first = sorted.ToList();
+        source.Add(0);
+        source[0] = 9;
+        var second = sorted.ToList();
+
+        CollectionAssert.AreEqual(new int?[] { null, 1, 2, 3 }, first);
+        CollectionAssert.AreEqual(first, second);
+    }
+
+    [TestMethod]
     public void ListSort_AfterTheFirstEnumeration_NoLongerHoldsItsSource()
     {
         var (sorted, source) = SortedOnceWithItsSource(items => Sut().ListSort(items, ListSortDirection.Ascending)!);
@@ -203,6 +247,19 @@ public class SortOperatorTests
 
         Assert.IsFalse(source.TryGetTarget(out _));
         CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, sorted.ToList());
+    }
+
+    [TestMethod]
+    public void ListSort_ElementsCannotBeCompared_ThrowsWhenEnumeratedAndNotWhenCalled()
+    {
+        Incomparable[] source = [new(), new()];
+
+        var sorted = Sut().ListSort(source, ListSortDirection.Ascending)!;
+
+        // The sort wraps what the comparer throws.
+        var onFirstRead = Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
+        Assert.IsInstanceOfType<ArgumentException>(onFirstRead.InnerException);
+        Assert.ThrowsExactly<InvalidOperationException>(() => sorted.ToList());
     }
 
     [TestMethod]
