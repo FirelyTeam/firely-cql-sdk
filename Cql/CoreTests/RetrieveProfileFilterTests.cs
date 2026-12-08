@@ -10,6 +10,7 @@
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
+using Hl7.Cql.ValueSets;
 using Hl7.Fhir.Model;
 
 namespace CoreTests
@@ -117,6 +118,7 @@ namespace CoreTests
         private const string Loinc = "http://loinc.org";
         private const string ObservationCategory = "http://terminology.hl7.org/CodeSystem/observation-category";
         private const string ConditionCategory = "http://terminology.hl7.org/CodeSystem/condition-category";
+        private const string USCoreConditionCategory = "http://hl7.org/fhir/us/core/CodeSystem/condition-category";
 
         private static Bundle BundleOf(params Resource[] resources)
         {
@@ -134,8 +136,18 @@ namespace CoreTests
             return observation;
         }
 
-        private static Condition Cond(string id, string category) =>
-            new() { Id = id, Category = { new CodeableConcept(ConditionCategory, category) } };
+        private static Condition Cond(string id, string category, string system = ConditionCategory) =>
+            new() { Id = id, Category = { new CodeableConcept(system, category) } };
+
+        private static Observation PulseOx(string id, string? category, params string[] loincCodes)
+        {
+            var observation = new Observation { Id = id, Status = ObservationStatus.Final, Code = new CodeableConcept() };
+            foreach (var code in loincCodes)
+                observation.Code.Coding.Add(new Coding(Loinc, code));
+            if (category is not null)
+                observation.Category.Add(new CodeableConcept(ObservationCategory, category));
+            return observation;
+        }
 
         private static List<string?> Ids<T>(IEnumerable<T> resources) where T : Resource =>
             resources.Select(r => r.Id).ToList();
@@ -177,16 +189,86 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void USCorePulseOximetryRetrieve_AcceptsEitherCode()
+        public void USCorePulseOximetryRetrieve_RequiresBothCodesAndTheCategory()
         {
             var bundle = BundleOf(
-                Obs("pulse-ox", "59408-5", "vital-signs"),
-                Obs("o2-sat", "2708-6", "vital-signs"),
+                PulseOx("both", "vital-signs", "59408-5", "2708-6"),
+                PulseOx("both-reversed", "vital-signs", "2708-6", "59408-5"),
+                PulseOx("pulse-ox-only", "vital-signs", "59408-5"),
+                PulseOx("o2-sat-only", "vital-signs", "2708-6"),
+                PulseOx("both-no-category", null, "59408-5", "2708-6"),
+                Obs("bp", "85354-9", "vital-signs"));
+            var pulseOximetry = USCore + "us-core-pulse-oximetry";
+
+            var profileOnly = Retrieve<Observation>(bundle, pulseOximetry);
+            var withCodes = RetrieveWithCodes<Observation>(bundle, pulseOximetry, null, "2708-6", "85354-9");
+            var wholeFilter = USCoreRetrieveProfileFilter.Default.GetFilter(pulseOximetry)!;
+
+            CollectionAssert.AreEqual(new[] { "both", "both-reversed" }, Ids(profileOnly));
+            CollectionAssert.AreEqual(new[] { "both", "both-reversed" }, Ids(withCodes));
+            CollectionAssert.AreEqual(
+                new[] { "both", "both-reversed" },
+                Ids(bundle.Entry.Select(e => e.Resource!).Where(r => wholeFilter(r))));
+        }
+
+        [DataTestMethod]
+        [DataRow("us-core-blood-pressure", "85354-9")]
+        [DataRow("us-core-bmi", "39156-5")]
+        [DataRow("us-core-body-height", "8302-2")]
+        [DataRow("us-core-body-temperature", "8310-5")]
+        [DataRow("us-core-body-weight", "29463-7")]
+        [DataRow("us-core-head-circumference", "9843-4")]
+        [DataRow("us-core-heart-rate", "8867-4")]
+        [DataRow("us-core-respiratory-rate", "9279-1")]
+        [DataRow("pediatric-bmi-for-age", "59576-9")]
+        [DataRow("pediatric-weight-for-height", "77606-2")]
+        [DataRow("head-occipital-frontal-circumference-percentile", "8289-1")]
+        public void USCoreVitalSignRetrieve_RequiresTheCodeAndTheVitalSignsCategory(string profile, string loincCode)
+        {
+            var bundle = BundleOf(
+                Obs("vital-sign", loincCode, "vital-signs"),
+                Obs("laboratory", loincCode, "laboratory"),
+                Obs("no-category", loincCode),
+                Obs("other-code", "4548-4", "vital-signs"));
+
+            var profileOnly = Retrieve<Observation>(bundle, USCore + profile);
+            var withCodes = RetrieveWithCodes<Observation>(bundle, USCore + profile, null, loincCode, "4548-4");
+            var withCodeProperty = RetrieveWithCodes<Observation>(
+                bundle, USCore + profile, typeof(Observation).GetProperty(nameof(Observation.Code)), loincCode, "4548-4");
+
+            CollectionAssert.AreEqual(new[] { "vital-sign" }, Ids(profileOnly));
+            CollectionAssert.AreEqual(new[] { "vital-sign" }, Ids(withCodes));
+            CollectionAssert.AreEqual(new[] { "vital-sign" }, Ids(withCodeProperty));
+        }
+
+        [DataTestMethod]
+        [DataRow("us-core-observation-occupation", "11341-5")]
+        [DataRow("us-core-observation-pregnancyintent", "86645-9")]
+        [DataRow("us-core-observation-pregnancystatus", "82810-3")]
+        [DataRow("us-core-observation-sexual-orientation", "76690-7")]
+        public void USCoreFixedCodeRetrieve_WithoutRequiredCategory_TestsOnlyTheCode(string profile, string loincCode)
+        {
+            var bundle = BundleOf(
+                Obs("social-history", loincCode, "social-history"),
+                Obs("no-category", loincCode),
+                Obs("other-code", "4548-4", "social-history"));
+
+            var results = Retrieve<Observation>(bundle, USCore + profile);
+
+            CollectionAssert.AreEqual(new[] { "social-history", "no-category" }, Ids(results));
+        }
+
+        [TestMethod]
+        public void USCoreSmokingStatusRetrieve_RequiresTheSocialHistoryCategory()
+        {
+            var bundle = BundleOf(
+                Obs("smoking-status", "72166-2", "social-history"),
+                Obs("no-category", "72166-2"),
                 Obs("bp", "85354-9", "vital-signs"));
 
-            var results = Retrieve<Observation>(bundle, USCore + "us-core-pulse-oximetry");
+            var results = Retrieve<Observation>(bundle, USCore + "us-core-smokingstatus");
 
-            CollectionAssert.AreEquivalent(new[] { "pulse-ox", "o2-sat" }, Ids(results));
+            CollectionAssert.AreEqual(new[] { "smoking-status" }, Ids(results));
         }
 
         [TestMethod]
@@ -209,14 +291,45 @@ namespace CoreTests
         [DataRow(USQualityCore + "us-quality-core-condition-problems-health-concerns", new[] { "problem", "concern" })]
         public void ConditionRetrieve_FiltersByCategory(string profile, string[] expected)
         {
+            // The value set us-core-problem-or-health-concern takes problem-list-item from the HL7 code system and
+            // health-concern from the US Core one; the same codes in the other system are not in it.
             var bundle = BundleOf(
                 Cond("encounter-dx", "encounter-diagnosis"),
                 Cond("problem", "problem-list-item"),
-                Cond("concern", "health-concern"));
+                Cond("concern", "health-concern", USCoreConditionCategory),
+                Cond("concern-in-hl7-system", "health-concern"),
+                Cond("problem-in-us-core-system", "problem-list-item", USCoreConditionCategory),
+                new Condition { Id = "no-category" });
 
             var results = Retrieve<Condition>(bundle, profile);
 
             CollectionAssert.AreEquivalent(expected, Ids(results));
+        }
+
+        [TestMethod]
+        public void USQualityCoreNonPatientObservationRetrieve_ExcludesCancelled()
+        {
+            var bundle = BundleOf(
+                Obs("final", "4548-4"),
+                Obs("cancelled", "4548-4", status: ObservationStatus.Cancelled));
+
+            var results = Retrieve<Observation>(bundle, USQualityCore + "us-quality-core-nonpatient-observation");
+
+            CollectionAssert.AreEqual(new[] { "final" }, Ids(results));
+        }
+
+        [TestMethod]
+        public void USQualityCoreClaimResponseRetrieve_RequiresActivePreauthorization()
+        {
+            var bundle = BundleOf(
+                new ClaimResponse { Id = "active-preauthorization", Status = FinancialResourceStatusCodes.Active, Use = ClaimUseCode.Preauthorization },
+                new ClaimResponse { Id = "active-claim", Status = FinancialResourceStatusCodes.Active, Use = ClaimUseCode.Claim },
+                new ClaimResponse { Id = "cancelled-preauthorization", Status = FinancialResourceStatusCodes.Cancelled, Use = ClaimUseCode.Preauthorization },
+                new ClaimResponse { Id = "unspecified" });
+
+            var results = Retrieve<ClaimResponse>(bundle, USQualityCore + "us-quality-core-claimresponse");
+
+            CollectionAssert.AreEqual(new[] { "active-preauthorization" }, Ids(results));
         }
 
         [TestMethod]
@@ -322,10 +435,18 @@ namespace CoreTests
             var usCore = USCoreRetrieveProfileFilter.Default;
 
             Assert.IsTrue(usCore.TryGetPrimaryCodeFilter(USCore + "us-core-blood-pressure", out var primaryCode, out var remainder));
-            Assert.IsNull(remainder);
             Assert.IsTrue(primaryCode(new Coding(Loinc, "85354-9")));
             Assert.IsFalse(primaryCode(new Coding(Loinc, "8867-4")));
             Assert.IsFalse(primaryCode(new Coding("http://snomed.info/sct", "85354-9")));
+
+            // The rest of the constraint is the category the vital-sign profiles inherit.
+            Assert.IsNotNull(remainder);
+            Assert.IsTrue(remainder(Obs("vital-sign", "8867-4", "vital-signs")));
+            Assert.IsFalse(remainder(Obs("laboratory", "85354-9", "laboratory")));
+
+            // A profile that fixes nothing but its code has no remainder.
+            Assert.IsTrue(usCore.TryGetPrimaryCodeFilter(USCore + "us-core-observation-occupation", out _, out var noRemainder));
+            Assert.IsNull(noRemainder);
 
             Assert.IsFalse(usCore.TryGetPrimaryCodeFilter(USCore + "us-core-vital-signs", out _, out _));
             Assert.IsFalse(usCore.TryGetPrimaryCodeFilter(USCore + "us-core-observation-lab", out _, out _));
@@ -351,8 +472,9 @@ namespace CoreTests
         {
             var filter = USCoreRetrieveProfileFilter.Default.GetFilter(USCore + "us-core-blood-pressure")!;
 
-            Assert.IsTrue(filter(Obs("bp", "85354-9")));
-            Assert.IsFalse(filter(Obs("heart-rate", "8867-4")));
+            Assert.IsTrue(filter(Obs("bp", "85354-9", "vital-signs")));
+            Assert.IsFalse(filter(Obs("bp-no-category", "85354-9")));
+            Assert.IsFalse(filter(Obs("heart-rate", "8867-4", "vital-signs")));
             Assert.IsFalse(filter(new Condition { Code = new CodeableConcept("http://snomed.info/sct", "38341003") }));
         }
 
@@ -428,6 +550,59 @@ namespace CoreTests
             var results = Retrieve<Observation>(bundle, USCore + "us-core-blood-pressure");
 
             Assert.IsInstanceOfType<System.Collections.ObjectModel.ReadOnlyCollection<Observation>>(results);
+        }
+
+        [TestMethod]
+        public void ProfileOnlyRetrieve_CacheIsKeptPerFilterInstance()
+        {
+            var bundle = BundleOf(
+                new Procedure { Id = "done", Status = EventStatus.Completed },
+                new Procedure { Id = "not-done", Status = EventStatus.NotDone });
+            var source = FhirCqlContext.DataSourceForBundle(bundle);
+            var parameters = new RetrieveParameters(null, null, null, "profile");
+
+            var notDone = Retrieve(new SingleProfileFilter("profile", r => r is Procedure { Status: EventStatus.NotDone }));
+            var done = Retrieve(new SingleProfileFilter("profile", r => r is Procedure { Status: EventStatus.Completed }));
+
+            CollectionAssert.AreEqual(new[] { "not-done" }, Ids(notDone));
+            CollectionAssert.AreEqual(new[] { "done" }, Ids(done));
+
+            IEnumerable<Procedure> Retrieve(IRetrieveProfileFilter filter) =>
+                FhirCqlContext
+                    .WithDataSource(source, valueSets: new HashValueSetDictionary(), options: new FhirCqlContextOptions { OverrideRetrieveProfileFilter = filter })
+                    .Operators.Retrieve<Procedure>(parameters)!;
+        }
+
+        [TestMethod]
+        public void ProfileOnlyRetrieve_SharedSourceDoesNotKeepAFilterAlive()
+        {
+            var bundle = BundleOf(new Procedure { Id = "not-done", Status = EventStatus.NotDone });
+            var source = FhirCqlContext.DataSourceForBundle(bundle);
+
+            var filter = RetrieveWithNewFilter(source);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Assert.IsFalse(filter.TryGetTarget(out _), "The shared source still refers to a filter nothing else uses.");
+            GC.KeepAlive(source);
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static WeakReference<IRetrieveProfileFilter> RetrieveWithNewFilter(IDataSource source)
+            {
+                var filter = new SingleProfileFilter("profile", r => r is Procedure { Status: EventStatus.NotDone });
+                var results = FhirCqlContext
+                    .WithDataSource(source, valueSets: new HashValueSetDictionary(), options: new FhirCqlContextOptions { OverrideRetrieveProfileFilter = filter })
+                    .Operators.Retrieve<Procedure>(new RetrieveParameters(null, null, null, "profile"))!;
+                Assert.AreEqual(1, results.Count());
+                return new WeakReference<IRetrieveProfileFilter>(filter);
+            }
+        }
+
+        [TestMethod]
+        public void CompositeFilter_RejectsANullFilter()
+        {
+            Assert.ThrowsException<ArgumentException>(() => new CompositeRetrieveProfileFilter(QICoreRetrieveProfileFilter.Default, null!));
         }
 
         private sealed class PrimaryCodeFilter(string profile, Predicate<Coding> primaryCode, Predicate<Resource>? remainder) : IRetrieveProfileCodeFilter

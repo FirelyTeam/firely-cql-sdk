@@ -160,21 +160,25 @@ namespace Hl7.Cql.Fhir
                 // Without a code filter the result depends only on the bundle and the profile, so it is cached.
                 return profile is null
                     ? Bundle.FilterByType<T>()
-                    : Bundle.FilterByProfile(_profileFilter, templateId!, bundle => FilterByProfile<T>(bundle, profile));
+                    : Bundle.FilterByProfile(_profileFilter, templateId!, profile, static (bundle, profile) => FilterByProfile<T>(bundle, profile));
             }
 
             var codeProperty = parameters!.CodeProperty;
-            if (codeProperty is null)
-            {
-                if (!typeof(T).IsAssignableTo(typeof(ICoded)))
-                    throw new InvalidOperationException($"When retrieving with a code filter, a primary code path must exist for {typeof(T)}. None is defined.");
+            if (codeProperty is not null)
+                return RetrieveByCodeProperty<T>(codeFilter, codeProperty, profile);
 
-                // The retrieve's codes and the profile's fixed code are both tested on the cached primary codings.
-                return profile?.PrimaryCode is { } primaryCode
-                    ? ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter, primaryCode), profile.Remainder)
-                    : ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter), profile?.Filter);
-            }
+            if (!typeof(T).IsAssignableTo(typeof(ICoded)))
+                throw new InvalidOperationException($"When retrieving with a code filter, a primary code path must exist for {typeof(T)}. None is defined.");
 
+            // The retrieve's codes and the profile's fixed code are both tested on the cached primary codings.
+            return profile?.PrimaryCode is { } primaryCode
+                ? ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter, primaryCode), profile.Remainder)
+                : ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter), profile?.Filter);
+        }
+
+        private IReadOnlyList<T> RetrieveByCodeProperty<T>(Predicate<Coding> codeFilter, PropertyInfo codeProperty, ResolvedProfile? profile)
+            where T : class
+        {
             var getValue = CompiledPropertyAccessor.For(codeProperty);
 
             return ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter, codeProperty, getCodedValues), profile?.Filter);
@@ -194,7 +198,7 @@ namespace Hl7.Cql.Fhir
         /// </summary>
         private sealed record ResolvedProfile(Predicate<Resource> Filter, Predicate<Coding>? PrimaryCode, Predicate<Resource>? Remainder);
 
-        // The profile filter's answer for each template id, asked once per source. Shared with the sources created
+        // The profile filter's answer for each template id, kept per source so that it is asked once. Shared with the sources created
         // through WithValueSets that keep this source's filter.
         private readonly ConcurrentDictionary<string, ResolvedProfile?> _resolvedProfiles;
 

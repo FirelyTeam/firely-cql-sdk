@@ -18,6 +18,7 @@ namespace Hl7.Cql.Fhir
         internal const string Loinc = "http://loinc.org";
         internal const string ObservationCategory = "http://terminology.hl7.org/CodeSystem/observation-category";
         internal const string ConditionCategory = "http://terminology.hl7.org/CodeSystem/condition-category";
+        internal const string USCoreConditionCategory = "http://hl7.org/fhir/us/core/CodeSystem/condition-category";
         internal const string DiagnosticServiceSection = "http://terminology.hl7.org/CodeSystem/v2-0074";
         internal const string CarePlanCategory = "http://hl7.org/fhir/us/core/CodeSystem/careplan-category";
 
@@ -64,5 +65,15 @@ namespace Hl7.Cql.Fhir
         /// </summary>
         internal static Predicate<Resource> ConditionWithCategory(params string[] categories) =>
             r => r is Condition c && c.Category.HasCoding(ConditionCategory, categories);
+
+        /// <summary>
+        /// A Condition with a category from the US Core problem or health concern value set:
+        /// <c>problem-list-item</c> of the HL7 condition-category code system, or <c>health-concern</c> of the
+        /// US Core condition-category code system.
+        /// </summary>
+        internal static readonly Predicate<Resource> ConditionWithProblemOrHealthConcernCategory =
+            r => r is Condition c
+                 && (c.Category.HasCoding(ConditionCategory, "problem-list-item")
+                     || c.Category.HasCoding(USCoreConditionCategory, "health-concern"));
     }
 }

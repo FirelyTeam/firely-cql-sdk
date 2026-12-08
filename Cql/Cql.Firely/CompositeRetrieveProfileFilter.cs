@@ -33,9 +33,13 @@ namespace Hl7.Cql.Fhir
         /// <summary>
         /// Creates a filter that consults <paramref name="filters"/> in order.
         /// </summary>
+        /// <exception cref="ArgumentNullException">When <paramref name="filters"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">When one of the <paramref name="filters"/> is <see langword="null"/>.</exception>
         public CompositeRetrieveProfileFilter(params IRetrieveProfileFilter[] filters)
         {
             ArgumentNullException.ThrowIfNull(filters);
+            if (Array.IndexOf(filters, null) >= 0)
+                throw new ArgumentException("A filter must not be null.", nameof(filters));
             _filters = [.. filters];
         }
 

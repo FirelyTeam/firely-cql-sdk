@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using Hl7.Fhir.Model;
 
 #nullable enable
@@ -103,25 +104,29 @@ namespace Hl7.Cql.Fhir
             return (IReadOnlyList<T>?)matches ?? [];
         }
 
-        // The results of retrieves that are filtered by a profile only (no code or value set), kept per retrieved
-        // type, profile filter and template id. They depend on nothing but this (immutable) bundle and the filter, so
-        // like the unfiltered results above they are computed once and the same read-only instance is handed out on
-        // every later retrieve. Keyed by the filter instance because sources sharing this index may use different
-        // filters.
-        private readonly ConcurrentDictionary<(Type Type, IRetrieveProfileFilter Filter, string TemplateId), object> _profiledByType = new();
+        // The results of retrieves that are filtered by a profile only (no code or value set), kept per profile
+        // filter, retrieved type and template id. They depend on nothing but this (immutable) bundle and the filter,
+        // so like the unfiltered results above they are computed once and the same read-only instance is handed out
+        // on every later retrieve. Kept per filter instance because sources sharing this index may use different
+        // filters, and held through a weak reference to the filter, so that this index does not keep alive a filter
+        // nothing else refers to, nor the results computed with it.
+        private readonly ConditionalWeakTable<IRetrieveProfileFilter, ConcurrentDictionary<(Type Type, string TemplateId), object>> _profiledByFilter = new();
 
         /// <summary>
         /// The resources of type <typeparamref name="T"/> that a profile accepts, computed by <paramref name="filter"/>
-        /// on the first request for this type, profile filter and template id, and cached for later ones.
+        /// on the first request for this profile filter, type and template id, and cached for later ones.
         /// </summary>
-        public IReadOnlyList<T> FilterByProfile<T>(
+        public IReadOnlyList<T> FilterByProfile<T, TState>(
             IRetrieveProfileFilter profileFilter,
             string templateId,
-            Func<IndexedBundle, IReadOnlyList<T>> filter) =>
-            (IReadOnlyList<T>)_profiledByType.GetOrAdd(
-                (typeof(T), profileFilter, templateId),
-                static (_, state) => Array.AsReadOnly(state.Filter(state.Self).ToArray()),
-                (Self: this, Filter: filter));
+            TState state,
+            Func<IndexedBundle, TState, IReadOnlyList<T>> filter) =>
+            (IReadOnlyList<T>)_profiledByFilter
+                .GetValue(profileFilter, static _ => new())
+                .GetOrAdd(
+                    (typeof(T), templateId),
+                    static (_, arguments) => Array.AsReadOnly(arguments.Filter(arguments.Self, arguments.State).ToArray()),
+                    (Self: this, State: state, Filter: filter));
 
         private CodedResource[] PrimaryCodings<T>() =>
             _codedByType.GetOrAdd(typeof(T), static (_, self) => self.ExtractCodings<T>(static candidate => candidate is ICoded coded ? coded.ToCodings() : []), this);

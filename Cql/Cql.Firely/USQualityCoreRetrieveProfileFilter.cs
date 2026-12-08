@@ -77,12 +77,16 @@ namespace Hl7.Cql.Fhir
                 [USQualityCore + "us-quality-core-task"] = r => r is not Task { Status: Task.TaskStatus.Rejected },
                 [USQualityCore + "us-quality-core-observation-clinical-result"] = NotCancelled,
                 [USQualityCore + "us-quality-core-simple-observation"] = NotCancelled,
+                [USQualityCore + "us-quality-core-nonpatient-observation"] = NotCancelled,
+
+                // Profiles that fix other elements.
+                [USQualityCore + "us-quality-core-claimresponse"] = r => r is ClaimResponse { Status: FinancialResourceStatusCodes.Active, Use: ClaimUseCode.Preauthorization },
 
                 // Profiles with a required category (inherited from US Core), which are also not cancelled.
                 [USQualityCore + "us-quality-core-observation-lab"] = ObservationWithCategory("laboratory").And(NotCancelled),
                 [USQualityCore + "us-quality-core-observation-screening-assessment"] = ObservationWithCategory("survey").And(NotCancelled),
                 [USQualityCore + "us-quality-core-condition-encounter-diagnosis"] = ConditionWithCategory("encounter-diagnosis"),
-                [USQualityCore + "us-quality-core-condition-problems-health-concerns"] = ConditionWithCategory("problem-list-item", "health-concern"),
+                [USQualityCore + "us-quality-core-condition-problems-health-concerns"] = ConditionWithProblemOrHealthConcernCategory,
                 [USQualityCore + "us-quality-core-diagnosticreport-lab"] = r => r is DiagnosticReport d && d.Category.HasCoding(DiagnosticServiceSection, "LAB"),
                 [USQualityCore + "us-quality-core-careplan"] = r => r is CarePlan c && c.Category.HasCoding(CarePlanCategory, "assess-plan"),
             };
