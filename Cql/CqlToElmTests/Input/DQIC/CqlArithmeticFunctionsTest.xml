@@ -104,6 +104,18 @@
 			<expression>5.5'cm' + 2'cm2'</expression>
 			<output>null</output>
 		</test>
+		<test name="AddDecimalExact" version="1.0">
+			<capability code="arithmetic-operators"/>
+			<!-- Decimal supports at least 28 digits of precision, so decimal addition is exact here: https://cql.hl7.org/09-b-cqlreference.html#decimal-1 -->
+			<expression>0.1 + 0.2 = 0.3</expression>
+			<output>true</output>
+		</test>
+		<test name="AddQuantityDecimalExact" version="1.0">
+			<capability code="arithmetic-operators"/>
+			<!-- the Quantity value is a Decimal: https://cql.hl7.org/09-b-cqlreference.html#quantity -->
+			<expression>0.1 'mg' + 0.2 'mg' = 0.3 'mg'</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="Ceiling" version="1.0">
 		<capability code="precision-operators-for-decimal-and-date-time-types"/>
@@ -1035,6 +1047,16 @@
 		<test name="SuccessorOf101DPrecision" version="2.0">
 			<expression>successor of 1.01</expression>
 			<output>1.02</output>
+		</test>
+		<test name="SuccessorOf1QCM" version="1.0" versionTo="1.5.3">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>successor of 1.0 'cm'</expression>
+			<output>1.00000001'cm'</output>
+		</test>
+		<test name="SuccessorOf1QCMPrecision" version="2.0">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>successor of 1.0 'cm'</expression>
+			<output>1.1'cm'</output>
 		</test>
 		<test name="SuccessorOfJan12000" version="1.0">
 			<expression>successor of DateTime(2000,1,1)</expression>
