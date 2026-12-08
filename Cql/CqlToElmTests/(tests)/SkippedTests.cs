@@ -36,7 +36,6 @@ namespace Hl7.Cql.CqlToElm.Test
 
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainDiv", "We don't support uncertainty." },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainMultiply", "We don't support uncertainty" },
