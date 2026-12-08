@@ -180,6 +180,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<Combine> Combine = nary<Combine>(new TypeSpecifier[] { StringType.ToListType(), StringType }, 1, StringType);
         public static SystemFunction<Concatenate> Concatenate = binary<Concatenate>(StringType, StringType, StringType);
         public static OverloadedFunctionDef Contains = OverloadedFunctionDef.Create(binary<Contains>(T.ToListType(), T, BooleanType), binary<Contains>(T.ToIntervalType(), T, BooleanType));
+        public static SystemFunction<ConvertQuantity> ConvertQuantity = binary<ConvertQuantity>(QuantityType, StringType, QuantityType);
         public static SystemFunction<ConvertsToBoolean> ConvertsToBoolean = convertsTo<ConvertsToBoolean>();
         public static SystemFunction<ConvertsToDate> ConvertsToDate = convertsTo<ConvertsToDate>();
         public static SystemFunction<ConvertsToDateTime> ConvertsToDateTime = convertsTo<ConvertsToDateTime>();
