@@ -6,4 +6,4 @@
   digits, or a Time literal with four, failed to translate ("Unparseable date/time literal"), and `ToDateTime`,
   `ToTime`, `ConvertsToDateTime` and `ConvertsToTime` gave `null` or `false` for such a string. A Time with five or
   more fractional digits, such as `@T23:59:59.10000`, no longer reads the digits past the third as a timezone
-  offset. This changes CQL evaluation results for those values. `GeneratorToolVersion` is unchanged (#XXXX).
+  offset. This changes CQL evaluation results for those values. `GeneratorToolVersion` is unchanged (#2034).
