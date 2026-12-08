@@ -812,6 +812,18 @@
 			</expression>
 			<output>true</output>
 		</test>
+		<test name="DateInOpenStartInterval" version="1.0">
+			<capability code="interval-operators"/>
+			<!-- for an open boundary only the boundary itself is excluded: https://cql.hl7.org/09-b-cqlreference.html#in -->
+			<expression>@2026-01-02 in Interval(@2026-01-01, @2026-01-10)</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeInOpenStartInterval" version="1.0">
+			<capability code="interval-operators"/>
+			<!-- for an open boundary only the boundary itself is excluded: https://cql.hl7.org/09-b-cqlreference.html#in -->
+			<expression>@2026-01-01T00:00:00.001 in Interval(@2026-01-01T00:00:00.000, @2026-01-02T00:00:00.000)</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="Includes" version="1.0">
 		<capability code="interval-operators"/>
@@ -1770,10 +1782,12 @@
 			<expression>Interval[@T12:00:00.000, @T21:59:59.999] properly includes @T12:00:00.001</expression>
 			<output>true</output>
 		</test>
-		<test name="TimeProperContainsFalse" version="1.0">
+		<test name="TimeProperContainsStart" version="1.0">
 			<capability code="interval-operators"/>
 			<expression>Interval[@T12:00:00.000, @T21:59:59.999] properly includes @T12:00:00.000</expression>
-			<output>false</output>
+			<output>true</output>
+			<!-- The closed start boundary includes the point, and the interval is not a unit interval.
+			See https://cql.hl7.org/09-b-cqlreference.html#properly-includes -->
 		</test>
 		<test name="TimeProperContainsNull" version="1.0">
 			<capability code="interval-operators"/>
@@ -1803,10 +1817,12 @@
 			<expression>@T12:00:00.001 properly included in Interval[@T12:00:00.000, @T21:59:59.999]</expression>
 			<output>true</output>
 		</test>
-		<test name="TimeProperInFalse" version="1.0">
+		<test name="TimeProperInStart" version="1.0">
 			<capability code="interval-operators"/>
-			<expression>@T12:00:00.000 properly included in  Interval[@T12:00:00.000, @T21:59:59.999]</expression>
-			<output>false</output>
+			<expression>@T12:00:00.000 properly included in Interval[@T12:00:00.000, @T21:59:59.999]</expression>
+			<output>true</output>
+			<!-- The closed start boundary includes the point, and the interval is not a unit interval.
+			See https://cql.hl7.org/09-b-cqlreference.html#properly-included-in -->
 		</test>
 		<test name="TimeProperInNull" version="1.0">
 			<capability code="interval-operators"/>
