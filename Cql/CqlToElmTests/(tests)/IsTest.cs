@@ -337,6 +337,51 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
 
+        [TestMethod]
+        [DataRow("Interval[1, 2] is Interval<Any>", true)]
+        [DataRow("Interval[@2014-01-01, @2015-01-01] is Interval<Any>", true)]
+        [DataRow("{ 1, 2 } is List<Any>", true)]
+        [DataRow("{ Interval[1, 2] } is List<Interval<Any>>", true)]
+        [DataRow("Tuple { a: 1 } is Tuple { a Any }", true)]
+        [DataRow("5 is Any", true)]
+        [DataRow("(null as Interval<Integer>) is Interval<Any>", false)]
+        public void Operand_Of_Proper_Subtype_Folds_To_Not_IsNull(string cql, bool expected)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library IsTest version '1.0.0'
+
+                define private Subtype: {cql}
+                """);
+            var expression = library.statements[0].expression;
+            Assert.IsInstanceOfType(expression, typeof(Not));
+            Assert.IsInstanceOfType(((Not)expression).operand, typeof(IsNull));
+            Assert.AreEqual($"{{{SystemUri}}}Boolean", expression.resultTypeName?.Name);
+            AssertResult(expression, expected);
+        }
+
+        [TestMethod]
+        [DataRow("5 is Decimal", false)]
+        [DataRow("(null as Integer) is Integer", false)]
+        [DataRow("'abc' is List<Any>", false)]
+        [DataRow("(Interval[1, 2] as Any) is Interval<Integer>", true)]
+        public void Operand_Not_Of_Proper_Subtype_Stays_Is(string cql, bool expected)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library IsTest version '1.0.0'
+
+                define private NotSubtype: {cql}
+                """);
+            var expression = library.statements[0].expression;
+            Assert.IsInstanceOfType(expression, typeof(Is));
+            AssertResult(expression, expected);
+        }
+
+        private void AssertResult(Expression expression, bool? expected)
+        {
+            var result = Run(expression, CreateTempLibrary(), FhirCqlContext.ForBundle());
+            Assert.AreEqual(expected, result);
+        }
+
         private void AssertIs(Is @is, bool? expected)
         {
             var ctx = FhirCqlContext.ForBundle();
