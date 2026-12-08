@@ -1,7 +1,7 @@
 ## Potentially Breaking
 
 - **Runtime** — `ICqlOperators` gains `ToChars(string?)`. It has no default interface implementation, so a custom
-  `ICqlOperators` implementation fails to compile until it is implemented (#XXXX).
+  `ICqlOperators` implementation fails to compile until it is implemented (#2036).
 
 ## Fixes
 
@@ -10,4 +10,4 @@
   each character, in order, so `ToChars('abc')` is `{ 'a', 'b', 'c' }`, `ToChars('')` is an empty list and
   `ToChars(null)` is null. A character is a Unicode code point, so a surrogate pair stays one string. This changes CQL
   evaluation results for those expressions, and `GeneratorToolVersion` is now 6.5.0.0; the output for every
-  checked-in library is the same (#XXXX).
+  checked-in library is the same (#2036).
