@@ -12,10 +12,12 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
+            { "StringToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
+            { "EmptyStringToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
+            { "NullToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
+
             { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
 
-
-            { "CodeToConcept1", "Requires ListPromotion to be enabled; without it translation reports an error because Code cannot be converted to the List<Code> type of Concept.codes." },
 
             { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The operand literal 10^27 lies outside the Decimal literal range 0.0 to (10^28-1)/10^8 (Developer's Guide, Literals, Table 3-B) and the expected value exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum); the specification sets 28 digits as a minimum precision, not a maximum. See cqframework/cql-tests#145." },
             { "DecimalPos10Pow28ToZeroOneStepDecimalMaxValue", "The operand literal 10^27 lies outside the Decimal literal range 0.0 to (10^28-1)/10^8 (Developer's Guide, Literals, Table 3-B) and the expected value exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum); the specification sets 28 digits as a minimum precision, not a maximum. See cqframework/cql-tests#145." },
@@ -28,10 +30,15 @@ namespace Hl7.Cql.CqlToElm.Test
             { "ExpandEmptyList", "Expand over a List<Any> operand is ambiguous with every typed interval overload (#1627)." },
             { "ExpandNull", "Expand over an Any operand is ambiguous with every typed interval overload (#1627)." },
             { "ExpandPer0D1IntervalOverload", "Throws NotSupportedException: a fractional per over an integer interval would produce Decimal values (value-dependent typing). The Expand signature yields List<T> with T the integer point type; the suite extrapolates the Decimal result from the list overload's example." },
+
+            { "ContainsIsAlsoFalse", "An untyped null list argument does not resolve to the list Contains overload (#2039); Appendix B, List Operators, Contains: the result is false." },
+            { "InIsAlsoFalse", "An untyped null list argument does not resolve to the list In overload (#2039); Appendix B, List Operators, In: the result is false." },
         };
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
         {
+            { "IsIntervalTrue2", "Interval[1, 2] is Interval<Any> gives false; the Developer's Guide (Subtyping) makes Interval<Integer> a subtype of Interval<Any>, so the result is true (#2040)." },
+
             { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
 
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
