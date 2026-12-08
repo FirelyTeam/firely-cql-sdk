@@ -12,6 +12,9 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
+            { "ContainsIsAlsoFalse", "An untyped null list argument does not resolve to the list Contains overload (#2039); Appendix B, List Operators, Contains: the result is false." },
+            { "InIsAlsoFalse", "An untyped null list argument does not resolve to the list In overload (#2039); Appendix B, List Operators, In: the result is false." },
+
             { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
 
 
