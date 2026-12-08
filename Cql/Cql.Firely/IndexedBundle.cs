@@ -85,10 +85,46 @@ namespace Hl7.Cql.Fhir
         }
 
         public IReadOnlyList<T> FilterByType<T>(Predicate<Coding> filter) =>
-            Filter<T>(
-                _codedByType.GetOrAdd(typeof(T), static (_, self) => self.ExtractCodings<T>(static candidate => candidate is ICoded coded ? coded.ToCodings() : []), this),
-                filter
-            );
+            Filter<T>(PrimaryCodings<T>(), filter);
+
+        /// <summary>
+        /// The resources of type <typeparamref name="T"/> with a primary coding that satisfies <paramref name="filter"/>
+        /// and a primary coding that satisfies <paramref name="required"/>, found in one pass over the cached codings.
+        /// </summary>
+        public IReadOnlyList<T> FilterByType<T>(Predicate<Coding> filter, Predicate<Coding> required)
+        {
+            List<T>? matches = null;
+            foreach (var candidate in PrimaryCodings<T>())
+            {
+                if (Array.Exists(candidate.Codings, filter) && Array.Exists(candidate.Codings, required))
+                    (matches ??= []).Add((T)(object)candidate.Resource);
+            }
+
+            return (IReadOnlyList<T>?)matches ?? [];
+        }
+
+        // The results of retrieves that are filtered by a profile only (no code or value set), kept per retrieved
+        // type, profile filter and template id. They depend on nothing but this (immutable) bundle and the filter, so
+        // like the unfiltered results above they are computed once and the same read-only instance is handed out on
+        // every later retrieve. Keyed by the filter instance because sources sharing this index may use different
+        // filters.
+        private readonly ConcurrentDictionary<(Type Type, IRetrieveProfileFilter Filter, string TemplateId), object> _profiledByType = new();
+
+        /// <summary>
+        /// The resources of type <typeparamref name="T"/> that a profile accepts, computed by <paramref name="filter"/>
+        /// on the first request for this type, profile filter and template id, and cached for later ones.
+        /// </summary>
+        public IReadOnlyList<T> FilterByProfile<T>(
+            IRetrieveProfileFilter profileFilter,
+            string templateId,
+            Func<IndexedBundle, IReadOnlyList<T>> filter) =>
+            (IReadOnlyList<T>)_profiledByType.GetOrAdd(
+                (typeof(T), profileFilter, templateId),
+                static (_, state) => Array.AsReadOnly(state.Filter(state.Self).ToArray()),
+                (Self: this, Filter: filter));
+
+        private CodedResource[] PrimaryCodings<T>() =>
+            _codedByType.GetOrAdd(typeof(T), static (_, self) => self.ExtractCodings<T>(static candidate => candidate is ICoded coded ? coded.ToCodings() : []), this);
 
         public IReadOnlyList<T> FilterByType<T>(Predicate<Coding> filter, PropertyInfo codeProperty, Func<T, IEnumerable<Coding>> getCodes) =>
             Filter<T>(
