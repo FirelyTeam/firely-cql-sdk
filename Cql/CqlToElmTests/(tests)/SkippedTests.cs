@@ -12,10 +12,6 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
-            { "StringToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
-            { "EmptyStringToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
-            { "NullToChars", "ToChars is not declared in the system library (#2035); it passes once #2036 merges." },
-
             { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
 
 
