@@ -14,7 +14,7 @@ using Hl7.Cql.Operators;
 namespace CoreTests;
 
 /// <summary>
-/// Regression tests for the string operators (<c>Combine</c>): the values they return per spec §9.B.
+/// Regression tests for the string operators (<c>Combine</c>, <c>ToChars</c>): the values they return per spec §9.B.
 /// </summary>
 [TestClass]
 [TestCategory("UnitTest")]
@@ -133,6 +133,32 @@ public class StringOperatorTests
 
         Assert.AreEqual("a", operators.Combine(["a"], null));
         Assert.AreEqual("a", operators.Combine(["a"], ";"));
+    }
+
+    #endregion
+
+    #region ToChars
+
+    /// <summary>
+    /// Logical specification, ToChars: one string for each character, in order. A character is a Unicode code
+    /// point, so a surrogate pair is one character, not two halves that are not valid strings on their own.
+    /// </summary>
+    [TestMethod]
+    public void ToChars_KeepsASurrogatePairTogether()
+    {
+        CollectionAssert.AreEqual(new[] { "a", "😀", "b" }, Operators().ToChars("a😀b")!.ToArray());
+    }
+
+    [TestMethod]
+    public void ToChars_EmptyString_IsAnEmptyList()
+    {
+        Assert.AreEqual(0, Operators().ToChars("")!.Count());
+    }
+
+    [TestMethod]
+    public void ToChars_Null_IsNull()
+    {
+        Assert.IsNull(Operators().ToChars(null));
     }
 
     #endregion
