@@ -150,6 +150,13 @@ namespace Hl7.Cql.Operators
         }
         #endregion
 
+        #region ToChars
+        public IEnumerable<string>? ToChars(string? argument) =>
+            // Logical spec, ToChars: one string for each character, in order; a null argument gives null. A
+            // character is a Unicode code point, so a surrogate pair stays one character.
+            argument?.EnumerateRunes().Select(rune => rune.ToString()).ToList();
+        #endregion
+
         #region SplitOnMatches
         public IEnumerable<string>? SplitOnMatches(string stringToSplit, string separatorPattern)
         {

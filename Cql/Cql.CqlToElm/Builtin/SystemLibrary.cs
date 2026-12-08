@@ -180,6 +180,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<Combine> Combine = nary<Combine>(new TypeSpecifier[] { StringType.ToListType(), StringType }, 1, StringType);
         public static SystemFunction<Concatenate> Concatenate = binary<Concatenate>(StringType, StringType, StringType);
         public static OverloadedFunctionDef Contains = OverloadedFunctionDef.Create(binary<Contains>(T.ToListType(), T, BooleanType), binary<Contains>(T.ToIntervalType(), T, BooleanType));
+        public static SystemFunction<ConvertQuantity> ConvertQuantity = binary<ConvertQuantity>(QuantityType, StringType, QuantityType);
         public static SystemFunction<ConvertsToBoolean> ConvertsToBoolean = convertsTo<ConvertsToBoolean>();
         public static SystemFunction<ConvertsToDate> ConvertsToDate = convertsTo<ConvertsToDate>();
         public static SystemFunction<ConvertsToDateTime> ConvertsToDateTime = convertsTo<ConvertsToDateTime>();
@@ -333,6 +334,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<TimezoneOffsetFrom> TimezoneOffsetFrom = unary<TimezoneOffsetFrom>(DateTimeType, DecimalType);
         public static SystemFunction<TimeOfDay> TimeOfDay = nullary<TimeOfDay>(TimeType);
         public static OverloadedFunctionDef ToBoolean = unary<ToBoolean>(T, BooleanType).For(T, IntegerType, LongType, DecimalType, StringType);
+        public static SystemFunction<ToChars> ToChars = unary<ToChars>(StringType, StringType.ToListType());
         public static OverloadedFunctionDef ToConcept = unary<ToConcept>(T, ConceptType).For(T, CodeType, CodeType.ToListType());
         public static OverloadedFunctionDef ToDate = unary<ToDate>(T, DateType).For(T, DateTimeType, StringType);
         public static OverloadedFunctionDef ToDateTime = unary<ToDateTime>(T, DateTimeType).For(T, DateType, StringType);

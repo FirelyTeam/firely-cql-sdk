@@ -36,6 +36,18 @@
 			<expression>Combine({'a', 'b', 'c'}, null)</expression>
 			<output>'abc'</output>
 		</test>
+		<test name="CombineWithNullsAndSeparator" version="1.0">
+			<capability code="string-operators" />
+			<!-- null elements in the input list are ignored, so no separator is written for them: https://cql.hl7.org/09-b-cqlreference.html#combine -->
+			<expression>Combine({'a', null, 'b'}, ',')</expression>
+			<output>'a,b'</output>
+		</test>
+		<test name="CombineWithTrailingNullAndSeparator" version="1.0">
+			<capability code="string-operators" />
+			<!-- null elements in the input list are ignored, so no separator is written for them: https://cql.hl7.org/09-b-cqlreference.html#combine -->
+			<expression>Combine({'a', null}, ',')</expression>
+			<output>'a'</output>
+		</test>
 	</group>
 	<group name="Concatenate" version="1.0">
 		<capability code="string-operators" />
@@ -146,6 +158,12 @@
 			<expression>Indexer('ab', -1)</expression>
 			<output>null</output>
 		</test>
+		<test name="IndexerNonAscii" version="1.0">
+			<capability code="string-operators" />
+			<!-- the index is counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#indexer -->
+			<expression>'µg'[1]</expression>
+			<output>'g'</output>
+		</test>
 	</group>
 	<group name="LastPositionOf" version="1.0">
 		<capability code="string-operators" />
@@ -179,6 +197,12 @@
 			<expression>LastPositionOf('', 'Say hi to Ohio!')</expression>
 			<output>15</output>
 		</test>
+		<test name="LastPositionOfNonAscii" version="1.0">
+			<capability code="string-operators" />
+			<!-- positions are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#lastpositionof -->
+			<expression>LastPositionOf('g', 'µgµg')</expression>
+			<output>3</output>
+		</test>
 	</group>
 	<group name="Length" version="1.0">
 		<capability code="string-operators" />
@@ -202,6 +226,18 @@
 			<capability code="string-operators" />
 			<expression>Length('ab')</expression>
 			<output>2</output>
+		</test>
+		<test name="LengthNonAscii" version="1.0">
+			<capability code="string-operators" />
+			<!-- Length is the number of characters, not bytes (U+00B5 is two bytes in UTF-8): https://cql.hl7.org/09-b-cqlreference.html#length -->
+			<expression>Length('µg')</expression>
+			<output>2</output>
+		</test>
+		<test name="LengthNullFromSubstring" version="1.0">
+			<capability code="string-operators" />
+			<!-- the operand is a null String computed at run time (Substring with a start index past the end): https://cql.hl7.org/09-b-cqlreference.html#length -->
+			<expression>Length(Substring('abc', 5))</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Lower" version="1.0">
@@ -333,6 +369,12 @@
 			<capability code="string-operators" />
 			<expression>PositionOf('', 'Say hi to Ohio!')</expression>
 			<output>0</output>
+		</test>
+		<test name="PositionOfNonAscii" version="1.0">
+			<capability code="string-operators" />
+			<!-- positions are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#positionof -->
+			<expression>PositionOf('g', 'µg')</expression>
+			<output>1</output>
 		</test>
 	</group>
 	<group name="ReplaceMatches" version="1.0">
@@ -503,6 +545,12 @@
 			<capability code="string-operators" />
 			<expression>Substring('ab', 0, 3)</expression>
 			<output>'ab'</output>
+		</test>
+		<test name="SubstringNonAscii" version="1.0">
+			<capability code="string-operators" />
+			<!-- start index and length are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#substring -->
+			<expression>Substring('µgµg', 1, 2)</expression>
+			<output>'gµ'</output>
 		</test>
 	</group>
 	<group name="Upper" version="1.0">

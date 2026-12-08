@@ -71,6 +71,61 @@
 			<output>true</output>
 			<notes>This should return true because ValueSet is derived from Vocabulary.</notes>
 		</test>
+		<test name="IsAny2" version="1.0">
+			<capability code="type-operators" />
+			<expression>5 is Any</expression>
+			<output>true</output>
+		</test>
+		<test name="IsAny3" version="1.0">
+			<capability code="type-operators" />
+			<expression>{} is Any</expression>
+			<output>true</output>
+		</test>
+		<test name="IsAny4" version="1.0">
+			<capability code="type-operators" />
+			<expression>{ 'x', 'y' } is Any</expression>
+			<output>true</output>
+		</test>
+		<test name="IsAny5" version="1.0">
+			<capability code="type-operators" />
+			<expression>Interval[1,2] is Any</expression>
+			<output>true</output>
+		</test>
+		<test name="IsAny6" version="1.0">
+			<capability code="type-operators" />
+			<expression>Tuple { a: 'b' } is Any</expression>
+			<output>true</output>
+		</test>
+		<test name="IsIntervalFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>Interval[1,2] is Interval&lt;Time&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="IsIntervalTrue1" version="1.0">
+			<capability code="type-operators" />
+			<expression>Interval[1,2] is Interval&lt;Integer&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="IsIntervalTrue2" version="1.0">
+			<capability code="type-operators" />
+			<expression>Interval[1,2] is Interval&lt;Any&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="IsListFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>{ 'a', 'b' } is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="IsListTrue1" version="1.0">
+			<capability code="type-operators" />
+			<expression>{ 'a', 'b' } is List&lt;String&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="IsListTrue2" version="1.0">
+			<capability code="type-operators" />
+			<expression>{ 'a', 'b' } is List&lt;Any&gt;</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="ToBoolean" version="1.0">
 		<capability code="type-operators" />
@@ -123,6 +178,29 @@
 			<capability code="type-operators" />
 			<expression>ToBoolean(0)</expression>
 			<output>false</output>
+		</test>
+	</group>
+	<group name="ToChars" version="1.5">
+		<capability code="type-operators" />
+		<test name="StringToChars" version="1.5">
+			<capability code="type-operators" />
+			<expression>ToChars('abc123')</expression>
+			<output>{ 'a', 'b', 'c', '1', '2', '3' }</output>
+		</test>
+		<test name="EmptyStringToChars" version="1.5">
+			<capability code="type-operators" />
+			<expression>ToChars('')</expression>
+			<output>{}</output>
+		</test>
+		<test name="NullToChars" version="1.5">
+			<capability code="type-operators" />
+			<expression>ToChars(null)</expression>
+			<output>null</output>
+		</test>
+		<test name="ToCharsMalformed" version="1.5">
+			<capability code="type-operators" />
+			<!-- ToChars takes a String argument; an Integer argument is a translation error -->
+			<expression invalid="semantic">ToChars(123)</expression>
 		</test>
 	</group>
 	<group name="ToConcept" version="1.0">
@@ -242,6 +320,12 @@
 			<expression>ToDecimal('foo')</expression>
 			<output>null</output>
 		</test>
+		<!-- Example "IsNull" from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#todecimal -->
+		<test name="ToDecimalIsNull" version="1.4">
+			<capability code="type-operators" />
+			<expression>ToDecimal('+-0.1')</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="ToRatio" version="1.5">
 		<capability code="type-operators" />
@@ -282,6 +366,12 @@
 			<!-- For the Boolean overload, true converts to 1 and false to 0: https://cql.hl7.org/09-b-cqlreference.html#tointeger -->
 			<expression>ToInteger(true)</expression>
 			<output>1</output>
+		</test>
+		<!-- Example "IsNull" from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#tointeger -->
+		<test name="ToIntegerIsNull" version="1.4">
+			<capability code="type-operators" />
+			<expression>ToInteger('one')</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="ToLong" version="1.5">
@@ -329,6 +419,12 @@
 			<capability code="type-operators" />
 			<expression>ToString(true)</expression>
 			<output>'true'</output>
+		</test>
+		<!-- Example "IsNull" from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#tostring -->
+		<test name="ToStringIsNull" version="1.4">
+			<capability code="type-operators" />
+			<expression>ToString(null as Integer)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="ToTime" version="1.4">

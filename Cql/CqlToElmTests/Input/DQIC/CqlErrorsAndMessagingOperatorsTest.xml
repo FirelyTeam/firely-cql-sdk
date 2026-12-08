@@ -42,5 +42,11 @@
 			<expression>Message(null as Integer, true, '100', 'Message', 'null source')</expression>
 			<output>null</output>
 		</test>
+		<test name="TestMessageNullCondition" version="1.0">
+			<capability code="diagnostic-operators"/>
+			<!-- the message is generated only if the condition is true; otherwise the source is returned: https://cql.hl7.org/09-b-cqlreference.html#message -->
+			<expression>Message(1, null as Boolean, '100', 'Error', 'Test Message')</expression>
+			<output>1</output>
+		</test>
 	</group>
 </tests>
