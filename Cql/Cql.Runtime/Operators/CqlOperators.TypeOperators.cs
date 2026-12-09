@@ -450,6 +450,48 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        // See: https://cql.hl7.org/09-b-cqlreference.html#is
+        #region Is
+
+        // Tests the run-time type of the argument against T under the CQL subtype rules (Developer's Guide, Types,
+        // Subtyping): every type is a subtype of Any, and List and Interval are covariant in their element and point
+        // types. A .NET type test cannot decide this for a generic type, because a CqlInterval<int?> is not a
+        // CqlInterval<object>, nor a List<int?> an IEnumerable<object>.
+        public bool? Is<T>(object? argument) =>
+            argument is T || (argument is not null && IsCqlSubtype(argument.GetType(), typeof(T)));
+
+        private static readonly ConcurrentDictionary<(Type Subtype, Type Supertype), bool> CqlSubtypes = new();
+
+        private static bool IsCqlSubtype(Type subtype, Type supertype) =>
+            CqlSubtypes.GetOrAdd((subtype, supertype), static key => ComputeIsCqlSubtype(key.Subtype, key.Supertype));
+
+        private static bool ComputeIsCqlSubtype(Type subtype, Type supertype)
+        {
+            subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
+            supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
+            if (supertype == typeof(object) || supertype.IsAssignableFrom(subtype))
+                return true;
+            if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)
+                return GenericArgumentOf(subtype, typeof(CqlInterval<>)) is { } subPoint
+                       && IsCqlSubtype(subPoint, superPoint);
+            // A string is a sequence of characters to .NET, but not a list to CQL.
+            if (GenericArgumentOf(supertype, typeof(IEnumerable<>)) is { } superElement && subtype != typeof(string))
+                return EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement));
+            return false;
+        }
+
+        private static Type? GenericArgumentOf(Type type, Type genericTypeDefinition) =>
+            type.IsGenericType && type.GetGenericTypeDefinition() == genericTypeDefinition
+                ? type.GetGenericArguments()[0]
+                : null;
+
+        private static IEnumerable<Type> EnumerableElementTypes(Type type) =>
+            (type.IsInterface ? type.GetInterfaces().Append(type) : type.GetInterfaces())
+            .Select(@interface => GenericArgumentOf(@interface, typeof(IEnumerable<>)))
+            .OfType<Type>();
+
+        #endregion
+
         #region ToList
 
         public IEnumerable<T> ToList<T>(T item)

@@ -493,13 +493,13 @@ partial class CodeBuilderContext
                 var firstChoiceType = TypeFor(choice.choice[0], false) ??
                                       throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                CodeExpression result = op.NewTypeIsExpression(firstChoiceType);
+                CodeExpression result = ChoiceTypeTest(op, firstChoiceType);
                 for (int i = 1; i < choice.choice.Length; i++)
                 {
                     var cti = TypeFor(choice.choice[i], false) ??
                               throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                    var ie = op.NewTypeIsExpression(cti);
+                    var ie = ChoiceTypeTest(op, cti);
                     // NOTE(phase4): the old code used Expression.Or (a non-short-circuiting
                     // logical OR). The IR only models the short-circuiting form (OrElse); since
                     // both operands are pure CodeTypeIs checks with no side effects, OrElse is
@@ -524,9 +524,33 @@ partial class CodeBuilderContext
             throw this.NewExpressionBuildingException(
                 $"Could not identify Is type specifer via {nameof(@is.isTypeSpecifier)} or {nameof(@is.isType)}.");
 
-        var isExpression = op.NewTypeIsExpression(type);
+        var isExpression = TypeTest(op, type);
         var nullable = isExpression.NewTypeAsExpression<bool?>();
         return nullable;
+    }
+
+    // A list or interval type with Any in it, such as Interval<Any> or List<Interval<Any>>, is tested with
+    // ICqlOperators.Is, which applies the CQL subtype rules: a .NET type test fails for a CqlInterval<int?> tested as
+    // a CqlInterval<object>, because generic classes are not covariant, nor is IEnumerable<T> for a value type.
+    // Every other type keeps the .NET type test.
+    private CodeExpression TypeTest(CodeExpression operand, Type type) =>
+        type.IsGenericType
+        && (type.GetGenericTypeDefinition() == typeof(CqlInterval<>) || type.GetGenericTypeDefinition() == typeof(IEnumerable<>))
+        && type.GetGenericArguments().Any(ContainsAny)
+            ? _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.Is), [operand], [type])
+            : operand.NewTypeIsExpression(type);
+
+    private static bool ContainsAny(Type type) =>
+        type == typeof(object) || (type.IsGenericType && type.GetGenericArguments().Any(ContainsAny));
+
+    // A Boolean type test for one alternative of a choice, to combine with OrElse. ICqlOperators.Is returns a
+    // nullable Boolean that is never null.
+    private CodeExpression ChoiceTypeTest(CodeExpression operand, Type type)
+    {
+        var test = TypeTest(operand, type);
+        return test.Type == typeof(bool?)
+            ? new CodeBinary(CodeBinaryOp.Equal, test, new CodeConstant(true, typeof(bool?)))
+            : test;
     }
 
     #endregion

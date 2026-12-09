@@ -364,6 +364,18 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("(null as Integer) is Integer", false)]
         [DataRow("'abc' is List<Any>", false)]
         [DataRow("(Interval[1, 2] as Any) is Interval<Integer>", true)]
+        [DataRow("(Interval[1, 2] as Any) is Interval<Any>", true)]
+        [DataRow("(Interval[@2014-01-01, @2015-01-01] as Any) is Interval<Any>", true)]
+        [DataRow("(Interval[1, 2] as Any) is Interval<Decimal>", false)]
+        [DataRow("({ 1, 2 } as Any) is List<Any>", true)]
+        [DataRow("({ 1, 2 } as Any) is List<Integer>", true)]
+        [DataRow("({ 1, 2 } as Any) is List<String>", false)]
+        [DataRow("({ Interval[1, 2] } as Any) is List<Interval<Any>>", true)]
+        [DataRow("('abc' as Any) is List<Any>", false)]
+        [DataRow("(5 as Any) is Interval<Any>", false)]
+        [DataRow("(null as Any) is List<Any>", false)]
+        [DataRow("(Interval[1, 2] as Any) is Choice<String, Interval<Any>>", true)]
+        [DataRow("({ 'a' } as Any) is Choice<Integer, List<Integer>>", false)]
         public void Operand_Not_Of_Proper_Subtype_Stays_Is(string cql, bool expected)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""

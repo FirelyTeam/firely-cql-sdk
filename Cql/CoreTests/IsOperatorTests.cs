@@ -1,0 +1,72 @@
+/*
+ * Copyright (c) 2026, Firely, NCQA and contributors
+ * See the file CONTRIBUTORS for details.
+ *
+ * This file is licensed under the BSD 3-Clause license
+ * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
+ */
+
+#nullable enable
+
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Operators;
+using Hl7.Cql.Primitives;
+
+namespace CoreTests;
+
+/// <summary>
+/// Tests for <see cref="ICqlOperators.Is{T}"/>, the run-time type test for list and interval types. §9.B, Is: true
+/// when the run-time type of the argument is the tested type or derived from it. Developer's Guide, Types,
+/// Subtyping: every type is a subtype of Any, and List and Interval are covariant in their element and point types.
+/// </summary>
+[TestClass]
+[TestCategory("UnitTest")]
+public class IsOperatorTests
+{
+    private static ICqlOperators Operators() => FhirCqlContext.WithDataSource().Operators;
+
+    private static CqlInterval<int?> IntegerInterval => new(1, 2, true, true);
+
+    [TestMethod]
+    public void IntervalOfInteger_IsIntervalOfAny() =>
+        Assert.AreEqual(true, Operators().Is<CqlInterval<object>>(IntervalOfIntegerAsObject()));
+
+    [TestMethod]
+    public void IntervalOfInteger_IsIntervalOfInteger() =>
+        Assert.AreEqual(true, Operators().Is<CqlInterval<int?>>(IntervalOfIntegerAsObject()));
+
+    [TestMethod]
+    public void IntervalOfInteger_IsNotIntervalOfDecimal() =>
+        Assert.AreEqual(false, Operators().Is<CqlInterval<decimal?>>(IntervalOfIntegerAsObject()));
+
+    [TestMethod]
+    public void ListOfInteger_IsListOfAny() =>
+        Assert.AreEqual(true, Operators().Is<IEnumerable<object>>(new List<int?> { 1, 2 }));
+
+    [TestMethod]
+    public void ListOfInteger_IsNotListOfString() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<string>>(new List<int?> { 1, 2 }));
+
+    [TestMethod]
+    public void ListOfIntervalOfInteger_IsListOfIntervalOfAny() =>
+        Assert.AreEqual(true, Operators().Is<IEnumerable<CqlInterval<object>>>(new List<CqlInterval<int?>> { IntegerInterval }));
+
+    [TestMethod]
+    public void ListOfAny_IsNotListOfInteger() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<int?>>(new List<object> { 1, "a" }));
+
+    /// <summary>A string is a sequence of characters to .NET, but not a list to CQL.</summary>
+    [TestMethod]
+    public void String_IsNotListOfAny() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<object>>("abc"));
+
+    [TestMethod]
+    public void Integer_IsNotIntervalOfAny() =>
+        Assert.AreEqual(false, Operators().Is<CqlInterval<object>>(5));
+
+    [TestMethod]
+    public void Null_IsNotListOfAny() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<object>>(null));
+
+    private static object IntervalOfIntegerAsObject() => IntegerInterval;
+}
