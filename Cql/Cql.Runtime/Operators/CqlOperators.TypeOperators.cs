@@ -238,7 +238,12 @@ namespace Hl7.Cql.Operators
         public CqlDateTime? ConvertDateToDateTime(CqlDate? d) => d == null ? null : new CqlDateTime(d!);
 
 
-        public string? ConvertDateTimeToString(CqlDateTime? d) => d?.ToString();
+        // §9.B ToString gives a DateTime as YYYY-MM-DDThh:mm:ss.fff(+|-)hh:mm, so a zero offset is +00:00. The ISO 8601
+        // text of a DateTime writes it as Z, which ToString does not use.
+        public string? ConvertDateTimeToString(CqlDateTime? d) =>
+            d?.ToString() is not { } text ? null
+            : text.EndsWith('Z') ? string.Concat(text.AsSpan(0, text.Length - 1), "+00:00")
+            : text;
         public CqlDate? ConvertDateTimeToDate(CqlDateTime? d) => d == null ? null : new CqlDate(d!);
 
 
