@@ -195,10 +195,16 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (CqlDate.TryParse(s, out CqlDate? value))
                 return value;
-            else if (DateTimeIso8601.TryParseDate(s, out DateIso8601? date))
+            else if (!HasTimeDesignatorWithoutHour(s) && DateTimeIso8601.TryParseDate(s, out DateIso8601? date))
                 return new CqlDate(date);
             else return null;
         }
+
+        // In ISO 8601 the time designator T begins a time, which has at least an hour. A date followed by a T and no
+        // hour, as in '2014-01-01T' or '2014-01-01T-05:00', is a CQL DateTime literal but not an ISO 8601 string, so
+        // ToDate and ToDateTime, which expect ISO 8601, give null for it.
+        private static bool HasTimeDesignatorWithoutHour(string s) =>
+            s.IndexOf('T') is var t && t >= 0 && (t + 1 >= s.Length || !char.IsAsciiDigit(s[t + 1]));
 
         public CqlDateTime? ConvertStringToDateTime(string? s) => WithEvaluationRequestOffset(ConvertStringToDateTimeImpl(s));
 
@@ -217,7 +223,7 @@ namespace Hl7.Cql.Operators
         {
             if (s == null)
                 return null;
-            else if (CqlDateTime.TryParse(s, out CqlDateTime? value))
+            else if (!HasTimeDesignatorWithoutHour(s) && CqlDateTime.TryParse(s, out CqlDateTime? value))
                 return value;
             else return null;
         }

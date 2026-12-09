@@ -73,7 +73,7 @@ public class ToOperatorTests
     /// <summary>
     /// "The operator expects the string to be formatted using the ISO-8601 date representation: YYYY-MM-DD [...] Note
     /// that the operator can take datetime formatted strings and will ignore the time portions." A string that is not
-    /// a valid date, nor a date time whose components are each in range, gives null. The date is the one written,
+    /// a valid date, nor a date time with an hour whose components are each in range, gives null. The date is the one written,
     /// so it is given even when the instant the date time names, once its offset is applied, falls outside
     /// <c>0001-01-01</c> to <c>9999-12-31</c>.
     /// </summary>
@@ -93,6 +93,10 @@ public class ToOperatorTests
         ["DateTime with hour 25 '2014-01-01T25:00:00'", "2014-01-01T25:00:00", null],
         ["DateTime with offset -13:30 '2014-01-01T10:00:00-13:30'", "2014-01-01T10:00:00-13:30", null],
         ["'abc'", "abc", null],
+        ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
+        ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
+        ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
+        ["DateTime at hour precision '2014-01-01T12'", "2014-01-01T12", "2014-01-01"],
     ];
 
     [TestMethod]
@@ -137,6 +141,9 @@ public class ToOperatorTests
         ["February 30 '2014-02-30T10:00:00'", "2014-02-30T10:00:00", null],
         ["Slashes '2014/01/01T12:05:05.955Z'", "2014/01/01T12:05:05.955Z", null],
         ["'abc'", "abc", null],
+        ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
+        ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
+        ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
     ];
 
     [TestMethod]
