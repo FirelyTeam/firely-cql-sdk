@@ -162,4 +162,30 @@ public class StringOperatorTests
     }
 
     #endregion
+
+    #region Matches
+
+    /// <summary>
+    /// §9.B Matches: regular expressions "use partial matching", and "the start/end of line markers ^ and $ can be
+    /// used to match the entire string".
+    /// </summary>
+    [TestMethod]
+    [DataRow("abc", "b", true, DisplayName = "a pattern matching part of the string")]
+    [DataRow("abc", "^b$", false, DisplayName = "an anchored pattern matching only part of the string")]
+    [DataRow("abc", "^abc$", true, DisplayName = "an anchored pattern matching the whole string")]
+    [DataRow("1,2three", @"\d,\d\w+", true, DisplayName = "the Reference's MatchesTrue")]
+    [DataRow("1,2three", @"^\w+$", false, DisplayName = "the Reference's MatchesFalse")]
+    [DataRow("http://fhir.org/guides/cqf/common/Library/FHIR-ModelInfo|4.0.1", "Library", true, DisplayName = "the Reference's MatchesTrue2")]
+    [DataRow("abc", "B", false, DisplayName = "case-sensitive")]
+    public void Matches_UsesPartialMatching(string argument, string pattern, bool expected) =>
+        Assert.AreEqual(expected, Operators().Matches(argument, pattern));
+
+    [TestMethod]
+    public void Matches_OfANullArgument_IsNull()
+    {
+        Assert.IsNull(Operators().Matches(null!, "a"));
+        Assert.IsNull(Operators().Matches("a", null!));
+    }
+
+    #endregion
 }

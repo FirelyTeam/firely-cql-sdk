@@ -113,19 +113,9 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Matches
-        public bool? Matches(string source, string pattern)
-        {
-            if (source == null || pattern == null) return null;
-            else
-            {
-                if (pattern[0].Equals("^") == false) pattern = "^" + pattern;
-                if (pattern[pattern.Length - 1].Equals("$") == false) pattern += "$";
-                Regex rx = new(pattern);
-                MatchCollection matches = rx.Matches(source);
-                if (matches.Count == 1) return true;
-                else return false;
-            }
-        }
+        // §9.B Matches: the pattern uses partial matching, and ^ and $ can be used to match the entire string.
+        public bool? Matches(string source, string pattern) =>
+            source == null || pattern == null ? null : Regex.IsMatch(source, pattern);
 
         #endregion
 
