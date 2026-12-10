@@ -262,8 +262,8 @@ internal partial class CSharpEmitter
         isb.AppendLine(print(conditional.Test));
         using (isb.Indent())
         {
-            isb.AppendLine($"? {print(conditional.IfTrue)}");
-            isb.Append($": {print(conditional.IfFalse)})");
+            isb.AppendLine($"? {WithTypedDefault(print(conditional.IfTrue), conditional.IfTrue)}");
+            isb.Append($": {WithTypedDefault(print(conditional.IfFalse), conditional.IfFalse)})");
         }
 
         // BuildConditionalExpression's outer cast: the old writer wrapped the ternary in an
@@ -285,6 +285,21 @@ internal partial class CSharpEmitter
 
         return isb;
     }
+
+    /// <summary>
+    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> of a value type
+    /// written with its type, such as <c>default(int?)</c>.
+    /// </summary>
+    /// <remarks>
+    /// For an operand whose C# type its sibling decides: a branch of a conditional, an arm of a switch expression,
+    /// and the right side of <c>??</c>. Beside an <c>int</c> the bare literal means <c>default(int)</c>, so it gives
+    /// 0 where the node is a null <c>int?</c>; the type the context expects applies only to the result. A
+    /// <c>default</c> of a reference type is null whatever its sibling.
+    /// </remarks>
+    private string WithTypedDefault(string code, CodeExpression node) =>
+        code is "default" && FoldConstantTest(node).Type is { IsValueType: true } type
+            ? $"default({_typeToCSharpConverter.ToCSharp(type)})"
+            : code;
 
     private string PrintInlineLambda(CodeLambda lambda)
     {
@@ -489,10 +504,10 @@ internal partial class CSharpEmitter
     {
         var otherwise = typeSwitch.Otherwise is CodeConstant { Value: null } && CodeTypeRules.IsNullAssignable(typeSwitch.Type)
             ? "null"
-            : PrintFullyInline(typeSwitch.Otherwise);
+            : WithTypedDefault(PrintFullyInline(typeSwitch.Otherwise), typeSwitch.Otherwise);
 
         if (typeSwitch.Arms is [var arm])
-            return $"{PrintTypePattern(operand, arm.Narrowed)} ? {PrintFullyInline(arm.Body)} : {otherwise}";
+            return $"{PrintTypePattern(operand, arm.Narrowed)} ? {WithTypedDefault(PrintFullyInline(arm.Body), arm.Body)} : {otherwise}";
 
         var testedTypes = typeSwitch.Arms.Select(a => a.Narrowed.Type);
         var isb = new IndentedStringBuilder();
@@ -501,7 +516,7 @@ internal partial class CSharpEmitter
         using (isb.Indent())
         {
             foreach (var a in typeSwitch.Arms)
-                isb.AppendLine($"{PatternDesignation(a.Narrowed)} => {PrintFullyInline(a.Body)},");
+                isb.AppendLine($"{PatternDesignation(a.Narrowed)} => {WithTypedDefault(PrintFullyInline(a.Body), a.Body)},");
             isb.AppendLine($"_ => {otherwise},");
         }
         isb.Append("}");
@@ -577,7 +592,7 @@ internal partial class CSharpEmitter
             CodeBinaryOp.NotEqual when right is "null" or "default" => $"{NullPatternOperand(leftAtom, left)} is not null",
             CodeBinaryOp.Equal => $"{left} == {right}",
             CodeBinaryOp.NotEqual => $"{left} != {right}",
-            CodeBinaryOp.Coalesce => $"{left} ?? {right}",
+            CodeBinaryOp.Coalesce => $"{left} ?? {WithTypedDefault(right, binary.Right)}",
             CodeBinaryOp.OrElse => $"{left} || {right}",
             CodeBinaryOp.AndAlso => $"{left} && {right}",
             _ => throw new NotSupportedException($"Don't know how to print binary operator {binary.Op}."),
@@ -679,7 +694,9 @@ internal partial class CSharpEmitter
 
     private static bool PrintsAsBareLiteral(CodeExpression node) => node switch
     {
-        CodeConstant { Value: ValueType or null } => true,
+        CodeConstant { Value: ValueType } => true,
+        // A null of a value type prints with its nullable type in a branch (see WithTypedDefault).
+        CodeConstant { Value: null, Type.IsValueType: false } => true,
         CodeConditional nested => TernaryPrintsWithoutNaturalNullableType(nested),
         _ => false,
     };
