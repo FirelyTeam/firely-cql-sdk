@@ -287,19 +287,40 @@ internal partial class CSharpEmitter
     }
 
     /// <summary>
-    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> of a value type
-    /// written with its type, such as <c>default(int?)</c>.
+    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> that stands for a
+    /// null of a C# value type written with its type, such as <c>default(int?)</c>.
     /// </summary>
     /// <remarks>
     /// For an operand whose C# type its sibling decides: a branch of a conditional, an arm of a switch expression,
     /// and the right side of <c>??</c>. Beside an <c>int</c> the bare literal means <c>default(int)</c>, so it gives
     /// 0 where the node is a null <c>int?</c>; the type the context expects applies only to the result. A
-    /// <c>default</c> of a reference type is null whatever its sibling.
+    /// <c>default</c> of a C# reference type is null whatever its sibling.
     /// </remarks>
     private string WithTypedDefault(string code, CodeExpression node) =>
-        code is "default" && FoldConstantTest(node).Type is { IsValueType: true } type
+        code is "default" && BareNullType(node) is { } type && PrintsAsValueType(type)
             ? $"default({_typeToCSharpConverter.ToCSharp(type)})"
             : code;
+
+    /// <summary>
+    /// The type of the null that <paramref name="node"/> prints as a bare <c>default</c> or <c>null</c>, or
+    /// <see langword="null"/> when it prints anything else: a null constant, an <c>as</c> or a cast of one, which
+    /// prints as a null constant of its own type, and any of those under a cast to object, which prints nothing.
+    /// </summary>
+    private static Type? BareNullType(CodeExpression node) =>
+        FoldConstantTest(node) switch
+        {
+            CodeConstant { Value: null } constant => constant.Type,
+            CodeCast { Operand: CodeConstant { Value: null } } cast => cast.Type,
+            CodeCast cast when cast.Type == typeof(object) => BareNullType(cast.Operand),
+            _ => null,
+        };
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is a value type in the generated C#: a CLR value type, or a CQL tuple type,
+    /// which prints as a nullable value tuple.
+    /// </summary>
+    private bool PrintsAsValueType(Type type) =>
+        type.IsValueType || _typeToCSharpConverter.ShouldUseTupleType(type);
 
     private string PrintInlineLambda(CodeLambda lambda)
     {
@@ -686,17 +707,18 @@ internal partial class CSharpEmitter
             ? $"(({_typeToCSharpConverter.ToCSharp(leftAtom.Type)}){left})"
             : left;
 
-    private static bool TernaryPrintsWithoutNaturalNullableType(CodeConditional conditional) =>
+    private bool TernaryPrintsWithoutNaturalNullableType(CodeConditional conditional) =>
         // PrintInlineConditional adds no outer cast in this case...
         conditional.IfTrue.Type == conditional.Type && conditional.IfFalse.Type == conditional.Type
         // ...and both branches print as target-typed literals contributing no nullable type.
         && PrintsAsBareLiteral(conditional.IfTrue) && PrintsAsBareLiteral(conditional.IfFalse);
 
-    private static bool PrintsAsBareLiteral(CodeExpression node) => node switch
+    // Judges the branch as it prints: with a constant test folded away, and a null of a value type written with
+    // its nullable type (see WithTypedDefault).
+    private bool PrintsAsBareLiteral(CodeExpression node) => FoldConstantTest(node) switch
     {
         CodeConstant { Value: ValueType } => true,
-        // A null of a value type prints with its nullable type in a branch (see WithTypedDefault).
-        CodeConstant { Value: null, Type.IsValueType: false } => true,
+        CodeConstant { Value: null } @null => !PrintsAsValueType(@null.Type),
         CodeConditional nested => TernaryPrintsWithoutNaturalNullableType(nested),
         _ => false,
     };
