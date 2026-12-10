@@ -52,6 +52,16 @@
 			<expression>Matches('ABC', 'ABC')</expression>
 			<output>true</output>
 		</test>
+		<test name="MatchesDotMatchesNewline" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('a\nb', 'a.b')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesCaseSensitive" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('ABC', 'abc')</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="Split">
 		<test name="SplitMultiCharacterSeparator">

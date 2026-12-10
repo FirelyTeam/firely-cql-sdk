@@ -116,7 +116,7 @@ namespace Hl7.Cql.Operators
         public bool? Matches(string source, string pattern)
         {
             if (source == null || pattern == null) return null;
-            Regex rx = new(pattern);
+            Regex rx = new(pattern, RegexOptions.Singleline | RegexOptions.CultureInvariant);
             return rx.IsMatch(source);
         }
 
