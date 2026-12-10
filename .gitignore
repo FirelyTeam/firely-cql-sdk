@@ -404,7 +404,6 @@ VSCodeExtension/ncqa-cql-engine/dist/*.map
 /Ncqa.IMAS.MeasureCompiler/Fhir.R4.Test/Input/bcse-9583-store/*.json
 VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/bundles/*.json
 VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/results/*.json
-/Demo/Test/Resources
 /Demo/Cql/Build/target/**/*.*
 
 # We don't include Resources, because compiling the same C# code does not generate a deterministic binary, so it becomes very noise when they are included in the Resources

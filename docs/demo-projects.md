@@ -69,7 +69,7 @@ C# source files + FHIR Library resources
 .NET assembly (embedded in FHIR Library binary attachment)
 ```
 
-Stages 2 and 3 are always active: the C# files and FHIR resources are committed to the repository, and the assembly is built by the normal MSBuild compilation step. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C# + FHIR) requires the PackagerCLI binary.
+Stage 3 is always active: the C# files are committed to the repository (`Measures.dqm-content-qicore-2025/CSharp/`), and the assembly is built by the normal MSBuild compilation step. The FHIR resources stage 2 writes go to the integration runner submodule, not to this repository. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C# + FHIR) requires the PackagerCLI binary.
 
 ## 4. Build Scripts and Tooling
 
