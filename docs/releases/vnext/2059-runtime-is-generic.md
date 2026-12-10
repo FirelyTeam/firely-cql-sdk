@@ -12,4 +12,4 @@
   results for those expressions, and `GeneratorToolVersion` is now 6.6.0.0; the output for every checked-in library is
   the same (#2059). Two cases are not covered yet: a target with a tuple type with `Any` in it, such as
   `List<Tuple { a Any }>`, is still `false`, and `as` and `cast` to these targets still give `null` or an error where
-  `is` gives `true`.
+  `is` gives `true` (#2081).
