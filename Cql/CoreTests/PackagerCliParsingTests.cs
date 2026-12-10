@@ -18,7 +18,6 @@ using Hl7.Cql.Packager.Commands.Logging;
 using Hl7.Cql.Packager.Commands.ReplaceLibraryAttachments;
 using Microsoft.Extensions.Logging;
 using System.CommandLine;
-using System.CommandLine.IO;
 
 namespace CoreTests;
 
@@ -272,6 +271,14 @@ public class PackagerCliParsingTests
         result.Global!.Profile.Should().Be("Other");
     }
 
+    private static readonly Dictionary<Type, Func<ParseResult, object>> Binders = new()
+    {
+        [typeof(CqlToFhirCommand)] = CqlToFhirCommand.Bind,
+        [typeof(ElmToFhirCommand)] = ElmToFhirCommand.Bind,
+        [typeof(ExtractLibraryAttachmentsCommand)] = ExtractLibraryAttachmentsCommand.Bind,
+        [typeof(ReplaceLibraryAttachmentsCommand)] = ReplaceLibraryAttachmentsCommand.Bind,
+    };
+
     private sealed record InvokeResult<TCommand>(int ExitCode, LoggingCommand? Logging, GlobalCommand? Global, TCommand? Command);
 
     /// <summary>
@@ -287,18 +294,18 @@ public class PackagerCliParsingTests
         var root = new RootCommand()
             .AddGlobalOptions(LoggingCommand.Options)
             .AddGlobalOptions(GlobalCommand.Options);
-        root.AddCommand(
+        root.Subcommands.Add(
             new Command(name)
                 .AddOptions(options)
-                .SetHandler((Func<LoggingCommand, GlobalCommand, TCommand, int>)((l, g, c) =>
+                .SetHandler(parseResult =>
                 {
-                    logging = l;
-                    global = g;
-                    command = c;
+                    logging = LoggingCommand.Bind(parseResult);
+                    global = GlobalCommand.Bind(parseResult);
+                    command = (TCommand)Binders[typeof(TCommand)](parseResult);
                     return 0;
-                })));
+                }));
 
-        var exitCode = root.Invoke(args, new TestConsole());
+        var exitCode = root.Parse(args).Invoke(new InvocationConfiguration { Output = TextWriter.Null, Error = TextWriter.Null });
         return new(exitCode, logging, global, command);
     }
 }

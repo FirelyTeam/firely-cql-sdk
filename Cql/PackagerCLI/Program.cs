@@ -73,21 +73,15 @@ public class Program
     public static int Main(string[] args)
     {
         var rootCommand =
-            new RootCommand(Description)
-                {
-                    Name = Process.GetCurrentProcess().ProcessName,
-            }
+            new RootCommand(Description) { HelpName = ApplicationName }
                 .AddGlobalOptions(LoggingCommand.Options)
-                .AddGlobalOptions(GlobalCommand.Options)
-            ;
+                .AddGlobalOptions(GlobalCommand.Options);
 
-        rootCommand.AddCommand(ElmToFhirCommand.CreateCommand());
-        rootCommand.AddCommand(CqlToFhirCommand.CreateCommand());
-        rootCommand.AddCommand(ExtractLibraryAttachmentsCommand.CreateCommand());
-        rootCommand.AddCommand(ReplaceLibraryAttachmentsCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ElmToFhirCommand.CreateCommand());
+        rootCommand.Subcommands.Add(CqlToFhirCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ExtractLibraryAttachmentsCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ReplaceLibraryAttachmentsCommand.CreateCommand());
 
-        var systemConsole = new SystemConsole();
-        var result = rootCommand.Invoke(args, systemConsole);
-        return result;
+        return rootCommand.Parse(args).Invoke();
     }
 }

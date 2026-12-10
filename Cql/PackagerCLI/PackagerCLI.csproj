@@ -42,7 +42,6 @@
 		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="Hl7.Fhir.R4" />
 		<PackageReference Include="System.CommandLine" />
-		<PackageReference Include="System.CommandLine.NamingConventionBinder" />
 		<PackageReference Remove="Microsoft.CodeAnalysis.PublicApiAnalyzers" />
 	</ItemGroup>
 
