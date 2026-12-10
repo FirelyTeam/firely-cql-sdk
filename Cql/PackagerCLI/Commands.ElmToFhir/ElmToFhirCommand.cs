@@ -25,9 +25,9 @@ internal record ElmToFhirCommand
     DirectoryInfo? Measures,
     DateTimeOffset? OverrideUtcDateTime,
     string? CanonicalRootUrl,
-    string? CSharpNamespace,
+    string? MeasureGroupCodeSystem,
+    string? CsNamespace,
     bool? JsonPretty,
-    bool? ExitOnError,
     bool? FlattenDirHierarchy,
     DebugSymbolsFormat? DebugSymbols)
 {
@@ -120,6 +120,14 @@ internal record ElmToFhirCommand
             (Used with --fhir)
             """),
 
+        Option<string>(
+            "--measure-group-code-system",
+            """
+            The code system url used for the group codes in FHIR measures.
+            When set, each measure group's id is also output as a coding on Measure.group.code with this system and the group id as its code.
+            (Used with --fhir or --measures)
+            """),
+
         Option<DateTimeOffset>(
             "--override-utc-date-time",
             """
@@ -161,7 +169,7 @@ internal record ElmToFhirCommand
     public static Command CreateCommand() =>
         new Command(Name, Description)
             .AddOptions(Options)
-            .SetHandler(typeof(ElmToFhirProgram), nameof(ElmToFhirProgram.CommandHandler));
+            .SetHandler(ElmToFhirProgram.CommandHandler);
 
     public IEnumerable<(object? value, string[] sectionPath)> GetConfigMapping() =>
     [
@@ -175,10 +183,10 @@ internal record ElmToFhirCommand
         (Measures, [ElmToFhirOptions.ConfigSection, nameof(ElmToFhirOptions.MeasuresOutDir)]),
         (FlattenDirHierarchy, [ElmToFhirOptions.ConfigSection, nameof(ElmToFhirOptions.FlattenDirHierarchy)]),
         (DebugSymbols, [ElmOptions.ConfigSection, nameof(ElmOptions.DebugSymbolsFormat)]),
-        (CSharpNamespace, [ElmOptions.ConfigSection, nameof(ElmOptions.CSharpNamespace)]),
+        (CsNamespace, [ElmOptions.ConfigSection, nameof(ElmOptions.CSharpNamespace)]),
         (CanonicalRootUrl, [PackagingOptions.ConfigSection, nameof(PackagingOptions.CanonicalRootUrl)]),
+        (MeasureGroupCodeSystem, [PackagingOptions.ConfigSection, nameof(PackagingOptions.MeasureGroupCodeSystem)]),
         (OverrideUtcDateTime, [PackagingOptions.ConfigSection, nameof(PackagingOptions.OverrideDate)]),
-        (ExitOnError, [PackagingOptions.ConfigSection, nameof(PackagingOptions.ExitOnError)]),
         (JsonPretty, [PackagingOptions.ConfigSection, nameof(PackagingOptions.JsonPretty)]),
     ];
 }

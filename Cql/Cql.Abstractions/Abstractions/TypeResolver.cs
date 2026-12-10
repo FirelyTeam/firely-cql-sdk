@@ -158,6 +158,27 @@ namespace Hl7.Cql.Abstractions
         internal abstract PropertyInfo? GetProperty(Type type, string propertyName);
 
         /// <summary>
+        /// Gets the types a choice element can hold, for a property returned by
+        /// <see cref="GetProperty(Type, string)"/> whose declared .NET type erases that choice
+        /// (e.g. a FHIR <c>value[x]</c> element declared as its base data type).
+        /// </summary>
+        /// <param name="property">The property, as returned by <see cref="GetProperty(Type, string)"/>.</param>
+        /// <returns>
+        /// The concrete types the element can hold, or <see langword="null"/> when the property is not a
+        /// choice, or when the model does not enumerate its alternatives.
+        /// </returns>
+        internal virtual IReadOnlyList<Type>? GetChoiceTypes(PropertyInfo property) => null;
+
+        /// <summary>
+        /// Gets the canonical URL of the definition of the model type that <paramref name="type"/> implements
+        /// (e.g. <c>http://hl7.org/fhir/StructureDefinition/instant</c>), which a model info gives as the
+        /// <c>identifier</c> of that type, so the model's own definition of the type can be consulted.
+        /// </summary>
+        /// <param name="type">The .NET type.</param>
+        /// <returns>The canonical URL, or <see langword="null"/> when the type does not implement a model type that has one.</returns>
+        internal virtual string? GetModelTypeCanonical(Type type) => null;
+
+        /// <summary>
         /// Gets the type used to model the concept of a Patient.
         /// For FHIR models, this would be the type used to model the <see href="https://www.hl7.org/fhir/patient.html" /> resource.
         /// </summary>
@@ -167,12 +188,18 @@ namespace Hl7.Cql.Abstractions
         internal abstract Type? PatientType { get; }
 
         /// <summary>
-        /// Gets the property on <see cref="PatientType"/> that represents the patient's birthdate.
+        /// Gets the memoized patient type and birth-date accessor used by the age operators.
+        /// </summary>
+        internal abstract PatientTypeInfo PatientTypeInfo { get; }
+
+        /// <summary>
+        /// Gets a getter reading the birth date off a patient instance, or <see langword="null"/> if the model has
+        /// no birth-date concept.
         /// </summary>
         /// <remarks>
         /// This is defined on CQL models to allow for the implementation of age operators.
         /// </remarks>
-        internal abstract PropertyInfo? PatientBirthDateProperty { get; }
+        internal abstract Func<object, object?>? PatientBirthDateGetter { get; }
 
         /// <summary>
         /// Gets the assemblies that contain types that this type resolver resolves for

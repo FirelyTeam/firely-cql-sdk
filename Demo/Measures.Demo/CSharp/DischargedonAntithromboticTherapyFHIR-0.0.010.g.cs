@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("DischargedonAntithromboticTherapyFHIR", "0.0.010")]
 public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, ISingleton<DischargedonAntithromboticTherapyFHIR_0_0_010>
 {
@@ -140,54 +140,53 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
             List<CodeableConcept> h_ = NoAntithromboticDischarge?.ReasonCode;
 
             CqlConcept i_(CodeableConcept X) {
-                CqlConcept ah_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, X);
-                return ah_;
+                CqlConcept af_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, X);
+                return af_;
             }
 
             IEnumerable<CqlConcept> j_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)h_, i_);
             CqlValueSet k_ = this.Medical_Reason(context);
             bool? l_ = context.Operators.ConceptsInValueSet(j_, k_);
 
-            CqlConcept n_(CodeableConcept X) {
-                CqlConcept ai_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, X);
-                return ai_;
+            CqlConcept m_(CodeableConcept X) {
+                CqlConcept ag_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, X);
+                return ag_;
             }
 
-            IEnumerable<CqlConcept> o_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)h_, n_);
-            CqlValueSet p_ = this.Patient_Refusal(context);
-            bool? q_ = context.Operators.ConceptsInValueSet(o_, p_);
-            bool? r_ = context.Operators.Or(l_, q_);
-            bool? s_ = context.Operators.And(g_, r_);
-            List<CodeableConcept> t_ = NoAntithromboticDischarge?.Category;
+            IEnumerable<CqlConcept> n_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)h_, m_);
+            CqlValueSet o_ = this.Patient_Refusal(context);
+            bool? p_ = context.Operators.ConceptsInValueSet(n_, o_);
+            bool? q_ = context.Operators.Or(l_, p_);
+            bool? r_ = context.Operators.And(g_, q_);
+            List<CodeableConcept> s_ = NoAntithromboticDischarge?.Category;
 
-            bool? u_(CodeableConcept C) {
-                CqlConcept aj_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
-                CqlCode ak_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
-                CqlConcept al_ = context.Operators.ConvertCodeToConcept(ak_);
-                bool? am_ = context.Operators.Equivalent(aj_, al_);
-                CqlCode ao_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
-                CqlConcept ap_ = context.Operators.ConvertCodeToConcept(ao_);
-                bool? aq_ = context.Operators.Equivalent(aj_, ap_);
-                bool? ar_ = context.Operators.Or(am_, aq_);
-                return ar_;
+            bool? t_(CodeableConcept C) {
+                CqlConcept ah_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
+                CqlCode ai_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
+                CqlConcept aj_ = context.Operators.ConvertCodeToConcept(ai_);
+                bool? ak_ = context.Operators.Equivalent(ah_, aj_);
+                CqlCode al_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
+                CqlConcept am_ = context.Operators.ConvertCodeToConcept(al_);
+                bool? an_ = context.Operators.Equivalent(ah_, am_);
+                bool? ao_ = context.Operators.Or(ak_, an_);
+                return ao_;
             }
 
-            IEnumerable<CodeableConcept> v_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)t_, u_);
-            bool? w_ = context.Operators.Exists<CodeableConcept>(v_);
-            bool? x_ = context.Operators.And(s_, w_);
-            Code<MedicationRequest.MedicationrequestStatus> y_ = NoAntithromboticDischarge?.StatusElement;
-            string z_ = FHIRHelpers_4_0_001.Instance.ToString(context, y_);
-            string[] aa_ = [
+            bool? u_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)s_, t_);
+            bool? v_ = context.Operators.And(r_, u_);
+            Code<MedicationRequest.MedicationrequestStatus> w_ = NoAntithromboticDischarge?.StatusElement;
+            string x_ = FHIRHelpers_4_0_001.Instance.ToString(context, w_);
+            string[] y_ = [
                 "completed",
                 "cancelled",
             ];
-            bool? ab_ = context.Operators.In<string>(z_, (IEnumerable<string>)aa_);
-            bool? ac_ = context.Operators.And(x_, ab_);
-            Code<MedicationRequest.MedicationRequestIntent> ad_ = NoAntithromboticDischarge?.IntentElement;
-            string ae_ = FHIRHelpers_4_0_001.Instance.ToString(context, ad_);
-            bool? af_ = context.Operators.Equal(ae_, "order");
-            bool? ag_ = context.Operators.And(ac_, af_);
-            return ag_;
+            bool? z_ = context.Operators.In<string>(x_, (IEnumerable<string>)y_);
+            bool? aa_ = context.Operators.And(v_, z_);
+            Code<MedicationRequest.MedicationRequestIntent> ab_ = NoAntithromboticDischarge?.IntentElement;
+            string ac_ = FHIRHelpers_4_0_001.Instance.ToString(context, ab_);
+            bool? ad_ = context.Operators.Equal(ac_, "order");
+            bool? ae_ = context.Operators.And(aa_, ad_);
+            return ae_;
         }
 
         IEnumerable<MedicationRequest> d_ = context.Operators.Where<MedicationRequest>(b_, c_);
@@ -205,25 +204,23 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
     {
         IEnumerable<Encounter> a_ = TJCOverallFHIR_1_8_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             IEnumerable<MedicationRequest> d_ = this.Antithrombotic_Not_Given_at_Discharge(context);
 
             bool? e_(MedicationRequest NoDischargeAntithrombotic) {
-                FhirDateTime i_ = NoDischargeAntithrombotic?.AuthoredOnElement;
-                CqlDateTime j_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, i_);
-                Period k_ = IschemicStrokeEncounter?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.In<CqlDateTime>(j_, l_, (string)default);
-                return m_;
+                FhirDateTime g_ = NoDischargeAntithrombotic?.AuthoredOnElement;
+                CqlDateTime h_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, g_);
+                Period i_ = IschemicStrokeEncounter?.Period;
+                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, i_);
+                bool? k_ = context.Operators.In<CqlDateTime>(h_, j_, (string)default);
+                return k_;
             }
 
-            IEnumerable<MedicationRequest> f_ = context.Operators.Where<MedicationRequest>(d_, e_);
-            Encounter g_(MedicationRequest NoDischargeAntithrombotic) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<MedicationRequest, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<MedicationRequest>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -247,33 +244,32 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
             List<CodeableConcept> i_ = Pharmacological?.Category;
 
             bool? j_(CodeableConcept C) {
-                CqlConcept w_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
-                CqlCode x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
-                CqlConcept y_ = context.Operators.ConvertCodeToConcept(x_);
-                bool? z_ = context.Operators.Equivalent(w_, y_);
-                CqlCode ab_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
-                CqlConcept ac_ = context.Operators.ConvertCodeToConcept(ab_);
-                bool? ad_ = context.Operators.Equivalent(w_, ac_);
-                bool? ae_ = context.Operators.Or(z_, ad_);
-                return ae_;
+                CqlConcept v_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
+                CqlCode w_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
+                CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
+                bool? y_ = context.Operators.Equivalent(v_, x_);
+                CqlCode z_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
+                CqlConcept aa_ = context.Operators.ConvertCodeToConcept(z_);
+                bool? ab_ = context.Operators.Equivalent(v_, aa_);
+                bool? ac_ = context.Operators.Or(y_, ab_);
+                return ac_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            Code<MedicationRequest.MedicationrequestStatus> n_ = Pharmacological?.StatusElement;
-            string o_ = FHIRHelpers_4_0_001.Instance.ToString(context, n_);
-            string[] p_ = [
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            Code<MedicationRequest.MedicationrequestStatus> m_ = Pharmacological?.StatusElement;
+            string n_ = FHIRHelpers_4_0_001.Instance.ToString(context, m_);
+            string[] o_ = [
                 "active",
                 "completed",
             ];
-            bool? q_ = context.Operators.In<string>(o_, (IEnumerable<string>)p_);
-            bool? r_ = context.Operators.And(m_, q_);
-            Code<MedicationRequest.MedicationRequestIntent> s_ = Pharmacological?.IntentElement;
-            string t_ = FHIRHelpers_4_0_001.Instance.ToString(context, s_);
-            bool? u_ = context.Operators.Equal(t_, "order");
-            bool? v_ = context.Operators.And(r_, u_);
-            return v_;
+            bool? p_ = context.Operators.In<string>(n_, (IEnumerable<string>)o_);
+            bool? q_ = context.Operators.And(l_, p_);
+            Code<MedicationRequest.MedicationRequestIntent> r_ = Pharmacological?.IntentElement;
+            string s_ = FHIRHelpers_4_0_001.Instance.ToString(context, r_);
+            bool? t_ = context.Operators.Equal(s_, "order");
+            bool? u_ = context.Operators.And(q_, t_);
+            return u_;
         }
 
         IEnumerable<MedicationRequest> d_ = context.Operators.Where<MedicationRequest>(b_, c_);
@@ -291,25 +287,23 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
     {
         IEnumerable<Encounter> a_ = TJCOverallFHIR_1_8_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             IEnumerable<MedicationRequest> d_ = this.Pharmacological_Contraindications_for_Antithrombotic_Therapy_at_Discharge(context);
 
             bool? e_(MedicationRequest DischargePharmacological) {
-                FhirDateTime i_ = DischargePharmacological?.AuthoredOnElement;
-                CqlDateTime j_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, i_);
-                Period k_ = IschemicStrokeEncounter?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.In<CqlDateTime>(j_, l_, (string)default);
-                return m_;
+                FhirDateTime g_ = DischargePharmacological?.AuthoredOnElement;
+                CqlDateTime h_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, g_);
+                Period i_ = IschemicStrokeEncounter?.Period;
+                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, i_);
+                bool? k_ = context.Operators.In<CqlDateTime>(h_, j_, (string)default);
+                return k_;
             }
 
-            IEnumerable<MedicationRequest> f_ = context.Operators.Where<MedicationRequest>(d_, e_);
-            Encounter g_(MedicationRequest DischargePharmacological) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<MedicationRequest, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<MedicationRequest>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -376,33 +370,32 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
             List<CodeableConcept> i_ = Antithrombotic?.Category;
 
             bool? j_(CodeableConcept C) {
-                CqlConcept w_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
-                CqlCode x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
-                CqlConcept y_ = context.Operators.ConvertCodeToConcept(x_);
-                bool? z_ = context.Operators.Equivalent(w_, y_);
-                CqlCode ab_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
-                CqlConcept ac_ = context.Operators.ConvertCodeToConcept(ab_);
-                bool? ad_ = context.Operators.Equivalent(w_, ac_);
-                bool? ae_ = context.Operators.Or(z_, ad_);
-                return ae_;
+                CqlConcept v_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, C);
+                CqlCode w_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Community(context);
+                CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
+                bool? y_ = context.Operators.Equivalent(v_, x_);
+                CqlCode z_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Discharge(context);
+                CqlConcept aa_ = context.Operators.ConvertCodeToConcept(z_);
+                bool? ab_ = context.Operators.Equivalent(v_, aa_);
+                bool? ac_ = context.Operators.Or(y_, ab_);
+                return ac_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            Code<MedicationRequest.MedicationrequestStatus> n_ = Antithrombotic?.StatusElement;
-            string o_ = FHIRHelpers_4_0_001.Instance.ToString(context, n_);
-            string[] p_ = [
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            Code<MedicationRequest.MedicationrequestStatus> m_ = Antithrombotic?.StatusElement;
+            string n_ = FHIRHelpers_4_0_001.Instance.ToString(context, m_);
+            string[] o_ = [
                 "active",
                 "completed",
             ];
-            bool? q_ = context.Operators.In<string>(o_, (IEnumerable<string>)p_);
-            bool? r_ = context.Operators.And(m_, q_);
-            Code<MedicationRequest.MedicationRequestIntent> s_ = Antithrombotic?.IntentElement;
-            string t_ = FHIRHelpers_4_0_001.Instance.ToString(context, s_);
-            bool? u_ = context.Operators.Equal(t_, "order");
-            bool? v_ = context.Operators.And(r_, u_);
-            return v_;
+            bool? p_ = context.Operators.In<string>(n_, (IEnumerable<string>)o_);
+            bool? q_ = context.Operators.And(l_, p_);
+            Code<MedicationRequest.MedicationRequestIntent> r_ = Antithrombotic?.IntentElement;
+            string s_ = FHIRHelpers_4_0_001.Instance.ToString(context, r_);
+            bool? t_ = context.Operators.Equal(s_, "order");
+            bool? u_ = context.Operators.And(q_, t_);
+            return u_;
         }
 
         IEnumerable<MedicationRequest> d_ = context.Operators.Where<MedicationRequest>(b_, c_);
@@ -420,25 +413,23 @@ public partial class DischargedonAntithromboticTherapyFHIR_0_0_010 : ILibrary, I
     {
         IEnumerable<Encounter> a_ = TJCOverallFHIR_1_8_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             IEnumerable<MedicationRequest> d_ = this.Antithrombotic_Therapy_at_Discharge(context);
 
             bool? e_(MedicationRequest DischargeAntithrombotic) {
-                FhirDateTime i_ = DischargeAntithrombotic?.AuthoredOnElement;
-                CqlDateTime j_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, i_);
-                Period k_ = IschemicStrokeEncounter?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.In<CqlDateTime>(j_, l_, (string)default);
-                return m_;
+                FhirDateTime g_ = DischargeAntithrombotic?.AuthoredOnElement;
+                CqlDateTime h_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, g_);
+                Period i_ = IschemicStrokeEncounter?.Period;
+                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, i_);
+                bool? k_ = context.Operators.In<CqlDateTime>(h_, j_, (string)default);
+                return k_;
             }
 
-            IEnumerable<MedicationRequest> f_ = context.Operators.Where<MedicationRequest>(d_, e_);
-            Encounter g_(MedicationRequest DischargeAntithrombotic) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<MedicationRequest, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<MedicationRequest>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 

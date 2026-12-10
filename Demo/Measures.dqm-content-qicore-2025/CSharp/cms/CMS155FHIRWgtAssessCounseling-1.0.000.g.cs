@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS155FHIRWgtAssessCounseling", "1.0.000")]
 public partial class CMS155FHIRWgtAssessCounseling_1_0_000 : ILibrary, ISingleton<CMS155FHIRWgtAssessCounseling_1_0_000>
 {
@@ -230,28 +230,28 @@ public partial class CMS155FHIRWgtAssessCounseling_1_0_000 : ILibrary, ISingleto
 
 
     [CqlExpressionDefinition("Pregnancy Diagnosis Which Overlaps Measurement Period")]
-    public IEnumerable<object> Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period(CqlContext context) =>
+    public IEnumerable<Condition> Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period, Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period_Compute);
 
     private const long _cacheIndex_Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period = 8002013089842405493L;
 
-    private IEnumerable<object> Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period_Compute(CqlContext context)
+    private IEnumerable<Condition> Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period_Compute(CqlContext context)
     {
         CqlValueSet a_ = this.Pregnancy(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
-        IEnumerable<object> f_ = Status_1_15_000.Instance.verified(context, e_);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
+        IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
 
-        bool? g_(object PregnancyDiag) {
-            CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, PregnancyDiag);
-            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
-            bool? k_ = context.Operators.Overlaps(i_, j_, (string)default);
-            return k_;
+        bool? f_(Condition PregnancyDiag) {
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, PregnancyDiag);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            bool? j_ = context.Operators.Overlaps(h_, i_, (string)default);
+            return j_;
         }
 
-        IEnumerable<object> h_ = context.Operators.Where<object>(f_, g_);
-        return h_;
+        IEnumerable<Condition> g_ = context.Operators.Where<Condition>(e_, f_);
+        return g_;
     }
 
 
@@ -264,8 +264,8 @@ public partial class CMS155FHIRWgtAssessCounseling_1_0_000 : ILibrary, ISingleto
     private bool? Denominator_Exclusions_Compute(CqlContext context)
     {
         bool? a_ = Hospice_6_18_000.Instance.Has_Hospice_Services(context);
-        IEnumerable<object> b_ = this.Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period(context);
-        bool? c_ = context.Operators.Exists<object>(b_);
+        IEnumerable<Condition> b_ = this.Pregnancy_Diagnosis_Which_Overlaps_Measurement_Period(context);
+        bool? c_ = context.Operators.Exists<Condition>(b_);
         bool? d_ = context.Operators.Or(a_, c_);
         return d_;
     }
@@ -391,79 +391,64 @@ public partial class CMS155FHIRWgtAssessCounseling_1_0_000 : ILibrary, ISingleto
         IEnumerable<Procedure> c_ = Status_1_15_000.Instance.isInterventionPerformed(context, b_);
 
         bool? d_(Procedure NutritionCounseling) {
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-
-            object h_() {
-
-                bool k_() {
-                    DataType o_ = NutritionCounseling?.Performed;
-                    object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
-                    bool q_ = p_ is CqlDateTime;
-                    return q_;
-                }
-
-
-                bool l_() {
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            object g_;
+            DataType j_ = NutritionCounseling?.Performed;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            bool l_ = k_ is CqlDateTime;
+            if (l_)
+            {
+                DataType m_ = NutritionCounseling?.Performed;
+                object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
+                g_ = n_ as CqlDateTime;
+            }
+            else
+            {
+                DataType o_ = NutritionCounseling?.Performed;
+                object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
+                bool q_ = p_ is CqlQuantity;
+                if (q_)
+                {
                     DataType r_ = NutritionCounseling?.Performed;
                     object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-                    bool t_ = s_ is CqlInterval<CqlDateTime>;
-                    return t_;
-                }
-
-
-                bool m_() {
-                    DataType u_ = NutritionCounseling?.Performed;
-                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-                    bool w_ = v_ is CqlQuantity;
-                    return w_;
-                }
-
-
-                bool n_() {
-                    DataType x_ = NutritionCounseling?.Performed;
-                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                    bool z_ = y_ is CqlInterval<CqlQuantity>;
-                    return z_;
-                }
-
-                if (k_())
-                {
-                    DataType aa_ = NutritionCounseling?.Performed;
-                    object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                    return (ab_ as CqlDateTime) as object;
-                }
-                else if (l_())
-                {
-                    DataType ac_ = NutritionCounseling?.Performed;
-                    object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                    return (ad_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (m_())
-                {
-                    DataType ae_ = NutritionCounseling?.Performed;
-                    object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                    return (af_ as CqlQuantity) as object;
-                }
-                else if (n_())
-                {
-                    DataType ag_ = NutritionCounseling?.Performed;
-                    object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                    return (ah_ as CqlInterval<CqlQuantity>) as object;
+                    g_ = s_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType t_ = NutritionCounseling?.Performed;
+                    object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                    bool v_ = u_ is CqlInterval<CqlDateTime>;
+                    if (v_)
+                    {
+                        DataType w_ = NutritionCounseling?.Performed;
+                        object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                        g_ = x_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType y_ = NutritionCounseling?.Performed;
+                        object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                        bool aa_ = z_ is CqlInterval<CqlQuantity>;
+                        if (aa_)
+                        {
+                            DataType ab_ = NutritionCounseling?.Performed;
+                            object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                            g_ = ac_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            g_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_());
-            bool? j_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(g_, i_, "day");
-            return j_;
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+            bool? i_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(f_, h_, "day");
+            return i_;
         }
 
-        IEnumerable<Procedure> e_ = context.Operators.Where<Procedure>(c_, d_);
-        bool? f_ = context.Operators.Exists<Procedure>(e_);
-        return f_;
+        bool? e_ = context.Operators.WhereAny<Procedure>(c_, d_);
+        return e_;
     }
 
 
@@ -480,79 +465,64 @@ public partial class CMS155FHIRWgtAssessCounseling_1_0_000 : ILibrary, ISingleto
         IEnumerable<Procedure> c_ = Status_1_15_000.Instance.isInterventionPerformed(context, b_);
 
         bool? d_(Procedure ActivityCounseling) {
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-
-            object h_() {
-
-                bool k_() {
-                    DataType o_ = ActivityCounseling?.Performed;
-                    object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
-                    bool q_ = p_ is CqlDateTime;
-                    return q_;
-                }
-
-
-                bool l_() {
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            object g_;
+            DataType j_ = ActivityCounseling?.Performed;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            bool l_ = k_ is CqlDateTime;
+            if (l_)
+            {
+                DataType m_ = ActivityCounseling?.Performed;
+                object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
+                g_ = n_ as CqlDateTime;
+            }
+            else
+            {
+                DataType o_ = ActivityCounseling?.Performed;
+                object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
+                bool q_ = p_ is CqlQuantity;
+                if (q_)
+                {
                     DataType r_ = ActivityCounseling?.Performed;
                     object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-                    bool t_ = s_ is CqlInterval<CqlDateTime>;
-                    return t_;
-                }
-
-
-                bool m_() {
-                    DataType u_ = ActivityCounseling?.Performed;
-                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-                    bool w_ = v_ is CqlQuantity;
-                    return w_;
-                }
-
-
-                bool n_() {
-                    DataType x_ = ActivityCounseling?.Performed;
-                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                    bool z_ = y_ is CqlInterval<CqlQuantity>;
-                    return z_;
-                }
-
-                if (k_())
-                {
-                    DataType aa_ = ActivityCounseling?.Performed;
-                    object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                    return (ab_ as CqlDateTime) as object;
-                }
-                else if (l_())
-                {
-                    DataType ac_ = ActivityCounseling?.Performed;
-                    object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                    return (ad_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (m_())
-                {
-                    DataType ae_ = ActivityCounseling?.Performed;
-                    object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                    return (af_ as CqlQuantity) as object;
-                }
-                else if (n_())
-                {
-                    DataType ag_ = ActivityCounseling?.Performed;
-                    object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                    return (ah_ as CqlInterval<CqlQuantity>) as object;
+                    g_ = s_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType t_ = ActivityCounseling?.Performed;
+                    object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                    bool v_ = u_ is CqlInterval<CqlDateTime>;
+                    if (v_)
+                    {
+                        DataType w_ = ActivityCounseling?.Performed;
+                        object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                        g_ = x_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType y_ = ActivityCounseling?.Performed;
+                        object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                        bool aa_ = z_ is CqlInterval<CqlQuantity>;
+                        if (aa_)
+                        {
+                            DataType ab_ = ActivityCounseling?.Performed;
+                            object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                            g_ = ac_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            g_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_());
-            bool? j_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(g_, i_, "day");
-            return j_;
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+            bool? i_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(f_, h_, "day");
+            return i_;
         }
 
-        IEnumerable<Procedure> e_ = context.Operators.Where<Procedure>(c_, d_);
-        bool? f_ = context.Operators.Exists<Procedure>(e_);
-        return f_;
+        bool? e_ = context.Operators.WhereAny<Procedure>(c_, d_);
+        return e_;
     }
 
 

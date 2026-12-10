@@ -247,6 +247,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     expression = expression,
                 };
+                // ReturnClause.distinct defaults to true, so only an explicit 'all' has to be carried over.
+                if (returnClauseCtx.children.Count > 1 && returnClauseCtx.children[1].GetText() == "all")
+                    rc.distinct = false;
                 var resultType = isScalarSource
                     ? expression.resultTypeSpecifier
                     : expression.resultTypeSpecifier.ToListType();
@@ -279,11 +282,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     expression = expression,
                     alias = ctx.alias().identifier().Parse(),
                 };
-                if (expression.resultTypeSpecifier is null)
+                // A source that could not be resolved carries its error and no result type; it takes a
+                // list of Any so that translation continues far enough to report that error.
+                if (expression.resultTypeSpecifier is null
+                    && !expression.GetErrors().Any(e => e.errorSeverity == ErrorSeverity.error))
                     throw new InvalidOperationException($"Expression has a null result type specifier");
                 return source
                     .WithLocator(ctx.Locator())
-                    .WithResultType(expression.resultTypeSpecifier);
+                    .WithResultType(expression.resultTypeSpecifier ?? SystemTypes.AnyType.ToListType());
             }
 
             AggregateClause handleAggregate(ISymbolScope queryScope, cqlParser.AggregateClauseContext acCtx)
@@ -300,10 +306,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     Expression starting;
                     if (startingCtx.simpleLiteral() is { } sl)
                         starting = Visit(sl);
+                    else if (startingCtx.quantity() is { } quantity)
+                    {
+                        var (value, unit) = quantity.Parse();
+                        starting = ElmFactory.Quantity(value, unit)
+                            .WithId()
+                            .WithLocator(quantity.Locator());
+                    }
                     else if (startingCtx.expression() is { } expr)
                         starting = Visit(expr);
                     else
-                        throw new InvalidOperationException("Starting clause must have a simple literal or expression");
+                        starting = new Null()
+                            .WithResultType(SystemTypes.AnyType)
+                            .AddError($"Starting clause '{startingCtx.GetText()}' must have a simple literal, a quantity or an expression.")
+                            .WithLocator(startingCtx.Locator());
 
                     aggregate.starting = starting;
                     let.expression = starting;

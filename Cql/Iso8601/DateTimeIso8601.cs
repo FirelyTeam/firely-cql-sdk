@@ -12,7 +12,7 @@ namespace Hl7.Cql.Iso8601
     /// <summary>
     /// Represents an instant in time according to ISO 8601, with components isolated and with supplied precision level retained.
     /// </summary>
-    public class DateTimeIso8601
+    public class DateTimeIso8601 : IEquatable<DateTimeIso8601>
     {
 
         // Note: integer types used here because C# promotes smaller types to 4 byte ints for all math.
@@ -74,12 +74,20 @@ namespace Hl7.Cql.Iso8601
         /// </summary>
         public DateTimeOffset DateTimeOffsetUtc { get; set; }
 
-        private readonly string String;
+        // Formatted lazily: most instances - the intermediates of date arithmetic, comparisons and
+        // FHIR-to-CQL conversions - are never rendered as text, and eager formatting (a StringBuilder and
+        // one small string per component) dominated construction cost. Parsing still stores the original
+        // literal, keeping parse/format roundtrips byte-identical. The ??= race is benign: both threads
+        // compute the same string.
+        private string? _string;
+
+        private string String => _string ??=
+            Format(Year, Month, Day, Hour, Minute, Second, Millisecond, OffsetHour, OffsetMinute);
 
         /// <summary>
         /// The regular expression used to parse ISO 8601 date times.
         /// </summary>
-        public static readonly Regex Expression = new(@"(?'year'\d\d\d\d)(-(?'month'\d\d)(-(?'day'\d\d)(T(?'hour'\d\d)?(:(?'minute'\d\d)?(:(?'second'\d\d)(\.(?'ms'\d{1,3}))?)?)?(?'timezone'([\+\-]?(?'tzhour'\d\d)(:(?'tzminute'\d\d))?)|Z)?)?)?)?", RegexOptions.Compiled);
+        public static readonly Regex Expression = new(@"(?'year'\d\d\d\d)(-(?'month'\d\d)(-(?'day'\d\d)(T(?'hour'\d\d)?(:(?'minute'\d\d)?(:(?'second'\d\d)(\.(?'ms'\d+))?)?)?(?'timezone'([\+\-]?(?'tzhour'\d\d)(:(?'tzminute'\d\d))?)|Z)?)?)?)?", RegexOptions.Compiled);
 
         /// <summary>
         /// Local now expressed as a <see cref="DateTimeOffset"/>.
@@ -104,8 +112,8 @@ namespace Hl7.Cql.Iso8601
         /// <param name="osMinute">The minute component of the date, or <see langword ="null"/>.</param>
         /// <param name="strict">If <see langword ="true"/>, validates the ranges of all parameters to ensure only real dates.</param>
         public DateTimeIso8601(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute, bool strict = false) :
-            this(Format(year, month, day, hour, minute, second, ms, osHour, osMinute, DateTimePrecision.Millisecond),
-                year, month, day, hour, minute, second, ms, osHour, osMinute, strict)
+            this(null,
+                year, month, day, hour, minute, second, ms, osHour, Iso8601Offset.NormalizeMinute(osHour, osMinute), strict)
         {
         }
 
@@ -114,11 +122,11 @@ namespace Hl7.Cql.Iso8601
         /// up to and including <paramref name="precision"/>, leaving all others <see langword="null"/>.
         /// </summary>
         /// <param name="dto">The date time represented by a <see cref="DateTimeOffset"/>.</param>
-        /// <param name="precision">The desired precision for this ISO date time.</param>
+        /// <param name="precision">The precision of the date time. <see cref="DateTimePrecision.Unknown"/> keeps every component.</param>
         /// <param name="strict">If <see langword ="true"/>, validates the ranges of all parameters to ensure only real date times.</param>
         public DateTimeIso8601(DateTimeOffset dto, DateTimePrecision precision, bool strict = false) :
-            this(Format(dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, dto.Offset.Minutes, precision),
-                dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, dto.Offset.Minutes, strict, precision)
+            this(null,
+                dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, Iso8601Offset.NormalizeMinute(dto.Offset.Hours, dto.Offset.Minutes), strict, precision)
         {
         }
 
@@ -134,7 +142,7 @@ namespace Hl7.Cql.Iso8601
         {
         }
 
-        internal DateTimeIso8601(string @string, int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute,
+        internal DateTimeIso8601(string? @string, int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute,
             bool strict = false, DateTimePrecision precision = DateTimePrecision.Unknown)
         {
             if (year == 0)
@@ -201,9 +209,9 @@ namespace Hl7.Cql.Iso8601
                                     throw new ArgumentException("Offset hours must between [-14,14]", nameof(osHour));
                                 if (osMinute.HasValue)
                                 {
-                                    var abs = Math.Abs(osMinute.Value);  
+                                    var abs = Math.Abs(osMinute.Value);
                                     if (abs > 59)
-                                        throw new ArgumentException("Offset minutes must between [0,59]", nameof(osMinute));
+                                        throw new ArgumentException("Offset minutes must between [-59,59]", nameof(osMinute));
                                 }
                             }
                             else if (osMinute.HasValue)
@@ -244,10 +252,11 @@ namespace Hl7.Cql.Iso8601
                 else
                     Precision = DateTimePrecision.Year;
             }
-            else
-            {
+
+            // A requested precision decides how much of the value is kept, whether or not the components were validated.
+            if (precision != DateTimePrecision.Unknown)
                 Precision = precision;
-            }
+
             if (Precision > DateTimePrecision.Unknown)
             {
                 Year = year;
@@ -274,8 +283,7 @@ namespace Hl7.Cql.Iso8601
                             }
                             // set the timezone if time precision is desired
                             OffsetHour = osHour;
-                            if (osHour < 0 && osMinute > 0)
-                                osMinute *= -1;
+                            osMinute = Iso8601Offset.NormalizeMinute(osHour, osMinute);
                             OffsetMinute = osMinute;
 
                         }
@@ -296,12 +304,50 @@ namespace Hl7.Cql.Iso8601
             DateTimeOffsetUtc = DateTimeOffset.ToUniversalTime();
             if (OffsetHour != null)
                 RationalOffset = (decimal)offset.TotalHours;
-            String = @string;
+            _string = @string;
         }
 
         public override string ToString() => String;
-        public override bool Equals(object? obj) => Equals(String, obj?.ToString());
-        public override int GetHashCode() => String.GetHashCode();
+
+        /// <summary>
+        /// Whether <paramref name="other"/> has the same components at the same precision, the offset included:
+        /// two date times that name the same instant with different offsets are different.
+        /// </summary>
+        /// <param name="other">The date time to compare with.</param>
+        public bool Equals(DateTimeIso8601? other) =>
+            other is not null
+            && other.GetType() == GetType()
+            && Year == other.Year
+            && Month == other.Month
+            && Day == other.Day
+            && Hour == other.Hour
+            && Minute == other.Minute
+            && Second == other.Second
+            && Millisecond == other.Millisecond
+            && OffsetHour == other.OffsetHour
+            && OffsetMinuteOfValue == other.OffsetMinuteOfValue;
+
+        // The minutes of the offset count only together with its hours, and an offset without minutes has zero of them.
+        private int OffsetMinuteOfValue => OffsetHour is null ? 0 : OffsetMinute ?? 0;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => Equals(obj as DateTimeIso8601);
+
+        /// <inheritdoc/>
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(Year);
+            hash.Add(Month);
+            hash.Add(Day);
+            hash.Add(Hour);
+            hash.Add(Minute);
+            hash.Add(Second);
+            hash.Add(Millisecond);
+            hash.Add(OffsetHour);
+            hash.Add(OffsetMinuteOfValue);
+            return hash.ToHashCode();
+        }
 
         internal static DateTimeIso8601 Parse(string stringValue)
         {
@@ -319,13 +365,45 @@ namespace Hl7.Cql.Iso8601
 
         public static bool TryParse(string stringValue, out DateTimeIso8601? dateTimeValue)
         {
-            var parts = Expression.Match(stringValue);
-            if (!parts.Success || parts.Captures.Count != 1 || parts.Captures[0].Length != stringValue.Length)
+            if (ParseComponents(stringValue) is not { } c || !IsWithinUtcRange(c))
             {
                 dateTimeValue = null;
                 return false;
             }
 
+            dateTimeValue = new DateTimeIso8601(stringValue, c.Year, c.Month, c.Day, c.Hour, c.Minute, c.Second, c.Millisecond, c.OffsetHour, c.OffsetMinute);
+            return true;
+        }
+
+        /// <summary>
+        /// Tries to parse <paramref name="stringValue"/> as an ISO 8601 date time and gives its date: the year, month
+        /// and day as written, to the precision given. Unlike <see cref="TryParse"/>, it accepts a date time whose
+        /// instant lies outside the range of <see cref="DateTime"/> once its offset is applied, since the date it gives
+        /// does not depend on the offset.
+        /// </summary>
+        internal static bool TryParseDate(string stringValue, [NotNullWhen(true)] out DateIso8601? dateValue)
+        {
+            if (ParseComponents(stringValue) is not { } c)
+            {
+                dateValue = null;
+                return false;
+            }
+
+            dateValue = new DateIso8601(c.Year, c.Month, c.Day);
+            return true;
+        }
+
+        private readonly record struct Components(int Year, int? Month, int? Day, int? Hour, int? Minute, int? Second, int? Millisecond, int? OffsetHour, int? OffsetMinute);
+
+        /// <summary>
+        /// The components of <paramref name="stringValue"/> when it is an ISO 8601 date time whose components are each
+        /// in range; otherwise <see langword="null"/>.
+        /// </summary>
+        private static Components? ParseComponents(string stringValue)
+        {
+            var parts = Expression.Match(stringValue);
+            if (!parts.Success || parts.Captures.Count != 1 || parts.Captures[0].Length != stringValue.Length)
+                return null;
 
             int? year, month = null, day = null, hour = null, minute = null, second = null, ms = null, osMinute = null;
             int? osHour = null;
@@ -351,7 +429,12 @@ namespace Hl7.Cql.Iso8601
                     }
 
                     if (tzm.Success)
-                        osMinute = int.Parse(tzm.Value, CultureInfo.InvariantCulture);
+                    {
+                        var minuteValue = int.Parse(tzm.Value, CultureInfo.InvariantCulture);
+                        // Carry the sign on the minutes as well; for offsets like -00:30 the hour
+                        // component is zero and cannot hold it.
+                        osMinute = timezone.Value[0] == '-' ? -minuteValue : minuteValue;
+                    }
                 }
             }
 
@@ -374,10 +457,7 @@ namespace Hl7.Cql.Iso8601
                 }
             }
             else
-            {
-                dateTimeValue = null;
-                return false;
-            }
+                return null;
 
             var hourGroup = parts.Groups["hour"];
             var minuteGroup = parts.Groups["minute"];
@@ -394,45 +474,60 @@ namespace Hl7.Cql.Iso8601
                         second = int.Parse(secondGroup.Value, CultureInfo.InvariantCulture);
                         if (millisecondGroup.Success)
                         {
-                            ms = int.Parse(millisecondGroup.Value, CultureInfo.InvariantCulture);
-                            if (millisecondGroup.Value.Length == 1)
-                                ms *= 100;
-                            else if (millisecondGroup.Value.Length == 2)
-                                ms *= 10;
+                            // A fractional second: pad to milliseconds, and truncate digits past them (CQL 1.5.3 §5, Timing Calculations: quantize to the millisecond).
+                            var fraction = millisecondGroup.Value;
+                            ms = int.Parse(fraction.Length >= 3 ? fraction[..3] : fraction.PadRight(3, '0'), CultureInfo.InvariantCulture);
                         }
                     }
                 }
             }
 
-            dateTimeValue = new DateTimeIso8601(stringValue, year!.Value, month, day, hour, minute, second, ms, osHour, osMinute);
-            return true;
+            if (!DateIso8601.IsRepresentable(year!.Value, month, day)
+                || !TimeIso8601.IsRepresentable(hour, minute, second, osHour, osMinute))
+                return null;
+
+            return new Components(year!.Value, month, day, hour, minute, second, ms, osHour, osMinute);
         }
 
-        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute, DateTimePrecision precision)
+        /// <summary>
+        /// Whether the instant that in-range components name lies within the range of <see cref="DateTime"/> once
+        /// its offset is applied. As in the constructor, the offset applies only when an hour is given.
+        /// </summary>
+        private static bool IsWithinUtcRange(Components c)
+        {
+            if (c.Hour is not { } hour)
+                return true;
+
+            var local = new DateTime(c.Year, c.Month ?? 1, c.Day ?? 1, hour, c.Minute ?? 0, c.Second ?? 0, c.Millisecond ?? 0);
+            var utcTicks = local.Ticks - new TimeSpan(c.OffsetHour ?? 0, c.OffsetMinute ?? 0, 0).Ticks;
+            return utcTicks >= DateTime.MinValue.Ticks && utcTicks <= DateTime.MaxValue.Ticks;
+        }
+
+        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute)
         {
             var sb = new StringBuilder();
             sb.Append(year.ToString("D4", CultureInfo.InvariantCulture));
-            if (month.HasValue && precision > DateTimePrecision.Year)
+            if (month.HasValue)
             {
                 sb.Append('-');
                 sb.Append(month.Value.ToString("D2", CultureInfo.InvariantCulture));
-                if (day.HasValue && precision > DateTimePrecision.Month)
+                if (day.HasValue)
                 {
                     sb.Append('-');
                     sb.Append(day.Value.ToString("D2", CultureInfo.InvariantCulture));
-                    if (hour.HasValue && precision > DateTimePrecision.Day)
+                    if (hour.HasValue)
                     {
                         sb.Append('T');
                         sb.Append(hour.Value.ToString("D2", CultureInfo.InvariantCulture));
-                        if (minute.HasValue && precision > DateTimePrecision.Hour)
+                        if (minute.HasValue)
                         {
                             sb.Append(':');
                             sb.Append(minute.Value.ToString("D2", CultureInfo.InvariantCulture));
-                            if (second.HasValue && precision > DateTimePrecision.Minute)
+                            if (second.HasValue)
                             {
                                 sb.Append(':');
                                 sb.Append(second.Value.ToString("D2", CultureInfo.InvariantCulture));
-                                if (ms.HasValue && precision > DateTimePrecision.Second)
+                                if (ms.HasValue)
                                 {
                                     sb.Append('.');
                                     sb.Append(ms.Value.ToString("D3", CultureInfo.InvariantCulture));
@@ -440,22 +535,24 @@ namespace Hl7.Cql.Iso8601
                             }
                         }
                         if (osHour.HasValue)
-                        {
-                            if (osHour == 0 && osMinute == 0)
-                                sb.Append('Z');
-                            else
-                            {
-                                if (osHour > 0)
-                                    sb.Append('+');
-                                sb.Append(osHour.Value.ToString("D2", CultureInfo.InvariantCulture));
-                                sb.Append(':');
-                                sb.Append((osMinute ?? 0).ToString("D2", CultureInfo.InvariantCulture));
-                            }
-                        }
+                            sb.Append(FormatKnownOffset(osHour.Value, osMinute ?? 0));
                     }
                 }
             }
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Formats a known (non-null) timezone offset as an ISO 8601 offset string, rendering a
+        /// zero offset as <c>Z</c> and a non-zero offset as <c>±hh:mm</c>. Either component can
+        /// carry the sign; the offset is signed as a whole.
+        /// </summary>
+        internal static string FormatKnownOffset(int offsetHour, int offsetMinute)
+        {
+            if (offsetHour == 0 && offsetMinute == 0)
+                return "Z";
+            return FormattableString.Invariant(
+                $"{(offsetHour < 0 || offsetMinute < 0 ? '-' : '+')}{Math.Abs(offsetHour):D2}:{Math.Abs(offsetMinute):D2}");
         }
 
     }

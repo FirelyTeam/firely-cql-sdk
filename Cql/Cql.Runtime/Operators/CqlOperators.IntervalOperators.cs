@@ -8,6 +8,8 @@
  */
 
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Exceptions;
+using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.Operators
@@ -16,84 +18,36 @@ namespace Hl7.Cql.Operators
     {
         #region Interval
 
-        public CqlInterval<int?>? Interval(int? low, int? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<int?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
-        public CqlInterval<decimal?>? Interval(decimal? low, decimal? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<decimal?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
-        public CqlInterval<long?>? Interval(long? low, long? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<long?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
-        public CqlInterval<CqlQuantity?>? Interval(CqlQuantity? low, CqlQuantity? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
-        public CqlInterval<CqlDate?>? Interval(CqlDate? low, CqlDate? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<CqlDate?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
+        public CqlInterval<int?>? Interval(int? low, int? high, bool? lowClosed, bool? highClosed) =>
+            ToClosed(new CqlInterval<int?>(low, high, lowClosed, highClosed));
+        public CqlInterval<decimal?>? Interval(decimal? low, decimal? high, bool? lowClosed, bool? highClosed) =>
+            ToClosed(new CqlInterval<decimal?>(low, high, lowClosed, highClosed));
+        public CqlInterval<long?>? Interval(long? low, long? high, bool? lowClosed, bool? highClosed) =>
+            ToClosed(new CqlInterval<long?>(low, high, lowClosed, highClosed));
+        public CqlInterval<CqlQuantity?>? Interval(CqlQuantity? low, CqlQuantity? high, bool? lowClosed, bool? highClosed) =>
+            ToClosed(new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed));
 
-        public CqlInterval<CqlDateTime?>? Interval(CqlDateTime? low, CqlDateTime? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<CqlDateTime?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
-        public CqlInterval<CqlTime?>? Interval(CqlTime? low, CqlTime? high, bool? lowClosed, bool? highClosed)
-        {
-            if (low is null && high is null)
-                return null;
-            else
-            {
-                var interval = new CqlInterval<CqlTime?>(low, high, lowClosed, highClosed);
-                var closed = ToClosed(interval);
-                return closed;
-            }
-        }
+        // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
+        // overload for why.
+        public CqlInterval<CqlDate?>? Interval(CqlDate? low, CqlDate? high, bool? lowClosed, bool? highClosed) =>
+            new(low, high, lowClosed, highClosed);
+
+        // Boundary exclusivity is deliberately preserved rather than normalized away with
+        // ToClosed(): closing an exclusive date/time boundary shifts it by one unit of the
+        // boundary value's own precision, which is lossy for any operator that compares at a
+        // coarser precision. In: "For open interval boundaries, exclusive comparison operators
+        // are used. [...] If precision is specified and the point type is a date/time type,
+        // comparisons used in the operation are performed at the specified precision."
+        // (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, 5.3 in). Pre-closing an exclusive
+        // high of @2026-06-30T08:00 to @2026-06-30T07:59:59.999 turns 'in ... day' from an
+        // exclusive same-day comparison into an inclusive one.
+        public CqlInterval<CqlDateTime?>? Interval(CqlDateTime? low, CqlDateTime? high, bool? lowClosed, bool? highClosed) =>
+            new(low, high, lowClosed, highClosed);
+
+        // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
+        // overload above for why.
+        public CqlInterval<CqlTime?>? Interval(CqlTime? low, CqlTime? high, bool? lowClosed, bool? highClosed) =>
+            new(low, high, lowClosed, highClosed);
         #endregion
 
         #region After
@@ -120,11 +74,11 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var leftClosed = toClosed(left);
-            var rightClosed = toClosed(right);
+            var leftClosed = toClosed(left)!;
+            var rightClosed = toClosed(right)!;
 
-            var after = Comparer.Compare(leftClosed!.low!, rightClosed!.high!, precision);
-            return after > 0;
+            // The first interval starts after the second one ends, under Start/End semantics.
+            return IsAfter(Boundary<T?>.LowOf(leftClosed), Boundary<T?>.HighOf(rightClosed), precision);
         }
 
         public bool? After(CqlInterval<int?>? left, int? right, string? precision) =>
@@ -147,22 +101,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var low = left.low;
-            var high = left.high;
-
-            if (low == null)
-            {
-                if (left.lowClosed ?? false)
-                    low = MinValue<T>();
-                else
-                    return null;
-            }
-
-            var interval = new CqlInterval<T>(low, high, left.lowClosed, left.highClosed);
-            var closed = toClosed(interval!);
-
-            var after = Comparer.Compare(closed!.low!, right, precision);
-            return after > 0;
+            // The interval starts after the point, under Start/End semantics.
+            var closed = toClosed(left!)!;
+            return IsAfter(Boundary<T?>.LowOf(closed), Boundary<T?>.Of(right), precision);
         }
 
         public bool? After(int? left, CqlInterval<int?>? right, string? precision) =>
@@ -185,22 +126,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var low = right.low;
-            var high = right.high;
-
-            if (high == null)
-            {
-                if (right.highClosed ?? false)
-                    high = MaxValue<T>();
-                else
-                    return null;
-            }
-
-            var interval = new CqlInterval<T>(low, high, right.lowClosed, right.highClosed);
-            var closed = toClosed(interval!);
-
-            var after = Comparer.Compare(left, closed!.high!, precision);
-            return after > 0;
+            // The point is after the interval's end, under Start/End semantics.
+            var closed = toClosed(right!)!;
+            return IsAfter(Boundary<T?>.Of(left), Boundary<T?>.HighOf(closed), precision);
         }
 
         #endregion
@@ -228,12 +156,11 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var leftClosed = toClosed(left);
-            var rightClosed = toClosed(right);
+            var leftClosed = toClosed(left)!;
+            var rightClosed = toClosed(right)!;
 
-            var before = Comparer.Compare(leftClosed!.high!, rightClosed!.low!, precision);
-
-            return before < 0;
+            // The first interval ends before the second one starts, under Start/End semantics.
+            return IsBefore(Boundary<T?>.HighOf(leftClosed), Boundary<T?>.LowOf(rightClosed), precision);
         }
 
         public bool? Before(CqlInterval<int?>? left, int? right, string? precision) =>
@@ -257,22 +184,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var low = left.low;
-            var high = left.high;
-
-            if (high == null)
-            {
-                if (left.highClosed ?? false)
-                    high = MaxValue<T>();
-                else
-                    return null;
-            }
-
-            var interval = new CqlInterval<T>(low, high, left.lowClosed, left.highClosed);
-            var closed = toClosed(interval!);
-
-            var before = Comparer.Compare(closed!.high!, right, precision);
-            return before < 0;
+            // The interval ends before the point, under Start/End semantics.
+            var closed = toClosed(left!)!;
+            return IsBefore(Boundary<T?>.HighOf(closed), Boundary<T?>.Of(right), precision);
         }
 
         public bool? Before(int? left, CqlInterval<int?>? right, string? precision) =>
@@ -295,22 +209,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            var low = right.low;
-            var high = right.high;
-
-            if (low == null)
-            {
-                if (right.lowClosed ?? false)
-                    low = MinValue<T>();
-                else
-                    return null;
-            }
-
-            var interval = new CqlInterval<T>(low, high, right.lowClosed, right.highClosed);
-            var closed = toClosed(interval!);
-
-            var before = Comparer.Compare(left, closed!.low!, precision);
-            return before < 0;
+            // The point is before the interval's start, under Start/End semantics.
+            var closed = toClosed(right!)!;
+            return IsBefore(Boundary<T?>.Of(left), Boundary<T?>.LowOf(closed), precision);
         }
 
         #endregion
@@ -339,18 +240,19 @@ namespace Hl7.Cql.Operators
             Func<CqlInterval<T?>?, CqlInterval<T?>?, string?, bool?> meets, Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
         {
             if (intervals == null) return null;
-            var count = 0;
-            if (intervals is IList<T> list)
-                count = list.Count;
-            else if (intervals is T[] array)
-                count = array.Length;
-            else count = intervals.Count();
-            if (count == 0)
+            // The input is enumerated once, also when it is a deferred sequence such as the result of a sort.
+            var items = intervals as IReadOnlyCollection<CqlInterval<T?>?> ?? intervals.ToList();
+            if (items.Count == 0)
                 return new CqlInterval<T?>[0];
 
+            // Sorted on the effective low boundary, because TryCombine below assumes the interval it merges
+            // into starts no later than the one it merges in. An exclusive low is effectively one unit of
+            // its own precision later than the raw value, so two raw lows can tie - or compare equal - where
+            // the effective ones do not, which would otherwise hand TryCombine its operands the wrong way
+            // round and drop the earlier part of the range.
             // need null check on i because i!.low! causes HL7 unit test TestCollapseNull_Test to fail since i is null
-            var queue = SortBy(intervals, i => i == null ? null! : i.low!, ListSortDirection.Ascending)?.ToList();
-            if (queue is null || queue.Count == 0) return null;
+            var sorted = SortBy(items, i => i == null ? null! : toClosed(i)!.low!, ListSortDirection.Ascending)?.ToList();
+            if (sorted is null || sorted.Count == 0) return null;
 
             CqlInterval<T?>? TryCombine(CqlInterval<T?>? x, CqlInterval<T?>? y)
             {
@@ -360,40 +262,68 @@ namespace Hl7.Cql.Operators
                 // In other words, adjacent intervals within a sorted list are merged if they either overlap or meet.
                 if ((meets(x, y, precision) ?? false) || (OverlapsHelper(x, y, precision, toClosed) ?? false))
                 {
-                    if  (IntervalIncludesInterval(x, y, precision!) ?? false)
+                    // The sort puts x no later than y, so the merged interval starts where x starts, and it
+                    // ends where x ends when x includes y and where y ends otherwise.
+                    var highFromX = IntervalIncludesInterval(x, y, precision!) ?? false;
+                    var (low, lowClosed) = (x.low, x.lowClosed);
+                    var (high, highClosed) = highFromX ? (x.high, x.highClosed) : (y.high, y.highClosed);
+
+                    // Two intervals can have a boundary at the same point, one written open and one closed,
+                    // as Interval(1, 7] and Interval[2, 7] do for the Integer 2. The specification does not
+                    // say which form the result has. It takes the closed one, so that which of the two
+                    // intervals comes first in the list does not decide it. Two boundaries are the same
+                    // point here when their values compare as equal at their full precision; two values of
+                    // different precision do not.
+                    // The step of a Quantity is in the unit of the boundary, so the same point written in
+                    // another unit can meet other intervals; a boundary is only replaced by one in its own unit.
+                    // The effective boundaries are only needed, and only computed, when one of the two
+                    // intervals has the boundary open and the other has it closed.
+                    var (otherHigh, otherHighClosed) = highFromX ? (y.high, y.highClosed) : (x.high, x.highClosed);
+                    var lowMayTie = lowClosed != true && y.lowClosed == true && haveTheSameUnit(low, y.low);
+                    var highMayTie = highClosed != true && otherHighClosed == true && haveTheSameUnit(high, otherHigh);
+                    var lowFromX = true;
+                    if (lowMayTie || highMayTie)
                     {
-                        return x;
+                        var closedX = toClosed(x)!;
+                        var closedY = toClosed(y)!;
+                        if (lowMayTie && IsSame(Boundary<T?>.LowOf(closedX), Boundary<T?>.LowOf(closedY), null) == true)
+                        {
+                            (low, lowClosed) = (y.low, y.lowClosed);
+                            lowFromX = false;
+                        }
+
+                        if (highMayTie && IsSame(Boundary<T?>.HighOf(closedX), Boundary<T?>.HighOf(closedY), null) == true)
+                        {
+                            (high, highClosed) = (otherHigh, otherHighClosed);
+                            highFromX = !highFromX;
+                        }
                     }
-                    else
-                    {
-                        return new CqlInterval<T?>(x.low, y.high, x.lowClosed, y.highClosed);
-                    }
+
+                    return lowFromX && highFromX ? x : new CqlInterval<T?>(low, high, lowClosed, highClosed);
                 }
                 else return null;
             };
 
-            var result = new List<CqlInterval<T?>?>();
-            while (queue.Count > 0)
+            static bool haveTheSameUnit(T? left, T? right) =>
+                left is not CqlQuantity leftQuantity || right is not CqlQuantity rightQuantity || leftQuantity.unit == rightQuantity.unit;
+
+            // Walk the sorted intervals front to back, merging into the interval most recently added to the
+            // result. Taking them off the front of the list instead shifts every remaining element down one slot
+            // per interval, which costs a quadratic amount of copying for no gain - the visit order is the same.
+            var result = new List<CqlInterval<T?>?>(sorted.Count);
+            foreach (var next in sorted)
             {
-                var firstInQueue = queue[0];
-                queue.RemoveAt(0);
-                if (result.Count > 0)
+                if (result.Count == 0)
                 {
-                    var lastResult = result[^1];
-                    var combined = TryCombine(lastResult, firstInQueue);
-                    if (combined == null)
-                    {
-                        result.Add(firstInQueue);
-                    }
-                    else
-                    {
-                        result[^1] = combined;
-                    }
+                    result.Add(next);
+                    continue;
                 }
+
+                var combined = TryCombine(result[^1], next);
+                if (combined == null)
+                    result.Add(next);
                 else
-                {
-                    result.Add(firstInQueue);
-                }
+                    result[^1] = combined;
             }
             return result;
 
@@ -403,60 +333,31 @@ namespace Hl7.Cql.Operators
 
         #region Contains
 
+        // Contains is In with its operands the other way round, and the specification states both in the
+        // same words: "returns true if the given point is equal to the starting or ending point of the
+        // interval, or greater than the starting point and less than the ending point. For open interval
+        // boundaries, exclusive comparison operators are used." (CQL 1.5.3 Errata 2, Appendix B - CQL
+        // Reference, sections "Contains" and "In"). The two therefore share one implementation, which also
+        // keeps contains in step with includes - "For the point-interval overload, this operator is a
+        // synonym for the contains operator" (same appendix, section "Includes"). Normalizing the interval
+        // to closed boundaries first would not do: that steps an exclusive boundary by one unit of the
+        // boundary's own precision, which turns the exclusive comparison into an inclusive one whenever
+        // the comparison itself runs at a coarser precision.
         public bool? Contains(CqlInterval<int?>? left, int? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
         public bool? Contains(CqlInterval<long?>? left, long? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
         public bool? Contains(CqlInterval<decimal?>? left, decimal? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
         public bool? Contains(CqlInterval<CqlQuantity?>? left, CqlQuantity? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
 
         public bool? Contains(CqlInterval<CqlDate?>? left, CqlDate? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
         public bool? Contains(CqlInterval<CqlDateTime?>? left, CqlDateTime? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
+            In(right, left, precision);
         public bool? Contains(CqlInterval<CqlTime?>? left, CqlTime? right, string? precision) =>
-            IntervalContainsHelper(left, right, precision, ToClosed);
-
-        public bool? IntervalContainsHelper<T>(CqlInterval<T?>? argument, T point, string? precision,
-            Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
-        {
-            if (argument == null) return false;
-            else if (point == null) return null;
-
-            var low = argument.low;
-            var high = argument.high;
-
-            // handles scenarios of Interval[3,null) contains 5 or Interval(null, 3] constains 5
-            // If a boundary point is null and the boundary is exclusive, the boundary is considered
-            // unknown and operations involving that point will return null
-            if (low == null)
-            {
-                if (argument.lowClosed ?? false)
-                    low = MinValue<T>();
-                else
-                    return null;
-            }
-            if (high == null)
-            {
-                if (argument.highClosed ?? false)
-                    high = MaxValue<T>();
-                else
-                    return null;
-            }
-
-            var interval = new CqlInterval<T>(low, high, argument.lowClosed, argument.highClosed);
-            var closed = toClosed(interval!);
-
-            var lowCompare = Comparer.Compare(point, closed!.low!, precision);
-            var highCompare = Comparer.Compare(point, closed!.high!, precision);
-            if (lowCompare == 0 || highCompare == 0)
-                return true;
-            else if (lowCompare > 0 && highCompare < 0)
-                return true;
-            else return false;
-        }
+            In(right, left, precision);
 
         #endregion
 
@@ -469,9 +370,6 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null!;
-
-            if (argument.low == null && argument.high == null)
-                return null;
 
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
@@ -487,9 +385,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null!;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
                 return null;
@@ -503,9 +398,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null!;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
                 return null;
@@ -518,9 +410,6 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null!;
-
-            if (argument.low == null && argument.high == null)
-                return null;
 
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
@@ -536,9 +425,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null!;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
                 return null;
@@ -552,9 +438,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null!;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
                 return null;
@@ -567,9 +450,6 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null!;
-
-            if (argument.low == null && argument.high == null)
-                return null;
 
             var highClosed = argument.highClosed ?? false;
             if (argument.high == null && !highClosed)
@@ -589,10 +469,31 @@ namespace Hl7.Cql.Operators
             if (left == null) return null;
             else if (right == null) return null;
 
-            if (Comparer.Compare(left!.low!, right!.low!, precision) >= 0 && Comparer.Compare(left.high!, right.high!, precision) == 0)
-                return true;
-            else
-                return false;
+            // "This operator uses the semantics described in the start and end operators to determine
+            // interval boundaries." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Ends"), so
+            // an exclusive boundary is compared as the effective one - a step inward at the boundary's own
+            // precision - not as the raw endpoint. Interval[@2026-01-01, @2026-01-03) ends
+            // Interval[@2026-01-01, @2026-01-03] would otherwise be true on the equal raw high boundaries,
+            // even though the first interval effectively ends a day earlier, on @2026-01-02.
+            switch (left, right)
+            {
+                // Only the nullable point forms can be normalised and carry an unknown boundary, so a non-nullable
+                // numeric interval is evaluated in its nullable form.
+                case (CqlInterval<int> l, CqlInterval<int> r):
+                    return Ends(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<long> l, CqlInterval<long> r):
+                    return Ends(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<decimal> l, CqlInterval<decimal> r):
+                    return Ends(ToNullablePoints(l), ToNullablePoints(r), precision);
+            }
+
+            left = ToClosedBoundaries(left)!;
+            right = ToClosedBoundaries(right)!;
+
+            var startsNoEarlier = IsAtOrAfter(Boundary<T>.LowOf(left), Boundary<T>.LowOf(right), precision);
+            var sameEnd = IsSame(Boundary<T>.HighOf(left), Boundary<T>.HighOf(right), precision);
+
+            return AndAllowingUnknown(startsNoEarlier, sameEnd);
         }
         #endregion
 
@@ -656,116 +557,65 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
-            var interval = ToClosed(argument!)!;
-            var expanded = new List<CqlDate>();
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
 
-            var setLowPrecisionToPer = false;
-            var setHighPrecisionToPer = false;
+            var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
+            var expanded = new List<CqlDate>();
 
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
             if (per?.unit == null)
-            {
-                if (interval.low!.Precision == interval.high!.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-                }
-                else if (interval.low.Precision < interval.high.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setHighPrecisionToPer = true;
-                }
-                else
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setLowPrecisionToPer = true;
-                }
-            }
-            else
-            {
-                switch (per.unit)
-                {
-                    case "month":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Month
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Month)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Month)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Month)
-                            setHighPrecisionToPer = true;
-
-
-                        break;
-                    case "day":
-                    case "week":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Day
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Day)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Day)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Day)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    // parsed as a time unit when it's a date so default to the coarsest
-                    // ex: Interval[2023-01-01, 2023-12-31] per minute
-                    case "hour":
-                    case "minute":
-                    case "second":
-                    case "millisecond":
-                        return expanded;
-                }
-            }
+                per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
             var listItem = interval.low;
             var highInterval = interval.high;
+            var perPrecision = PerUnitPrecision(per.unit);
 
-            if (setLowPrecisionToPer)
+            if (perPrecision is { } precision)
             {
-                var lowValue = interval.low!.Value;
-                switch (interval.high!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Year:
-                        listItem = new CqlDate(lowValue.Year, null, null);
-                        break;
-                    case Iso8601.DateTimePrecision.Month:
-                        listItem = new CqlDate(lowValue.Year, lowValue.Month ?? 1, null);
-                        break;
-                    case Iso8601.DateTimePrecision.Day:
-                        listItem = new CqlDate(lowValue.Year, lowValue.Month, lowValue.Day ?? 1);
-                        break;
-                }
+                // A Date has no time-of-day component, so a time-based per contributes nothing.
+                // ex: Interval[@2023-01-01, @2023-12-31] per minute
+                if (precision > Iso8601.DateTimePrecision.Day)
+                    return expanded;
+
+                // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                if (interval.low!.Precision < precision)
+                    return expanded;
+
+                listItem = TruncateToPrecision(interval.low!, precision);
+                highInterval = TruncateToPrecision(interval.high!, precision);
             }
 
-            if (setHighPrecisionToPer)
+            while (true)
             {
-                var highValue = interval.high!.Value;
-                switch (interval.low!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Year:
-                        highInterval = new CqlDate(highValue.Year, null, null);
-                        break;
-                    case Iso8601.DateTimePrecision.Month:
-                        highInterval = new CqlDate(highValue.Year, highValue.Month ?? 1, null);
-                        break;
-                    case Iso8601.DateTimePrecision.Day:
-                        highInterval = new CqlDate(highValue.Year, highValue.Month, highValue.Day ?? 1);
-                        break;
-                }
-            }
+                Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
-            do
-            {
-                expanded.Add(listItem!);
-                listItem = listItem!.Add(per);
+                // The starting point is only returned for intervals of size per that end on or before the upper boundary.
+                var onePrior = new CqlQuantity(1, cqlunits);
+                var next = listItem.Add(per);
+
+                // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                // partitions never advance and, as for a per of zero, no expansion can be computed.
+                if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                    return null;
+
+                // The partition ends one step before the next start. When that start cannot be represented, the end is
+                // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+                var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
+                if (!endsOnOrBeforeHigh)
+                    break;
+
+                expanded.Add(listItem);
+                if (next is null)
+                    break;
+                listItem = next;
             }
-            while (Comparer.Compare(listItem!, highInterval!, null) <= 0);
 
             return expanded;
         }
@@ -782,166 +632,60 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
-            var interval = ToClosed(argument!)!;
-            var expanded = new List<CqlDateTime>();
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
 
-            var setLowPrecisionToPer = false;
-            var setHighPrecisionToPer = false;
+            var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
+            var expanded = new List<CqlDateTime>();
 
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
             if (per?.unit == null)
-            {
-                if (interval.low!.Precision == interval.high!.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-                }
-                else if (interval.low.Precision < interval.high.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setHighPrecisionToPer = true;
-                }
-                else
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setLowPrecisionToPer = true;
-                }
-            }
-            else
-            {
-                switch (per.unit)
-                {
-                    case "month":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Month
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Month)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Month)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Month)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    case "day":
-                    case "week":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Day
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Day)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Day)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Day)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    // per has a coarser precision than the interval so nothing is added
-                    case "hour":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Hour
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Hour)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Hour)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Hour)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    case "minute":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Minute
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Minute)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Minute)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Minute)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    case "second":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Second
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Second)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Second)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Second)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                }
-            }
+                per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
             var listItem = interval.low;
             var highInterval = interval.high;
+            var perPrecision = PerUnitPrecision(per.unit);
 
-            if (setLowPrecisionToPer)
+            if (perPrecision is { } precision)
             {
-                var lowValue = interval.low!.Value;
-                switch (interval.high!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Year:
-                        listItem = new CqlDateTime(lowValue.Year, null, null, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Month:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month ?? 1, null, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Day:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day ?? 1, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Hour:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, 0, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Minute:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Second:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, 0, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Millisecond:
-                        listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, 0, 0, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                }
+                // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                if (interval.low!.Precision < precision)
+                    return expanded;
+
+                listItem = TruncateToPrecision(interval.low!, precision);
+                highInterval = TruncateToPrecision(interval.high!, precision);
             }
 
-            if (setHighPrecisionToPer)
+            while (true)
             {
-                var highValue = interval.high!.Value;
-                switch (interval.low!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Year:
-                        highInterval = new CqlDateTime(highValue.Year, null, null, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Month:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month ?? 1, null, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Day:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day ?? 1, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Hour:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, 0, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Minute:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Second:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, 0, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Millisecond:
-                        highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, 0, 0, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                }
-            }
+                Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
-            do
-            {
-                expanded.Add(listItem!);
-                listItem = listItem!.Add(per);
+                // The starting point is only returned for intervals of size per that end on or before the upper boundary.
+                var onePrior = new CqlQuantity(1, cqlunits);
+                var next = listItem.Add(per);
+
+                // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                // partitions never advance and, as for a per of zero, no expansion can be computed.
+                if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                    return null;
+
+                // The partition ends one step before the next start. When that start cannot be represented, the end is
+                // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+                var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
+                if (!endsOnOrBeforeHigh)
+                    break;
+
+                expanded.Add(listItem);
+                if (next is null)
+                    break;
+                listItem = next;
             }
-            while (Comparer.Compare(listItem!, highInterval!, null) <= 0);
 
             return expanded;
         }
@@ -958,130 +702,65 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
             var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
             var expanded = new List<CqlTime>();
 
-            var setLowPrecisionToPer = false;
-            var setHighPrecisionToPer = false;
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
             if (per?.unit == null)
-            {
-                if (interval.low!.Precision == interval.high!.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-                }
-                else if (interval.low.Precision < interval.high.Precision)
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setHighPrecisionToPer = true;
-                }
-                else
-                {
-                    Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                    per = new CqlQuantity(1, cqlunits);
-
-                    setLowPrecisionToPer = true;
-                }
-            }
-            else
-            {
-                switch (per.unit)
-                {
-                    // per has a coarser precision than the interval so nothing is added
-                    case "hour":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Hour
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Hour)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Hour)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Hour)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    case "minute":
-                        if (interval.low!.Precision < Iso8601.DateTimePrecision.Minute
-                            && interval.high!.Precision < Iso8601.DateTimePrecision.Minute)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Minute)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Minute)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    case "second":
-                        if (interval.low!.Precision > Iso8601.DateTimePrecision.Second
-                            && interval.high!.Precision > Iso8601.DateTimePrecision.Second)
-                            return expanded;
-
-                        if (interval.low.Precision > Iso8601.DateTimePrecision.Second)
-                            setLowPrecisionToPer = true;
-                        else if (interval.high!.Precision > Iso8601.DateTimePrecision.Second)
-                            setHighPrecisionToPer = true;
-
-                        break;
-                    // parsed as a date unit when it's a time so return empty list
-                    // ex: Interval[@T10, @T10] per month
-                    case "year":
-                    case "month":
-                    case "day":
-                    case "week":
-                        return expanded;
-                }
-            }
+                per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
             var listItem = interval.low;
             var highInterval = interval.high;
-            if (setLowPrecisionToPer)
+            var perPrecision = PerUnitPrecision(per.unit);
+
+            if (perPrecision is { } precision)
             {
-                var lowValue = interval.low!.Value;
-                switch (interval.high!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Hour:
-                        listItem = new CqlTime(lowValue.Hour, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Minute:
-                        listItem = new CqlTime(lowValue.Hour, 0, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Second:
-                        listItem = new CqlTime(lowValue.Hour, 0, 0, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Millisecond:
-                        listItem = new CqlTime(lowValue.Hour, 0, 0, 0, lowValue.OffsetHour, lowValue.OffsetMinute);
-                        break;
-                }
+                // A Time has no date component, so a date-based per contributes nothing.
+                // ex: Interval[@T10, @T10] per month
+                if (precision < Iso8601.DateTimePrecision.Hour)
+                    return expanded;
+
+                // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                if (interval.low!.Precision < precision)
+                    return expanded;
+
+                listItem = TruncateToPrecision(interval.low!, precision);
+                highInterval = TruncateToPrecision(interval.high!, precision);
             }
 
-            if (setHighPrecisionToPer)
+            while (true)
             {
-                var highValue = interval.high!.Value;
-                switch (interval.low!.Precision)
-                {
-                    case Iso8601.DateTimePrecision.Hour:
-                        highInterval = new CqlTime(highValue.Hour, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Minute:
-                        highInterval = new CqlTime(highValue.Hour, 0, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Second:
-                        highInterval = new CqlTime(highValue.Hour, 0, 0, null, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                    case Iso8601.DateTimePrecision.Millisecond:
-                        highInterval = new CqlTime(highValue.Hour, 0, 0, 0, highValue.OffsetHour, highValue.OffsetMinute);
-                        break;
-                }
-            }
+                Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
-            do
-            {
-                expanded.Add(listItem!);
-                listItem = listItem!.Add(per);
+                // The starting point is only returned for intervals of size per that end on or before the upper boundary.
+                var onePrior = new CqlQuantity(1, cqlunits);
+                var next = listItem.Add(per);
+
+                // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                // partitions never advance and, as for a per of zero, no expansion can be computed.
+                if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                    return null;
+
+                // The partition ends one step before the next start. When that start cannot be represented, the end is
+                // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+                var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
+                if (!endsOnOrBeforeHigh)
+                    break;
+
+                expanded.Add(listItem);
+                if (next is null)
+                    break;
+                listItem = next;
             }
-            while (Comparer.Compare(listItem!, highInterval!, null) <= 0);
 
             return expanded;
         }
@@ -1098,7 +777,15 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
             var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
             var expanded = new List<decimal?>();
 
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
@@ -1112,12 +799,42 @@ namespace Hl7.Cql.Operators
             }
 
             var listItem = interval.low!.Value;
-            do
+            var highBoundary = interval.high!.Value;
+            var perValue = per.value ?? 1m;
+            var usesDefaultDecimalUnit = string.IsNullOrEmpty(per.unit) || per.unit == UCUMUnits.Unary;
+            var perScale = perValue.Scale;
+
+            // Boundaries more precise than per are truncated to per's scale, which may broaden the input range.
+            var needsTruncation = usesDefaultDecimalUnit
+                && (listItem.Scale > perScale || highBoundary.Scale > perScale);
+
+            if (needsTruncation)
             {
-                expanded.Add(listItem);
-                listItem = decimal.Add(listItem, per.value ?? 1);
+                listItem = TruncateToScale(listItem, perScale);
+                highBoundary = TruncateToScale(highBoundary, perScale);
             }
-            while (Comparer.Compare(listItem, interval.high!, null) <= 0);
+
+            while (true)
+            {
+                // A next start beyond the range of Decimal lies beyond the upper boundary as well.
+                if (OverflowGuard.Add(listItem, perValue) is not { } next)
+                    break;
+
+                // Adding a per too small for the magnitude of the start rounds it away, so the partitions never advance
+                // and, as for a per of zero, no expansion can be computed.
+                if (next <= listItem)
+                    return null;
+
+                // The starting point is only returned for intervals of size per that end on or before the upper boundary.
+                // Truncation expands at per's scale, so the interval ends one unit of that scale below the next start.
+                var high = needsTruncation ? decimal.Subtract(next, UnitAtScale(perScale)) : Predecessor(next);
+                var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highBoundary, null) <= 0;
+                if (!endsOnOrBeforeHigh)
+                    break;
+
+                expanded.Add(listItem);
+                listItem = next;
+            }
 
             return expanded;
         }
@@ -1134,7 +851,15 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
             var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
             var expanded = new List<int?>();
 
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
@@ -1147,15 +872,27 @@ namespace Hl7.Cql.Operators
                     return expanded;
             }
 
-            var listItem = interval.low!.Value;
-            do
-            {
-                expanded.Add(listItem);
-                var intQuantity = decimal.ToInt32(per.value ?? 1);
-                listItem += intQuantity;
+            var perValue = per.value ?? 1;
 
+            // A fractional per makes the spec produce Decimal points, which this Integer overload cannot represent.
+            if (decimal.Truncate(perValue) != perValue)
+                throw new CqlExpandFractionalPerError(perValue, per.unit, "Integer").ToException();
+
+            var listItem = interval.low!.Value;
+            while (true)
+            {
+                // The starting point is only returned for a partition of size per that ends on or before the
+                // upper boundary. The end is computed in a wider type so a partition reaching the type's
+                // maximum is still emitted, after which there is no next start; an end beyond even that type
+                // lies beyond the upper boundary.
+                if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
+                    break;
+
+                expanded.Add(listItem);
+                if (end == int.MaxValue)
+                    break;
+                listItem = (int)(end + 1);
             }
-            while (Comparer.Compare(listItem, interval.high!, null) <= 0);
 
             return expanded;
         }
@@ -1172,7 +909,15 @@ namespace Hl7.Cql.Operators
             if ((argument.low == null && !(argument.lowClosed ?? false)) || (argument.high == null && !(argument.highClosed ?? false)))
                 return null;
 
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
             var interval = ToClosed(argument!)!;
+
+            // A boundary whose closed equivalent cannot be represented is unknown, so the interval contributes nothing.
+            if (interval.low == null || interval.high == null)
+                return null;
             var expanded = new List<long?>();
 
             // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
@@ -1185,14 +930,27 @@ namespace Hl7.Cql.Operators
                     return expanded;
             }
 
+            var perValue = per.value ?? 1;
+
+            // A fractional per makes the spec produce Decimal points, which this Long overload cannot represent.
+            if (decimal.Truncate(perValue) != perValue)
+                throw new CqlExpandFractionalPerError(perValue, per.unit, "Long").ToException();
+
             var listItem = interval.low!.Value;
-            do
+            while (true)
             {
+                // The starting point is only returned for a partition of size per that ends on or before the
+                // upper boundary. The end is computed in a wider type so a partition reaching the type's
+                // maximum is still emitted, after which there is no next start; an end beyond even that type
+                // lies beyond the upper boundary.
+                if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
+                    break;
+
                 expanded.Add(listItem);
-                var intQuantity = decimal.ToInt64(per.value ?? 1);
-                listItem += intQuantity;
+                if (end == long.MaxValue)
+                    break;
+                listItem = (long)(end + 1);
             }
-            while (Comparer.Compare(listItem, interval.high!, null) <= 0);
 
             return expanded;
         }
@@ -1205,22 +963,37 @@ namespace Hl7.Cql.Operators
             if (t == null) return null;
             if (interval == null) return false;
 
-            if (interval.low == null && (interval.lowClosed ?? false) == false)
-                return null;
-            else if (interval.high == null && (interval.highClosed ?? false) == false)
-                return null;
+            // "For open interval boundaries, exclusive comparison operators are used. For closed interval boundaries,
+            // if the interval boundary is null, the result of the boundary comparison is considered true." (CQL 1.5.3
+            // Errata 2, Appendix B - CQL Reference, section "In"). A boundary with a value is compared as given, not
+            // as the effective one: stepping an open boundary inward by one unit of its own precision would turn the
+            // exclusive comparison into an inclusive one whenever the comparison runs at a coarser precision. An open
+            // boundary without a value is unknown but ranges over the values its interval permits, up to the effective
+            // other boundary (see <see cref="Boundary{T}"/>), so a point at that boundary is in the interval whatever
+            // the unknown one turns out to be, and a point beyond it is not. A point that compares as unknown against
+            // a boundary (such as one less precise than the boundary that matches it at the point's precision, or
+            // quantities with incommensurable units) leaves that boundary's predicate unknown as well.
+            var point = Boundary<T>.Of(t);
+            var effective = ToClosedForPointType(interval)!;
+            var low = interval.low is { } lowValue
+                ? interval.lowClosed ?? false
+                    ? IsAtOrBefore(Boundary<T>.Of(lowValue), point, precision)
+                    : IsBefore(Boundary<T>.Of(lowValue), point, precision)
+                : interval.lowClosed ?? false
+                    ? true
+                    : IsAtOrBefore(Boundary<T>.UnknownBetween(default, effective.high), point, precision);
+            if (low == false)
+                return false;
 
-            // https://cql.hl7.org/09-b-cqlreference.html#in
-            // For closed interval boundaries, if the interval boundary is null, the result of the boundary comparison is considered true.
-            var lowClosed = interval.lowClosed ?? false;
-            var highClosed = interval.highClosed ?? false;
-            var lowCompare = Comparer.Compare(t, interval.low ?? MinValue<T>()!, precision) ?? (lowClosed ? 0 : null);
-            var highCompare = Comparer.Compare(t, interval.high ?? MaxValue<T>()!, precision) ?? (highClosed ? 0 : null);
+            var high = interval.high is { } highValue
+                ? interval.highClosed ?? false
+                    ? IsAtOrAfter(Boundary<T>.Of(highValue), point, precision)
+                    : IsAfter(Boundary<T>.Of(highValue), point, precision)
+                : interval.highClosed ?? false
+                    ? true
+                    : IsAtOrAfter(Boundary<T>.UnknownBetween(effective.low, default), point, precision);
 
-            var low = lowClosed ? lowCompare >= 0 : lowCompare > 0;
-            var high = highClosed ? highCompare <= 0 : highCompare < 0;
-
-            return low && high;
+            return AndAllowingUnknown(low, high);
         }
         #endregion
 
@@ -1228,28 +1001,45 @@ namespace Hl7.Cql.Operators
         public bool? IntervalIncludesElement<T>(CqlInterval<T>? interval, T t, string? precision) =>
             In(t, interval, precision);
 
-        public bool? IntervalIncludesInterval<T>(CqlInterval<T>? larger, CqlInterval<T>? smaller, string precision)
+        public bool? IntervalIncludesInterval<T>(CqlInterval<T>? larger, CqlInterval<T>? smaller, string? precision)
         {
             if (larger == null || smaller == null)
                 return null;
 
-            var lowCompare = Comparer.Compare(larger.low ?? MinValue<T>()!, smaller.low ?? MinValue<T>()!, precision);
-            var highCompare = Comparer.Compare(larger.high ?? MaxValue<T>()!, smaller.high ?? MaxValue<T>()!, precision);
-            return (lowCompare, highCompare) switch
+            // Only the nullable point forms can be normalised and carry an unknown boundary, so a non-nullable
+            // numeric interval is evaluated in its nullable form.
+            switch (larger, smaller)
             {
-                (null, null)  => null,
-                (_, null)     => null,
-                (null, _)     => null,
-                ( <= 0, >= 0) => true,
-                (_, _)        => false
-            };
+                case (CqlInterval<int> l, CqlInterval<int> s):
+                    return IntervalIncludesInterval(ToNullablePoints(l), ToNullablePoints(s), precision);
+                case (CqlInterval<long> l, CqlInterval<long> s):
+                    return IntervalIncludesInterval(ToNullablePoints(l), ToNullablePoints(s), precision);
+                case (CqlInterval<decimal> l, CqlInterval<decimal> s):
+                    return IntervalIncludesInterval(ToNullablePoints(l), ToNullablePoints(s), precision);
+            }
+
+            // "This operator uses the semantics described in the Start and End operators to determine
+            // interval boundaries." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Includes"),
+            // so an exclusive boundary is compared as the effective one - a step inward at the boundary's
+            // own precision. Without that, Interval[@2026-01-01, @2026-01-03] includes
+            // Interval(@2026-01-01, @2026-01-03] would compare the equal raw low boundaries and never see
+            // that the smaller interval starts a day later.
+            larger = ToClosedForPointType(larger)!;
+            smaller = ToClosedForPointType(smaller)!;
+
+            var lowIncluded = IsAtOrBefore(Boundary<T>.LowOf(larger), Boundary<T>.LowOf(smaller), precision);
+            if (lowIncluded == false)
+                return false;
+
+            var highIncluded = IsAtOrAfter(Boundary<T>.HighOf(larger), Boundary<T>.HighOf(smaller), precision);
+            return AndAllowingUnknown(lowIncluded, highIncluded);
         }
 
         #endregion
 
         #region Included In
 
-        public bool? IntervalIncludedIn<T>(CqlInterval<T>? smaller, CqlInterval<T>? larger, string precision) =>
+        public bool? IntervalIncludedIn<T>(CqlInterval<T>? smaller, CqlInterval<T>? larger, string? precision) =>
             IntervalIncludesInterval(larger, smaller, precision);
 
         #endregion
@@ -1258,62 +1048,100 @@ namespace Hl7.Cql.Operators
 
         public CqlInterval<T>? Intersect<T>(CqlInterval<T>? left, CqlInterval<T>? right)
         {
-            if (left == null
-               || right == null
-               || left.low == null
-               || left.high == null
-               || right.low == null
-               || right.high == null)
+            if (left == null || right == null)
                 return null;
 
-            var leftLow = left.low ?? MinValue<T>();
-            var leftHigh = left.high ?? MaxValue<T>();
-            var rightLow = right.low ?? MinValue<T>();
-            var rightHigh = right.high ?? MaxValue<T>();
-            if (Comparer.Compare(leftLow!, rightHigh!, null) > 0 || Comparer.Compare(rightLow!, leftHigh!, null) > 0) return null;
-            else
+            // The overlapping portion is determined from the effective boundaries. Read raw,
+            // Interval[@2026-01-01, @2026-01-05) intersect Interval[@2026-01-05, @2026-01-08] yields the
+            // empty Interval[@2026-01-05, @2026-01-05), where the two intervals in fact do not overlap at
+            // all - "If the arguments do not overlap, this operator returns null." (CQL 1.5.3 Errata 2,
+            // Appendix B - CQL Reference, section "Intersect").
+            left = ToClosedForPointType(left)!;
+            right = ToClosedForPointType(right)!;
+
+            // "Note that open null boundaries of intervals are treaterd [sic] as uncertainties for the purposes
+            // of interval computation." For Interval[1, 10] intersect Interval[5, null): "This results in an
+            // interval that begins at 5, and ends at some value between 5 and 10." (CQL 1.5.3 Errata 2,
+            // Language Semantics, section "Interval Operators"). A null closed boundary is the minimum or
+            // maximum value of the point type; a null open boundary is unknown and ranges over the values its
+            // own interval permits. Whether the intervals overlap, and which argument supplies each boundary
+            // of the result, are decided over those ranges. When the overlap cannot be decided the result is
+            // null; when the boundary cannot be decided it is emitted as a null open (unknown) boundary.
+            var startsBeforeEnd = IsUnknownBoundary(right.low, right.lowClosed) || IsUnknownBoundary(left.high, left.highClosed)
+                ? RangeGreaterOrEqual(HighBoundaryRange(left), LowBoundaryRange(right), null)
+                : !(Comparer.Compare(right.low ?? MinValue<T>()!, left.high ?? MaxValue<T>()!, null) > 0);
+            var endsAfterStart = IsUnknownBoundary(left.low, left.lowClosed) || IsUnknownBoundary(right.high, right.highClosed)
+                ? RangeLessOrEqual(LowBoundaryRange(left), HighBoundaryRange(right), null)
+                : !(Comparer.Compare(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!, null) > 0);
+            if (AndAllowingUnknown(startsBeforeEnd, endsAfterStart) != true)
+                return null;
+
+            var (lowValue, lowClosed) = IsUnknownBoundary(left.low, left.lowClosed) || IsUnknownBoundary(right.low, right.lowClosed)
+                ? LaterUncertainLowBoundary(left, right)
+                : LaterLowBoundary(left, right);
+            var (highValue, highClosed) = IsUnknownBoundary(left.high, left.highClosed) || IsUnknownBoundary(right.high, right.highClosed)
+                ? EarlierUncertainHighBoundary(left, right)
+                : EarlierHighBoundary(left, right);
+
+            return new CqlInterval<T>(lowValue, highValue, lowClosed, highClosed);
+        }
+
+        // The later of two known low boundaries; a null (closed) low boundary is the minimum value.
+        private (T? value, bool closed) LaterLowBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
+            Comparer.Compare(left.low ?? MinValue<T>()!, right.low ?? MinValue<T>()!, null) switch
             {
-                T LowValue;
-                bool LowValueClosed;
-                T HighValue;
-                bool HighValueClosed;
+                > 0 => (left.low, left.lowClosed ?? false),
+                0   => (left.low, (left.lowClosed ?? false) && (right.lowClosed ?? false)),
+                _   => (right.low, right.lowClosed ?? false),
+            };
 
-                var leftCompare = Comparer.Compare(leftLow!, rightLow!, null);
-                if (leftCompare > 0)
-                {
-                    LowValue = left.low;
-                    LowValueClosed = left.lowClosed ?? false;
-                }
-                else if (leftCompare == 0)
-                {
-                    LowValue = left.low;
-                    LowValueClosed = (left.lowClosed ?? false) && (right.lowClosed ?? false);
-                }
-                else
-                {
-                    LowValue = right.low;
-                    LowValueClosed = right.lowClosed ?? false;
-                }
+        // The earlier of two known high boundaries; a null (closed) high boundary is the maximum value.
+        private (T? value, bool closed) EarlierHighBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
+            Comparer.Compare(left.high ?? MaxValue<T>()!, right.high ?? MaxValue<T>()!, null) switch
+            {
+                < 0 => (left.high, left.highClosed ?? false),
+                0   => (left.high, (left.highClosed ?? false) && (right.highClosed ?? false)),
+                _   => (right.high, right.highClosed ?? false),
+            };
 
-                var rightCompare = Comparer.Compare(leftHigh!, rightHigh!, null);
-                if (rightCompare < 0)
-                {
-                    HighValue = left.high;
-                    HighValueClosed = left.highClosed ?? false;
-                }
-                else if (rightCompare == 0)
-                {
-                    HighValue = left.high;
-                    HighValueClosed = (left.highClosed ?? false) && (right.highClosed ?? false);
-                }
-                else
-                {
-                    HighValue = right.high;
-                    HighValueClosed = right.highClosed ?? false;
-                }
+        // The later of two low boundaries at least one of which is unknown: the boundary that is not earlier
+        // than any value the other can take, or an unknown (null open) boundary when that depends on the
+        // unknown value. When neither can be earlier than the other (the unknown boundary's range collapses
+        // to the known boundary's value) the known boundary is taken, so the result does not depend on the
+        // order of the arguments.
+        private (T? value, bool closed) LaterUncertainLowBoundary<T>(CqlInterval<T> left, CqlInterval<T> right)
+        {
+            var leftRange = LowBoundaryRange(left);
+            var rightRange = LowBoundaryRange(right);
+            var leftIsLater = RangeGreaterOrEqual(leftRange, rightRange, null) == true;
+            var rightIsLater = RangeLessOrEqual(leftRange, rightRange, null) == true;
+            if (leftIsLater && rightIsLater)
+                return !IsUnknownBoundary(left.low, left.lowClosed) ? (left.low, left.lowClosed ?? false) : (right.low, right.lowClosed ?? false);
+            if (leftIsLater)
+                return (left.low, left.lowClosed ?? false);
+            if (rightIsLater)
+                return (right.low, right.lowClosed ?? false);
+            return (default, false);
+        }
 
-                return new CqlInterval<T>(LowValue, HighValue, LowValueClosed, HighValueClosed);
-            }
+        // The earlier of two high boundaries at least one of which is unknown: the boundary that is not later
+        // than any value the other can take, or an unknown (null open) boundary when that depends on the
+        // unknown value. When neither can be later than the other (the unknown boundary's range collapses
+        // to the known boundary's value) the known boundary is taken, so the result does not depend on the
+        // order of the arguments.
+        private (T? value, bool closed) EarlierUncertainHighBoundary<T>(CqlInterval<T> left, CqlInterval<T> right)
+        {
+            var leftRange = HighBoundaryRange(left);
+            var rightRange = HighBoundaryRange(right);
+            var leftIsEarlier = RangeLessOrEqual(leftRange, rightRange, null) == true;
+            var rightIsEarlier = RangeGreaterOrEqual(leftRange, rightRange, null) == true;
+            if (leftIsEarlier && rightIsEarlier)
+                return !IsUnknownBoundary(left.high, left.highClosed) ? (left.high, left.highClosed ?? false) : (right.high, right.highClosed ?? false);
+            if (leftIsEarlier)
+                return (left.high, left.highClosed ?? false);
+            if (rightIsEarlier)
+                return (right.high, right.highClosed ?? false);
+            return (default, false);
         }
 
         #endregion
@@ -1324,87 +1152,65 @@ namespace Hl7.Cql.Operators
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? Meets(CqlInterval<long?>? left, CqlInterval<long?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? Meets(CqlInterval<decimal?>? left, CqlInterval<decimal?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
 
         public bool? Meets(CqlInterval<CqlQuantity?>? left, CqlInterval<CqlQuantity?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
 
         public bool? Meets(CqlInterval<CqlDate?>? left, CqlInterval<CqlDate?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? Meets(CqlInterval<CqlDateTime?>? left, CqlInterval<CqlDateTime?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? Meets(CqlInterval<CqlTime?>? left, CqlInterval<CqlTime?>? right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if ((left.high == null && right.high == null) || (left.low == null && right.low == null))
-                return null;
 
-            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
-        private bool? MeetsHelper<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> predecessor)
+        private bool? MeetsHelper<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> successor, Func<T, T> predecessor)
         {
             if (left == null || right == null)
                 return null;
 
-            // updates to fix returning true because the left.low and right.high are null
-            if (left.high != null || right.low != null)
-            {
-                if (Comparer.Compare(left.high!, right.low!, precision) == 0
-                    || Comparer.Compare(left.high!, predecessor(right.low)!, precision) == 0)
-                    return true;
-            }
-            if (left.low != null || right.high != null)
-            {
-                if (Comparer.Compare(left.low!, right.high!, precision) == 0
-                    || Comparer.Compare(predecessor(left.low)!, right.high!, precision) == 0)
-                    return true;
-            }
+            // A definite adjacency on either side decides true; otherwise an uncertain candidate leaves the
+            // result unknown.
+            var meetsBefore = MeetsAt(Boundary<T>.HighOf(left), Boundary<T>.LowOf(right), precision, successor, predecessor);
+            if (meetsBefore == true)
+                return true;
 
-            return false;
+            return OrAllowingUnknown(meetsBefore, MeetsAt(Boundary<T>.HighOf(right), Boundary<T>.LowOf(left), precision, successor, predecessor));
         }
 
         #endregion
@@ -1415,30 +1221,24 @@ namespace Hl7.Cql.Operators
         {
             if (left == null || right == null)
                 return null;
-            if (left.high == null && right.high == null)
-                return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
         public bool? MeetsAfter(CqlInterval<long?>? left, CqlInterval<long?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.high == null && right.high == null)
-                return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
         public bool? MeetsAfter(CqlInterval<decimal?>? left, CqlInterval<decimal?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.high == null && right.high == null)
-                return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
 
@@ -1446,62 +1246,38 @@ namespace Hl7.Cql.Operators
         {
             if (left == null || right == null)
                 return null;
-            if (left.high == null && right.high == null)
-                return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
         public bool? MeetsAfter(CqlInterval<CqlDate?>? left, CqlInterval<CqlDate?> right, string? precision)
         {
             if (left == null || right == null) return null;
-            if (left.high == null && right.high == null) return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
         public bool? MeetsAfter(CqlInterval<CqlDateTime?>? left, CqlInterval<CqlDateTime?> right, string? precision)
         {
             if (left == null || right == null) return null;
-            if (left.high == null && right.high == null) return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
         public bool? MeetsAfter(CqlInterval<CqlTime?>? left, CqlInterval<CqlTime?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.high == null && right.high == null)
-                return null;
 
-            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Predecessor);
+            return MeetsAfterHelper(ToClosed(left), ToClosed(right), precision, Successor, Predecessor);
         }
 
-        private bool? MeetsAfterHelper<T>(CqlInterval<T>? left, CqlInterval<T>? right, string? precision, Func<T, T> predecessor)
+        private bool? MeetsAfterHelper<T>(CqlInterval<T>? left, CqlInterval<T>? right, string? precision, Func<T, T> successor, Func<T, T> predecessor)
         {
             if (left == null || right == null)
                 return null;
-            else if (left.low == null && right.high == null)
-                return false;
-            else if (Comparer.Compare(left.low!, right.high!, precision) == 0)
-                return true;
-            else if ((left.lowClosed ?? false) && (right.highClosed ?? false) && Comparer.Compare(predecessor(left.low)!, right.high!, precision) == 0)
-                return true;
 
-            return false;
-        }
-
-        private bool? MeetsAfterIgnoringClosed<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> predecessor)
-        {
-            if (left == null || right == null)
-                return null;
-            if (Comparer.Compare(left.low!, right.high!, precision) == 0)
-                return true;
-
-            if (Comparer.Compare(predecessor(left.low)!, right.high!, precision) == 0)
-                return true;
-
-            return false;
+            // The first interval starts where the second one ends.
+            return MeetsAt(Boundary<T>.HighOf(right), Boundary<T>.LowOf(left), precision, successor, predecessor);
         }
 
         #endregion
@@ -1512,90 +1288,135 @@ namespace Hl7.Cql.Operators
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<long?> left, CqlInterval<long?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<decimal?> left, CqlInterval<decimal?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<CqlQuantity?> left, CqlInterval<CqlQuantity?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<CqlDate?> left, CqlInterval<CqlDate?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<CqlDateTime?> left, CqlInterval<CqlDateTime?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
         public bool? MeetsBefore(CqlInterval<CqlTime?> left, CqlInterval<CqlTime?> right, string? precision)
         {
             if (left == null || right == null)
                 return null;
-            if (left.low == null && right.low == null)
-                return null;
 
-            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Predecessor);
+            return MeetsBeforeHelper(ToClosed(left)!, ToClosed(right)!, precision, Successor, Predecessor);
         }
 
-        private bool? MeetsBeforeIgnoringClosed<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> predecessor)
+        private bool? MeetsBeforeHelper<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> successor, Func<T, T> predecessor)
         {
             if (left == null || right == null)
                 return null;
-            if (Comparer.Compare(left.high!, right.low!, precision) == 0)
-                return true;
 
-            if (Comparer.Compare(left.high!, predecessor(right.low)!, precision) == 0)
-                return true;
-
-            return false;
+            // The first interval ends where the second one starts.
+            return MeetsAt(Boundary<T>.HighOf(left), Boundary<T>.LowOf(right), precision, successor, predecessor);
         }
-        private bool? MeetsBeforeHelper<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision, Func<T, T> predecessor)
+
+        /// <summary>
+        /// Whether an interval ending at <paramref name="end"/> meets one starting at <paramref name="start"/>. "The
+        /// meets operator returns true if the first interval ends immediately before the second interval starts, or if
+        /// the first interval starts immediately after the second interval ends. In other words, if the ending point
+        /// of the first interval is equal to the predecessor of the starting point of the second, or if the starting
+        /// point of the first interval is equal to the successor of the ending point of the second." (CQL 1.5.3
+        /// Errata 2, Appendix B - CQL Reference, section "Meets"). For values of one precision the two forms agree.
+        /// The successor or predecessor of a Date, DateTime or Time is taken at the value's own precision and compared
+        /// at the requested precision, where the forms can differ: an interval ending on @2023-06-01 meets, at month
+        /// precision, one starting on @2023-07-01 because the day before that start is in June, and one ending on
+        /// @2023-03-01 meets one starting on @2023-03-01 because the day after that end is in March. The intervals
+        /// meet when either form holds. An end equal to the start is a shared point, so the intervals overlap rather
+        /// than meet. Over the values an unknown boundary can take, a form holds for all of them, fails for all of
+        /// them, or is unknown; the maximum of the point type has no successor and the minimum no predecessor, so a
+        /// form fails for those values.
+        /// </summary>
+        private bool? MeetsAt<T>(Boundary<T> end, Boundary<T> start, string? precision, Func<T, T> successor, Func<T, T> predecessor) =>
+            OrAllowingUnknown(
+                StartIsSuccessorOfEnd(end, start, precision, successor),
+                EndIsPredecessorOfStart(end, start, precision, predecessor));
+
+        private bool? StartIsSuccessorOfEnd<T>(Boundary<T> end, Boundary<T> start, string? precision, Func<T, T> successor)
         {
-            if (left == null || right == null)
-                return null;
-            else if (left.high == null && right.low == null)
+            var (next, someHaveNoSuccessor) = SuccessorOf(end, successor);
+            if (next is not { } following)
                 return false;
-            else if (Comparer.Compare(left.high!, right.low!, precision) == 0)
-                return true;
-            else if ((right.lowClosed ?? false) && (left.highClosed ?? false) && Comparer.Compare(left.high!, predecessor(right.low)!, precision) == 0)
-                return true;
-            else return false;
+
+            var same = IsSame(following, start, precision);
+            return someHaveNoSuccessor ? (same == false ? false : null) : same;
         }
+
+        private bool? EndIsPredecessorOfStart<T>(Boundary<T> end, Boundary<T> start, string? precision, Func<T, T> predecessor)
+        {
+            var (previous, someHaveNoPredecessor) = PredecessorOf(start, predecessor);
+            if (previous is not { } preceding)
+                return false;
+
+            var same = IsSame(end, preceding, precision);
+            return someHaveNoPredecessor ? (same == false ? false : null) : same;
+        }
+
+        /// <summary>
+        /// The boundary one step after <paramref name="end"/>, for every value an unknown end can take, and whether
+        /// some of those values have no successor (they are the maximum of the point type). The boundary is
+        /// <c>null</c> when none of them has one.
+        /// </summary>
+        private (Boundary<T>? Next, bool SomeHaveNoSuccessor) SuccessorOf<T>(Boundary<T> end, Func<T, T> successor) =>
+            end.Kind switch
+            {
+                BoundaryKind.Value   => successor(end.Value!) is { } value ? (Boundary<T>.Of(value), false) : (null, true),
+                BoundaryKind.Unknown => successor(end.RangeLow ?? MinValue<T>()!) is { } least
+                    ? (Boundary<T>.UnknownBetween(least, end.RangeHigh is { } high ? successor(high) : default),
+                       end.RangeHigh is not { } greatest || successor(greatest) is null)
+                    : (null, true),
+                BoundaryKind.Minimum => successor(MinValue<T>()!) is { } value ? (Boundary<T>.Of(value), false) : (null, true),
+                _                    => (null, true),
+            };
+
+        /// <summary>
+        /// The boundary one step before <paramref name="start"/>, for every value an unknown start can take, and
+        /// whether some of those values have no predecessor (they are the minimum of the point type). The boundary is
+        /// <c>null</c> when none of them has one.
+        /// </summary>
+        private (Boundary<T>? Previous, bool SomeHaveNoPredecessor) PredecessorOf<T>(Boundary<T> start, Func<T, T> predecessor) =>
+            start.Kind switch
+            {
+                BoundaryKind.Value   => predecessor(start.Value!) is { } value ? (Boundary<T>.Of(value), false) : (null, true),
+                BoundaryKind.Unknown => predecessor(start.RangeHigh ?? MaxValue<T>()!) is { } greatest
+                    ? (Boundary<T>.UnknownBetween(start.RangeLow is { } low ? predecessor(low) : default, greatest),
+                       start.RangeLow is not { } least || predecessor(least) is null)
+                    : (null, true),
+                BoundaryKind.Maximum => predecessor(MaxValue<T>()!) is { } value ? (Boundary<T>.Of(value), false) : (null, true),
+                _                    => (null, true),
+            };
 
         #endregion
 
@@ -1605,8 +1426,22 @@ namespace Hl7.Cql.Operators
         {
             if (@this == null || other == null)
                 return null;
-            else
-                return Comparer.Compare(@this, other, precision) == 0;
+
+            // Only the nullable point forms can be normalised and carry an unknown boundary, so a non-nullable
+            // numeric interval is evaluated in its nullable form.
+            switch (@this, other)
+            {
+                case (CqlInterval<int> l, CqlInterval<int> r):
+                    return SameAs(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<long> l, CqlInterval<long> r):
+                    return SameAs(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<decimal> l, CqlInterval<decimal> r):
+                    return SameAs(ToNullablePoints(l), ToNullablePoints(r), precision);
+            }
+
+            // "This operator uses the semantics described in the Start and End operators to determine interval
+            // boundaries." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Same As").
+            return SameInterval(ToClosedForPointType(@this)!, ToClosedForPointType(other)!, precision);
         }
 
         #endregion
@@ -1627,29 +1462,13 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-
-            if (SamePrecision(@this.low, other.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
+            // Only the compared boundaries take part: the first interval's start and the second one's end.
             if (precision != null
                 && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
                     || GreaterOrSamePrecision(other.high!, precision) == false))
                 return null;
 
-            var thisClosed = ToClosed(@this)!;
-            var otherClosed = ToClosed(other)!;
-
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame)
-                return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.low!, otherClosed.high!, precision) == 0;
-            if (boundaryHit)
-                return true;
-
-            return After(thisClosed, otherClosed, precision);
+            return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrAfter(CqlInterval<CqlDateTime?>? @this, CqlInterval<CqlDateTime?>? other, string? precision)
@@ -1657,29 +1476,13 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-
-            if (SamePrecision(@this.low, other.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
+            // Only the compared boundaries take part: the first interval's start and the second one's end.
             if (precision != null
                 && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
                     || GreaterOrSamePrecision(other.high!, precision) == false))
                 return null;
 
-            var thisClosed = ToClosed(@this)!;
-            var otherClosed = ToClosed(other)!;
-
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame)
-                return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.low!, otherClosed.high!, precision) == 0;
-            if (boundaryHit)
-                return true;
-
-            return After(thisClosed, otherClosed, precision);
+            return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrAfter(CqlInterval<CqlTime?>? @this, CqlInterval<CqlTime?>? other, string? precision)
@@ -1687,52 +1490,28 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-
-
-            if (SamePrecision(@this.low, other.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
+            // Only the compared boundaries take part: the first interval's start and the second one's end.
             if (precision != null
                 && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
                     || GreaterOrSamePrecision(other.high!, precision) == false))
                 return null;
 
-            var thisClosed = ToClosed(@this)!;
-            var otherClosed = ToClosed(other)!;
-
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame)
-                return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.low!, otherClosed.high!, precision) == 0;
-            if (boundaryHit)
-                return true;
-
-            return After(thisClosed, otherClosed, precision);
+            return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
         }
 
-        private bool? IntervalSameOrAfterHelper<T>(CqlInterval<T>? @this,
-            CqlInterval<T>? other,
+        private bool? IntervalSameOrAfterHelper<T>(CqlInterval<T?>? @this,
+            CqlInterval<T?>? other,
             string? precision,
             Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
         {
             if (@this == null || other == null)
                 return null;
 
-            var thisClosed = toClosed(@this!)!;
-            var otherClosed = toClosed(other!)!;
+            var thisClosed = toClosed(@this)!;
+            var otherClosed = toClosed(other)!;
 
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame)
-                return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.low!, otherClosed.high!, precision) == 0;
-            if (boundaryHit)
-                return true;
-
-            return IntervalAfterIntervalHelper(thisClosed, otherClosed, null, toClosed);
+            // The first interval starts on or after the second one ends, under Start/End semantics.
+            return IsAtOrAfter(Boundary<T?>.LowOf(thisClosed), Boundary<T?>.HighOf(otherClosed), precision);
         }
 
         #endregion
@@ -1752,109 +1531,58 @@ namespace Hl7.Cql.Operators
             if (@this is null || other is null)
                 return null;
 
-            var thisClosed = ToClosed(@this!)!;
-            var otherClosed = ToClosed(other!)!;
-
-            if (SamePrecision(@this!.low, other!.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
-            // if one of the dates has a lower precision than what's passed in, return null
-            // ex [2017-09-01T00:00:00, 2017-09-01T00:00:00] same of after [2017-09-01T00:00:00.000, 2017-12-30T23:59:59.999]
-            // left goes to seconds and right goes to ms, precision passed in is ms so the left doesn't match the precision we're checking
+            // Only the compared boundaries take part: the first interval's end and the second one's start.
             if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
+                && (GreaterOrSamePrecision(@this.high!, precision) == false
+                    || GreaterOrSamePrecision(other.low!, precision) == false))
                 return null;
 
-            var compare = Comparer.Compare(thisClosed, otherClosed, precision);
-            if (compare == 0) return true;
-
-            var compareBoundary = Comparer.Compare(thisClosed.high!, otherClosed.low!, precision);
-            if (compareBoundary == 0) return true;
-
-            return Before(thisClosed, otherClosed, precision);
+            return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrBefore(CqlInterval<CqlDateTime?>? @this, CqlInterval<CqlDateTime?>? other, string? precision)
         {
             if (@this == null || other == null)
                 return null;
-            var thisClosed = ToClosed(@this)!;
-            var otherClosed = ToClosed(other)!;
 
-            if (SamePrecision(@this.low, other.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
-            // if one of the dates has a lower precision than what's passed in, return null
-            // ex [2017-09-01T00:00:00, 2017-09-01T00:00:00] same of after [2017-09-01T00:00:00.000, 2017-12-30T23:59:59.999]
-            // left goes to seconds and right goes to ms, precision passed in is ms so the left doesn't match the precision we're checking
+            // Only the compared boundaries take part: the first interval's end and the second one's start.
             if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
+                && (GreaterOrSamePrecision(@this.high!, precision) == false
+                    || GreaterOrSamePrecision(other.low!, precision) == false))
                 return null;
 
-            var isSame = Comparer.Compare(thisClosed!, otherClosed!, precision) == 0;
-            if (isSame) return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.high!, otherClosed.low!, precision) == 0;
-            if (boundaryHit) return true;
-
-            return Before(thisClosed, otherClosed, precision);
+            return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrBefore(CqlInterval<CqlTime?>? @this, CqlInterval<CqlTime?>? other, string? precision)
         {
             if (@this == null || other == null)
                 return null;
-            var thisClosed = ToClosed(@this)!;
-            var otherClosed = ToClosed(other)!;
 
-            if (SamePrecision(@this.low, other.low) == false || SamePrecision(@this.high, other.high) == false)
-                return null;
-
-            // if one of the dates has a lower precision than what's passed in, return null
-            // ex [2017-09-01T00:00:00, 2017-09-01T00:00:00] same of after [2017-09-01T00:00:00.000, 2017-12-30T23:59:59.999]
-            // left goes to seconds and right goes to ms, precision passed in is ms so the left doesn't match the precision we're checking
+            // Only the compared boundaries take part: the first interval's end and the second one's start.
             if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
+                && (GreaterOrSamePrecision(@this.high!, precision) == false
+                    || GreaterOrSamePrecision(other.low!, precision) == false))
                 return null;
 
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame) return true;
-
-            var boundaryHit = Comparer.Compare(thisClosed.high!, otherClosed.low!, precision) == 0;
-            if (boundaryHit) return true;
-
-            return Before(thisClosed, otherClosed, precision);
+            return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
         }
 
 
         private bool? IntervalSameOrBeforeHelper<T>(CqlInterval<T?>? @this,
-           CqlInterval<T?>? other,
+            CqlInterval<T?>? other,
             string? precision,
             Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
         {
             if (@this == null || other == null)
                 return null;
-            var thisClosed = toClosed(@this!)!;
-            var otherClosed = toClosed(other!)!;
 
-            var isSame = Comparer.Compare(thisClosed, otherClosed, precision) == 0;
-            if (isSame) return true;
+            var thisClosed = toClosed(@this)!;
+            var otherClosed = toClosed(other)!;
 
-            var boundaryHit = Comparer.Compare(thisClosed.high!, otherClosed.low!, precision) == 0;
-            if (boundaryHit) return true;
-
-            return IntervalBeforeIntervalHelper(thisClosed, otherClosed, null, toClosed);
+            // The first interval ends on or before the second one starts, under Start/End semantics.
+            return IsAtOrBefore(Boundary<T?>.HighOf(thisClosed), Boundary<T?>.LowOf(otherClosed), precision);
         }
-
 
         #endregion
 
@@ -1882,11 +1610,65 @@ namespace Hl7.Cql.Operators
                 return null;
             left = toClosed!(left!)!;
             right = toClosed!(right!)!;
-            if (Comparer.Compare(left.high ?? MaxValue<T>()!, right.low ?? MinValue<T>()!, precision) >= 0
-                && Comparer.Compare(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!, precision) <= 0)
-                return true;
-            else
-                return false;
+
+            // "if the ending point of the first interval is greater than or equal to the starting point of the
+            // second interval, and the starting point of the first interval is less than or equal to the ending
+            // point of the second interval" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Overlaps").
+            var startsBeforeEnd = IsAtOrAfter(Boundary<T?>.HighOf(left), Boundary<T?>.LowOf(right), precision);
+            var endsAfterStart = IsAtOrBefore(Boundary<T?>.LowOf(left), Boundary<T?>.HighOf(right), precision);
+
+            return AndAllowingUnknown(startsBeforeEnd, endsAfterStart);
+        }
+
+        /// <summary>
+        /// Returns whether the interval boundary is unknown: a null boundary that is not
+        /// closed cannot be interpreted as the minimum or maximum value of the type.
+        /// </summary>
+        private static bool IsUnknownBoundary<T>(T? value, bool? closed) =>
+            value is null && !(closed ?? false);
+
+        /// <summary>
+        /// The possible values of an interval's low boundary: a single value when known
+        /// (a null closed boundary being the minimum), or - when unknown - anything from
+        /// the minimum up to the interval's high boundary.
+        /// </summary>
+        private (T min, T max) LowBoundaryRange<T>(CqlInterval<T> interval)
+        {
+            if (IsUnknownBoundary(interval.low, interval.lowClosed))
+                return (MinValue<T>(), interval.high is { } high ? high : MaxValue<T>());
+
+            var low = interval.low is { } value ? value : MinValue<T>();
+            return (low, low);
+        }
+
+        /// <summary>
+        /// The possible values of an interval's high boundary: a single value when known
+        /// (a null closed boundary being the maximum), or - when unknown - anything from
+        /// the interval's low boundary up to the maximum.
+        /// </summary>
+        private (T min, T max) HighBoundaryRange<T>(CqlInterval<T> interval)
+        {
+            if (IsUnknownBoundary(interval.high, interval.highClosed))
+                return (interval.low is { } low ? low : MinValue<T>(), MaxValue<T>());
+
+            var high = interval.high is { } value ? value : MaxValue<T>();
+            return (high, high);
+        }
+
+        // Three-valued comparisons over boundary ranges: true when every possible value
+        // satisfies the comparison, false when none does, null otherwise.
+        private bool? RangeGreaterOrEqual<T>((T min, T max) x, (T min, T max) y, string? precision)
+        {
+            if (Comparer.Compare(x.min!, y.max!, precision) >= 0) return true;
+            if (Comparer.Compare(x.max!, y.min!, precision) < 0) return false;
+            return null;
+        }
+
+        private bool? RangeLessOrEqual<T>((T min, T max) x, (T min, T max) y, string? precision)
+        {
+            if (Comparer.Compare(x.max!, y.min!, precision) <= 0) return true;
+            if (Comparer.Compare(x.min!, y.max!, precision) > 0) return false;
+            return null;
         }
 
         #endregion
@@ -1916,11 +1698,12 @@ namespace Hl7.Cql.Operators
                 return null;
             left = toClosed(left!)!;
             right = toClosed(right!)!;
-            if (Comparer.Compare(left.low ?? MaxValue<T>()!, right.high ?? MinValue<T>()!, precision) <= 0
-                && Comparer.Compare(left.high ?? MinValue<T>()!, right.high ?? MaxValue<T>()!, precision) > 0)
-                return true;
-            else
-                return false;
+
+            // "the first interval overlaps the second and ends after it" (CQL 1.5.3 Errata 2, Appendix B - CQL
+            // Reference, section "Overlaps"): the first starts at or before the second's end and ends after it. Both
+            // comparisons involve the second interval's end, so an unknown end is decided over the values it can take.
+            return OverCompletions(left, right, precision, (lowLeft, highLeft, _, highRight, p) =>
+                AndAllowingUnknown(IsAtOrBefore(lowLeft, highRight, p), IsAfter(highLeft, highRight, p)));
         }
 
         #endregion
@@ -1949,73 +1732,156 @@ namespace Hl7.Cql.Operators
             left = toClosed(left);
             right = toClosed(right);
 
-            if (Comparer.Compare(left!.high ?? MaxValue<T>()!, right!.low ?? MinValue<T>()!, precision) >= 0
-                && Comparer.Compare(left.low ?? MinValue<T>()!, right.low ?? MinValue<T>()!, precision) < 0)
-                return true;
-            else
-                return false;
+            // "the first interval overlaps the second and starts before it" (CQL 1.5.3 Errata 2, Appendix B - CQL
+            // Reference, section "Overlaps"): the first ends at or after the second's start and starts before it. Both
+            // comparisons involve the second interval's start, so an unknown start is decided over the values it can take.
+            return OverCompletions(left!, right!, precision, (lowLeft, highLeft, lowRight, _, p) =>
+                AndAllowingUnknown(IsAtOrAfter(highLeft, lowRight, p), IsBefore(lowLeft, lowRight, p)));
         }
 
         #endregion
 
         #region Point from
 
-        public T? PointFrom<T>(CqlInterval<T?>? argument) =>
-           argument == null ? default : (Comparer.Compare(argument!.low!, argument!.high!, null) == 0 ? argument.low : throw new InvalidOperationException("PointFrom can not be extracted  - interval is too wide"));
+        // A unit interval is one whose effective start and end are the same point, so both the unit test
+        // and the extracted point use the effective boundaries: "define \"PointFromExclusive\":
+        // point from Interval[4, 5) // 4" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section
+        // "Point From").
+        public T? PointFrom<T>(CqlInterval<T?>? argument)
+        {
+            if (argument == null)
+                return default;
+
+            var closed = ToClosedBoundaries(argument)!;
+
+            // A null open boundary is unknown, so the interval has no known point.
+            if (IsUnknownBoundary(closed.low, closed.lowClosed) || IsUnknownBoundary(closed.high, closed.highClosed))
+                return default;
+
+            // A null closed boundary is the minimum or maximum value of the point type, so an
+            // interval with two of them spans the whole domain and is never a unit interval.
+            if (closed.low is not null || closed.high is not null)
+            {
+                var start = closed.low ?? MinValue<T?>();
+                var end = closed.high ?? MaxValue<T?>();
+                if (Comparer.Compare(start!, end!, null) == 0)
+                    return start;
+            }
+
+            throw new CqlException<CqlPointFromNonUnitIntervalError>(
+                new(argument.low, argument.high, argument.lowClosed ?? false, argument.highClosed ?? false));
+        }
 
         #endregion
 
         #region Properly Includes/Included In
 
-        public bool? IntervalProperlyIncludedInInterval<T>(CqlInterval<T>? left, CqlInterval<T>? right, string precision)
+        public bool? IntervalProperlyIncludedInInterval<T>(CqlInterval<T>? left, CqlInterval<T>? right, string? precision)
         {
-            if (left == null)
-                return null;
-            else if (left.low == null && left.high == null)
-                return null;
-            else if (right == null)
-                return null;
-            else if (right.low == null && right.high == null)
+            if (left == null || right == null)
                 return null;
 
-            var min = MinValue<T>()!;
+            // Only the nullable point forms can carry an unknown boundary, which the normalisation
+            // below may produce, so a non-nullable numeric interval is evaluated in its nullable form.
+            switch (left, right)
+            {
+                case (CqlInterval<int> l, CqlInterval<int> r):
+                    return IntervalProperlyIncludedInInterval(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<long> l, CqlInterval<long> r):
+                    return IntervalProperlyIncludedInInterval(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<decimal> l, CqlInterval<decimal> r):
+                    return IntervalProperlyIncludedInInterval(ToNullablePoints(l), ToNullablePoints(r), precision);
+            }
 
-            var low = Comparer.Compare(left!.low ?? min!, right.low ?? min, precision);
-            if (low < 0)
-                return false;
-            var max = MaxValue<T>()!;
-            var high = Comparer.Compare(left.high ?? max, right.high ?? max, precision);
-            if (high > 0)
-                return false;
-            // and they are not the same interval.
-            if (low == 0 && high == 0 && left.lowClosed == right.lowClosed && left.highClosed == right.highClosed)
-                return false;
-            return true;
+            // An open boundary with a value is the successor or predecessor of that value under
+            // Start/End semantics, so both operands are normalised to closed boundaries first;
+            // [1, 10] and (0, 11) then compare as the same interval.
+            left = ToClosedBoundaries(left)!;
+            right = ToClosedBoundaries(right)!;
+
+            // Complete inclusion is only proper inclusion when the two are not the same interval. Inclusion and
+            // sameness compare the same boundaries, so an unknown boundary is decided over the values it can take:
+            // Interval[0, 0] includes Interval(null, null) only when the latter is Interval[0, 0] itself.
+            return OverCompletions(left, right, precision, (lowLeft, highLeft, lowRight, highRight, p) =>
+                AndAllowingUnknown(IsAtOrBefore(lowRight, lowLeft, p), IsAtOrAfter(highRight, highLeft, p)) switch
+                {
+                    true          => !AndAllowingUnknown(IsSame(lowLeft, lowRight, p), IsSame(highLeft, highRight, p)),
+                    var included  => included,
+                });
         }
 
-        public bool? IntervalProperlyIncludesInterval<T>(CqlInterval<T>? left, CqlInterval<T>? right, string precision) =>
+        public bool? IntervalProperlyIncludesInterval<T>(CqlInterval<T>? left, CqlInterval<T>? right, string? precision) =>
             IntervalProperlyIncludedInInterval(right, left, precision);
+
+        /// <summary>
+        /// Whether both intervals cover the same range under Start/End semantics: equal boundary
+        /// values - a null closed boundary being the minimum or maximum value of the point type -
+        /// and equal closedness on both ends. An unknown boundary leaves the answer indeterminate.
+        /// </summary>
+        private bool? SameInterval<T>(CqlInterval<T> left, CqlInterval<T> right, string? precision)
+        {
+            // Each end is compared on its own, so a definite difference on one end decides the answer
+            // even when the other end is unknown.
+            var sameLow = IsSame(Boundary<T>.LowOf(left), Boundary<T>.LowOf(right), precision);
+            var sameHigh = IsSame(Boundary<T>.HighOf(left), Boundary<T>.HighOf(right), precision);
+            return AndAllowingUnknown(sameLow, sameHigh);
+        }
+
+        /// <summary>
+        /// Whether both boundaries of the interval are known once it is normalised to closed
+        /// boundaries, so that it covers a representable range rather than an unknown or
+        /// unbounded one.
+        /// </summary>
+        private bool HasKnownBoundaries<T>(CqlInterval<T>? interval) =>
+            ToClosedBoundaries(interval) is { low: not null, high: not null };
+
+        /// <summary>
+        /// Normalises an interval's open boundaries with a value to their closed equivalent
+        /// (successor for the low boundary, predecessor for the high boundary) for every point
+        /// type that has a successor and predecessor. A null open boundary stays open, since it is
+        /// unknown; an interval over any other point type is returned as is.
+        /// </summary>
+        private CqlInterval<T>? ToClosedBoundaries<T>(CqlInterval<T>? interval) =>
+            interval switch
+            {
+                null                          => null,
+                CqlInterval<int?> i           => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<long?> i          => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<decimal?> i       => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<CqlQuantity?> i   => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<CqlDate?> i       => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<CqlDateTime?> i   => (CqlInterval<T>?)(object?)ToClosed(i),
+                CqlInterval<CqlTime?> i       => (CqlInterval<T>?)(object?)ToClosed(i),
+                _                             => interval,
+            };
+
+        private static CqlInterval<T?> ToNullablePoints<T>(CqlInterval<T> interval) where T : struct =>
+            new(interval.low, interval.high, interval.lowClosed, interval.highClosed);
 
         public bool? ElementProperlyIncludedInInterval<T>(T left, CqlInterval<T>? right)
         {
-            if (left == null || right == null || right.low == null || right.high == null)
+            if (left == null || right == null)
                 return null;
 
-            var low = Comparer.Compare(left, right.low, null);
-            var high = Comparer.Compare(left, right.high, null);
-            if (low < 0)
-                return false;
-            if (high > 0)
-                return false;
-            // an element is only properly contained if it is not equal to either endpoint
-            if (low == 0 || high == 0)
-                return false;
-            return true;
+            // Only the nullable point forms can be normalised and carry an unknown boundary, so a non-nullable
+            // numeric interval is evaluated in its nullable form.
+            switch (right)
+            {
+                case CqlInterval<int> r:
+                    return ElementProperlyIncludedInInterval((int?)(object)left, ToNullablePoints(r));
+                case CqlInterval<long> r:
+                    return ElementProperlyIncludedInInterval((long?)(object)left, ToNullablePoints(r));
+                case CqlInterval<decimal> r:
+                    return ElementProperlyIncludedInInterval((decimal?)(object)left, ToNullablePoints(r));
+            }
+
+            // The interval's boundaries are its effective ones - see the interval-interval overload above.
+            return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, null);
         }
 
-        public bool? ElementProperlyIncludedInInterval(CqlDate left, CqlInterval<CqlDate>? right, string precision)
+        public bool? ElementProperlyIncludedInInterval(CqlDate left, CqlInterval<CqlDate>? right, string? precision)
         {
-            if (left == null || right == null || right.low == null || right.high == null)
+            if (left == null || right == null)
                 return null;
 
             if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
@@ -2025,22 +1891,15 @@ namespace Hl7.Cql.Operators
                     || GreaterOrSamePrecision(right.high, precision) == false)
                 return null;
 
-            var low = Comparer.Compare(left, right.low, precision);
-            var high = Comparer.Compare(left, right.high, precision);
-            if (low < 0)
-                return false;
-            if (high > 0)
-                return false;
-            // interval is a unit interval containing only the point
-            if (low == 0 && high == 0)
-                return false;
-            return true;
+            // The interval's boundaries are its effective ones - see the interval-interval overload above.
+            // The precision guards above are applied to the operand as given: closing a date/time boundary
+            // steps it by one unit of its own precision and so preserves that precision either way.
+            return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
 
-
-        public bool? ElementProperlyIncludedInInterval(CqlDateTime left, CqlInterval<CqlDateTime>? right, string precision)
+        public bool? ElementProperlyIncludedInInterval(CqlDateTime left, CqlInterval<CqlDateTime>? right, string? precision)
         {
-            if (left == null || right == null || right.low == null || right.high == null)
+            if (left == null || right == null)
                 return null;
 
             if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
@@ -2050,54 +1909,62 @@ namespace Hl7.Cql.Operators
                     || GreaterOrSamePrecision(right.high, precision) == false)
                 return null;
 
-            var low = Comparer.Compare(left, right.low, precision);
-            var high = Comparer.Compare(left, right.high, precision);
-            if (low < 0)
-                return false;
-            if (high > 0)
-                return false;
-            // interval is a unit interval containing only the point
-            if (low == 0 && high == 0)
-                return false;
-            return true;
+            // The interval's boundaries are its effective ones - see the interval-interval overload above.
+            // The precision guards above are applied to the operand as given: closing a date/time boundary
+            // steps it by one unit of its own precision and so preserves that precision either way.
+            return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
 
-        public bool? ElementProperlyIncludedInInterval(CqlTime left, CqlInterval<CqlTime>? right, string precision)
+        public bool? ElementProperlyIncludedInInterval(CqlTime left, CqlInterval<CqlTime>? right, string? precision)
         {
-            if (left == null || right == null || right.low == null || right.high == null)
+            if (left == null || right == null)
                 return null;
 
             if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
                 return null;
-
             else if (GreaterOrSamePrecision(left, precision) == false
                      || GreaterOrSamePrecision(right.low, precision) == false
                      || GreaterOrSamePrecision(right.high, precision) == false)
                 return null;
 
-            var low = Comparer.Compare(left, right.low, precision);
-            var high = Comparer.Compare(left, right.high, precision);
-            if (low < 0)
-                return false;
-            if (high > 0)
-                return false;
-            // properly contains requires the element not equal either endpoint
-            if (low == 0 || high == 0)
-                return false;
-            return true;
+            // The interval's boundaries are its effective ones - see the interval-interval overload above.
+            // The precision guards above are applied to the operand as given: closing a date/time boundary
+            // steps it by one unit of its own precision and so preserves that precision either way.
+            return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
 
+        /// <summary>
+        /// Whether <paramref name="point"/> is in <paramref name="closed"/> and the interval is not a unit interval
+        /// containing only that point. "For the point-interval overload, this operator returns true if the point is in
+        /// (i.e. included in) the interval, and the interval is not a unit interval containing only the point."
+        /// (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Properly Included In"). A point at a boundary of
+        /// a wider interval is therefore properly included. A boundary without a value is decided by what it stands
+        /// for (see <see cref="Boundary{T}"/>), so either boundary can settle the result on its own; an unknown
+        /// boundary that may coincide with the point leaves it unknown.
+        /// </summary>
+        private bool? InsideAndNotTheOnlyPoint<T>(T point, CqlInterval<T> closed, string? precision)
+        {
+            var boundary = Boundary<T>.Of(point);
+            var low = Boundary<T>.LowOf(closed);
+            var high = Boundary<T>.HighOf(closed);
+
+            var inside = AndAllowingUnknown(IsAtOrAfter(boundary, low, precision), IsAtOrBefore(boundary, high, precision));
+            if (inside != true)
+                return inside;
+
+            return !AndAllowingUnknown(IsSame(boundary, low, precision), IsSame(boundary, high, precision));
+        }
 
         public bool? IntervalProperlyIncludesElement<T>(CqlInterval<T>? left, T right) =>
             ElementProperlyIncludedInInterval(right, left);
 
-        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlDate>? left, CqlDate right, string precision) =>
+        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlDate>? left, CqlDate right, string? precision) =>
             ElementProperlyIncludedInInterval(right, left, precision);
 
-        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlDateTime>? left, CqlDateTime right, string precision) =>
+        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlDateTime>? left, CqlDateTime right, string? precision) =>
             ElementProperlyIncludedInInterval(right, left, precision);
 
-        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlTime>? left, CqlTime right, string precision) =>
+        public bool? IntervalProperlyIncludesElement(CqlInterval<CqlTime>? left, CqlTime right, string? precision) =>
             ElementProperlyIncludedInInterval(right, left, precision);
 
 
@@ -2142,9 +2009,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var isLowClosed = argument.lowClosed ?? false;
             if (argument.low == null && !isLowClosed)
                 return null;
@@ -2156,9 +2020,6 @@ namespace Hl7.Cql.Operators
         public long? Start(CqlInterval<long?>? argument)
         {
             if (argument == null)
-                return null;
-
-            if (argument.low == null && argument.high == null)
                 return null;
 
             var isLowClosed = argument.lowClosed ?? false;
@@ -2174,9 +2035,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var isLowClosed = argument.lowClosed ?? false;
             if (argument.low == null && !isLowClosed)
                 return null;
@@ -2188,9 +2046,6 @@ namespace Hl7.Cql.Operators
         public CqlQuantity? Start(CqlInterval<CqlQuantity?>? argument)
         {
             if (argument == null)
-                return null;
-
-            if (argument.low == null && argument.high == null)
                 return null;
 
             var isLowClosed = argument.lowClosed ?? false;
@@ -2207,9 +2062,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var isLowClosed = argument.lowClosed ?? false;
             if (argument.low == null && !isLowClosed)
                 return null;
@@ -2223,9 +2075,6 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            if (argument.low == null && argument.high == null)
-                return null;
-
             var isLowClosed = argument.lowClosed ?? false;
             if (argument.low == null && !isLowClosed)
                 return null;
@@ -2237,9 +2086,6 @@ namespace Hl7.Cql.Operators
         public CqlTime? Start(CqlInterval<CqlTime?>? argument)
         {
             if (argument == null)
-                return null;
-
-            if (argument.low == null && argument.high == null)
                 return null;
 
             var isLowClosed = argument.lowClosed ?? false;
@@ -2259,9 +2105,32 @@ namespace Hl7.Cql.Operators
         {
             if (starts == null || other == null)
                 return null;
-            if (Comparer.Compare(starts.low!, other.low!, precision) == 0 && Comparer.Compare(starts.high!, other.high!, precision) <= 0)
-                return true;
-            return false;
+
+            // "This operator uses the semantics described in the start and end operators to determine
+            // interval boundaries." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Starts"), so
+            // an exclusive boundary is compared as the effective one - a step inward at the boundary's own
+            // precision - not as the raw endpoint. Interval(@2026-01-01, @2026-01-02] starts
+            // Interval[@2026-01-01, @2026-01-03] would otherwise be true on its raw low boundary, even
+            // though its effective start is @2026-01-02.
+            switch (starts, other)
+            {
+                // Only the nullable point forms can be normalised and carry an unknown boundary, so a non-nullable
+                // numeric interval is evaluated in its nullable form.
+                case (CqlInterval<int> l, CqlInterval<int> r):
+                    return Starts(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<long> l, CqlInterval<long> r):
+                    return Starts(ToNullablePoints(l), ToNullablePoints(r), precision);
+                case (CqlInterval<decimal> l, CqlInterval<decimal> r):
+                    return Starts(ToNullablePoints(l), ToNullablePoints(r), precision);
+            }
+
+            starts = ToClosedBoundaries(starts)!;
+            other = ToClosedBoundaries(other)!;
+
+            var sameStart = IsSame(Boundary<T>.LowOf(starts), Boundary<T>.LowOf(other), precision);
+            var endsNoLater = IsAtOrBefore(Boundary<T>.HighOf(starts), Boundary<T>.HighOf(other), precision);
+
+            return AndAllowingUnknown(sameStart, endsNoLater);
         }
 
         #endregion
@@ -2271,27 +2140,95 @@ namespace Hl7.Cql.Operators
         public CqlInterval<T>? Union<T>(CqlInterval<T>? left, CqlInterval<T>? right)
         {
             if (left == null || right == null) return null;
-            else
+
+            // Detecting intervals that meet (see #1359) requires the point-type specific
+            // ToClosed and Successor overloads; dispatch on the runtime point type.
+            object? unioned = (left, right) switch
             {
-                if (Comparer.Compare(left.low!, right.low!, null) <= 0)
-                {
-                    if (Comparer.Compare(left.high!, right.low!, null) >= 0)
-                    {
-                        if (Comparer.Compare(left.high!, right.high!, null) < 0) return new CqlInterval<T>(left.low, right.high, left.lowClosed, right.highClosed);
-                        else return left;
-                    }
-                    else return null;
-                }
-                else
-                {
-                    if (Comparer.Compare(right.high!, left.low!, null) >= 0)
-                    {
-                        if (Comparer.Compare(left.high!, left.high!, null) > 0) return new CqlInterval<T>(right.low, left.high, right.lowClosed, left.highClosed);
-                        else return right;
-                    }
-                    else return null;
-                }
-            }
+                (CqlInterval<int?> l, CqlInterval<int?> r) => (object?)IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<long?> l, CqlInterval<long?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<decimal?> l, CqlInterval<decimal?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<CqlQuantity?> l, CqlInterval<CqlQuantity?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<CqlDate?> l, CqlInterval<CqlDate?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<CqlDateTime?> l, CqlInterval<CqlDateTime?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                (CqlInterval<CqlTime?> l, CqlInterval<CqlTime?> r) => IntervalUnionHelper(l, r, ToClosed, Successor),
+                _ => IntervalUnionHelper(left, right, static interval => interval, successor: null),
+            };
+            return (CqlInterval<T>?)unioned;
+        }
+
+        private CqlInterval<T>? IntervalUnionHelper<T>(
+            CqlInterval<T>? left,
+            CqlInterval<T>? right,
+            Func<CqlInterval<T>?, CqlInterval<T>?> toClosed,
+            Func<T, T>? successor)
+        {
+            if (left == null || right == null) return null;
+            left = toClosed(left)!;
+            right = toClosed(right)!;
+
+            // A null open boundary is unknown, so where the union starts or ends has no answer.
+            if (IsUnknownBoundary(left.low, left.lowClosed) || IsUnknownBoundary(left.high, left.highClosed)
+                || IsUnknownBoundary(right.low, right.lowClosed) || IsUnknownBoundary(right.high, right.highClosed))
+                return null;
+
+            // Order the intervals so that 'first' starts on or before 'second';
+            // a null low boundary is the minimum value.
+            var (first, second) =
+                Comparer.Compare(left.low ?? MinValue<T>()!, right.low ?? MinValue<T>()!, null) <= 0
+                    ? (left, right)
+                    : (right, left);
+
+            // The union exists when the intervals overlap or meet. A null high boundary is
+            // the maximum value, which trivially overlaps; otherwise the intervals meet when
+            // the successor of the first interval's high boundary reaches the second
+            // interval's low boundary. The successor is only computed when the overlap check
+            // fails, so it can never be asked for the successor of the maximum value.
+            var secondLow = second.low ?? MinValue<T>()!;
+            bool overlapsOrMeets =
+                first.high is not { } firstHigh
+                || Comparer.Compare(firstHigh, secondLow, null) >= 0
+                || (successor is not null && Comparer.Compare(successor(firstHigh)!, secondLow, null) == 0);
+
+            if (!overlapsOrMeets)
+                return null;
+
+            // The result runs from the first interval's low boundary to the later of the
+            // two high boundaries; a null high boundary is the maximum value.
+            var highSide = first.high is { } high
+                ? second.high is { } otherHigh && Comparer.Compare(high, otherHigh, null) >= 0 ? first : second
+                : first;
+
+            return new CqlInterval<T>(first.low, highSide.high, first.lowClosed, highSide.highClosed);
+        }
+
+        #endregion
+
+        #region Size
+
+        // Size is (end of argument - start of argument) + point-size (§9.B Size), the point-size being the step from a
+        // value to its successor: 1 for Integer and Long, and the Decimal minimum precision for Decimal and Quantity.
+        // Start and End give a closed null boundary the type's minimum or maximum and an open null boundary null, so
+        // the size is null for a null interval, an open null boundary, or a result the type cannot represent.
+
+        public int? Size(CqlInterval<int?>? argument) => Add(Subtract(End(argument), Start(argument)), 1);
+
+        public long? Size(CqlInterval<long?>? argument) => Add(Subtract(End(argument), Start(argument)), 1L);
+
+        public decimal? Size(CqlInterval<decimal?>? argument) =>
+            Add(Subtract(End(argument), Start(argument)), MinDecimalPrecisionValue);
+
+        public CqlQuantity? Size(CqlInterval<CqlQuantity?>? argument)
+        {
+            if (Start(argument) is not { } start || End(argument) is not { } end)
+                return null;
+
+            // The minimum and maximum Quantity have unit '1'; a closed null boundary takes the other boundary's unit.
+            var unit = argument!.low?.unit ?? argument.high?.unit;
+            if (argument.low is null) start = new CqlQuantity(start.value, unit);
+            if (argument.high is null) end = new CqlQuantity(end.value, unit);
+
+            return Subtract(end, start) is { } width ? Add(width, new CqlQuantity(MinDecimalPrecisionValue, width.unit)) : null;
         }
 
         #endregion
@@ -2332,6 +2269,31 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        /// <summary>
+        /// Normalizes an interval to its effective boundaries - the ones the Start and End operators
+        /// return - by dispatching to the <see cref="ToClosed(CqlInterval{int?}?)"/> overload for the
+        /// runtime point type. An operator over an unconstrained point type cannot call ToClosed
+        /// directly, because closing a boundary needs that point type's predecessor and successor.
+        /// An interval over a point type that has neither - for which Start and End are not defined
+        /// either - is returned unchanged.
+        /// </summary>
+        private CqlInterval<T>? ToClosedForPointType<T>(CqlInterval<T>? interval)
+        {
+            object? closed = interval switch
+            {
+                null                        => null,
+                CqlInterval<int?> i         => (object?)ToClosed(i),
+                CqlInterval<long?> i        => ToClosed(i),
+                CqlInterval<decimal?> i     => ToClosed(i),
+                CqlInterval<CqlQuantity?> i => ToClosed(i),
+                CqlInterval<CqlDate?> i     => ToClosed(i),
+                CqlInterval<CqlDateTime?> i => ToClosed(i),
+                CqlInterval<CqlTime?> i     => ToClosed(i),
+                _                           => interval,
+            };
+            return (CqlInterval<T>?)closed;
+        }
+
         public CqlInterval<int?>? ToClosed(CqlInterval<int?>? interval) => ToClosedHelper(interval, Predecessor, Successor);
         public CqlInterval<long?>? ToClosed(CqlInterval<long?>? interval) => ToClosedHelper(interval, Predecessor, Successor);
         public CqlInterval<decimal?>? ToClosed(CqlInterval<decimal?>? interval) => ToClosedHelper(interval, Predecessor, Successor);
@@ -2348,11 +2310,18 @@ namespace Hl7.Cql.Operators
 
             if ((interval!.lowClosed ?? false) && (interval.highClosed ?? false)) return interval;
 
+            // An open boundary whose successor or predecessor cannot be represented (the value is
+            // already the maximum or minimum of the type) has no known closed equivalent and stays
+            // open and null, so it is treated as unknown rather than as the opposite extreme.
             T newLow, newHigh;
             if (!(interval.lowClosed ?? false))
             {
                 if (interval.low != null)
+                {
                     newLow = successor(interval.low);
+                    if (newLow is null)
+                        lowClosed = false;
+                }
                 else
                 {
                     lowClosed = false;
@@ -2368,7 +2337,11 @@ namespace Hl7.Cql.Operators
 
             {
                 if (interval.high != null)
+                {
                     newHigh = predecessor(interval.high);
+                    if (newHigh is null)
+                        highClosed = false;
+                }
                 else
                 {
                     highClosed = false;

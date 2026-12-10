@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025, Firely, NCQA and contributors
+ * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
  * This file is licensed under the BSD 3-Clause license
@@ -27,14 +27,12 @@ namespace Hl7.Cql.CodeGeneration.NET.Toolkit;
 /// When <see langword="true"/>, the generated C# code may contain syntax errors or other issues that prevent it from compiling,
 /// but may be useful for debugging or testing purposes.
 /// </param>
-/// <param name="LRUCacheSize">The size of the Least Recently Used (LRU) cache.</param>
 /// <param name="CSharpNamespace">The C# namespace to use for generated code. If <see langword="null"/> or empty, no namespace is generated.</param>
 public record ElmToolkitConfig(
     DebugSymbolsFormat DebugSymbolsFormat = DebugSymbolsFormat.None,
     bool AllowScopeRedefinition = true,
     bool AllowUnresolvedExternals = true,
     bool AllowInvalidCSharp = false,
-    int LRUCacheSize = 0,
     string? CSharpNamespace = null)
 {
     /// <summary>
@@ -80,10 +78,10 @@ public record ElmToolkitConfig(
     public bool AllowUnresolvedExternals { get; init; } = AllowUnresolvedExternals;
 
     /// <summary>
-    /// Converts the current configuration settings to <see cref="ExpressionBuilderSettings"/>.
+    /// Converts the current configuration settings to <see cref="CodeBuilderSettings"/>.
     /// </summary>
-    /// <returns>An instance of <see cref="ExpressionBuilderSettings"/> with the current configuration settings.</returns>
-    internal ExpressionBuilderSettings ToExpressionBuilderSettings() => new()
+    /// <returns>An instance of <see cref="CodeBuilderSettings"/> with the current configuration settings.</returns>
+    internal CodeBuilderSettings ToCodeBuilderSettings() => new()
     {
         AllowScopeRedefinition = AllowScopeRedefinition,
         AllowUnresolvedExternals = AllowUnresolvedExternals

@@ -1,14 +1,17 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project>
 
 	<Import Project="cql-base.props" />
 
 	<PropertyGroup>
 		<!-- ## Compiler settings -->
-		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+		<TargetFrameworks>net10.0</TargetFrameworks>
 		<AnalysisLevelGlobalization>latest-recommended</AnalysisLevelGlobalization>
-		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 		<!-- Too many bogus warnings, see https://github.com/dotnet/roslyn-analyzers/issues/6757 -->
 		<NoWarn>$(NoWarn);RS0026</NoWarn>
+		<!-- The PublicAPI analyzer is always referenced so Release/CI enforce it regardless of how
+		     restore was invoked (#1558). Its drift rules are silenced outside Release so an
+		     in-progress refactor does not fail the local dev loop. -->
+		<NoWarn Condition="'$(Configuration)' != 'Release'">$(NoWarn);RS0016;RS0017</NoWarn>
 	</PropertyGroup>
 
 	<PropertyGroup
@@ -23,7 +26,7 @@
 			## Instructions when updating VersionPrefix/VersionSuffix : https://github.com/FirelyTeam/firely-cql-sdk/wiki/Creating-Tags-and-Releases
 			Keep this in sync between cql-sdk.props and cql-demo.props
 		-->
-		<VersionPrefix>2.8.2</VersionPrefix>
+		<VersionPrefix>2.19.0</VersionPrefix>
 		<!-- <VersionSuffix>rc.1</VersionSuffix> -->
 
 		<Authors>NCQA, Firely (info@fire.ly) and contributors</Authors>
@@ -42,17 +45,14 @@
 		<None Include="..\..\README.md" Pack="true" PackagePath=""/>
 	</ItemGroup>
 
-	<ItemGroup
-		Condition="'$(Configuration)' == 'Release'">
+	<ItemGroup>
 
 		<PackageReference
 			Include="Microsoft.SourceLink.GitHub"
-			Version="8.0.0"
 			PrivateAssets="All"/>
 
 		<PackageReference
 			Include="Microsoft.CodeAnalysis.PublicApiAnalyzers"
-			Version="4.14.0"
 			PrivateAssets="All" />
 	</ItemGroup>
 

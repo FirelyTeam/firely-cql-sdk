@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS90FHIRFSAforHeartFailure", "1.0.000")]
 public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<CMS90FHIRFSAforHeartFailure_1_0_000>
 {
@@ -328,29 +328,27 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
 
-        IEnumerable<Encounter> b_(Encounter OfficeVisit1) {
+        bool? b_(Encounter OfficeVisit1) {
             IEnumerable<Encounter> d_ = this.Qualifying_Encounters(context);
 
             bool? e_(Encounter OfficeVisit2) {
-                Period i_ = OfficeVisit2?.Period;
-                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                CqlDateTime k_ = context.Operators.Start(j_);
-                Period l_ = OfficeVisit1?.Period;
-                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                CqlDateTime n_ = context.Operators.End(m_);
-                CqlQuantity o_ = context.Operators.Quantity(1m, "day");
-                CqlDateTime p_ = context.Operators.Add(n_, o_);
-                bool? q_ = context.Operators.SameOrAfter(k_, p_, "day");
-                return q_;
+                Period g_ = OfficeVisit2?.Period;
+                CqlInterval<CqlDateTime> h_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, g_);
+                CqlDateTime i_ = context.Operators.Start(h_);
+                Period j_ = OfficeVisit1?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                CqlDateTime l_ = context.Operators.End(k_);
+                CqlQuantity m_ = context.Operators.Quantity(1m, "day");
+                CqlDateTime n_ = context.Operators.Add(l_, m_);
+                bool? o_ = context.Operators.SameOrAfter(i_, n_, "day");
+                return o_;
             }
 
-            IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-            Encounter g_(Encounter OfficeVisit2) => OfficeVisit1;
-            IEnumerable<Encounter> h_ = context.Operators.Select<Encounter, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Encounter>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -374,24 +372,23 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         bool? i_ = context.Operators.GreaterOrEqual(h_, 18);
         CqlValueSet j_ = this.Heart_Failure(context);
         IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> m_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> n_ = context.Operators.Union<object>(k_ as IEnumerable<object>, m_ as IEnumerable<object>);
-        IEnumerable<object> o_ = Status_1_15_000.Instance.verified(context, n_);
+        IEnumerable<Condition> l_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> m_ = context.Operators.Union<Condition>(k_, l_);
+        IEnumerable<Condition> n_ = Status_1_15_000.Instance.verified(context, m_);
 
-        bool? p_(object HeartFailure) {
-            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, HeartFailure);
-            CqlInterval<CqlDateTime> x_ = this.Measurement_Period(context);
-            bool? y_ = context.Operators.OverlapsBefore(w_, x_, "day");
-            return y_;
+        bool? o_(Condition HeartFailure) {
+            CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, HeartFailure);
+            CqlInterval<CqlDateTime> v_ = this.Measurement_Period(context);
+            bool? w_ = context.Operators.OverlapsBefore(u_, v_, "day");
+            return w_;
         }
 
-        IEnumerable<object> q_ = context.Operators.Where<object>(o_, p_);
-        bool? r_ = context.Operators.Exists<object>(q_);
-        bool? s_ = context.Operators.And(i_, r_);
-        IEnumerable<Encounter> t_ = this.Outpatient_Encounters_with_at_least_one_subsequent_Outpatient_Encounter_during_Measurement_Period(context);
-        bool? u_ = context.Operators.Exists<Encounter>(t_);
-        bool? v_ = context.Operators.And(s_, u_);
-        return v_;
+        bool? p_ = context.Operators.WhereAny<Condition>(n_, o_);
+        bool? q_ = context.Operators.And(i_, p_);
+        IEnumerable<Encounter> r_ = this.Outpatient_Encounters_with_at_least_one_subsequent_Outpatient_Encounter_during_Measurement_Period(context);
+        bool? s_ = context.Operators.Exists<Encounter>(r_);
+        bool? t_ = context.Operators.And(q_, s_);
+        return t_;
     }
 
 
@@ -420,22 +417,20 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         CqlCode b_ = this.Severe_cognitive_impairment__finding_(context);
         IEnumerable<CqlCode> c_ = context.Operators.ToList<CqlCode>(b_);
         IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, c_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<CqlCode> f_ = context.Operators.ToList<CqlCode>(b_);
-        IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, f_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> h_ = context.Operators.Union<object>(d_ as IEnumerable<object>, g_ as IEnumerable<object>);
-        IEnumerable<object> i_ = Status_1_15_000.Instance.verified(context, h_);
+        IEnumerable<Condition> e_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, c_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> f_ = context.Operators.Union<Condition>(d_, e_);
+        IEnumerable<Condition> g_ = Status_1_15_000.Instance.verified(context, f_);
 
-        bool? j_(object SevereCognitiveImpairment) {
-            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, SevereCognitiveImpairment);
-            CqlInterval<CqlDateTime> o_ = this.Measurement_Period(context);
-            bool? p_ = context.Operators.Overlaps(n_, o_, "day");
-            return p_;
+        bool? h_(Condition SevereCognitiveImpairment) {
+            CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, SevereCognitiveImpairment);
+            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
+            bool? m_ = context.Operators.Overlaps(k_, l_, "day");
+            return m_;
         }
 
-        IEnumerable<object> k_ = context.Operators.Where<object>(i_, j_);
-        bool? l_ = context.Operators.Exists<object>(k_);
-        bool? m_ = context.Operators.Or(a_, l_);
-        return m_;
+        bool? i_ = context.Operators.WhereAny<Condition>(g_, h_);
+        bool? j_ = context.Operators.Or(a_, i_);
+        return j_;
     }
 
 
@@ -458,49 +453,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? q_ = (CqlTupleMetadata_DDTAOdcFieSJbGgRLLZPYbGQb, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? o_ = (CqlTupleMetadata_DDTAOdcFieSJbGgRLLZPYbGQb, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? tuple_ddtaodcfiesjbggrllzpybgqb) {
-            DataType r_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10PhysicalScore?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10PhysicalScore as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? tuple_ddtaodcfiesjbggrllzpybgqb) {
+            DataType p_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10PhysicalScore?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10PhysicalScore?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? tuple_ddtaodcfiesjbggrllzpybgqb) {
-            DataType ak_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)? tuple_ddtaodcfiesjbggrllzpybgqb) {
+            DataType ai_ = tuple_ddtaodcfiesjbggrllzpybgqb?.PROMIS10MentalScore?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation PROMIS10MentalScore, Observation PROMIS10PhysicalScore)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -514,57 +507,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_PROMIS10_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? m_ = (CqlTupleMetadata_BGYjYGLNPKWAZTBCVAdLDDTMj, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? j_ = (CqlTupleMetadata_BGYjYGLNPKWAZTBCVAdLDDTMj, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? tuple_dzhwgxhmbfavmzfaszbeksohj) {
-            Period n_ = tuple_dzhwgxhmbfavmzfaszbeksohj?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_dzhwgxhmbfavmzfaszbeksohj?.InitialPROMIS10Date);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_dzhwgxhmbfavmzfaszbeksohj?.FollowupPROMIS10Date);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? tuple_dzhwgxhmbfavmzfaszbeksohj) {
+            Period k_ = tuple_dzhwgxhmbfavmzfaszbeksohj?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_dzhwgxhmbfavmzfaszbeksohj?.InitialPROMIS10Date);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_dzhwgxhmbfavmzfaszbeksohj?.FollowupPROMIS10Date);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? tuple_dzhwgxhmbfavmzfaszbeksohj) => tuple_dzhwgxhmbfavmzfaszbeksohj?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)? tuple_dzhwgxhmbfavmzfaszbeksohj) => tuple_dzhwgxhmbfavmzfaszbeksohj?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS10Date, CqlDate FollowupPROMIS10Date)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -607,124 +591,102 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation, Observation>> ac_ = context.Operators.CrossJoin<Observation, Observation, Observation, Observation, Observation, Observation, Observation>(d_, h_, l_, p_, t_, x_, ab_);
 
         (CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? ad_(ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? ak_ = (CqlTupleMetadata_DBUJFOVGBcbhIQPWARNQHKUaX, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4, _valueTuple.Item5, _valueTuple.Item6, _valueTuple.Item7);
-            return ak_;
+            (CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? ai_ = (CqlTupleMetadata_DBUJFOVGBcbhIQPWARNQHKUaX, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4, _valueTuple.Item5, _valueTuple.Item6, _valueTuple.Item7);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?> ae_ = context.Operators.Select<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation, Observation>, (CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?>(ac_, ad_);
 
-        bool? af_((CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? tuple_cbgpsarvwrsewlglehinjanim) {
-            DataType al_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Effective;
-            object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_);
-            CqlDateTime ao_ = context.Operators.Start(an_);
-            CqlDate ap_ = context.Operators.DateFrom(ao_);
-            DataType aq_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29SocialRoles?.Effective;
-            object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-            CqlInterval<CqlDateTime> as_ = QICoreCommon_4_0_000.Instance.toInterval(context, ar_);
-            CqlDateTime at_ = context.Operators.Start(as_);
-            CqlDate au_ = context.Operators.DateFrom(at_);
-            bool? av_ = context.Operators.SameAs(ap_, au_, "day");
-            DataType aw_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29SocialRoles?.Value;
-            object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-            bool? ay_ = context.Operators.Not((bool?)(ax_ is null));
-            bool? az_ = context.Operators.And(av_, ay_);
-            object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> bc_ = QICoreCommon_4_0_000.Instance.toInterval(context, bb_);
-            CqlDateTime bd_ = context.Operators.Start(bc_);
-            CqlDate be_ = context.Operators.DateFrom(bd_);
-            DataType bf_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Physical?.Effective;
+        bool? ae_((CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? tuple_cbgpsarvwrsewlglehinjanim) {
+            DataType aj_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Effective;
+            object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+            CqlInterval<CqlDateTime> al_ = QICoreCommon_4_0_000.Instance.toInterval(context, ak_);
+            CqlDateTime am_ = context.Operators.Start(al_);
+            CqlDate an_ = context.Operators.DateFrom(am_);
+            DataType ao_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29SocialRoles?.Effective;
+            object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+            CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_);
+            CqlDateTime ar_ = context.Operators.Start(aq_);
+            CqlDate as_ = context.Operators.DateFrom(ar_);
+            bool? at_ = context.Operators.SameAs(an_, as_, "day");
+            DataType au_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29SocialRoles?.Value;
+            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+            bool? aw_ = context.Operators.Not((bool?)(av_ is null));
+            bool? ax_ = context.Operators.And(at_, aw_);
+            DataType ay_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Physical?.Effective;
+            object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
+            CqlInterval<CqlDateTime> ba_ = QICoreCommon_4_0_000.Instance.toInterval(context, az_);
+            CqlDateTime bb_ = context.Operators.Start(ba_);
+            CqlDate bc_ = context.Operators.DateFrom(bb_);
+            bool? bd_ = context.Operators.SameAs(an_, bc_, "day");
+            bool? be_ = context.Operators.And(ax_, bd_);
+            DataType bf_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Physical?.Value;
             object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-            CqlInterval<CqlDateTime> bh_ = QICoreCommon_4_0_000.Instance.toInterval(context, bg_);
-            CqlDateTime bi_ = context.Operators.Start(bh_);
-            CqlDate bj_ = context.Operators.DateFrom(bi_);
-            bool? bk_ = context.Operators.SameAs(be_, bj_, "day");
-            bool? bl_ = context.Operators.And(az_, bk_);
-            DataType bm_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Physical?.Value;
-            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-            bool? bo_ = context.Operators.Not((bool?)(bn_ is null));
-            bool? bp_ = context.Operators.And(bl_, bo_);
-            object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> bs_ = QICoreCommon_4_0_000.Instance.toInterval(context, br_);
-            CqlDateTime bt_ = context.Operators.Start(bs_);
-            CqlDate bu_ = context.Operators.DateFrom(bt_);
-            DataType bv_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Pain?.Effective;
-            object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
-            CqlInterval<CqlDateTime> bx_ = QICoreCommon_4_0_000.Instance.toInterval(context, bw_);
-            CqlDateTime by_ = context.Operators.Start(bx_);
-            CqlDate bz_ = context.Operators.DateFrom(by_);
-            bool? ca_ = context.Operators.SameAs(bu_, bz_, "day");
-            bool? cb_ = context.Operators.And(bp_, ca_);
-            DataType cc_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Pain?.Value;
-            object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
-            bool? ce_ = context.Operators.Not((bool?)(cd_ is null));
-            bool? cf_ = context.Operators.And(cb_, ce_);
-            object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> ci_ = QICoreCommon_4_0_000.Instance.toInterval(context, ch_);
-            CqlDateTime cj_ = context.Operators.Start(ci_);
-            CqlDate ck_ = context.Operators.DateFrom(cj_);
-            DataType cl_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Fatigue?.Effective;
-            object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
-            CqlInterval<CqlDateTime> cn_ = QICoreCommon_4_0_000.Instance.toInterval(context, cm_);
-            CqlDateTime co_ = context.Operators.Start(cn_);
-            CqlDate cp_ = context.Operators.DateFrom(co_);
-            bool? cq_ = context.Operators.SameAs(ck_, cp_, "day");
-            bool? cr_ = context.Operators.And(cf_, cq_);
-            DataType cs_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Fatigue?.Value;
-            object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-            bool? cu_ = context.Operators.Not((bool?)(ct_ is null));
-            bool? cv_ = context.Operators.And(cr_, cu_);
-            object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> cy_ = QICoreCommon_4_0_000.Instance.toInterval(context, cx_);
-            CqlDateTime cz_ = context.Operators.Start(cy_);
-            CqlDate da_ = context.Operators.DateFrom(cz_);
-            DataType db_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Depression?.Effective;
+            bool? bh_ = context.Operators.Not((bool?)(bg_ is null));
+            bool? bi_ = context.Operators.And(be_, bh_);
+            DataType bj_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Pain?.Effective;
+            object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+            CqlInterval<CqlDateTime> bl_ = QICoreCommon_4_0_000.Instance.toInterval(context, bk_);
+            CqlDateTime bm_ = context.Operators.Start(bl_);
+            CqlDate bn_ = context.Operators.DateFrom(bm_);
+            bool? bo_ = context.Operators.SameAs(an_, bn_, "day");
+            bool? bp_ = context.Operators.And(bi_, bo_);
+            DataType bq_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Pain?.Value;
+            object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+            bool? bs_ = context.Operators.Not((bool?)(br_ is null));
+            bool? bt_ = context.Operators.And(bp_, bs_);
+            DataType bu_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Fatigue?.Effective;
+            object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
+            CqlInterval<CqlDateTime> bw_ = QICoreCommon_4_0_000.Instance.toInterval(context, bv_);
+            CqlDateTime bx_ = context.Operators.Start(bw_);
+            CqlDate by_ = context.Operators.DateFrom(bx_);
+            bool? bz_ = context.Operators.SameAs(an_, by_, "day");
+            bool? ca_ = context.Operators.And(bt_, bz_);
+            DataType cb_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Fatigue?.Value;
+            object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+            bool? cd_ = context.Operators.Not((bool?)(cc_ is null));
+            bool? ce_ = context.Operators.And(ca_, cd_);
+            DataType cf_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Depression?.Effective;
+            object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+            CqlInterval<CqlDateTime> ch_ = QICoreCommon_4_0_000.Instance.toInterval(context, cg_);
+            CqlDateTime ci_ = context.Operators.Start(ch_);
+            CqlDate cj_ = context.Operators.DateFrom(ci_);
+            bool? ck_ = context.Operators.SameAs(an_, cj_, "day");
+            bool? cl_ = context.Operators.And(ce_, ck_);
+            DataType cm_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Depression?.Value;
+            object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+            bool? co_ = context.Operators.Not((bool?)(cn_ is null));
+            bool? cp_ = context.Operators.And(cl_, co_);
+            DataType cq_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Anxiety?.Effective;
+            object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+            CqlInterval<CqlDateTime> cs_ = QICoreCommon_4_0_000.Instance.toInterval(context, cr_);
+            CqlDateTime ct_ = context.Operators.Start(cs_);
+            CqlDate cu_ = context.Operators.DateFrom(ct_);
+            bool? cv_ = context.Operators.SameAs(an_, cu_, "day");
+            bool? cw_ = context.Operators.And(cp_, cv_);
+            DataType cx_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Anxiety?.Value;
+            object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+            bool? cz_ = context.Operators.Not((bool?)(cy_ is null));
+            bool? da_ = context.Operators.And(cw_, cz_);
+            DataType db_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Value;
             object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
-            CqlInterval<CqlDateTime> dd_ = QICoreCommon_4_0_000.Instance.toInterval(context, dc_);
-            CqlDateTime de_ = context.Operators.Start(dd_);
-            CqlDate df_ = context.Operators.DateFrom(de_);
-            bool? dg_ = context.Operators.SameAs(da_, df_, "day");
-            bool? dh_ = context.Operators.And(cv_, dg_);
-            DataType di_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Depression?.Value;
-            object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-            bool? dk_ = context.Operators.Not((bool?)(dj_ is null));
-            bool? dl_ = context.Operators.And(dh_, dk_);
-            object dn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-            CqlInterval<CqlDateTime> do_ = QICoreCommon_4_0_000.Instance.toInterval(context, dn_);
-            CqlDateTime dp_ = context.Operators.Start(do_);
-            CqlDate dq_ = context.Operators.DateFrom(dp_);
-            DataType dr_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Anxiety?.Effective;
-            object ds_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dr_);
-            CqlInterval<CqlDateTime> dt_ = QICoreCommon_4_0_000.Instance.toInterval(context, ds_);
-            CqlDateTime du_ = context.Operators.Start(dt_);
-            CqlDate dv_ = context.Operators.DateFrom(du_);
-            bool? dw_ = context.Operators.SameAs(dq_, dv_, "day");
-            bool? dx_ = context.Operators.And(dl_, dw_);
-            DataType dy_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Anxiety?.Value;
-            object dz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dy_);
-            bool? ea_ = context.Operators.Not((bool?)(dz_ is null));
-            bool? eb_ = context.Operators.And(dx_, ea_);
-            DataType ec_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Value;
-            object ed_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ec_);
-            bool? ee_ = context.Operators.Not((bool?)(ed_ is null));
-            bool? ef_ = context.Operators.And(eb_, ee_);
-            return ef_;
+            bool? dd_ = context.Operators.Not((bool?)(dc_ is null));
+            bool? de_ = context.Operators.And(da_, dd_);
+            return de_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?> ag_ = context.Operators.Where<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?>(ae_, af_);
+        IEnumerable<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?> af_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation, Observation>, (CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?>(ac_, ad_, ae_);
 
-        CqlDate ah_((CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? tuple_cbgpsarvwrsewlglehinjanim) {
-            DataType eg_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Effective;
-            object eh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eg_);
-            CqlInterval<CqlDateTime> ei_ = QICoreCommon_4_0_000.Instance.toInterval(context, eh_);
-            CqlDateTime ej_ = context.Operators.Start(ei_);
-            CqlDate ek_ = context.Operators.DateFrom(ej_);
-            return ek_;
+        CqlDate ag_((CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)? tuple_cbgpsarvwrsewlglehinjanim) {
+            DataType df_ = tuple_cbgpsarvwrsewlglehinjanim?.Promis29Sleep?.Effective;
+            object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
+            CqlInterval<CqlDateTime> dh_ = QICoreCommon_4_0_000.Instance.toInterval(context, dg_);
+            CqlDateTime di_ = context.Operators.Start(dh_);
+            CqlDate dj_ = context.Operators.DateFrom(di_);
+            return dj_;
         }
 
-        IEnumerable<CqlDate> ai_ = context.Operators.Select<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?, CqlDate>(ag_, ah_);
-        IEnumerable<CqlDate> aj_ = context.Operators.Distinct<CqlDate>(ai_);
-        return aj_;
+        IEnumerable<CqlDate> ah_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation Promis29Sleep, Observation Promis29SocialRoles, Observation Promis29Physical, Observation Promis29Pain, Observation Promis29Fatigue, Observation Promis29Depression, Observation Promis29Anxiety)?, CqlDate>(af_, ag_);
+        return ah_;
     }
 
 
@@ -738,57 +700,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_PROMIS29_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? m_ = (CqlTupleMetadata_DSZKEYVbCINNIeAQiZdVaEJhG, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? j_ = (CqlTupleMetadata_DSZKEYVbCINNIeAQiZdVaEJhG, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? tuple_kmpntxjuhkpbcwgftqigieao) {
-            Period n_ = tuple_kmpntxjuhkpbcwgftqigieao?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_kmpntxjuhkpbcwgftqigieao?.InitialPROMIS29Date);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_kmpntxjuhkpbcwgftqigieao?.FollowupPROMIS29Date);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? tuple_kmpntxjuhkpbcwgftqigieao) {
+            Period k_ = tuple_kmpntxjuhkpbcwgftqigieao?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_kmpntxjuhkpbcwgftqigieao?.InitialPROMIS29Date);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_kmpntxjuhkpbcwgftqigieao?.FollowupPROMIS29Date);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? tuple_kmpntxjuhkpbcwgftqigieao) => tuple_kmpntxjuhkpbcwgftqigieao?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)? tuple_kmpntxjuhkpbcwgftqigieao) => tuple_kmpntxjuhkpbcwgftqigieao?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialPROMIS29Date, CqlDate FollowupPROMIS29Date)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -811,49 +764,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? q_ = (CqlTupleMetadata_GAdRFKRaHUUGJcVHWQWRUjhRH, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? o_ = (CqlTupleMetadata_GAdRFKRaHUUGJcVHWQWRUjhRH, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
-            DataType r_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
+            DataType p_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
-            DataType ak_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
+            DataType ai_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -867,57 +818,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_VR12_Oblique_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? m_ = (CqlTupleMetadata_FQKGdEYLiDFGMNAUAMETIHUQT, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? j_ = (CqlTupleMetadata_FQKGdEYLiDFGMNAUAMETIHUQT, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? tuple_fppktdiagiekhptnsbacpswh) {
-            Period n_ = tuple_fppktdiagiekhptnsbacpswh?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_fppktdiagiekhptnsbacpswh?.InitialVR12ObliqueDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_fppktdiagiekhptnsbacpswh?.FollowupVR12ObliqueDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? tuple_fppktdiagiekhptnsbacpswh) {
+            Period k_ = tuple_fppktdiagiekhptnsbacpswh?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_fppktdiagiekhptnsbacpswh?.InitialVR12ObliqueDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_fppktdiagiekhptnsbacpswh?.FollowupVR12ObliqueDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? tuple_fppktdiagiekhptnsbacpswh) => tuple_fppktdiagiekhptnsbacpswh?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)? tuple_fppktdiagiekhptnsbacpswh) => tuple_fppktdiagiekhptnsbacpswh?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12ObliqueDate, CqlDate FollowupVR12ObliqueDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -940,49 +882,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? q_ = (CqlTupleMetadata_GAdRFKRaHUUGJcVHWQWRUjhRH, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? o_ = (CqlTupleMetadata_GAdRFKRaHUUGJcVHWQWRUjhRH, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
-            DataType r_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
+            DataType p_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12PhysicalAssessment?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
-            DataType ak_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)? tuple_gadrfkrahuugjcvhwqwrujhrh) {
+            DataType ai_ = tuple_gadrfkrahuugjcvhwqwrujhrh?.VR12MentalAssessment?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation VR12MentalAssessment, Observation VR12PhysicalAssessment)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -996,57 +936,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_VR12_Orthogonal_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? m_ = (CqlTupleMetadata_HSSAQEFQAOXLjUcOKGgicELWB, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? j_ = (CqlTupleMetadata_HSSAQEFQAOXLjUcOKGgicELWB, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? tuple_fansvmjaedmvsdoyrozxdlsai) {
-            Period n_ = tuple_fansvmjaedmvsdoyrozxdlsai?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_fansvmjaedmvsdoyrozxdlsai?.InitialVR12OrthogonalDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_fansvmjaedmvsdoyrozxdlsai?.FollowupVR12OrthogonalDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? tuple_fansvmjaedmvsdoyrozxdlsai) {
+            Period k_ = tuple_fansvmjaedmvsdoyrozxdlsai?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_fansvmjaedmvsdoyrozxdlsai?.InitialVR12OrthogonalDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_fansvmjaedmvsdoyrozxdlsai?.FollowupVR12OrthogonalDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? tuple_fansvmjaedmvsdoyrozxdlsai) => tuple_fansvmjaedmvsdoyrozxdlsai?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)? tuple_fansvmjaedmvsdoyrozxdlsai) => tuple_fansvmjaedmvsdoyrozxdlsai?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR12OrthogonalDate, CqlDate FollowupVR12OrthogonalDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1069,49 +1000,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? q_ = (CqlTupleMetadata_DUcFTCLcQEWDGGQdFCWTHFaUK, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? o_ = (CqlTupleMetadata_DUcFTCLcQEWDGGQdFCWTHFaUK, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
-            DataType r_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
+            DataType p_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
-            DataType ak_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
+            DataType ai_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -1125,57 +1054,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_VR36_Oblique_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? m_ = (CqlTupleMetadata_HQfcMfhQUSTNYMWSgJHiFeahQ, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? j_ = (CqlTupleMetadata_HQfcMfhQUSTNYMWSgJHiFeahQ, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? tuple_elxicyhrdpyzpqyjphdifbiga) {
-            Period n_ = tuple_elxicyhrdpyzpqyjphdifbiga?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_elxicyhrdpyzpqyjphdifbiga?.InitialVR36ObliqueDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_elxicyhrdpyzpqyjphdifbiga?.FollowupVR36ObliqueDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? tuple_elxicyhrdpyzpqyjphdifbiga) {
+            Period k_ = tuple_elxicyhrdpyzpqyjphdifbiga?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_elxicyhrdpyzpqyjphdifbiga?.InitialVR36ObliqueDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_elxicyhrdpyzpqyjphdifbiga?.FollowupVR36ObliqueDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? tuple_elxicyhrdpyzpqyjphdifbiga) => tuple_elxicyhrdpyzpqyjphdifbiga?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)? tuple_elxicyhrdpyzpqyjphdifbiga) => tuple_elxicyhrdpyzpqyjphdifbiga?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36ObliqueDate, CqlDate FollowupVR36ObliqueDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1198,49 +1118,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? q_ = (CqlTupleMetadata_DUcFTCLcQEWDGGQdFCWTHFaUK, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? o_ = (CqlTupleMetadata_DUcFTCLcQEWDGGQdFCWTHFaUK, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
-            DataType r_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
+            DataType p_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36PhysicalAssessment?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
-            DataType ak_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)? tuple_ducftclcqewdggqdfcwthfauk) {
+            DataType ai_ = tuple_ducftclcqewdggqdfcwthfauk?.VR36MentalAssessment?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation VR36MentalAssessment, Observation VR36PhysicalAssessment)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -1254,57 +1172,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_VR36_Orthogonal_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? m_ = (CqlTupleMetadata_BFZHWdOOROjSjFSECHcQiaZZZ, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? j_ = (CqlTupleMetadata_BFZHWdOOROjSjFSECHcQiaZZZ, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? tuple_fucqujadjizabihdffformht) {
-            Period n_ = tuple_fucqujadjizabihdffformht?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_fucqujadjizabihdffformht?.InitialVR36OrthogonalDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_fucqujadjizabihdffformht?.FollowupVR36OrthogonalDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? tuple_fucqujadjizabihdffformht) {
+            Period k_ = tuple_fucqujadjizabihdffformht?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_fucqujadjizabihdffformht?.InitialVR36OrthogonalDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_fucqujadjizabihdffformht?.FollowupVR36OrthogonalDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? tuple_fucqujadjizabihdffformht) => tuple_fucqujadjizabihdffformht?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)? tuple_fucqujadjizabihdffformht) => tuple_fucqujadjizabihdffformht?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialVR36OrthogonalDate, CqlDate FollowupVR36OrthogonalDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1327,49 +1236,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? q_ = (CqlTupleMetadata_EBLWeAeedHPAfOJXKPZJKSCUf, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? o_ = (CqlTupleMetadata_EBLWeAeedHPAfOJXKPZJKSCUf, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? tuple_fnofxckadaeusjerhbdqfoshe) {
-            DataType r_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQEmotional?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQEmotional as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? tuple_fnofxckadaeusjerhbdqfoshe) {
+            DataType p_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQEmotional?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQEmotional?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? tuple_fnofxckadaeusjerhbdqfoshe) {
-            DataType ak_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)? tuple_fnofxckadaeusjerhbdqfoshe) {
+            DataType ai_ = tuple_fnofxckadaeusjerhbdqfoshe?.MLHFQPhysical?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation MLHFQPhysical, Observation MLHFQEmotional)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -1383,57 +1290,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_MLHFQ_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? m_ = (CqlTupleMetadata_CcaWSNDiVeaLebVKKWWWiBcEU, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? j_ = (CqlTupleMetadata_CcaWSNDiVeaLebVKKWWWiBcEU, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? tuple_ncdawctnmbfmtibmihsfbaig) {
-            Period n_ = tuple_ncdawctnmbfmtibmihsfbaig?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_ncdawctnmbfmtibmihsfbaig?.InitialMLHFQDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_ncdawctnmbfmtibmihsfbaig?.FollowupMLHFQDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? tuple_ncdawctnmbfmtibmihsfbaig) {
+            Period k_ = tuple_ncdawctnmbfmtibmihsfbaig?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_ncdawctnmbfmtibmihsfbaig?.InitialMLHFQDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_ncdawctnmbfmtibmihsfbaig?.FollowupMLHFQDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? tuple_ncdawctnmbfmtibmihsfbaig) => tuple_ncdawctnmbfmtibmihsfbaig?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)? tuple_ncdawctnmbfmtibmihsfbaig) => tuple_ncdawctnmbfmtibmihsfbaig?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialMLHFQDate, CqlDate FollowupMLHFQDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1456,49 +1354,47 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation>> i_ = context.Operators.CrossJoin<Observation, Observation>(d_, h_);
 
         (CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? j_(ValueTuple<Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? q_ = (CqlTupleMetadata_DFKXORghhYafccUSbQaMfNTDj, _valueTuple.Item1, _valueTuple.Item2);
-            return q_;
+            (CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? o_ = (CqlTupleMetadata_DFKXORghhYafccUSbQaMfNTDj, _valueTuple.Item1, _valueTuple.Item2);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?> k_ = context.Operators.Select<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?>(i_, j_);
 
-        bool? l_((CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? tuple_dfkxorghhyafccusbqamfntdj) {
-            DataType r_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item?.Effective;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
-            CqlDateTime u_ = context.Operators.Start(t_);
-            CqlDate v_ = context.Operators.DateFrom(u_);
-            DataType w_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Summary?.Effective;
-            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-            CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlDate aa_ = context.Operators.DateFrom(z_);
-            bool? ab_ = context.Operators.SameAs(v_, aa_, "day");
-            DataType ac_ = (tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item as Observation)?.Value;
-            object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            DataType ag_ = (tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Summary as Observation)?.Value;
-            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(af_, ai_);
-            return aj_;
+        bool? k_((CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? tuple_dfkxorghhyafccusbqamfntdj) {
+            DataType p_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item?.Effective;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            DataType u_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Summary?.Effective;
+            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDate y_ = context.Operators.DateFrom(x_);
+            bool? z_ = context.Operators.SameAs(t_, y_, "day");
+            DataType aa_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item?.Value;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
+            bool? ad_ = context.Operators.And(z_, ac_);
+            DataType ae_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Summary?.Value;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+            bool? ah_ = context.Operators.And(ad_, ag_);
+            return ah_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?> m_ = context.Operators.Where<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?>(k_, l_);
+        IEnumerable<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?> l_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation>, (CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?>(i_, j_, k_);
 
-        CqlDate n_((CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? tuple_dfkxorghhyafccusbqamfntdj) {
-            DataType ak_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item?.Effective;
-            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlDate ao_ = context.Operators.DateFrom(an_);
-            return ao_;
+        CqlDate m_((CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)? tuple_dfkxorghhyafccusbqamfntdj) {
+            DataType ai_ = tuple_dfkxorghhyafccusbqamfntdj?.KCCQ12Item?.Effective;
+            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
+            CqlDateTime al_ = context.Operators.Start(ak_);
+            CqlDate am_ = context.Operators.DateFrom(al_);
+            return am_;
         }
 
-        IEnumerable<CqlDate> o_ = context.Operators.Select<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?, CqlDate>(m_, n_);
-        IEnumerable<CqlDate> p_ = context.Operators.Distinct<CqlDate>(o_);
-        return p_;
+        IEnumerable<CqlDate> n_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation KCCQ12Item, Observation KCCQ12Summary)?, CqlDate>(l_, m_);
+        return n_;
     }
 
 
@@ -1512,57 +1408,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_KCCQ12_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? m_ = (CqlTupleMetadata_EQQLFFBVIbLIQLiZDNfeYdMU, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? j_ = (CqlTupleMetadata_EQQLFFBVIbLIQLiZDNfeYdMU, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? tuple_eoahgtwwdfqijhcjzqnvidvuo) {
-            Period n_ = tuple_eoahgtwwdfqijhcjzqnvidvuo?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_eoahgtwwdfqijhcjzqnvidvuo?.InitialKCCQ12Date);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_eoahgtwwdfqijhcjzqnvidvuo?.FollowupKCCQ12Date);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? tuple_eoahgtwwdfqijhcjzqnvidvuo) {
+            Period k_ = tuple_eoahgtwwdfqijhcjzqnvidvuo?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_eoahgtwwdfqijhcjzqnvidvuo?.InitialKCCQ12Date);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_eoahgtwwdfqijhcjzqnvidvuo?.FollowupKCCQ12Date);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? tuple_eoahgtwwdfqijhcjzqnvidvuo) => tuple_eoahgtwwdfqijhcjzqnvidvuo?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)? tuple_eoahgtwwdfqijhcjzqnvidvuo) => tuple_eoahgtwwdfqijhcjzqnvidvuo?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQ12Date, CqlDate FollowupKCCQ12Date)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1601,109 +1488,91 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation>> y_ = context.Operators.CrossJoin<Observation, Observation, Observation, Observation, Observation, Observation>(d_, h_, l_, p_, t_, x_);
 
         (CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? z_(ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? ag_ = (CqlTupleMetadata_BbPMcXSJeOeGdRcaZWGYPhGBL, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4, _valueTuple.Item5, _valueTuple.Item6);
-            return ag_;
+            (CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? ae_ = (CqlTupleMetadata_BbPMcXSJeOeGdRcaZWGYPhGBL, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4, _valueTuple.Item5, _valueTuple.Item6);
+            return ae_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?> aa_ = context.Operators.Select<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation>, (CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?>(y_, z_);
 
-        bool? ab_((CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? tuple_etfcawdpmcqfbnayqdmdqqsdn) {
-            DataType ah_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality?.Effective;
-            object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            CqlInterval<CqlDateTime> aj_ = QICoreCommon_4_0_000.Instance.toInterval(context, ai_);
-            CqlDateTime ak_ = context.Operators.Start(aj_);
-            CqlDate al_ = context.Operators.DateFrom(ak_);
-            DataType am_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptomStability?.Effective;
-            object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-            CqlInterval<CqlDateTime> ao_ = QICoreCommon_4_0_000.Instance.toInterval(context, an_);
-            CqlDateTime ap_ = context.Operators.Start(ao_);
-            CqlDate aq_ = context.Operators.DateFrom(ap_);
-            bool? ar_ = context.Operators.SameAs(al_, aq_, "day");
-            DataType as_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptomStability as Observation)?.Value;
-            object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
-            bool? au_ = context.Operators.Not((bool?)(at_ is null));
-            bool? av_ = context.Operators.And(ar_, au_);
-            object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            CqlInterval<CqlDateTime> ay_ = QICoreCommon_4_0_000.Instance.toInterval(context, ax_);
-            CqlDateTime az_ = context.Operators.Start(ay_);
-            CqlDate ba_ = context.Operators.DateFrom(az_);
-            DataType bb_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSelfEfficacy?.Effective;
+        bool? aa_((CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? tuple_etfcawdpmcqfbnayqdmdqqsdn) {
+            DataType af_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality?.Effective;
+            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+            CqlInterval<CqlDateTime> ah_ = QICoreCommon_4_0_000.Instance.toInterval(context, ag_);
+            CqlDateTime ai_ = context.Operators.Start(ah_);
+            CqlDate aj_ = context.Operators.DateFrom(ai_);
+            DataType ak_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptomStability?.Effective;
+            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+            CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
+            CqlDateTime an_ = context.Operators.Start(am_);
+            CqlDate ao_ = context.Operators.DateFrom(an_);
+            bool? ap_ = context.Operators.SameAs(aj_, ao_, "day");
+            DataType aq_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptomStability?.Value;
+            object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
+            bool? as_ = context.Operators.Not((bool?)(ar_ is null));
+            bool? at_ = context.Operators.And(ap_, as_);
+            DataType au_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSelfEfficacy?.Effective;
+            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+            CqlInterval<CqlDateTime> aw_ = QICoreCommon_4_0_000.Instance.toInterval(context, av_);
+            CqlDateTime ax_ = context.Operators.Start(aw_);
+            CqlDate ay_ = context.Operators.DateFrom(ax_);
+            bool? az_ = context.Operators.SameAs(aj_, ay_, "day");
+            bool? ba_ = context.Operators.And(at_, az_);
+            DataType bb_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSelfEfficacy?.Value;
             object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
-            CqlInterval<CqlDateTime> bd_ = QICoreCommon_4_0_000.Instance.toInterval(context, bc_);
-            CqlDateTime be_ = context.Operators.Start(bd_);
-            CqlDate bf_ = context.Operators.DateFrom(be_);
-            bool? bg_ = context.Operators.SameAs(ba_, bf_, "day");
-            bool? bh_ = context.Operators.And(av_, bg_);
-            DataType bi_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSelfEfficacy as Observation)?.Value;
-            object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
-            bool? bk_ = context.Operators.Not((bool?)(bj_ is null));
-            bool? bl_ = context.Operators.And(bh_, bk_);
-            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            CqlInterval<CqlDateTime> bo_ = QICoreCommon_4_0_000.Instance.toInterval(context, bn_);
-            CqlDateTime bp_ = context.Operators.Start(bo_);
-            CqlDate bq_ = context.Operators.DateFrom(bp_);
-            DataType br_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptoms?.Effective;
-            object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-            CqlInterval<CqlDateTime> bt_ = QICoreCommon_4_0_000.Instance.toInterval(context, bs_);
-            CqlDateTime bu_ = context.Operators.Start(bt_);
-            CqlDate bv_ = context.Operators.DateFrom(bu_);
-            bool? bw_ = context.Operators.SameAs(bq_, bv_, "day");
-            bool? bx_ = context.Operators.And(bl_, bw_);
-            DataType by_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptoms as Observation)?.Value;
-            object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-            bool? ca_ = context.Operators.Not((bool?)(bz_ is null));
-            bool? cb_ = context.Operators.And(bx_, ca_);
-            object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            CqlInterval<CqlDateTime> ce_ = QICoreCommon_4_0_000.Instance.toInterval(context, cd_);
-            CqlDateTime cf_ = context.Operators.Start(ce_);
-            CqlDate cg_ = context.Operators.DateFrom(cf_);
-            DataType ch_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQPhysicalLimits?.Effective;
-            object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-            CqlInterval<CqlDateTime> cj_ = QICoreCommon_4_0_000.Instance.toInterval(context, ci_);
-            CqlDateTime ck_ = context.Operators.Start(cj_);
-            CqlDate cl_ = context.Operators.DateFrom(ck_);
-            bool? cm_ = context.Operators.SameAs(cg_, cl_, "day");
-            bool? cn_ = context.Operators.And(cb_, cm_);
-            DataType co_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQPhysicalLimits as Observation)?.Value;
-            object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
-            bool? cq_ = context.Operators.Not((bool?)(cp_ is null));
-            bool? cr_ = context.Operators.And(cn_, cq_);
-            object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            CqlInterval<CqlDateTime> cu_ = QICoreCommon_4_0_000.Instance.toInterval(context, ct_);
-            CqlDateTime cv_ = context.Operators.Start(cu_);
-            CqlDate cw_ = context.Operators.DateFrom(cv_);
-            DataType cx_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSocialLimits?.Effective;
-            object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
-            CqlInterval<CqlDateTime> cz_ = QICoreCommon_4_0_000.Instance.toInterval(context, cy_);
-            CqlDateTime da_ = context.Operators.Start(cz_);
-            CqlDate db_ = context.Operators.DateFrom(da_);
-            bool? dc_ = context.Operators.SameAs(cw_, db_, "day");
-            bool? dd_ = context.Operators.And(cr_, dc_);
-            DataType de_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSocialLimits as Observation)?.Value;
-            object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
-            bool? dg_ = context.Operators.Not((bool?)(df_ is null));
-            bool? dh_ = context.Operators.And(dd_, dg_);
-            DataType di_ = (tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality as Observation)?.Value;
-            object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-            bool? dk_ = context.Operators.Not((bool?)(dj_ is null));
-            bool? dl_ = context.Operators.And(dh_, dk_);
-            return dl_;
+            bool? bd_ = context.Operators.Not((bool?)(bc_ is null));
+            bool? be_ = context.Operators.And(ba_, bd_);
+            DataType bf_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptoms?.Effective;
+            object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
+            CqlInterval<CqlDateTime> bh_ = QICoreCommon_4_0_000.Instance.toInterval(context, bg_);
+            CqlDateTime bi_ = context.Operators.Start(bh_);
+            CqlDate bj_ = context.Operators.DateFrom(bi_);
+            bool? bk_ = context.Operators.SameAs(aj_, bj_, "day");
+            bool? bl_ = context.Operators.And(be_, bk_);
+            DataType bm_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSymptoms?.Value;
+            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
+            bool? bo_ = context.Operators.Not((bool?)(bn_ is null));
+            bool? bp_ = context.Operators.And(bl_, bo_);
+            DataType bq_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQPhysicalLimits?.Effective;
+            object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+            CqlInterval<CqlDateTime> bs_ = QICoreCommon_4_0_000.Instance.toInterval(context, br_);
+            CqlDateTime bt_ = context.Operators.Start(bs_);
+            CqlDate bu_ = context.Operators.DateFrom(bt_);
+            bool? bv_ = context.Operators.SameAs(aj_, bu_, "day");
+            bool? bw_ = context.Operators.And(bp_, bv_);
+            DataType bx_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQPhysicalLimits?.Value;
+            object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
+            bool? bz_ = context.Operators.Not((bool?)(by_ is null));
+            bool? ca_ = context.Operators.And(bw_, bz_);
+            DataType cb_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSocialLimits?.Effective;
+            object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+            CqlInterval<CqlDateTime> cd_ = QICoreCommon_4_0_000.Instance.toInterval(context, cc_);
+            CqlDateTime ce_ = context.Operators.Start(cd_);
+            CqlDate cf_ = context.Operators.DateFrom(ce_);
+            bool? cg_ = context.Operators.SameAs(aj_, cf_, "day");
+            bool? ch_ = context.Operators.And(ca_, cg_);
+            DataType ci_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQSocialLimits?.Value;
+            object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+            bool? ck_ = context.Operators.Not((bool?)(cj_ is null));
+            bool? cl_ = context.Operators.And(ch_, ck_);
+            DataType cm_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality?.Value;
+            object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+            bool? co_ = context.Operators.Not((bool?)(cn_ is null));
+            bool? cp_ = context.Operators.And(cl_, co_);
+            return cp_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?> ac_ = context.Operators.Where<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?>(aa_, ab_);
+        IEnumerable<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?> ab_ = context.Operators.SelectWhere<ValueTuple<Observation, Observation, Observation, Observation, Observation, Observation>, (CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?>(y_, z_, aa_);
 
-        CqlDate ad_((CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? tuple_etfcawdpmcqfbnayqdmdqqsdn) {
-            DataType dm_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality?.Effective;
-            object dn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dm_);
-            CqlInterval<CqlDateTime> do_ = QICoreCommon_4_0_000.Instance.toInterval(context, dn_);
-            CqlDateTime dp_ = context.Operators.Start(do_);
-            CqlDate dq_ = context.Operators.DateFrom(dp_);
-            return dq_;
+        CqlDate ac_((CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)? tuple_etfcawdpmcqfbnayqdmdqqsdn) {
+            DataType cq_ = tuple_etfcawdpmcqfbnayqdmdqqsdn?.KCCQLifeQuality?.Effective;
+            object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+            CqlInterval<CqlDateTime> cs_ = QICoreCommon_4_0_000.Instance.toInterval(context, cr_);
+            CqlDateTime ct_ = context.Operators.Start(cs_);
+            CqlDate cu_ = context.Operators.DateFrom(ct_);
+            return cu_;
         }
 
-        IEnumerable<CqlDate> ae_ = context.Operators.Select<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?, CqlDate>(ac_, ad_);
-        IEnumerable<CqlDate> af_ = context.Operators.Distinct<CqlDate>(ae_);
-        return af_;
+        IEnumerable<CqlDate> ad_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation KCCQLifeQuality, Observation KCCQSymptomStability, Observation KCCQSelfEfficacy, Observation KCCQSymptoms, Observation KCCQPhysicalLimits, Observation KCCQSocialLimits)?, CqlDate>(ab_, ac_);
+        return ad_;
     }
 
 
@@ -1717,57 +1586,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_KCCQ_Domain_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? m_ = (CqlTupleMetadata_HEFWLcHhCNCOQegEOfjWTXiGN, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? j_ = (CqlTupleMetadata_HEFWLcHhCNCOQegEOfjWTXiGN, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? tuple_hrluhbcfcsvnvrrnjajahdcea) {
-            Period n_ = tuple_hrluhbcfcsvnvrrnjajahdcea?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_hrluhbcfcsvnvrrnjajahdcea?.InitialKCCQAssessmentDate);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_hrluhbcfcsvnvrrnjajahdcea?.FollowupKCCQAssessmentDate);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? tuple_hrluhbcfcsvnvrrnjajahdcea) {
+            Period k_ = tuple_hrluhbcfcsvnvrrnjajahdcea?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_hrluhbcfcsvnvrrnjajahdcea?.InitialKCCQAssessmentDate);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_hrluhbcfcsvnvrrnjajahdcea?.FollowupKCCQAssessmentDate);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? tuple_hrluhbcfcsvnvrrnjajahdcea) => tuple_hrluhbcfcsvnvrrnjajahdcea?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)? tuple_hrluhbcfcsvnvrrnjajahdcea) => tuple_hrluhbcfcsvnvrrnjajahdcea?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQAssessmentDate, CqlDate FollowupKCCQAssessmentDate)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 
@@ -1785,26 +1645,25 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isAssessmentPerformed(context, c_);
 
         bool? e_(Observation KCCQSummaryScore) {
-            DataType j_ = (KCCQSummaryScore as Observation)?.Value;
-            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
-            bool? l_ = context.Operators.Not((bool?)(k_ is null));
-            return l_;
+            DataType i_ = KCCQSummaryScore?.Value;
+            object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
+            bool? k_ = context.Operators.Not((bool?)(j_ is null));
+            return k_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
 
-        CqlDate g_(Observation KCCQSummaryScore) {
-            DataType m_ = KCCQSummaryScore?.Effective;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
-            CqlDateTime p_ = context.Operators.Start(o_);
-            CqlDate q_ = context.Operators.DateFrom(p_);
-            return q_;
+        CqlDate f_(Observation KCCQSummaryScore) {
+            DataType l_ = KCCQSummaryScore?.Effective;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            CqlDateTime o_ = context.Operators.Start(n_);
+            CqlDate p_ = context.Operators.DateFrom(o_);
+            return p_;
         }
 
-        IEnumerable<CqlDate> h_ = context.Operators.Select<Observation, CqlDate>(f_, g_);
-        IEnumerable<CqlDate> i_ = context.Operators.Distinct<CqlDate>(h_);
-        return i_;
+        IEnumerable<CqlDate> g_ = context.Operators.WhereSelect<Observation, CqlDate>(d_, e_, f_);
+        IEnumerable<CqlDate> h_ = context.Operators.Distinct<CqlDate>(g_);
+        return h_;
     }
 
 
@@ -1818,57 +1677,48 @@ public partial class CMS90FHIRFSAforHeartFailure_1_0_000 : ILibrary, ISingleton<
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounters(context);
         IEnumerable<CqlDate> b_ = this.Date_KCCQ_Total_Assessment_Completed(context);
-        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> d_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
+        IEnumerable<ValueTuple<Encounter, CqlDate, CqlDate>> c_ = context.Operators.CrossJoin<Encounter, CqlDate, CqlDate>(a_, b_, b_);
 
-        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? e_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
-            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? m_ = (CqlTupleMetadata_DggZKjEbQUfLADMDMBeASLDR, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+        (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? d_(ValueTuple<Encounter, CqlDate, CqlDate> _valueTuple) {
+            (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? j_ = (CqlTupleMetadata_DggZKjEbQUfLADMDMBeASLDR, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?> f_ = context.Operators.Select<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? tuple_dgrojeekdvizsvyisepdjhjgj) {
-            Period n_ = tuple_dgrojeekdvizsvyisepdjhjgj?.ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime p_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
-            CqlDateTime r_ = context.Operators.End(q_);
-            CqlQuantity s_ = context.Operators.Quantity(180m, "days");
-            CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-            bool? u_ = context.Operators.SameOrBefore(p_, t_, "day");
-            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(tuple_dgrojeekdvizsvyisepdjhjgj?.InitialKCCQTotalScore);
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime y_ = context.Operators.End(x_);
-            CqlQuantity z_ = context.Operators.Quantity(14m, "days");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-            CqlDateTime ai_ = context.Operators.End(ah_);
-            bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-            bool? ak_ = context.Operators.And(af_, aj_);
-            bool? al_ = context.Operators.And(u_, ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(tuple_dgrojeekdvizsvyisepdjhjgj?.FollowupKCCQTotalScore);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlDate ap_ = context.Operators.DateFrom(v_);
-            CqlQuantity aq_ = context.Operators.Quantity(30m, "days");
-            CqlDate ar_ = context.Operators.Add(ap_, aq_);
-            CqlDate at_ = context.Operators.DateFrom(v_);
-            CqlDate av_ = context.Operators.Add(at_, s_);
-            CqlInterval<CqlDate> aw_ = context.Operators.Interval(ar_, av_, true, true);
-            bool? ax_ = context.Operators.In<CqlDate>(an_, aw_, "day");
-            bool? ay_ = context.Operators.And(al_, ax_);
-            return ay_;
+        bool? e_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? tuple_dgrojeekdvizsvyisepdjhjgj) {
+            Period k_ = tuple_dgrojeekdvizsvyisepdjhjgj?.ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            CqlDateTime m_ = context.Operators.End(l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            CqlDateTime o_ = context.Operators.End(n_);
+            CqlQuantity p_ = context.Operators.Quantity(180m, "days");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            bool? r_ = context.Operators.SameOrBefore(m_, q_, "day");
+            CqlDateTime s_ = context.Operators.ConvertDateToDateTime(tuple_dgrojeekdvizsvyisepdjhjgj?.InitialKCCQTotalScore);
+            CqlQuantity t_ = context.Operators.Quantity(14m, "days");
+            CqlDateTime u_ = context.Operators.Subtract(m_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, m_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(s_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(m_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(r_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(tuple_dgrojeekdvizsvyisepdjhjgj?.FollowupKCCQTotalScore);
+            CqlDate ab_ = context.Operators.DateFrom(aa_);
+            CqlDate ac_ = context.Operators.DateFrom(s_);
+            CqlQuantity ad_ = context.Operators.Quantity(30m, "days");
+            CqlDate ae_ = context.Operators.Add(ac_, ad_);
+            CqlDate af_ = context.Operators.Add(ac_, p_);
+            CqlInterval<CqlDate> ag_ = context.Operators.Interval(ae_, af_, true, true);
+            bool? ah_ = context.Operators.In<CqlDate>(ab_, ag_, "day");
+            bool? ai_ = context.Operators.And(z_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?>(f_, g_);
-        Encounter i_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? tuple_dgrojeekdvizsvyisepdjhjgj) => tuple_dgrojeekdvizsvyisepdjhjgj?.ValidEncounters;
-        IEnumerable<Encounter> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?, Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Distinct<Encounter>(j_);
-        bool? l_ = context.Operators.Exists<Encounter>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, CqlDate, CqlDate>, (CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)? tuple_dgrojeekdvizsvyisepdjhjgj) => tuple_dgrojeekdvizsvyisepdjhjgj?.ValidEncounters;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter ValidEncounters, CqlDate InitialKCCQTotalScore, CqlDate FollowupKCCQTotalScore)?, Encounter>(f_, g_);
+        bool? i_ = context.Operators.Exists<Encounter>(h_);
+        return i_;
     }
 
 

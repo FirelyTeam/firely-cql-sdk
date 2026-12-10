@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS142FHIRCommWithDrManagingDiab", "1.0.000")]
 public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingleton<CMS142FHIRCommWithDrManagingDiab_1_0_000>
 {
@@ -232,32 +232,28 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
 
 
     [CqlFunctionDefinition("isVerified")]
-    public bool? isVerified(CqlContext context, object condition)
+    public bool? isVerified(CqlContext context, Condition condition)
     {
-        object a_ = context.Operators.LateBoundProperty<object>(condition, "verificationStatus");
-        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
+        CodeableConcept a_ = condition?.VerificationStatus;
+        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_);
         bool? c_ = context.Operators.Not((bool?)(b_ is null));
-        CqlConcept e_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode f_ = QICoreCommon_4_0_000.Instance.confirmed(context);
-        CqlConcept g_ = context.Operators.ConvertCodeToConcept(f_);
-        bool? h_ = context.Operators.Equivalent(e_, g_);
-        CqlConcept j_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode k_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlCode d_ = QICoreCommon_4_0_000.Instance.confirmed(context);
+        CqlConcept e_ = context.Operators.ConvertCodeToConcept(d_);
+        bool? f_ = context.Operators.Equivalent(b_, e_);
+        CqlCode g_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlConcept h_ = context.Operators.ConvertCodeToConcept(g_);
+        bool? i_ = context.Operators.Equivalent(b_, h_);
+        bool? j_ = context.Operators.Or(f_, i_);
+        CqlCode k_ = QICoreCommon_4_0_000.Instance.provisional(context);
         CqlConcept l_ = context.Operators.ConvertCodeToConcept(k_);
-        bool? m_ = context.Operators.Equivalent(j_, l_);
-        bool? n_ = context.Operators.Or(h_, m_);
-        CqlConcept p_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode q_ = QICoreCommon_4_0_000.Instance.provisional(context);
-        CqlConcept r_ = context.Operators.ConvertCodeToConcept(q_);
-        bool? s_ = context.Operators.Equivalent(p_, r_);
-        bool? t_ = context.Operators.Or(n_, s_);
-        CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode w_ = QICoreCommon_4_0_000.Instance.differential(context);
-        CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
-        bool? y_ = context.Operators.Equivalent(v_, x_);
-        bool? z_ = context.Operators.Or(t_, y_);
-        bool? aa_ = context.Operators.Implies(c_, z_);
-        return aa_;
+        bool? m_ = context.Operators.Equivalent(b_, l_);
+        bool? n_ = context.Operators.Or(j_, m_);
+        CqlCode o_ = QICoreCommon_4_0_000.Instance.differential(context);
+        CqlConcept p_ = context.Operators.ConvertCodeToConcept(o_);
+        bool? q_ = context.Operators.Equivalent(b_, p_);
+        bool? r_ = context.Operators.Or(n_, q_);
+        bool? s_ = context.Operators.Implies(c_, r_);
+        return s_;
     }
 
 
@@ -271,29 +267,27 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounter_During_Day_of_Measurement_Period(context);
 
-        IEnumerable<Encounter> b_(Encounter ValidQualifyingEncounter) {
+        bool? b_(Encounter ValidQualifyingEncounter) {
             CqlValueSet d_ = this.Diabetic_Retinopathy(context);
             IEnumerable<Condition> e_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-            IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-            IEnumerable<object> h_ = context.Operators.Union<object>(e_ as IEnumerable<object>, g_ as IEnumerable<object>);
+            IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+            IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_, f_);
 
-            bool? i_(object DiabeticRetinopathy) {
-                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabeticRetinopathy);
-                Period n_ = ValidQualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-                bool? p_ = context.Operators.Overlaps(m_, o_, "day");
-                bool? q_ = this.isVerified(context, DiabeticRetinopathy);
-                bool? r_ = context.Operators.And(p_, q_);
-                return r_;
+            bool? h_(Condition DiabeticRetinopathy) {
+                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabeticRetinopathy);
+                Period k_ = ValidQualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+                bool? m_ = context.Operators.Overlaps(j_, l_, "day");
+                bool? n_ = this.isVerified(context, DiabeticRetinopathy);
+                bool? o_ = context.Operators.And(m_, n_);
+                return o_;
             }
 
-            IEnumerable<object> j_ = context.Operators.Where<object>(h_, i_);
-            Encounter k_(object DiabeticRetinopathy) => ValidQualifyingEncounter;
-            IEnumerable<Encounter> l_ = context.Operators.Select<object, Encounter>(j_, k_);
-            return l_;
+            bool? i_ = context.Operators.AnyRelated<Condition>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -333,42 +327,40 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Macular_Exam(context);
         IEnumerable<Observation> b_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-clinical-result"));
 
-        IEnumerable<Observation> c_(Observation MacularExam) {
+        bool? c_(Observation MacularExam) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
-                Period l_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                DataType n_ = MacularExam?.Effective;
-                object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
-                CqlInterval<CqlDateTime> p_ = QICoreCommon_4_0_000.Instance.toInterval(context, o_);
-                bool? q_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(m_, p_, (string)default);
-                return q_;
+                Period j_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                DataType l_ = MacularExam?.Effective;
+                object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+                CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+                bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, n_, (string)default);
+                return o_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Observation j_(Encounter EncounterDiabeticRetinopathy) => MacularExam;
-            IEnumerable<Observation> k_ = context.Operators.Select<Encounter, Observation>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.SelectMany<Observation, Observation>(b_, c_);
+        IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
 
         bool? e_(Observation MacularExam) {
-            DataType r_ = MacularExam?.Value;
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-            bool? t_ = context.Operators.Not((bool?)(s_ is null));
-            Code<ObservationStatus> u_ = MacularExam?.StatusElement;
-            ObservationStatus? v_ = u_?.Value;
-            string w_ = context.Operators.Convert<string>(v_);
-            string[] x_ = [
+            DataType p_ = MacularExam?.Value;
+            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+            bool? r_ = context.Operators.Not((bool?)(q_ is null));
+            Code<ObservationStatus> s_ = MacularExam?.StatusElement;
+            ObservationStatus? t_ = s_?.Value;
+            string u_ = context.Operators.Convert<string>(t_);
+            string[] v_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? y_ = context.Operators.In<string>(w_, (IEnumerable<string>)x_);
-            bool? z_ = context.Operators.And(t_, y_);
-            return z_;
+            bool? w_ = context.Operators.In<string>(u_, (IEnumerable<string>)v_);
+            bool? x_ = context.Operators.And(r_, w_);
+            return x_;
         }
 
         IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
@@ -403,37 +395,34 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Level_of_Severity_of_Retinopathy_Findings(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communication"));
 
-        IEnumerable<Communication> c_(Communication LevelOfSeverityCommunicated) {
+        bool? c_(Communication LevelOfSeverityCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
-                FhirDateTime l_ = LevelOfSeverityCommunicated?.SentElement;
-                CqlDateTime m_ = context.Operators.Convert<CqlDateTime>(l_);
-                Period n_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-                CqlDateTime p_ = context.Operators.Start(o_);
-                bool? q_ = context.Operators.After(m_, p_, (string)default);
-                CqlDateTime s_ = context.Operators.Convert<CqlDateTime>(l_);
-                CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
-                bool? u_ = context.Operators.In<CqlDateTime>(s_, t_, "day");
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                FhirDateTime j_ = LevelOfSeverityCommunicated?.SentElement;
+                CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
+                Period l_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                bool? o_ = context.Operators.After(k_, n_, (string)default);
+                CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+                bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, "day");
+                bool? r_ = context.Operators.And(o_, q_);
+                return r_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => LevelOfSeverityCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication LevelOfSeverityCommunicated) {
-            Code<EventStatus> w_ = LevelOfSeverityCommunicated?.StatusElement;
-            EventStatus? x_ = w_?.Value;
-            string y_ = context.Operators.Convert<string>(x_);
-            bool? z_ = context.Operators.Equal(y_, "completed");
-            return z_;
+            Code<EventStatus> s_ = LevelOfSeverityCommunicated?.StatusElement;
+            EventStatus? t_ = s_?.Value;
+            string u_ = context.Operators.Convert<string>(t_);
+            bool? v_ = context.Operators.Equal(u_, "completed");
+            return v_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);
@@ -452,37 +441,34 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Macular_Edema_Findings_Absent(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communication"));
 
-        IEnumerable<Communication> c_(Communication MacularEdemaAbsentCommunicated) {
+        bool? c_(Communication MacularEdemaAbsentCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
-                FhirDateTime l_ = MacularEdemaAbsentCommunicated?.SentElement;
-                CqlDateTime m_ = context.Operators.Convert<CqlDateTime>(l_);
-                Period n_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-                CqlDateTime p_ = context.Operators.Start(o_);
-                bool? q_ = context.Operators.After(m_, p_, (string)default);
-                CqlDateTime s_ = context.Operators.Convert<CqlDateTime>(l_);
-                CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
-                bool? u_ = context.Operators.In<CqlDateTime>(s_, t_, "day");
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                FhirDateTime j_ = MacularEdemaAbsentCommunicated?.SentElement;
+                CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
+                Period l_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                bool? o_ = context.Operators.After(k_, n_, (string)default);
+                CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+                bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, "day");
+                bool? r_ = context.Operators.And(o_, q_);
+                return r_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => MacularEdemaAbsentCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication MacularEdemaAbsentCommunicated) {
-            Code<EventStatus> w_ = MacularEdemaAbsentCommunicated?.StatusElement;
-            EventStatus? x_ = w_?.Value;
-            string y_ = context.Operators.Convert<string>(x_);
-            bool? z_ = context.Operators.Equal(y_, "completed");
-            return z_;
+            Code<EventStatus> s_ = MacularEdemaAbsentCommunicated?.StatusElement;
+            EventStatus? t_ = s_?.Value;
+            string u_ = context.Operators.Convert<string>(t_);
+            bool? v_ = context.Operators.Equal(u_, "completed");
+            return v_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);
@@ -501,37 +487,34 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Macular_Edema_Findings_Present(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communication"));
 
-        IEnumerable<Communication> c_(Communication MacularEdemaPresentCommunicated) {
+        bool? c_(Communication MacularEdemaPresentCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
-                FhirDateTime l_ = MacularEdemaPresentCommunicated?.SentElement;
-                CqlDateTime m_ = context.Operators.Convert<CqlDateTime>(l_);
-                Period n_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
-                CqlDateTime p_ = context.Operators.Start(o_);
-                bool? q_ = context.Operators.After(m_, p_, (string)default);
-                CqlDateTime s_ = context.Operators.Convert<CqlDateTime>(l_);
-                CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
-                bool? u_ = context.Operators.In<CqlDateTime>(s_, t_, (string)default);
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                FhirDateTime j_ = MacularEdemaPresentCommunicated?.SentElement;
+                CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
+                Period l_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                bool? o_ = context.Operators.After(k_, n_, (string)default);
+                CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+                bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
+                bool? r_ = context.Operators.And(o_, q_);
+                return r_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => MacularEdemaPresentCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication MacularEdemaPresentCommunicated) {
-            Code<EventStatus> w_ = MacularEdemaPresentCommunicated?.StatusElement;
-            EventStatus? x_ = w_?.Value;
-            string y_ = context.Operators.Convert<string>(x_);
-            bool? z_ = context.Operators.Equal(y_, "completed");
-            return z_;
+            Code<EventStatus> s_ = MacularEdemaPresentCommunicated?.StatusElement;
+            EventStatus? t_ = s_?.Value;
+            string u_ = context.Operators.Convert<string>(t_);
+            bool? v_ = context.Operators.Equal(u_, "completed");
+            return v_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);
@@ -570,55 +553,65 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Level_of_Severity_of_Retinopathy_Findings(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communicationnotdone"));
 
-        IEnumerable<Communication> c_(Communication LevelOfSeverityNotCommunicated) {
+        bool? c_(Communication LevelOfSeverityNotCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
+                List<Extension> j_ = LevelOfSeverityNotCommunicated?.Extension;
 
-                bool? l_(Extension @this) {
-                    FhirUri v_ = @this?.UrlElement;
-                    string w_ = FHIRHelpers_4_4_000.Instance.ToString(context, v_);
-                    bool? x_ = context.Operators.Equal(w_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return x_;
+                bool? k_(Extension @this) {
+                    FhirUri r_ = @this?.UrlElement;
+                    string s_ = FHIRHelpers_4_4_000.Instance.ToString(context, r_);
+                    bool? t_ = context.Operators.Equal(s_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return t_;
                 }
 
-                IEnumerable<Extension> m_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(LevelOfSeverityNotCommunicated is DomainResource
-                    ? (LevelOfSeverityNotCommunicated as DomainResource).Extension
-                    : default), l_);
 
-                DataType n_(Extension @this) {
-                    DataType y_ = @this?.Value;
-                    return y_;
+                object l_(Extension @this) {
+                    DataType u_ = @this?.Value;
+                    return u_ switch
+                    {
+                        Base64Binary v_ => context.Operators.Convert<string>(v_.Value),
+                        FhirBoolean w_ => w_.Value,
+                        ContactPoint x_ => x_.ValueElement,
+                        Date y_ => context.Operators.ConvertStringToDate(y_.Value),
+                        FhirDateTime z_ => context.Operators.Convert<CqlDateTime>(z_),
+                        FhirDecimal aa_ => aa_.Value,
+                        Identifier ab_ => ab_.ValueElement,
+                        Instant ac_ => context.Operators.Convert<CqlDateTime>(ac_.Value),
+                        Money ad_ => ad_.ValueElement,
+                        Quantity ae_ => ae_.ValueElement,
+                        Time af_ => context.Operators.ConvertStringToTime(af_.Value),
+                        IValue<int?> ag_ => ag_.Value,
+                        UsageContext ah_ => ah_.Value,
+                        IValue<string> ai_ => ai_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> o_ = context.Operators.Select<Extension, DataType>(m_, n_);
-                DataType p_ = context.Operators.SingletonFrom<DataType>(o_);
-                FhirDateTime q_ = context.Operators.Convert<FhirDateTime>(p_);
-                CqlDateTime r_ = context.Operators.Convert<CqlDateTime>(q_);
-                Period s_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, s_);
-                bool? u_ = context.Operators.In<CqlDateTime>(r_, t_, "day");
-                return u_;
+                IEnumerable<object> m_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)j_, k_, l_);
+                object n_ = context.Operators.SingletonFrom<object>(m_);
+                Period o_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
+                bool? q_ = context.Operators.In<CqlDateTime>((CqlDateTime)n_, p_, "day");
+                return q_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => LevelOfSeverityNotCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication LevelOfSeverityNotCommunicated) {
-            CodeableConcept z_ = LevelOfSeverityNotCommunicated?.StatusReason;
-            CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet ab_ = this.Medical_Reason(context);
-            bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
-            CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet af_ = this.Patient_Reason(context);
-            bool? ag_ = context.Operators.ConceptInValueSet(ae_, af_);
-            bool? ah_ = context.Operators.Or(ac_, ag_);
-            return ah_;
+            CodeableConcept aj_ = LevelOfSeverityNotCommunicated?.StatusReason;
+            CqlConcept ak_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aj_);
+            CqlValueSet al_ = this.Medical_Reason(context);
+            bool? am_ = context.Operators.ConceptInValueSet(ak_, al_);
+            CqlValueSet an_ = this.Patient_Reason(context);
+            bool? ao_ = context.Operators.ConceptInValueSet(ak_, an_);
+            bool? ap_ = context.Operators.Or(am_, ao_);
+            return ap_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);
@@ -637,55 +630,65 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Macular_Edema_Findings_Absent(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communicationnotdone"));
 
-        IEnumerable<Communication> c_(Communication MacularEdemaAbsentNotCommunicated) {
+        bool? c_(Communication MacularEdemaAbsentNotCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
+                List<Extension> j_ = MacularEdemaAbsentNotCommunicated?.Extension;
 
-                bool? l_(Extension @this) {
-                    FhirUri v_ = @this?.UrlElement;
-                    string w_ = FHIRHelpers_4_4_000.Instance.ToString(context, v_);
-                    bool? x_ = context.Operators.Equal(w_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return x_;
+                bool? k_(Extension @this) {
+                    FhirUri r_ = @this?.UrlElement;
+                    string s_ = FHIRHelpers_4_4_000.Instance.ToString(context, r_);
+                    bool? t_ = context.Operators.Equal(s_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return t_;
                 }
 
-                IEnumerable<Extension> m_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(MacularEdemaAbsentNotCommunicated is DomainResource
-                    ? (MacularEdemaAbsentNotCommunicated as DomainResource).Extension
-                    : default), l_);
 
-                DataType n_(Extension @this) {
-                    DataType y_ = @this?.Value;
-                    return y_;
+                object l_(Extension @this) {
+                    DataType u_ = @this?.Value;
+                    return u_ switch
+                    {
+                        Base64Binary v_ => context.Operators.Convert<string>(v_.Value),
+                        FhirBoolean w_ => w_.Value,
+                        ContactPoint x_ => x_.ValueElement,
+                        Date y_ => context.Operators.ConvertStringToDate(y_.Value),
+                        FhirDateTime z_ => context.Operators.Convert<CqlDateTime>(z_),
+                        FhirDecimal aa_ => aa_.Value,
+                        Identifier ab_ => ab_.ValueElement,
+                        Instant ac_ => context.Operators.Convert<CqlDateTime>(ac_.Value),
+                        Money ad_ => ad_.ValueElement,
+                        Quantity ae_ => ae_.ValueElement,
+                        Time af_ => context.Operators.ConvertStringToTime(af_.Value),
+                        IValue<int?> ag_ => ag_.Value,
+                        UsageContext ah_ => ah_.Value,
+                        IValue<string> ai_ => ai_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> o_ = context.Operators.Select<Extension, DataType>(m_, n_);
-                DataType p_ = context.Operators.SingletonFrom<DataType>(o_);
-                FhirDateTime q_ = context.Operators.Convert<FhirDateTime>(p_);
-                CqlDateTime r_ = context.Operators.Convert<CqlDateTime>(q_);
-                Period s_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, s_);
-                bool? u_ = context.Operators.In<CqlDateTime>(r_, t_, "day");
-                return u_;
+                IEnumerable<object> m_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)j_, k_, l_);
+                object n_ = context.Operators.SingletonFrom<object>(m_);
+                Period o_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
+                bool? q_ = context.Operators.In<CqlDateTime>((CqlDateTime)n_, p_, "day");
+                return q_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => MacularEdemaAbsentNotCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication MacularEdemaAbsentNotCommunicated) {
-            CodeableConcept z_ = MacularEdemaAbsentNotCommunicated?.StatusReason;
-            CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet ab_ = this.Medical_Reason(context);
-            bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
-            CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet af_ = this.Patient_Reason(context);
-            bool? ag_ = context.Operators.ConceptInValueSet(ae_, af_);
-            bool? ah_ = context.Operators.Or(ac_, ag_);
-            return ah_;
+            CodeableConcept aj_ = MacularEdemaAbsentNotCommunicated?.StatusReason;
+            CqlConcept ak_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aj_);
+            CqlValueSet al_ = this.Medical_Reason(context);
+            bool? am_ = context.Operators.ConceptInValueSet(ak_, al_);
+            CqlValueSet an_ = this.Patient_Reason(context);
+            bool? ao_ = context.Operators.ConceptInValueSet(ak_, an_);
+            bool? ap_ = context.Operators.Or(am_, ao_);
+            return ap_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);
@@ -704,55 +707,65 @@ public partial class CMS142FHIRCommWithDrManagingDiab_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Macular_Edema_Findings_Present(context);
         IEnumerable<Communication> b_ = context.Operators.Retrieve<Communication>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-communicationnotdone"));
 
-        IEnumerable<Communication> c_(Communication MacularEdemaPresentNotCommunicated) {
+        bool? c_(Communication MacularEdemaPresentNotCommunicated) {
             IEnumerable<Encounter> g_ = this.Diabetic_Retinopathy_Encounter(context);
 
             bool? h_(Encounter EncounterDiabeticRetinopathy) {
+                List<Extension> j_ = MacularEdemaPresentNotCommunicated?.Extension;
 
-                bool? l_(Extension @this) {
-                    FhirUri v_ = @this?.UrlElement;
-                    string w_ = FHIRHelpers_4_4_000.Instance.ToString(context, v_);
-                    bool? x_ = context.Operators.Equal(w_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return x_;
+                bool? k_(Extension @this) {
+                    FhirUri r_ = @this?.UrlElement;
+                    string s_ = FHIRHelpers_4_4_000.Instance.ToString(context, r_);
+                    bool? t_ = context.Operators.Equal(s_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return t_;
                 }
 
-                IEnumerable<Extension> m_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(MacularEdemaPresentNotCommunicated is DomainResource
-                    ? (MacularEdemaPresentNotCommunicated as DomainResource).Extension
-                    : default), l_);
 
-                DataType n_(Extension @this) {
-                    DataType y_ = @this?.Value;
-                    return y_;
+                object l_(Extension @this) {
+                    DataType u_ = @this?.Value;
+                    return u_ switch
+                    {
+                        Base64Binary v_ => context.Operators.Convert<string>(v_.Value),
+                        FhirBoolean w_ => w_.Value,
+                        ContactPoint x_ => x_.ValueElement,
+                        Date y_ => context.Operators.ConvertStringToDate(y_.Value),
+                        FhirDateTime z_ => context.Operators.Convert<CqlDateTime>(z_),
+                        FhirDecimal aa_ => aa_.Value,
+                        Identifier ab_ => ab_.ValueElement,
+                        Instant ac_ => context.Operators.Convert<CqlDateTime>(ac_.Value),
+                        Money ad_ => ad_.ValueElement,
+                        Quantity ae_ => ae_.ValueElement,
+                        Time af_ => context.Operators.ConvertStringToTime(af_.Value),
+                        IValue<int?> ag_ => ag_.Value,
+                        UsageContext ah_ => ah_.Value,
+                        IValue<string> ai_ => ai_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> o_ = context.Operators.Select<Extension, DataType>(m_, n_);
-                DataType p_ = context.Operators.SingletonFrom<DataType>(o_);
-                FhirDateTime q_ = context.Operators.Convert<FhirDateTime>(p_);
-                CqlDateTime r_ = context.Operators.Convert<CqlDateTime>(q_);
-                Period s_ = EncounterDiabeticRetinopathy?.Period;
-                CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, s_);
-                bool? u_ = context.Operators.In<CqlDateTime>(r_, t_, "day");
-                return u_;
+                IEnumerable<object> m_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)j_, k_, l_);
+                object n_ = context.Operators.SingletonFrom<object>(m_);
+                Period o_ = EncounterDiabeticRetinopathy?.Period;
+                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
+                bool? q_ = context.Operators.In<CqlDateTime>((CqlDateTime)n_, p_, "day");
+                return q_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Communication j_(Encounter EncounterDiabeticRetinopathy) => MacularEdemaPresentNotCommunicated;
-            IEnumerable<Communication> k_ = context.Operators.Select<Encounter, Communication>(i_, j_);
-            return k_;
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Communication> d_ = context.Operators.SelectMany<Communication, Communication>(b_, c_);
+        IEnumerable<Communication> d_ = context.Operators.Where<Communication>(b_, c_);
 
         bool? e_(Communication MacularEdemaPresentNotCommunicated) {
-            CodeableConcept z_ = MacularEdemaPresentNotCommunicated?.StatusReason;
-            CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet ab_ = this.Medical_Reason(context);
-            bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
-            CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
-            CqlValueSet af_ = this.Patient_Reason(context);
-            bool? ag_ = context.Operators.ConceptInValueSet(ae_, af_);
-            bool? ah_ = context.Operators.Or(ac_, ag_);
-            return ah_;
+            CodeableConcept aj_ = MacularEdemaPresentNotCommunicated?.StatusReason;
+            CqlConcept ak_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aj_);
+            CqlValueSet al_ = this.Medical_Reason(context);
+            bool? am_ = context.Operators.ConceptInValueSet(ak_, al_);
+            CqlValueSet an_ = this.Patient_Reason(context);
+            bool? ao_ = context.Operators.ConceptInValueSet(ak_, an_);
+            bool? ap_ = context.Operators.Or(am_, ao_);
+            return ap_;
         }
 
         IEnumerable<Communication> f_ = context.Operators.Where<Communication>(d_, e_);

@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CervicalCancerScreeningFHIR", "0.0.005")]
 public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<CervicalCancerScreeningFHIR_0_0_005>
 {
@@ -227,14 +227,14 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
         int? h_ = context.Operators.CalculateAgeAt(d_, g_, "year");
         CqlInterval<int?> i_ = context.Operators.Interval(23, 64, true, false);
         bool? j_ = context.Operators.In<int?>(h_, i_, (string)default);
-        Code<AdministrativeGender> l_ = a_?.GenderElement;
-        string m_ = FHIRHelpers_4_0_001.Instance.ToString(context, l_);
-        bool? n_ = context.Operators.Equal(m_, "female");
-        bool? o_ = context.Operators.And(j_, n_);
-        IEnumerable<Encounter> p_ = this.Qualifying_Encounters(context);
-        bool? q_ = context.Operators.Exists<Encounter>(p_);
-        bool? r_ = context.Operators.And(o_, q_);
-        return r_;
+        Code<AdministrativeGender> k_ = a_?.GenderElement;
+        string l_ = FHIRHelpers_4_0_001.Instance.ToString(context, k_);
+        bool? m_ = context.Operators.Equal(l_, "female");
+        bool? n_ = context.Operators.And(j_, m_);
+        IEnumerable<Encounter> o_ = this.Qualifying_Encounters(context);
+        bool? p_ = context.Operators.Exists<Encounter>(o_);
+        bool? q_ = context.Operators.And(n_, p_);
+        return q_;
     }
 
 
@@ -336,33 +336,30 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
             List<CodeableConcept> i_ = CervicalCytology?.Category;
 
             bool? j_(CodeableConcept CervicalCytologyCategory) {
-                CqlCode af_ = this.laboratory(context);
-                CqlConcept ag_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, CervicalCytologyCategory);
-                IReadOnlyList<CqlCode> ah_ = ag_?.codes;
-                bool? ai_ = context.Operators.In<CqlCode>(af_, (IEnumerable<CqlCode>)ah_);
-                return ai_;
+                CqlCode aa_ = this.laboratory(context);
+                CqlConcept ab_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, CervicalCytologyCategory);
+                IReadOnlyList<CqlCode> ac_ = ab_?.codes;
+                bool? ad_ = context.Operators.In<CqlCode>(aa_, (IEnumerable<CqlCode>)ac_);
+                return ad_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            DataType n_ = CervicalCytology?.Effective;
-            CqlDateTime o_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, n_);
-            CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
-            CqlDateTime q_ = context.Operators.End(p_);
-            CqlQuantity r_ = context.Operators.Quantity(3m, "years");
-            CqlDateTime s_ = context.Operators.Subtract(q_, r_);
-            CqlDateTime u_ = context.Operators.End(p_);
-            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(s_, u_, true, true);
-            bool? w_ = context.Operators.In<CqlDateTime>(o_, v_, (string)default);
-            CqlDateTime y_ = context.Operators.End(p_);
-            bool? z_ = context.Operators.Not((bool?)(y_ is null));
-            bool? aa_ = context.Operators.And(w_, z_);
-            bool? ab_ = context.Operators.And(m_, aa_);
-            DataType ac_ = CervicalCytology?.Value;
-            bool? ad_ = context.Operators.Not((bool?)(ac_ is null));
-            bool? ae_ = context.Operators.And(ab_, ad_);
-            return ae_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            DataType m_ = CervicalCytology?.Effective;
+            CqlDateTime n_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, m_);
+            CqlInterval<CqlDateTime> o_ = this.Measurement_Period(context);
+            CqlDateTime p_ = context.Operators.End(o_);
+            CqlQuantity q_ = context.Operators.Quantity(3m, "years");
+            CqlDateTime r_ = context.Operators.Subtract(p_, q_);
+            CqlInterval<CqlDateTime> s_ = context.Operators.Interval(r_, p_, true, true);
+            bool? t_ = context.Operators.In<CqlDateTime>(n_, s_, (string)default);
+            bool? u_ = context.Operators.Not((bool?)(p_ is null));
+            bool? v_ = context.Operators.And(t_, u_);
+            bool? w_ = context.Operators.And(l_, v_);
+            DataType x_ = CervicalCytology?.Value;
+            bool? y_ = context.Operators.Not((bool?)(x_ is null));
+            bool? z_ = context.Operators.And(w_, y_);
+            return z_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -393,43 +390,40 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
             List<CodeableConcept> i_ = HPVTest?.Category;
 
             bool? j_(CodeableConcept HPVTestCategory) {
-                CqlCode aq_ = this.laboratory(context);
-                CqlConcept ar_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, HPVTestCategory);
-                IReadOnlyList<CqlCode> as_ = ar_?.codes;
-                bool? at_ = context.Operators.In<CqlCode>(aq_, (IEnumerable<CqlCode>)as_);
-                return at_;
+                CqlCode ak_ = this.laboratory(context);
+                CqlConcept al_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, HPVTestCategory);
+                IReadOnlyList<CqlCode> am_ = al_?.codes;
+                bool? an_ = context.Operators.In<CqlCode>(ak_, (IEnumerable<CqlCode>)am_);
+                return an_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            Patient n_ = this.Patient(context);
-            Date o_ = n_?.BirthDateElement;
-            string p_ = o_?.Value;
-            CqlDate q_ = context.Operators.ConvertStringToDate(p_);
-            DataType r_ = HPVTest?.Effective;
-            CqlInterval<CqlDateTime> s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, r_);
-            CqlDateTime t_ = context.Operators.Start(s_);
-            CqlDate u_ = context.Operators.DateFrom(t_);
-            int? v_ = context.Operators.CalculateAgeAt(q_, u_, "year");
-            bool? w_ = context.Operators.GreaterOrEqual(v_, 30);
-            bool? x_ = context.Operators.And(m_, w_);
-            CqlDateTime z_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, r_);
-            CqlInterval<CqlDateTime> aa_ = this.Measurement_Period(context);
-            CqlDateTime ab_ = context.Operators.End(aa_);
-            CqlQuantity ac_ = context.Operators.Quantity(5m, "years");
-            CqlDateTime ad_ = context.Operators.Subtract(ab_, ac_);
-            CqlDateTime af_ = context.Operators.End(aa_);
-            CqlInterval<CqlDateTime> ag_ = context.Operators.Interval(ad_, af_, true, true);
-            bool? ah_ = context.Operators.In<CqlDateTime>(z_, ag_, (string)default);
-            CqlDateTime aj_ = context.Operators.End(aa_);
-            bool? ak_ = context.Operators.Not((bool?)(aj_ is null));
-            bool? al_ = context.Operators.And(ah_, ak_);
-            bool? am_ = context.Operators.And(x_, al_);
-            DataType an_ = HPVTest?.Value;
-            bool? ao_ = context.Operators.Not((bool?)(an_ is null));
-            bool? ap_ = context.Operators.And(am_, ao_);
-            return ap_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            Patient m_ = this.Patient(context);
+            Date n_ = m_?.BirthDateElement;
+            string o_ = n_?.Value;
+            CqlDate p_ = context.Operators.ConvertStringToDate(o_);
+            DataType q_ = HPVTest?.Effective;
+            CqlInterval<CqlDateTime> r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, q_);
+            CqlDateTime s_ = context.Operators.Start(r_);
+            CqlDate t_ = context.Operators.DateFrom(s_);
+            int? u_ = context.Operators.CalculateAgeAt(p_, t_, "year");
+            bool? v_ = context.Operators.GreaterOrEqual(u_, 30);
+            bool? w_ = context.Operators.And(l_, v_);
+            CqlDateTime x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
+            CqlInterval<CqlDateTime> y_ = this.Measurement_Period(context);
+            CqlDateTime z_ = context.Operators.End(y_);
+            CqlQuantity aa_ = context.Operators.Quantity(5m, "years");
+            CqlDateTime ab_ = context.Operators.Subtract(z_, aa_);
+            CqlInterval<CqlDateTime> ac_ = context.Operators.Interval(ab_, z_, true, true);
+            bool? ad_ = context.Operators.In<CqlDateTime>(x_, ac_, (string)default);
+            bool? ae_ = context.Operators.Not((bool?)(z_ is null));
+            bool? af_ = context.Operators.And(ad_, ae_);
+            bool? ag_ = context.Operators.And(w_, af_);
+            DataType ah_ = HPVTest?.Value;
+            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
+            bool? aj_ = context.Operators.And(ag_, ai_);
+            return aj_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -475,16 +469,15 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
         List<CodeableConcept> a_ = observation?.Category;
 
         bool? b_(CodeableConcept category) {
-            CqlCode e_ = this.laboratory(context);
-            CqlConcept f_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, category);
-            IReadOnlyList<CqlCode> g_ = f_?.codes;
-            bool? h_ = context.Operators.In<CqlCode>(e_, (IEnumerable<CqlCode>)g_);
-            return h_;
+            CqlCode d_ = this.laboratory(context);
+            CqlConcept e_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, category);
+            IReadOnlyList<CqlCode> f_ = e_?.codes;
+            bool? g_ = context.Operators.In<CqlCode>(d_, (IEnumerable<CqlCode>)f_);
+            return g_;
         }
 
-        IEnumerable<CodeableConcept> c_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)a_, b_);
-        bool? d_ = context.Operators.Exists<CodeableConcept>(c_);
-        return d_;
+        bool? c_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)a_, b_);
+        return c_;
     }
 
 
@@ -517,17 +510,15 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
             CqlDateTime k_ = context.Operators.End(j_);
             CqlQuantity l_ = context.Operators.Quantity(3m, "years");
             CqlDateTime m_ = context.Operators.Subtract(k_, l_);
-            CqlDateTime o_ = context.Operators.End(j_);
-            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(m_, o_, true, true);
-            bool? q_ = context.Operators.In<CqlDateTime>(i_, p_, (string)default);
-            CqlDateTime s_ = context.Operators.End(j_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(m_, k_, true, true);
+            bool? o_ = context.Operators.In<CqlDateTime>(i_, n_, (string)default);
+            bool? p_ = context.Operators.Not((bool?)(k_ is null));
+            bool? q_ = context.Operators.And(o_, p_);
+            bool? r_ = context.Operators.And(g_, q_);
+            DataType s_ = CervicalCytology?.Value;
             bool? t_ = context.Operators.Not((bool?)(s_ is null));
-            bool? u_ = context.Operators.And(q_, t_);
-            bool? v_ = context.Operators.And(g_, u_);
-            DataType w_ = CervicalCytology?.Value;
-            bool? x_ = context.Operators.Not((bool?)(w_ is null));
-            bool? y_ = context.Operators.And(v_, x_);
-            return y_;
+            bool? u_ = context.Operators.And(r_, t_);
+            return u_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -569,22 +560,20 @@ public partial class CervicalCancerScreeningFHIR_0_0_005 : ILibrary, ISingleton<
             int? p_ = context.Operators.CalculateAgeAt(k_, o_, "year");
             bool? q_ = context.Operators.GreaterOrEqual(p_, 30);
             bool? r_ = context.Operators.And(g_, q_);
-            CqlDateTime t_ = this.latest(context, l_);
-            CqlInterval<CqlDateTime> u_ = this.Measurement_Period(context);
-            CqlDateTime v_ = context.Operators.End(u_);
-            CqlQuantity w_ = context.Operators.Quantity(5m, "years");
-            CqlDateTime x_ = context.Operators.Subtract(v_, w_);
-            CqlDateTime z_ = context.Operators.End(u_);
-            CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(x_, z_, true, true);
-            bool? ab_ = context.Operators.In<CqlDateTime>(t_, aa_, (string)default);
-            CqlDateTime ad_ = context.Operators.End(u_);
-            bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-            bool? af_ = context.Operators.And(ab_, ae_);
-            bool? ag_ = context.Operators.And(r_, af_);
-            DataType ah_ = HPVTest?.Value;
-            bool? ai_ = context.Operators.Not((bool?)(ah_ is null));
-            bool? aj_ = context.Operators.And(ag_, ai_);
-            return aj_;
+            CqlDateTime s_ = this.latest(context, l_);
+            CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
+            CqlDateTime u_ = context.Operators.End(t_);
+            CqlQuantity v_ = context.Operators.Quantity(5m, "years");
+            CqlDateTime w_ = context.Operators.Subtract(u_, v_);
+            CqlInterval<CqlDateTime> x_ = context.Operators.Interval(w_, u_, true, true);
+            bool? y_ = context.Operators.In<CqlDateTime>(s_, x_, (string)default);
+            bool? z_ = context.Operators.Not((bool?)(u_ is null));
+            bool? aa_ = context.Operators.And(y_, z_);
+            bool? ab_ = context.Operators.And(r_, aa_);
+            DataType ac_ = HPVTest?.Value;
+            bool? ad_ = context.Operators.Not((bool?)(ac_ is null));
+            bool? ae_ = context.Operators.And(ab_, ad_);
+            return ae_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);

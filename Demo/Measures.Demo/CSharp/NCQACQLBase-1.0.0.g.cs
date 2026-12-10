@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("NCQACQLBase", "1.0.0")]
 public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
 {
@@ -21,236 +21,196 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
     [CqlFunctionDefinition("Sort Date Intervals")]
     public IEnumerable<CqlInterval<CqlDate>> Sort_Date_Intervals(CqlContext context, IEnumerable<CqlInterval<CqlDate>> intervals)
     {
-
-        IEnumerable<CqlInterval<CqlDate>> a_() {
-
-            bool b_() {
-                int? c_ = context.Operators.Count<CqlInterval<CqlDate>>(intervals);
-                bool? d_ = context.Operators.Equal(c_, 0);
-                return d_ ?? false;
-            }
-
-            if (intervals is null)
+        if (intervals is null)
+        {
+            CqlInterval<CqlDate>[] a_ = [];
+            return a_ as IEnumerable<CqlInterval<CqlDate>>;
+        }
+        else
+        {
+            int? b_ = context.Operators.Count<CqlInterval<CqlDate>>(intervals);
+            bool? c_ = context.Operators.Equal(b_, 0);
+            if (c_ ?? false)
             {
-                CqlInterval<CqlDate>[] e_ = [];
-                return e_ as IEnumerable<CqlInterval<CqlDate>>;
-            }
-            else if (b_())
-            {
-                CqlInterval<CqlDate>[] f_ = [];
-                return f_ as IEnumerable<CqlInterval<CqlDate>>;
+                CqlInterval<CqlDate>[] d_ = [];
+                return d_ as IEnumerable<CqlInterval<CqlDate>>;
             }
             else
             {
 
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? g_(CqlInterval<CqlDate> I) {
-
-                    CqlDate o_() {
-                        if ((context.Operators.Start(I)) is null)
-                        {
-                            CqlDate q_ = context.Operators.MinValue<CqlDate>();
-                            return q_;
-                        }
-                        else
-                        {
-                            CqlDate r_ = context.Operators.Start(I);
-                            return r_;
-                        };
+                (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? e_(CqlInterval<CqlDate> I) {
+                    CqlDate k_;
+                    if ((context.Operators.Start(I)) is null)
+                    {
+                        CqlDate m_ = context.Operators.MinValue<CqlDate>();
+                        k_ = m_;
                     }
+                    else
+                    {
+                        CqlDate n_ = context.Operators.Start(I);
+                        k_ = n_;
+                    }
+                    (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? l_ = (CqlTupleMetadata_GIMHfXDcFiAjSJBDGYeUeZLhW, I, k_);
+                    return l_;
+                }
 
-                    (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? p_ = (CqlTupleMetadata_GIMHfXDcFiAjSJBDGYeUeZLhW, I, o_());
+                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?> f_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?>(intervals, e_);
+
+                object g_((CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? @this) {
+                    CqlDate o_ = @this?.startOfInterval;
+                    return o_;
+                }
+
+                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?> h_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?>(f_, g_, System.ComponentModel.ListSortDirection.Ascending);
+
+                CqlInterval<CqlDate> i_((CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? sortedIntervals) {
+                    CqlInterval<CqlDate> p_ = sortedIntervals?.interval;
                     return p_;
                 }
 
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?> h_ = context.Operators.Select<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?>(intervals, g_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?> i_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?>(h_);
-
-                object j_((CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? @this) {
-                    CqlDate s_ = @this?.startOfInterval;
-                    return s_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?> k_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
-
-                CqlInterval<CqlDate> l_((CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)? sortedIntervals) {
-                    CqlInterval<CqlDate> t_ = sortedIntervals?.interval;
-                    return t_;
-                }
-
-                IEnumerable<CqlInterval<CqlDate>> m_ = context.Operators.Select<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?, CqlInterval<CqlDate>>(k_, l_);
-                IEnumerable<CqlInterval<CqlDate>> n_ = context.Operators.Distinct<CqlInterval<CqlDate>>(m_);
-                return n_;
-            };
+                IEnumerable<CqlInterval<CqlDate>> j_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlInterval<CqlDate> interval, CqlDate startOfInterval)?, CqlInterval<CqlDate>>(h_, i_);
+                return j_;
+            }
         }
-
-        return a_();
     }
 
 
     [CqlFunctionDefinition("Sort DateTime Intervals")]
     public IEnumerable<CqlInterval<CqlDateTime>> Sort_DateTime_Intervals(CqlContext context, IEnumerable<CqlInterval<CqlDateTime>> intervals)
     {
-
-        IEnumerable<CqlInterval<CqlDateTime>> a_() {
-
-            bool b_() {
-                int? c_ = context.Operators.Count<CqlInterval<CqlDateTime>>(intervals);
-                bool? d_ = context.Operators.Equal(c_, 0);
-                return d_ ?? false;
-            }
-
-            if (intervals is null)
+        if (intervals is null)
+        {
+            CqlInterval<CqlDateTime>[] a_ = [];
+            return a_ as IEnumerable<CqlInterval<CqlDateTime>>;
+        }
+        else
+        {
+            int? b_ = context.Operators.Count<CqlInterval<CqlDateTime>>(intervals);
+            bool? c_ = context.Operators.Equal(b_, 0);
+            if (c_ ?? false)
             {
-                CqlInterval<CqlDateTime>[] e_ = [];
-                return e_ as IEnumerable<CqlInterval<CqlDateTime>>;
-            }
-            else if (b_())
-            {
-                CqlInterval<CqlDateTime>[] f_ = [];
-                return f_ as IEnumerable<CqlInterval<CqlDateTime>>;
+                CqlInterval<CqlDateTime>[] d_ = [];
+                return d_ as IEnumerable<CqlInterval<CqlDateTime>>;
             }
             else
             {
 
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? g_(CqlInterval<CqlDateTime> I) {
-
-                    CqlDateTime o_() {
-                        if ((context.Operators.Start(I)) is null)
-                        {
-                            CqlDateTime q_ = context.Operators.MinValue<CqlDateTime>();
-                            return q_;
-                        }
-                        else
-                        {
-                            CqlDateTime r_ = context.Operators.Start(I);
-                            return r_;
-                        };
+                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? e_(CqlInterval<CqlDateTime> I) {
+                    CqlDateTime k_;
+                    if ((context.Operators.Start(I)) is null)
+                    {
+                        CqlDateTime m_ = context.Operators.MinValue<CqlDateTime>();
+                        k_ = m_;
                     }
+                    else
+                    {
+                        CqlDateTime n_ = context.Operators.Start(I);
+                        k_ = n_;
+                    }
+                    (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? l_ = (CqlTupleMetadata_EQHOUSiiWahbJPOUjJGEhIAOV, I, k_);
+                    return l_;
+                }
 
-                    (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? p_ = (CqlTupleMetadata_EQHOUSiiWahbJPOUjJGEhIAOV, I, o_());
+                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?> f_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?>(intervals, e_);
+
+                object g_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? @this) {
+                    CqlDateTime o_ = @this?.startOfInterval;
+                    return o_;
+                }
+
+                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?> h_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?>(f_, g_, System.ComponentModel.ListSortDirection.Ascending);
+
+                CqlInterval<CqlDateTime> i_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? sortedIntervals) {
+                    CqlInterval<CqlDateTime> p_ = sortedIntervals?.interval;
                     return p_;
                 }
 
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?> h_ = context.Operators.Select<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?>(intervals, g_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?> i_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?>(h_);
-
-                object j_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? @this) {
-                    CqlDateTime s_ = @this?.startOfInterval;
-                    return s_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?> k_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
-
-                CqlInterval<CqlDateTime> l_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)? sortedIntervals) {
-                    CqlInterval<CqlDateTime> t_ = sortedIntervals?.interval;
-                    return t_;
-                }
-
-                IEnumerable<CqlInterval<CqlDateTime>> m_ = context.Operators.Select<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?, CqlInterval<CqlDateTime>>(k_, l_);
-                IEnumerable<CqlInterval<CqlDateTime>> n_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(m_);
-                return n_;
-            };
+                IEnumerable<CqlInterval<CqlDateTime>> j_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, CqlDateTime startOfInterval)?, CqlInterval<CqlDateTime>>(h_, i_);
+                return j_;
+            }
         }
-
-        return a_();
     }
 
 
     [CqlFunctionDefinition("Collapse Date Interval Workaround")]
     public IEnumerable<CqlInterval<CqlDate>> Collapse_Date_Interval_Workaround(CqlContext context, IEnumerable<CqlInterval<CqlDate>> intervals)
     {
-
-        IEnumerable<CqlInterval<CqlDate>> a_() {
-
-            bool b_() {
-                int? c_ = context.Operators.Count<CqlInterval<CqlDate>>(intervals);
-                bool? d_ = context.Operators.Equal(c_, 0);
-                return d_ ?? false;
-            }
-
-            if (intervals is null)
+        if (intervals is null)
+        {
+            CqlInterval<CqlDate>[] a_ = [];
+            return a_ as IEnumerable<CqlInterval<CqlDate>>;
+        }
+        else
+        {
+            int? b_ = context.Operators.Count<CqlInterval<CqlDate>>(intervals);
+            bool? c_ = context.Operators.Equal(b_, 0);
+            if (c_ ?? false)
             {
-                CqlInterval<CqlDate>[] e_ = [];
-                return e_ as IEnumerable<CqlInterval<CqlDate>>;
-            }
-            else if (b_())
-            {
-                CqlInterval<CqlDate>[] f_ = [];
-                return f_ as IEnumerable<CqlInterval<CqlDate>>;
+                CqlInterval<CqlDate>[] d_ = [];
+                return d_ as IEnumerable<CqlInterval<CqlDate>>;
             }
             else
             {
 
-                bool? g_(CqlInterval<CqlDate> I) {
+                bool? e_(CqlInterval<CqlDate> I) {
 
-                    bool? j_(CqlInterval<CqlDate> J) {
-                        bool? o_ = context.Operators.IntervalProperlyIncludesInterval<CqlDate>(J, I, (string)default);
-                        return o_;
+                    bool? h_(CqlInterval<CqlDate> J) {
+                        bool? l_ = context.Operators.IntervalProperlyIncludesInterval<CqlDate>(J, I, (string)default);
+                        return l_;
                     }
 
-                    IEnumerable<bool?> k_ = context.Operators.Select<CqlInterval<CqlDate>, bool?>(intervals, j_);
-                    IEnumerable<bool?> l_ = context.Operators.Distinct<bool?>(k_);
-                    bool? m_ = context.Operators.AnyTrue(l_);
-                    bool? n_ = context.Operators.Not(m_);
-                    return n_;
+                    IEnumerable<bool?> i_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, bool?>(intervals, h_);
+                    bool? j_ = context.Operators.AnyTrue(i_);
+                    bool? k_ = context.Operators.Not(j_);
+                    return k_;
                 }
 
-                IEnumerable<CqlInterval<CqlDate>> h_ = context.Operators.Where<CqlInterval<CqlDate>>(intervals, g_);
-                IEnumerable<CqlInterval<CqlDate>> i_ = context.Operators.Collapse(h_, "day");
-                return i_;
-            };
+                IEnumerable<CqlInterval<CqlDate>> f_ = context.Operators.Where<CqlInterval<CqlDate>>(intervals, e_);
+                IEnumerable<CqlInterval<CqlDate>> g_ = context.Operators.Collapse(f_, "day");
+                return g_;
+            }
         }
-
-        return a_();
     }
 
 
     [CqlFunctionDefinition("Collapse DateTime Interval Workaround")]
     public IEnumerable<CqlInterval<CqlDateTime>> Collapse_DateTime_Interval_Workaround(CqlContext context, IEnumerable<CqlInterval<CqlDateTime>> intervals)
     {
-
-        IEnumerable<CqlInterval<CqlDateTime>> a_() {
-
-            bool b_() {
-                int? c_ = context.Operators.Count<CqlInterval<CqlDateTime>>(intervals);
-                bool? d_ = context.Operators.Equal(c_, 0);
-                return d_ ?? false;
-            }
-
-            if (intervals is null)
+        if (intervals is null)
+        {
+            CqlInterval<CqlDateTime>[] a_ = [];
+            return a_ as IEnumerable<CqlInterval<CqlDateTime>>;
+        }
+        else
+        {
+            int? b_ = context.Operators.Count<CqlInterval<CqlDateTime>>(intervals);
+            bool? c_ = context.Operators.Equal(b_, 0);
+            if (c_ ?? false)
             {
-                CqlInterval<CqlDateTime>[] e_ = [];
-                return e_ as IEnumerable<CqlInterval<CqlDateTime>>;
-            }
-            else if (b_())
-            {
-                CqlInterval<CqlDateTime>[] f_ = [];
-                return f_ as IEnumerable<CqlInterval<CqlDateTime>>;
+                CqlInterval<CqlDateTime>[] d_ = [];
+                return d_ as IEnumerable<CqlInterval<CqlDateTime>>;
             }
             else
             {
 
-                bool? g_(CqlInterval<CqlDateTime> I) {
+                bool? e_(CqlInterval<CqlDateTime> I) {
 
-                    bool? j_(CqlInterval<CqlDateTime> J) {
-                        bool? o_ = context.Operators.IntervalProperlyIncludesInterval<CqlDateTime>(J, I, (string)default);
-                        return o_;
+                    bool? h_(CqlInterval<CqlDateTime> J) {
+                        bool? l_ = context.Operators.IntervalProperlyIncludesInterval<CqlDateTime>(J, I, (string)default);
+                        return l_;
                     }
 
-                    IEnumerable<bool?> k_ = context.Operators.Select<CqlInterval<CqlDateTime>, bool?>(intervals, j_);
-                    IEnumerable<bool?> l_ = context.Operators.Distinct<bool?>(k_);
-                    bool? m_ = context.Operators.AnyTrue(l_);
-                    bool? n_ = context.Operators.Not(m_);
-                    return n_;
+                    IEnumerable<bool?> i_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, bool?>(intervals, h_);
+                    bool? j_ = context.Operators.AnyTrue(i_);
+                    bool? k_ = context.Operators.Not(j_);
+                    return k_;
                 }
 
-                IEnumerable<CqlInterval<CqlDateTime>> h_ = context.Operators.Where<CqlInterval<CqlDateTime>>(intervals, g_);
-                IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Collapse(h_, (string)default);
-                return i_;
-            };
+                IEnumerable<CqlInterval<CqlDateTime>> f_ = context.Operators.Where<CqlInterval<CqlDateTime>>(intervals, e_);
+                IEnumerable<CqlInterval<CqlDateTime>> g_ = context.Operators.Collapse(f_, (string)default);
+                return g_;
+            }
         }
-
-        return a_();
     }
 
 
@@ -260,14 +220,13 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         IEnumerable<CqlInterval<CqlDate>> a_ = this.Sort_Date_Intervals(context, coveringIntervals);
 
         CqlInterval<CqlDate> b_(CqlInterval<CqlDate> sortedInterval) {
-            CqlInterval<CqlDate> f_ = context.Operators.Intersect<CqlDate>(baseInterval, sortedInterval);
-            return f_;
+            CqlInterval<CqlDate> e_ = context.Operators.Intersect<CqlDate>(baseInterval, sortedInterval);
+            return e_;
         }
 
-        IEnumerable<CqlInterval<CqlDate>> c_ = context.Operators.Select<CqlInterval<CqlDate>, CqlInterval<CqlDate>>(a_, b_);
-        IEnumerable<CqlInterval<CqlDate>> d_ = context.Operators.Distinct<CqlInterval<CqlDate>>(c_);
-        IEnumerable<CqlInterval<CqlDate>> e_ = this.Collapse_Date_Interval_Workaround(context, d_);
-        return e_;
+        IEnumerable<CqlInterval<CqlDate>> c_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, CqlInterval<CqlDate>>(a_, b_);
+        IEnumerable<CqlInterval<CqlDate>> d_ = this.Collapse_Date_Interval_Workaround(context, c_);
+        return d_;
     }
 
 
@@ -277,14 +236,13 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         IEnumerable<CqlInterval<CqlDateTime>> a_ = this.Sort_DateTime_Intervals(context, coveringIntervals);
 
         CqlInterval<CqlDateTime> b_(CqlInterval<CqlDateTime> sortedInterval) {
-            CqlInterval<CqlDateTime> f_ = context.Operators.Intersect<CqlDateTime>(baseInterval, sortedInterval);
-            return f_;
+            CqlInterval<CqlDateTime> e_ = context.Operators.Intersect<CqlDateTime>(baseInterval, sortedInterval);
+            return e_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.Select<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(a_, b_);
-        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(c_);
-        IEnumerable<CqlInterval<CqlDateTime>> e_ = this.Collapse_DateTime_Interval_Workaround(context, d_);
-        return e_;
+        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(a_, b_);
+        IEnumerable<CqlInterval<CqlDateTime>> d_ = this.Collapse_DateTime_Interval_Workaround(context, c_);
+        return d_;
     }
 
 
@@ -298,129 +256,96 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         IEnumerable<CqlInterval<CqlDate>> d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> sortedCoverings)? variableDeclarations) {
+            IEnumerable<CqlInterval<CqlDate>> g_;
+            IEnumerable<CqlInterval<CqlDate>> n_ = variableDeclarations?.sortedCoverings;
+            int? o_ = context.Operators.Count<CqlInterval<CqlDate>>(n_);
+            bool? p_ = context.Operators.Equal(o_, 0);
+            if (p_ ?? false)
+            {
+                CqlInterval<CqlDate>[] q_ = [
+                    baseInterval,
+                ];
+                g_ = (IEnumerable<CqlInterval<CqlDate>>)q_;
+            }
+            else
+            {
+                IEnumerable<CqlInterval<CqlDate>> r_ = variableDeclarations?.sortedCoverings;
 
-            IEnumerable<CqlInterval<CqlDate>> h_() {
-
-                bool p_() {
-                    IEnumerable<CqlInterval<CqlDate>> q_ = variableDeclarations?.sortedCoverings;
-                    int? r_ = context.Operators.Count<CqlInterval<CqlDate>>(q_);
-                    bool? s_ = context.Operators.Equal(r_, 0);
-                    return s_ ?? false;
-                }
-
-                if (p_())
-                {
-                    CqlInterval<CqlDate>[] t_ = [
-                        baseInterval,
-                    ];
-                    return (IEnumerable<CqlInterval<CqlDate>>)t_;
-                }
-                else
-                {
+                CqlInterval<CqlDate> s_(CqlInterval<CqlDate> sortedCovering) {
                     IEnumerable<CqlInterval<CqlDate>> u_ = variableDeclarations?.sortedCoverings;
-
-                    CqlInterval<CqlDate> v_(CqlInterval<CqlDate> sortedCovering) {
-
-                        CqlInterval<CqlDate> y_() {
-
-                            bool z_() {
-                                IEnumerable<CqlInterval<CqlDate>> aa_ = variableDeclarations?.sortedCoverings;
-                                int? ab_ = context.Operators.IndexOf<CqlInterval<CqlDate>>(aa_, sortedCovering);
-                                bool? ac_ = context.Operators.Equal(ab_, 0);
-                                return ac_ ?? false;
-                            }
-
-                            if (z_())
-                            {
-                                CqlDate ad_ = context.Operators.Start(baseInterval);
-                                CqlDate ae_ = context.Operators.Start(sortedCovering);
-                                CqlInterval<CqlDate> af_ = context.Operators.Interval(ad_, ae_, true, true);
-                                CqlInterval<CqlDate> ag_ = context.Operators.Intersect<CqlDate>(af_, baseInterval);
-                                CqlInterval<CqlDate> ah_ = context.Operators.Except(ag_, sortedCovering);
-                                return ah_;
-                            }
-                            else
-                            {
-                                IEnumerable<CqlInterval<CqlDate>> ai_ = variableDeclarations?.sortedCoverings;
-                                int? ak_ = context.Operators.IndexOf<CqlInterval<CqlDate>>(ai_, sortedCovering);
-                                int? al_ = context.Operators.Subtract(ak_, 1);
-                                CqlInterval<CqlDate> am_ = context.Operators.Indexer<CqlInterval<CqlDate>>(ai_, al_);
-                                CqlDate an_ = context.Operators.Start(am_);
-                                CqlDate ao_ = context.Operators.End(sortedCovering);
-                                CqlInterval<CqlDate> ap_ = context.Operators.Interval(an_, ao_, false, false);
-                                int? as_ = context.Operators.IndexOf<CqlInterval<CqlDate>>(ai_, sortedCovering);
-                                int? at_ = context.Operators.Subtract(as_, 1);
-                                CqlInterval<CqlDate> au_ = context.Operators.Indexer<CqlInterval<CqlDate>>(ai_, at_);
-                                CqlInterval<CqlDate> av_ = context.Operators.Except(ap_, au_);
-                                CqlInterval<CqlDate> aw_ = context.Operators.Except(av_, sortedCovering);
-                                return aw_;
-                            };
-                        }
-
-                        return y_();
+                    int? v_ = context.Operators.IndexOf<CqlInterval<CqlDate>>(u_, sortedCovering);
+                    bool? w_ = context.Operators.Equal(v_, 0);
+                    if (w_ ?? false)
+                    {
+                        CqlDate x_ = context.Operators.Start(baseInterval);
+                        CqlDate y_ = context.Operators.Start(sortedCovering);
+                        CqlInterval<CqlDate> z_ = context.Operators.Interval(x_, y_, true, true);
+                        CqlInterval<CqlDate> aa_ = context.Operators.Intersect<CqlDate>(z_, baseInterval);
+                        CqlInterval<CqlDate> ab_ = context.Operators.Except(aa_, sortedCovering);
+                        return ab_;
                     }
-
-                    IEnumerable<CqlInterval<CqlDate>> w_ = context.Operators.Select<CqlInterval<CqlDate>, CqlInterval<CqlDate>>(u_, v_);
-                    IEnumerable<CqlInterval<CqlDate>> x_ = context.Operators.Distinct<CqlInterval<CqlDate>>(w_);
-                    return x_;
-                };
-            }
-
-
-            IEnumerable<CqlInterval<CqlDate>> i_() {
-
-                bool ax_() {
-                    IEnumerable<CqlInterval<CqlDate>> ay_ = variableDeclarations?.sortedCoverings;
-                    int? az_ = context.Operators.Count<CqlInterval<CqlDate>>(ay_);
-                    bool? ba_ = context.Operators.Equal(az_, 0);
-                    return ba_ ?? false;
+                    else
+                    {
+                        IEnumerable<CqlInterval<CqlDate>> ac_ = variableDeclarations?.sortedCoverings;
+                        int? ad_ = context.Operators.IndexOf<CqlInterval<CqlDate>>(ac_, sortedCovering);
+                        int? ae_ = context.Operators.Subtract(ad_, 1);
+                        CqlInterval<CqlDate> af_ = context.Operators.Indexer<CqlInterval<CqlDate>>(ac_, ae_);
+                        CqlDate ag_ = context.Operators.Start(af_);
+                        CqlDate ah_ = context.Operators.End(sortedCovering);
+                        CqlInterval<CqlDate> ai_ = context.Operators.Interval(ag_, ah_, false, false);
+                        CqlInterval<CqlDate> aj_ = context.Operators.Except(ai_, af_);
+                        CqlInterval<CqlDate> ak_ = context.Operators.Except(aj_, sortedCovering);
+                        return ak_;
+                    }
                 }
 
-                if (ax_())
-                {
-                    CqlInterval<CqlDate>[] bb_ = [];
-                    return bb_ as IEnumerable<CqlInterval<CqlDate>>;
-                }
-                else
-                {
-                    IEnumerable<CqlInterval<CqlDate>> bc_ = variableDeclarations?.sortedCoverings;
-                    CqlInterval<CqlDate> bd_ = context.Operators.Last<CqlInterval<CqlDate>>(bc_);
-                    CqlDate be_ = context.Operators.Start(bd_);
-                    CqlDate bf_ = context.Operators.End(baseInterval);
-                    CqlInterval<CqlDate> bg_ = context.Operators.Interval(be_, bf_, false, true);
-                    CqlInterval<CqlDate> bi_ = context.Operators.Last<CqlInterval<CqlDate>>(bc_);
-                    CqlInterval<CqlDate> bj_ = context.Operators.Except(bg_, bi_);
-                    CqlInterval<CqlDate> bk_ = context.Operators.Intersect<CqlDate>(bj_, baseInterval);
-                    CqlInterval<CqlDate>[] bl_ = [
-                        bk_,
-                    ];
-                    return (IEnumerable<CqlInterval<CqlDate>>)bl_;
-                };
+                IEnumerable<CqlInterval<CqlDate>> t_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, CqlInterval<CqlDate>>(r_, s_);
+                g_ = t_;
             }
-
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)? j_ = (CqlTupleMetadata_FKcLSALRMRfDigEFaJgDOPFRK, h_(), i_());
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?[] k_ = [
-                j_,
+            IEnumerable<CqlInterval<CqlDate>> h_;
+            IEnumerable<CqlInterval<CqlDate>> al_ = variableDeclarations?.sortedCoverings;
+            int? am_ = context.Operators.Count<CqlInterval<CqlDate>>(al_);
+            bool? an_ = context.Operators.Equal(am_, 0);
+            if (an_ ?? false)
+            {
+                CqlInterval<CqlDate>[] ao_ = [];
+                h_ = ao_ as IEnumerable<CqlInterval<CqlDate>>;
+            }
+            else
+            {
+                IEnumerable<CqlInterval<CqlDate>> ap_ = variableDeclarations?.sortedCoverings;
+                CqlInterval<CqlDate> aq_ = context.Operators.Last<CqlInterval<CqlDate>>(ap_);
+                CqlDate ar_ = context.Operators.Start(aq_);
+                CqlDate as_ = context.Operators.End(baseInterval);
+                CqlInterval<CqlDate> at_ = context.Operators.Interval(ar_, as_, false, true);
+                CqlInterval<CqlDate> au_ = context.Operators.Except(at_, aq_);
+                CqlInterval<CqlDate> av_ = context.Operators.Intersect<CqlDate>(au_, baseInterval);
+                CqlInterval<CqlDate>[] aw_ = [
+                    av_,
+                ];
+                h_ = (IEnumerable<CqlInterval<CqlDate>>)aw_;
+            }
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)? i_ = (CqlTupleMetadata_FKcLSALRMRfDigEFaJgDOPFRK, g_, h_);
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?[] j_ = [
+                i_,
             ];
 
-            IEnumerable<CqlInterval<CqlDate>> l_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)? calculations) {
-                IEnumerable<CqlInterval<CqlDate>> bm_ = calculations?.frontgaps;
-                IEnumerable<CqlInterval<CqlDate>> bn_ = calculations?.endgap;
-                IEnumerable<CqlInterval<CqlDate>> bo_ = context.Operators.Union<CqlInterval<CqlDate>>(bm_, bn_);
-                IEnumerable<CqlInterval<CqlDate>> bp_ = this.Collapse_Date_Interval_Workaround(context, bo_);
-                return bp_;
+            IEnumerable<CqlInterval<CqlDate>> k_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)? calculations) {
+                IEnumerable<CqlInterval<CqlDate>> ax_ = calculations?.frontgaps;
+                IEnumerable<CqlInterval<CqlDate>> ay_ = calculations?.endgap;
+                IEnumerable<CqlInterval<CqlDate>> az_ = context.Operators.Union<CqlInterval<CqlDate>>(ax_, ay_);
+                IEnumerable<CqlInterval<CqlDate>> ba_ = this.Collapse_Date_Interval_Workaround(context, az_);
+                return ba_;
             }
 
-            IEnumerable<IEnumerable<CqlInterval<CqlDate>>> m_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?, IEnumerable<CqlInterval<CqlDate>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?>)k_, l_);
-            IEnumerable<IEnumerable<CqlInterval<CqlDate>>> n_ = context.Operators.Distinct<IEnumerable<CqlInterval<CqlDate>>>(m_);
-            IEnumerable<CqlInterval<CqlDate>> o_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDate>>>(n_);
-            return o_;
+            IEnumerable<IEnumerable<CqlInterval<CqlDate>>> l_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?, IEnumerable<CqlInterval<CqlDate>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> frontgaps, IEnumerable<CqlInterval<CqlDate>> endgap)?>)j_, k_);
+            IEnumerable<CqlInterval<CqlDate>> m_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDate>>>(l_);
+            return m_;
         }
 
-        IEnumerable<IEnumerable<CqlInterval<CqlDate>>> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> sortedCoverings)?, IEnumerable<CqlInterval<CqlDate>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> sortedCoverings)?>)c_, d_);
-        IEnumerable<IEnumerable<CqlInterval<CqlDate>>> f_ = context.Operators.Distinct<IEnumerable<CqlInterval<CqlDate>>>(e_);
-        IEnumerable<CqlInterval<CqlDate>> g_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDate>>>(f_);
-        return g_;
+        IEnumerable<IEnumerable<CqlInterval<CqlDate>>> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> sortedCoverings)?, IEnumerable<CqlInterval<CqlDate>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> sortedCoverings)?>)c_, d_);
+        IEnumerable<CqlInterval<CqlDate>> f_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDate>>>(e_);
+        return f_;
     }
 
 
@@ -434,129 +359,96 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         IEnumerable<CqlInterval<CqlDateTime>> d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> sortedCoverings)? variableDeclarations) {
+            IEnumerable<CqlInterval<CqlDateTime>> g_;
+            IEnumerable<CqlInterval<CqlDateTime>> n_ = variableDeclarations?.sortedCoverings;
+            int? o_ = context.Operators.Count<CqlInterval<CqlDateTime>>(n_);
+            bool? p_ = context.Operators.Equal(o_, 0);
+            if (p_ ?? false)
+            {
+                CqlInterval<CqlDateTime>[] q_ = [
+                    baseInterval,
+                ];
+                g_ = (IEnumerable<CqlInterval<CqlDateTime>>)q_;
+            }
+            else
+            {
+                IEnumerable<CqlInterval<CqlDateTime>> r_ = variableDeclarations?.sortedCoverings;
 
-            IEnumerable<CqlInterval<CqlDateTime>> h_() {
-
-                bool p_() {
-                    IEnumerable<CqlInterval<CqlDateTime>> q_ = variableDeclarations?.sortedCoverings;
-                    int? r_ = context.Operators.Count<CqlInterval<CqlDateTime>>(q_);
-                    bool? s_ = context.Operators.Equal(r_, 0);
-                    return s_ ?? false;
-                }
-
-                if (p_())
-                {
-                    CqlInterval<CqlDateTime>[] t_ = [
-                        baseInterval,
-                    ];
-                    return (IEnumerable<CqlInterval<CqlDateTime>>)t_;
-                }
-                else
-                {
+                CqlInterval<CqlDateTime> s_(CqlInterval<CqlDateTime> sortedCovering) {
                     IEnumerable<CqlInterval<CqlDateTime>> u_ = variableDeclarations?.sortedCoverings;
-
-                    CqlInterval<CqlDateTime> v_(CqlInterval<CqlDateTime> sortedCovering) {
-
-                        CqlInterval<CqlDateTime> y_() {
-
-                            bool z_() {
-                                IEnumerable<CqlInterval<CqlDateTime>> aa_ = variableDeclarations?.sortedCoverings;
-                                int? ab_ = context.Operators.IndexOf<CqlInterval<CqlDateTime>>(aa_, sortedCovering);
-                                bool? ac_ = context.Operators.Equal(ab_, 0);
-                                return ac_ ?? false;
-                            }
-
-                            if (z_())
-                            {
-                                CqlDateTime ad_ = context.Operators.Start(baseInterval);
-                                CqlDateTime ae_ = context.Operators.Start(sortedCovering);
-                                CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ad_, ae_, true, true);
-                                CqlInterval<CqlDateTime> ag_ = context.Operators.Intersect<CqlDateTime>(af_, baseInterval);
-                                CqlInterval<CqlDateTime> ah_ = context.Operators.Except(ag_, sortedCovering);
-                                return ah_;
-                            }
-                            else
-                            {
-                                IEnumerable<CqlInterval<CqlDateTime>> ai_ = variableDeclarations?.sortedCoverings;
-                                int? ak_ = context.Operators.IndexOf<CqlInterval<CqlDateTime>>(ai_, sortedCovering);
-                                int? al_ = context.Operators.Subtract(ak_, 1);
-                                CqlInterval<CqlDateTime> am_ = context.Operators.Indexer<CqlInterval<CqlDateTime>>(ai_, al_);
-                                CqlDateTime an_ = context.Operators.Start(am_);
-                                CqlDateTime ao_ = context.Operators.End(sortedCovering);
-                                CqlInterval<CqlDateTime> ap_ = context.Operators.Interval(an_, ao_, false, false);
-                                int? as_ = context.Operators.IndexOf<CqlInterval<CqlDateTime>>(ai_, sortedCovering);
-                                int? at_ = context.Operators.Subtract(as_, 1);
-                                CqlInterval<CqlDateTime> au_ = context.Operators.Indexer<CqlInterval<CqlDateTime>>(ai_, at_);
-                                CqlInterval<CqlDateTime> av_ = context.Operators.Except(ap_, au_);
-                                CqlInterval<CqlDateTime> aw_ = context.Operators.Except(av_, sortedCovering);
-                                return aw_;
-                            };
-                        }
-
-                        return y_();
+                    int? v_ = context.Operators.IndexOf<CqlInterval<CqlDateTime>>(u_, sortedCovering);
+                    bool? w_ = context.Operators.Equal(v_, 0);
+                    if (w_ ?? false)
+                    {
+                        CqlDateTime x_ = context.Operators.Start(baseInterval);
+                        CqlDateTime y_ = context.Operators.Start(sortedCovering);
+                        CqlInterval<CqlDateTime> z_ = context.Operators.Interval(x_, y_, true, true);
+                        CqlInterval<CqlDateTime> aa_ = context.Operators.Intersect<CqlDateTime>(z_, baseInterval);
+                        CqlInterval<CqlDateTime> ab_ = context.Operators.Except(aa_, sortedCovering);
+                        return ab_;
                     }
-
-                    IEnumerable<CqlInterval<CqlDateTime>> w_ = context.Operators.Select<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(u_, v_);
-                    IEnumerable<CqlInterval<CqlDateTime>> x_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(w_);
-                    return x_;
-                };
-            }
-
-
-            IEnumerable<CqlInterval<CqlDateTime>> i_() {
-
-                bool ax_() {
-                    IEnumerable<CqlInterval<CqlDateTime>> ay_ = variableDeclarations?.sortedCoverings;
-                    int? az_ = context.Operators.Count<CqlInterval<CqlDateTime>>(ay_);
-                    bool? ba_ = context.Operators.Equal(az_, 0);
-                    return ba_ ?? false;
+                    else
+                    {
+                        IEnumerable<CqlInterval<CqlDateTime>> ac_ = variableDeclarations?.sortedCoverings;
+                        int? ad_ = context.Operators.IndexOf<CqlInterval<CqlDateTime>>(ac_, sortedCovering);
+                        int? ae_ = context.Operators.Subtract(ad_, 1);
+                        CqlInterval<CqlDateTime> af_ = context.Operators.Indexer<CqlInterval<CqlDateTime>>(ac_, ae_);
+                        CqlDateTime ag_ = context.Operators.Start(af_);
+                        CqlDateTime ah_ = context.Operators.End(sortedCovering);
+                        CqlInterval<CqlDateTime> ai_ = context.Operators.Interval(ag_, ah_, false, false);
+                        CqlInterval<CqlDateTime> aj_ = context.Operators.Except(ai_, af_);
+                        CqlInterval<CqlDateTime> ak_ = context.Operators.Except(aj_, sortedCovering);
+                        return ak_;
+                    }
                 }
 
-                if (ax_())
-                {
-                    CqlInterval<CqlDateTime>[] bb_ = [];
-                    return bb_ as IEnumerable<CqlInterval<CqlDateTime>>;
-                }
-                else
-                {
-                    IEnumerable<CqlInterval<CqlDateTime>> bc_ = variableDeclarations?.sortedCoverings;
-                    CqlInterval<CqlDateTime> bd_ = context.Operators.Last<CqlInterval<CqlDateTime>>(bc_);
-                    CqlDateTime be_ = context.Operators.Start(bd_);
-                    CqlDateTime bf_ = context.Operators.End(baseInterval);
-                    CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(be_, bf_, false, true);
-                    CqlInterval<CqlDateTime> bi_ = context.Operators.Last<CqlInterval<CqlDateTime>>(bc_);
-                    CqlInterval<CqlDateTime> bj_ = context.Operators.Except(bg_, bi_);
-                    CqlInterval<CqlDateTime> bk_ = context.Operators.Intersect<CqlDateTime>(bj_, baseInterval);
-                    CqlInterval<CqlDateTime>[] bl_ = [
-                        bk_,
-                    ];
-                    return (IEnumerable<CqlInterval<CqlDateTime>>)bl_;
-                };
+                IEnumerable<CqlInterval<CqlDateTime>> t_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(r_, s_);
+                g_ = t_;
             }
-
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)? j_ = (CqlTupleMetadata_BBLSSiNBQBGUDJaVjMDZMSAXg, h_(), i_());
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?[] k_ = [
-                j_,
+            IEnumerable<CqlInterval<CqlDateTime>> h_;
+            IEnumerable<CqlInterval<CqlDateTime>> al_ = variableDeclarations?.sortedCoverings;
+            int? am_ = context.Operators.Count<CqlInterval<CqlDateTime>>(al_);
+            bool? an_ = context.Operators.Equal(am_, 0);
+            if (an_ ?? false)
+            {
+                CqlInterval<CqlDateTime>[] ao_ = [];
+                h_ = ao_ as IEnumerable<CqlInterval<CqlDateTime>>;
+            }
+            else
+            {
+                IEnumerable<CqlInterval<CqlDateTime>> ap_ = variableDeclarations?.sortedCoverings;
+                CqlInterval<CqlDateTime> aq_ = context.Operators.Last<CqlInterval<CqlDateTime>>(ap_);
+                CqlDateTime ar_ = context.Operators.Start(aq_);
+                CqlDateTime as_ = context.Operators.End(baseInterval);
+                CqlInterval<CqlDateTime> at_ = context.Operators.Interval(ar_, as_, false, true);
+                CqlInterval<CqlDateTime> au_ = context.Operators.Except(at_, aq_);
+                CqlInterval<CqlDateTime> av_ = context.Operators.Intersect<CqlDateTime>(au_, baseInterval);
+                CqlInterval<CqlDateTime>[] aw_ = [
+                    av_,
+                ];
+                h_ = (IEnumerable<CqlInterval<CqlDateTime>>)aw_;
+            }
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)? i_ = (CqlTupleMetadata_BBLSSiNBQBGUDJaVjMDZMSAXg, g_, h_);
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?[] j_ = [
+                i_,
             ];
 
-            IEnumerable<CqlInterval<CqlDateTime>> l_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)? calculations) {
-                IEnumerable<CqlInterval<CqlDateTime>> bm_ = calculations?.frontgaps;
-                IEnumerable<CqlInterval<CqlDateTime>> bn_ = calculations?.endgap;
-                IEnumerable<CqlInterval<CqlDateTime>> bo_ = context.Operators.Union<CqlInterval<CqlDateTime>>(bm_, bn_);
-                IEnumerable<CqlInterval<CqlDateTime>> bp_ = this.Collapse_DateTime_Interval_Workaround(context, bo_);
-                return bp_;
+            IEnumerable<CqlInterval<CqlDateTime>> k_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)? calculations) {
+                IEnumerable<CqlInterval<CqlDateTime>> ax_ = calculations?.frontgaps;
+                IEnumerable<CqlInterval<CqlDateTime>> ay_ = calculations?.endgap;
+                IEnumerable<CqlInterval<CqlDateTime>> az_ = context.Operators.Union<CqlInterval<CqlDateTime>>(ax_, ay_);
+                IEnumerable<CqlInterval<CqlDateTime>> ba_ = this.Collapse_DateTime_Interval_Workaround(context, az_);
+                return ba_;
             }
 
-            IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> m_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?, IEnumerable<CqlInterval<CqlDateTime>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?>)k_, l_);
-            IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> n_ = context.Operators.Distinct<IEnumerable<CqlInterval<CqlDateTime>>>(m_);
-            IEnumerable<CqlInterval<CqlDateTime>> o_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDateTime>>>(n_);
-            return o_;
+            IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> l_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?, IEnumerable<CqlInterval<CqlDateTime>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> frontgaps, IEnumerable<CqlInterval<CqlDateTime>> endgap)?>)j_, k_);
+            IEnumerable<CqlInterval<CqlDateTime>> m_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDateTime>>>(l_);
+            return m_;
         }
 
-        IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> sortedCoverings)?, IEnumerable<CqlInterval<CqlDateTime>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> sortedCoverings)?>)c_, d_);
-        IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> f_ = context.Operators.Distinct<IEnumerable<CqlInterval<CqlDateTime>>>(e_);
-        IEnumerable<CqlInterval<CqlDateTime>> g_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDateTime>>>(f_);
-        return g_;
+        IEnumerable<IEnumerable<CqlInterval<CqlDateTime>>> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> sortedCoverings)?, IEnumerable<CqlInterval<CqlDateTime>>>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> sortedCoverings)?>)c_, d_);
+        IEnumerable<CqlInterval<CqlDateTime>> f_ = context.Operators.SingletonFrom<IEnumerable<CqlInterval<CqlDateTime>>>(e_);
+        return f_;
     }
 
 
@@ -564,168 +456,140 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
     public (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? Collapsed_Date_Interval_Stats(CqlContext context, IEnumerable<CqlInterval<CqlDate>> collapsedIntervals)
     {
         int? a_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
-
-        int? b_() {
-
-            bool f_() {
-                int? g_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
-                bool? h_ = context.Operators.Equal(g_, 0);
-                return h_ ?? false;
-            }
-
-            if (f_())
-            {
-                return 0;
-            }
-            else
-            {
-
-                int? i_(CqlInterval<CqlDate> I) {
-                    CqlDate m_ = context.Operators.Start(I);
-                    CqlDate n_ = context.Operators.End(I);
-                    int? o_ = context.Operators.DurationBetween(m_, n_, "day");
-                    int? p_ = context.Operators.Add(o_, 1);
-                    int?[] q_ = [
-                        p_,
-                        0,
-                    ];
-                    int? r_ = context.Operators.Max<int?>((IEnumerable<int?>)q_);
-                    return r_;
-                }
-
-                IEnumerable<int?> j_ = context.Operators.Select<CqlInterval<CqlDate>, int?>(collapsedIntervals, i_);
-                IEnumerable<int?> k_ = context.Operators.Distinct<int?>(j_);
-                int? l_ = context.Operators.Sum(k_);
-                return l_;
-            };
+        int? b_;
+        int? f_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
+        bool? g_ = context.Operators.Equal(f_, 0);
+        if (g_ ?? false)
+        {
+            b_ = 0;
         }
+        else
+        {
 
-
-        CqlInterval<CqlDate> c_() {
-
-            bool s_() {
-                int? t_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
-                bool? u_ = context.Operators.Equal(t_, 0);
-                return u_ ?? false;
-            }
-
-            if (s_())
-            {
-                return null as CqlInterval<CqlDate>;
-            }
-            else
-            {
-
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? v_(CqlInterval<CqlDate> I) {
-                    CqlDate ac_ = context.Operators.Start(I);
-                    CqlDate ad_ = context.Operators.End(I);
-                    int? ae_ = context.Operators.DurationBetween(ac_, ad_, "day");
-                    int? af_ = context.Operators.Add(ae_, 1);
-                    int?[] ag_ = [
-                        af_,
-                        0,
-                    ];
-                    int? ah_ = context.Operators.Max<int?>((IEnumerable<int?>)ag_);
-                    (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? ai_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, ah_);
-                    return ai_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> w_ = context.Operators.Select<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, v_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> x_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(w_);
-
-                object y_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
-                    int? aj_ = @this?.days;
-                    return aj_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> z_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(x_, y_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? aa_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(z_);
-                CqlInterval<CqlDate> ab_ = aa_?.interval;
-                return ab_;
-            };
-        }
-
-
-        int? d_() {
-
-            bool ak_() {
-                int? al_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
-                bool? am_ = context.Operators.Equal(al_, 0);
-                return am_ ?? false;
-            }
-
-            if (ak_())
-            {
-                return 0;
-            }
-            else
-            {
-
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? an_(CqlInterval<CqlDate> I) {
-                    CqlDate bh_ = context.Operators.Start(I);
-                    CqlDate bi_ = context.Operators.End(I);
-                    int? bj_ = context.Operators.DurationBetween(bh_, bi_, "day");
-                    int? bk_ = context.Operators.Add(bj_, 1);
-                    int?[] bl_ = [
-                        bk_,
-                        0,
-                    ];
-                    int? bm_ = context.Operators.Max<int?>((IEnumerable<int?>)bl_);
-                    (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? bn_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, bm_);
-                    return bn_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> ao_ = context.Operators.Select<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, an_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> ap_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(ao_);
-
-                object aq_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
-                    int? bo_ = @this?.days;
-                    return bo_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> ar_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(ap_, aq_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? as_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(ar_);
-                CqlInterval<CqlDate> at_ = as_?.interval;
-                CqlDate au_ = context.Operators.Start(at_);
-
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? av_(CqlInterval<CqlDate> I) {
-                    CqlDate bp_ = context.Operators.Start(I);
-                    CqlDate bq_ = context.Operators.End(I);
-                    int? br_ = context.Operators.DurationBetween(bp_, bq_, "day");
-                    int? bs_ = context.Operators.Add(br_, 1);
-                    int?[] bt_ = [
-                        bs_,
-                        0,
-                    ];
-                    int? bu_ = context.Operators.Max<int?>((IEnumerable<int?>)bt_);
-                    (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? bv_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, bu_);
-                    return bv_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> aw_ = context.Operators.Select<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, av_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> ax_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(aw_);
-
-                object ay_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
-                    int? bw_ = @this?.days;
-                    return bw_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> az_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(ax_, ay_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? ba_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(az_);
-                CqlInterval<CqlDate> bb_ = ba_?.interval;
-                CqlDate bc_ = context.Operators.End(bb_);
-                int? bd_ = context.Operators.DurationBetween(au_, bc_, "day");
-                int? be_ = context.Operators.Add(bd_, 1);
-                int?[] bf_ = [
-                    be_,
+            int? h_(CqlInterval<CqlDate> I) {
+                CqlDate k_ = context.Operators.Start(I);
+                CqlDate l_ = context.Operators.End(I);
+                int? m_ = context.Operators.DurationBetween(k_, l_, "day");
+                int? n_ = context.Operators.Add(m_, 1);
+                int?[] o_ = [
+                    n_,
                     0,
                 ];
-                int? bg_ = context.Operators.Max<int?>((IEnumerable<int?>)bf_);
-                return bg_;
-            };
-        }
+                int? p_ = context.Operators.Max<int?>((IEnumerable<int?>)o_);
+                return p_;
+            }
 
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? e_ = (CqlTupleMetadata_HRbPDRZiOGGBceePOZWjVbXdP, collapsedIntervals, a_, b_(), c_(), d_());
+            IEnumerable<int?> i_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, int?>(collapsedIntervals, h_);
+            int? j_ = context.Operators.Sum(i_);
+            b_ = j_;
+        }
+        CqlInterval<CqlDate> c_;
+        int? q_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
+        bool? r_ = context.Operators.Equal(q_, 0);
+        if (r_ ?? false)
+        {
+            c_ = null as CqlInterval<CqlDate>;
+        }
+        else
+        {
+
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? s_(CqlInterval<CqlDate> I) {
+                CqlDate y_ = context.Operators.Start(I);
+                CqlDate z_ = context.Operators.End(I);
+                int? aa_ = context.Operators.DurationBetween(y_, z_, "day");
+                int? ab_ = context.Operators.Add(aa_, 1);
+                int?[] ac_ = [
+                    ab_,
+                    0,
+                ];
+                int? ad_ = context.Operators.Max<int?>((IEnumerable<int?>)ac_);
+                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? ae_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, ad_);
+                return ae_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> t_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, s_);
+
+            object u_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
+                int? af_ = @this?.days;
+                return af_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> v_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(t_, u_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? w_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(v_);
+            CqlInterval<CqlDate> x_ = w_?.interval;
+            c_ = x_;
+        }
+        int? d_;
+        int? ag_ = context.Operators.Count<CqlInterval<CqlDate>>(collapsedIntervals);
+        bool? ah_ = context.Operators.Equal(ag_, 0);
+        if (ah_ ?? false)
+        {
+            d_ = 0;
+        }
+        else
+        {
+
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? ai_(CqlInterval<CqlDate> I) {
+                CqlDate ba_ = context.Operators.Start(I);
+                CqlDate bb_ = context.Operators.End(I);
+                int? bc_ = context.Operators.DurationBetween(ba_, bb_, "day");
+                int? bd_ = context.Operators.Add(bc_, 1);
+                int?[] be_ = [
+                    bd_,
+                    0,
+                ];
+                int? bf_ = context.Operators.Max<int?>((IEnumerable<int?>)be_);
+                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? bg_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, bf_);
+                return bg_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> aj_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, ai_);
+
+            object ak_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
+                int? bh_ = @this?.days;
+                return bh_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> al_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(aj_, ak_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? am_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(al_);
+            CqlInterval<CqlDate> an_ = am_?.interval;
+            CqlDate ao_ = context.Operators.Start(an_);
+
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? ap_(CqlInterval<CqlDate> I) {
+                CqlDate bi_ = context.Operators.Start(I);
+                CqlDate bj_ = context.Operators.End(I);
+                int? bk_ = context.Operators.DurationBetween(bi_, bj_, "day");
+                int? bl_ = context.Operators.Add(bk_, 1);
+                int?[] bm_ = [
+                    bl_,
+                    0,
+                ];
+                int? bn_ = context.Operators.Max<int?>((IEnumerable<int?>)bm_);
+                (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? bo_ = (CqlTupleMetadata_HEjPGjPEhLgQPGjROeWMgiGfC, I, bn_);
+                return bo_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> aq_ = context.Operators.SelectDistinct<CqlInterval<CqlDate>, (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(collapsedIntervals, ap_);
+
+            object ar_((CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? @this) {
+                int? bp_ = @this?.days;
+                return bp_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?> as_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(aq_, ar_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)? at_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDate> interval, int? days)?>(as_);
+            CqlInterval<CqlDate> au_ = at_?.interval;
+            CqlDate av_ = context.Operators.End(au_);
+            int? aw_ = context.Operators.DurationBetween(ao_, av_, "day");
+            int? ax_ = context.Operators.Add(aw_, 1);
+            int?[] ay_ = [
+                ax_,
+                0,
+            ];
+            int? az_ = context.Operators.Max<int?>((IEnumerable<int?>)ay_);
+            d_ = az_;
+        }
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? e_ = (CqlTupleMetadata_HRbPDRZiOGGBceePOZWjVbXdP, collapsedIntervals, a_, b_, c_, d_);
         return e_;
     }
 
@@ -740,15 +604,14 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Covering_Intervals)? variableDeclarations) {
-            IEnumerable<CqlInterval<CqlDate>> h_ = variableDeclarations?.Covering_Intervals;
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? i_ = this.Collapsed_Date_Interval_Stats(context, h_);
-            return i_;
+            IEnumerable<CqlInterval<CqlDate>> g_ = variableDeclarations?.Covering_Intervals;
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? h_ = this.Collapsed_Date_Interval_Stats(context, g_);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Covering_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Covering_Intervals)?>)c_, d_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? g_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Covering_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Covering_Intervals)?>)c_, d_);
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? f_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
+        return f_;
     }
 
 
@@ -762,15 +625,14 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Gap_Intervals)? variableDeclarations) {
-            IEnumerable<CqlInterval<CqlDate>> h_ = variableDeclarations?.Gap_Intervals;
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? i_ = this.Collapsed_Date_Interval_Stats(context, h_);
-            return i_;
+            IEnumerable<CqlInterval<CqlDate>> g_ = variableDeclarations?.Gap_Intervals;
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? h_ = this.Collapsed_Date_Interval_Stats(context, g_);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Gap_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Gap_Intervals)?>)c_, d_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? g_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Gap_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Gap_Intervals)?>)c_, d_);
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)? f_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDate>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDate> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
+        return f_;
     }
 
 
@@ -779,290 +641,193 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
     {
         CqlDateTime a_ = context.Operators.Start(interval);
         int? b_ = context.Operators.DateTimeComponentFrom(a_, "year");
-
-        int? c_() {
-
-            bool w_() {
-                CqlDateTime x_ = context.Operators.Start(interval);
-                int? y_ = context.Operators.DateTimeComponentFrom(x_, "month");
-                return y_ is null;
-            }
-
-            if (w_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime z_ = context.Operators.Start(interval);
-                int? aa_ = context.Operators.DateTimeComponentFrom(z_, "month");
-                return aa_;
-            };
+        int? c_;
+        CqlDateTime v_ = context.Operators.Start(interval);
+        int? w_ = context.Operators.DateTimeComponentFrom(v_, "month");
+        if (w_ is null)
+        {
+            c_ = 0;
         }
-
-
-        int? d_() {
-
-            bool ab_() {
-                CqlDateTime ac_ = context.Operators.Start(interval);
-                int? ad_ = context.Operators.DateTimeComponentFrom(ac_, "day");
-                return ad_ is null;
-            }
-
-            if (ab_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime ae_ = context.Operators.Start(interval);
-                int? af_ = context.Operators.DateTimeComponentFrom(ae_, "day");
-                return af_;
-            };
+        else
+        {
+            CqlDateTime x_ = context.Operators.Start(interval);
+            int? y_ = context.Operators.DateTimeComponentFrom(x_, "month");
+            c_ = y_;
         }
-
-
-        int? e_() {
-
-            bool ag_() {
-                CqlDateTime ah_ = context.Operators.Start(interval);
-                int? ai_ = context.Operators.DateTimeComponentFrom(ah_, "hour");
-                return ai_ is null;
-            }
-
-            if (ag_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime aj_ = context.Operators.Start(interval);
-                int? ak_ = context.Operators.DateTimeComponentFrom(aj_, "hour");
-                return ak_;
-            };
+        int? d_;
+        CqlDateTime z_ = context.Operators.Start(interval);
+        int? aa_ = context.Operators.DateTimeComponentFrom(z_, "day");
+        if (aa_ is null)
+        {
+            d_ = 0;
         }
-
-
-        int? f_() {
-
-            bool al_() {
-                CqlDateTime am_ = context.Operators.Start(interval);
-                int? an_ = context.Operators.DateTimeComponentFrom(am_, "minute");
-                return an_ is null;
-            }
-
-            if (al_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime ao_ = context.Operators.Start(interval);
-                int? ap_ = context.Operators.DateTimeComponentFrom(ao_, "minute");
-                return ap_;
-            };
+        else
+        {
+            CqlDateTime ab_ = context.Operators.Start(interval);
+            int? ac_ = context.Operators.DateTimeComponentFrom(ab_, "day");
+            d_ = ac_;
         }
-
-
-        int? g_() {
-
-            bool aq_() {
-                CqlDateTime ar_ = context.Operators.Start(interval);
-                int? as_ = context.Operators.DateTimeComponentFrom(ar_, "second");
-                return as_ is null;
-            }
-
-            if (aq_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime at_ = context.Operators.Start(interval);
-                int? au_ = context.Operators.DateTimeComponentFrom(at_, "second");
-                return au_;
-            };
+        int? e_;
+        CqlDateTime ad_ = context.Operators.Start(interval);
+        int? ae_ = context.Operators.DateTimeComponentFrom(ad_, "hour");
+        if (ae_ is null)
+        {
+            e_ = 0;
         }
-
-
-        int? h_() {
-
-            bool av_() {
-                CqlDateTime aw_ = context.Operators.Start(interval);
-                int? ax_ = context.Operators.DateTimeComponentFrom(aw_, "millisecond");
-                return ax_ is null;
-            }
-
-            if (av_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime ay_ = context.Operators.Start(interval);
-                int? az_ = context.Operators.DateTimeComponentFrom(ay_, "millisecond");
-                return az_;
-            };
+        else
+        {
+            CqlDateTime af_ = context.Operators.Start(interval);
+            int? ag_ = context.Operators.DateTimeComponentFrom(af_, "hour");
+            e_ = ag_;
         }
-
+        int? f_;
+        CqlDateTime ah_ = context.Operators.Start(interval);
+        int? ai_ = context.Operators.DateTimeComponentFrom(ah_, "minute");
+        if (ai_ is null)
+        {
+            f_ = 0;
+        }
+        else
+        {
+            CqlDateTime aj_ = context.Operators.Start(interval);
+            int? ak_ = context.Operators.DateTimeComponentFrom(aj_, "minute");
+            f_ = ak_;
+        }
+        int? g_;
+        CqlDateTime al_ = context.Operators.Start(interval);
+        int? am_ = context.Operators.DateTimeComponentFrom(al_, "second");
+        if (am_ is null)
+        {
+            g_ = 0;
+        }
+        else
+        {
+            CqlDateTime an_ = context.Operators.Start(interval);
+            int? ao_ = context.Operators.DateTimeComponentFrom(an_, "second");
+            g_ = ao_;
+        }
+        int? h_;
+        CqlDateTime ap_ = context.Operators.Start(interval);
+        int? aq_ = context.Operators.DateTimeComponentFrom(ap_, "millisecond");
+        if (aq_ is null)
+        {
+            h_ = 0;
+        }
+        else
+        {
+            CqlDateTime ar_ = context.Operators.Start(interval);
+            int? as_ = context.Operators.DateTimeComponentFrom(ar_, "millisecond");
+            h_ = as_;
+        }
         CqlDateTime i_ = context.Operators.End(interval);
         int? j_ = context.Operators.DateTimeComponentFrom(i_, "year");
-
-        int? k_() {
-
-            bool ba_() {
-                CqlDateTime bb_ = context.Operators.End(interval);
-                int? bc_ = context.Operators.DateTimeComponentFrom(bb_, "month");
-                return bc_ is null;
-            }
-
-            if (ba_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime bd_ = context.Operators.End(interval);
-                int? be_ = context.Operators.DateTimeComponentFrom(bd_, "month");
-                return be_;
-            };
+        int? k_;
+        CqlDateTime at_ = context.Operators.End(interval);
+        int? au_ = context.Operators.DateTimeComponentFrom(at_, "month");
+        if (au_ is null)
+        {
+            k_ = 0;
         }
-
-
-        int? l_() {
-
-            bool bf_() {
-                CqlDateTime bg_ = context.Operators.End(interval);
-                int? bh_ = context.Operators.DateTimeComponentFrom(bg_, "day");
-                return bh_ is null;
-            }
-
-            if (bf_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime bi_ = context.Operators.End(interval);
-                int? bj_ = context.Operators.DateTimeComponentFrom(bi_, "day");
-                return bj_;
-            };
+        else
+        {
+            CqlDateTime av_ = context.Operators.End(interval);
+            int? aw_ = context.Operators.DateTimeComponentFrom(av_, "month");
+            k_ = aw_;
         }
-
-
-        int? m_() {
-
-            bool bk_() {
-                CqlDateTime bl_ = context.Operators.End(interval);
-                int? bm_ = context.Operators.DateTimeComponentFrom(bl_, "hour");
-                return bm_ is null;
-            }
-
-            if (bk_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime bn_ = context.Operators.End(interval);
-                int? bo_ = context.Operators.DateTimeComponentFrom(bn_, "hour");
-                return bo_;
-            };
+        int? l_;
+        CqlDateTime ax_ = context.Operators.End(interval);
+        int? ay_ = context.Operators.DateTimeComponentFrom(ax_, "day");
+        if (ay_ is null)
+        {
+            l_ = 0;
         }
-
-
-        int? n_() {
-
-            bool bp_() {
-                CqlDateTime bq_ = context.Operators.End(interval);
-                int? br_ = context.Operators.DateTimeComponentFrom(bq_, "minute");
-                return br_ is null;
-            }
-
-            if (bp_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime bs_ = context.Operators.End(interval);
-                int? bt_ = context.Operators.DateTimeComponentFrom(bs_, "minute");
-                return bt_;
-            };
+        else
+        {
+            CqlDateTime az_ = context.Operators.End(interval);
+            int? ba_ = context.Operators.DateTimeComponentFrom(az_, "day");
+            l_ = ba_;
         }
-
-
-        int? o_() {
-
-            bool bu_() {
-                CqlDateTime bv_ = context.Operators.End(interval);
-                int? bw_ = context.Operators.DateTimeComponentFrom(bv_, "second");
-                return bw_ is null;
-            }
-
-            if (bu_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime bx_ = context.Operators.End(interval);
-                int? by_ = context.Operators.DateTimeComponentFrom(bx_, "second");
-                return by_;
-            };
+        int? m_;
+        CqlDateTime bb_ = context.Operators.End(interval);
+        int? bc_ = context.Operators.DateTimeComponentFrom(bb_, "hour");
+        if (bc_ is null)
+        {
+            m_ = 0;
         }
-
-
-        int? p_() {
-
-            bool bz_() {
-                CqlDateTime ca_ = context.Operators.End(interval);
-                int? cb_ = context.Operators.DateTimeComponentFrom(ca_, "millisecond");
-                return cb_ is null;
-            }
-
-            if (bz_())
-            {
-                return 0;
-            }
-            else
-            {
-                CqlDateTime cc_ = context.Operators.End(interval);
-                int? cd_ = context.Operators.DateTimeComponentFrom(cc_, "millisecond");
-                return cd_;
-            };
+        else
+        {
+            CqlDateTime bd_ = context.Operators.End(interval);
+            int? be_ = context.Operators.DateTimeComponentFrom(bd_, "hour");
+            m_ = be_;
         }
-
-        (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)? q_ = (CqlTupleMetadata_FcQREFSfPJSKYAhSEWVJcZVED, b_, c_(), d_(), e_(), f_(), g_(), h_(), j_, k_(), l_(), m_(), n_(), o_(), p_());
+        int? n_;
+        CqlDateTime bf_ = context.Operators.End(interval);
+        int? bg_ = context.Operators.DateTimeComponentFrom(bf_, "minute");
+        if (bg_ is null)
+        {
+            n_ = 0;
+        }
+        else
+        {
+            CqlDateTime bh_ = context.Operators.End(interval);
+            int? bi_ = context.Operators.DateTimeComponentFrom(bh_, "minute");
+            n_ = bi_;
+        }
+        int? o_;
+        CqlDateTime bj_ = context.Operators.End(interval);
+        int? bk_ = context.Operators.DateTimeComponentFrom(bj_, "second");
+        if (bk_ is null)
+        {
+            o_ = 0;
+        }
+        else
+        {
+            CqlDateTime bl_ = context.Operators.End(interval);
+            int? bm_ = context.Operators.DateTimeComponentFrom(bl_, "second");
+            o_ = bm_;
+        }
+        int? p_;
+        CqlDateTime bn_ = context.Operators.End(interval);
+        int? bo_ = context.Operators.DateTimeComponentFrom(bn_, "millisecond");
+        if (bo_ is null)
+        {
+            p_ = 0;
+        }
+        else
+        {
+            CqlDateTime bp_ = context.Operators.End(interval);
+            int? bq_ = context.Operators.DateTimeComponentFrom(bp_, "millisecond");
+            p_ = bq_;
+        }
+        (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)? q_ = (CqlTupleMetadata_FcQREFSfPJSKYAhSEWVJcZVED, b_, c_, d_, e_, f_, g_, h_, j_, k_, l_, m_, n_, o_, p_);
         (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)?[] r_ = [
             q_,
         ];
 
         CqlInterval<CqlDateTime> s_((CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)? i) {
-            int? ce_ = i?.StartYear;
-            int? cf_ = i?.StartMonth;
-            int? cg_ = i?.StartDay;
-            int? ch_ = i?.StartHour;
-            int? ci_ = i?.StartMinute;
-            int? cj_ = i?.StartSecond;
-            int? ck_ = i?.StartMillisecond;
-            CqlDateTime cl_ = context.Operators.DateTime(ce_, cf_, cg_, ch_, ci_, cj_, ck_, (decimal?)default);
-            int? cm_ = i?.EndYear;
-            int? cn_ = i?.EndMonth;
-            int? co_ = i?.EndDay;
-            int? cp_ = i?.EndHour;
-            int? cq_ = i?.EndMinute;
-            int? cr_ = i?.EndSecond;
-            int? cs_ = i?.EndMillisecond;
-            CqlDateTime ct_ = context.Operators.DateTime(cm_, cn_, co_, cp_, cq_, cr_, cs_, (decimal?)default);
-            CqlInterval<CqlDateTime> cu_ = context.Operators.Interval(cl_, ct_, true, true);
-            return cu_;
+            int? br_ = i?.StartYear;
+            int? bs_ = i?.StartMonth;
+            int? bt_ = i?.StartDay;
+            int? bu_ = i?.StartHour;
+            int? bv_ = i?.StartMinute;
+            int? bw_ = i?.StartSecond;
+            int? bx_ = i?.StartMillisecond;
+            CqlDateTime by_ = context.Operators.DateTime(br_, bs_, bt_, bu_, bv_, bw_, bx_, (decimal?)default);
+            int? bz_ = i?.EndYear;
+            int? ca_ = i?.EndMonth;
+            int? cb_ = i?.EndDay;
+            int? cc_ = i?.EndHour;
+            int? cd_ = i?.EndMinute;
+            int? ce_ = i?.EndSecond;
+            int? cf_ = i?.EndMillisecond;
+            CqlDateTime cg_ = context.Operators.DateTime(bz_, ca_, cb_, cc_, cd_, ce_, cf_, (decimal?)default);
+            CqlInterval<CqlDateTime> ch_ = context.Operators.Interval(by_, cg_, true, true);
+            return ch_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> t_ = context.Operators.Select<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)?, CqlInterval<CqlDateTime>>((IEnumerable<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)?>)r_, s_);
-        IEnumerable<CqlInterval<CqlDateTime>> u_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(t_);
-        CqlInterval<CqlDateTime> v_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(u_);
-        return v_;
+        IEnumerable<CqlInterval<CqlDateTime>> t_ = context.Operators.SelectDistinct<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)?, CqlInterval<CqlDateTime>>((IEnumerable<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay, int? StartHour, int? StartMinute, int? StartSecond, int? StartMillisecond, int? EndYear, int? EndMonth, int? EndDay, int? EndHour, int? EndMinute, int? EndSecond, int? EndMillisecond)?>)r_, s_);
+        CqlInterval<CqlDateTime> u_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(t_);
+        return u_;
     }
 
 
@@ -1070,174 +835,146 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
     public (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? Collapsed_DateTime_Interval_Stats(CqlContext context, IEnumerable<CqlInterval<CqlDateTime>> collapsedIntervals)
     {
         int? a_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
-
-        int? b_() {
-
-            bool f_() {
-                int? g_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
-                bool? h_ = context.Operators.Equal(g_, 0);
-                return h_ ?? false;
-            }
-
-            if (f_())
-            {
-                return 0;
-            }
-            else
-            {
-
-                int? i_(CqlInterval<CqlDateTime> I) {
-                    CqlInterval<CqlDateTime> m_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
-                    CqlDateTime n_ = context.Operators.Start(m_);
-                    CqlDateTime p_ = context.Operators.End(m_);
-                    int? q_ = context.Operators.DurationBetween(n_, p_, "day");
-                    int? r_ = context.Operators.Add(q_, 1);
-                    int?[] s_ = [
-                        r_,
-                        0,
-                    ];
-                    int? t_ = context.Operators.Max<int?>((IEnumerable<int?>)s_);
-                    return t_;
-                }
-
-                IEnumerable<int?> j_ = context.Operators.Select<CqlInterval<CqlDateTime>, int?>(collapsedIntervals, i_);
-                IEnumerable<int?> k_ = context.Operators.Distinct<int?>(j_);
-                int? l_ = context.Operators.Sum(k_);
-                return l_;
-            };
+        int? b_;
+        int? f_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
+        bool? g_ = context.Operators.Equal(f_, 0);
+        if (g_ ?? false)
+        {
+            b_ = 0;
         }
+        else
+        {
 
-
-        CqlInterval<CqlDateTime> c_() {
-
-            bool u_() {
-                int? v_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
-                bool? w_ = context.Operators.Equal(v_, 0);
-                return w_ ?? false;
-            }
-
-            if (u_())
-            {
-                return null as CqlInterval<CqlDateTime>;
-            }
-            else
-            {
-
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? x_(CqlInterval<CqlDateTime> I) {
-                    CqlInterval<CqlDateTime> ae_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
-                    CqlDateTime af_ = context.Operators.Start(ae_);
-                    CqlDateTime ah_ = context.Operators.End(ae_);
-                    int? ai_ = context.Operators.DurationBetween(af_, ah_, "day");
-                    int? aj_ = context.Operators.Add(ai_, 1);
-                    int?[] ak_ = [
-                        aj_,
-                        0,
-                    ];
-                    int? al_ = context.Operators.Max<int?>((IEnumerable<int?>)ak_);
-                    (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? am_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, al_);
-                    return am_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> y_ = context.Operators.Select<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, x_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> z_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(y_);
-
-                object aa_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
-                    int? an_ = @this?.days;
-                    return an_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> ab_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(z_, aa_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ac_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(ab_);
-                CqlInterval<CqlDateTime> ad_ = ac_?.interval;
-                return ad_;
-            };
-        }
-
-
-        int? d_() {
-
-            bool ao_() {
-                int? ap_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
-                bool? aq_ = context.Operators.Equal(ap_, 0);
-                return aq_ ?? false;
-            }
-
-            if (ao_())
-            {
-                return 0;
-            }
-            else
-            {
-
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ar_(CqlInterval<CqlDateTime> I) {
-                    CqlInterval<CqlDateTime> bn_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
-                    CqlDateTime bo_ = context.Operators.Start(bn_);
-                    CqlDateTime bq_ = context.Operators.End(bn_);
-                    int? br_ = context.Operators.DurationBetween(bo_, bq_, "day");
-                    int? bs_ = context.Operators.Add(br_, 1);
-                    int?[] bt_ = [
-                        bs_,
-                        0,
-                    ];
-                    int? bu_ = context.Operators.Max<int?>((IEnumerable<int?>)bt_);
-                    (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? bv_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, bu_);
-                    return bv_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> as_ = context.Operators.Select<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, ar_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> at_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(as_);
-
-                object au_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
-                    int? bw_ = @this?.days;
-                    return bw_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> av_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(at_, au_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? aw_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(av_);
-                CqlInterval<CqlDateTime> ax_ = aw_?.interval;
-                CqlInterval<CqlDateTime> ay_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, ax_);
-                CqlDateTime az_ = context.Operators.Start(ay_);
-
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ba_(CqlInterval<CqlDateTime> I) {
-                    CqlInterval<CqlDateTime> bx_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
-                    CqlDateTime by_ = context.Operators.Start(bx_);
-                    CqlDateTime ca_ = context.Operators.End(bx_);
-                    int? cb_ = context.Operators.DurationBetween(by_, ca_, "day");
-                    int? cc_ = context.Operators.Add(cb_, 1);
-                    int?[] cd_ = [
-                        cc_,
-                        0,
-                    ];
-                    int? ce_ = context.Operators.Max<int?>((IEnumerable<int?>)cd_);
-                    (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? cf_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, ce_);
-                    return cf_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> bb_ = context.Operators.Select<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, ba_);
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> bc_ = context.Operators.Distinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(bb_);
-
-                object bd_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
-                    int? cg_ = @this?.days;
-                    return cg_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> be_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(bc_, bd_, System.ComponentModel.ListSortDirection.Descending);
-                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? bf_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(be_);
-                CqlInterval<CqlDateTime> bg_ = bf_?.interval;
-                CqlInterval<CqlDateTime> bh_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, bg_);
-                CqlDateTime bi_ = context.Operators.End(bh_);
-                int? bj_ = context.Operators.DurationBetween(az_, bi_, "day");
-                int? bk_ = context.Operators.Add(bj_, 1);
-                int?[] bl_ = [
-                    bk_,
+            int? h_(CqlInterval<CqlDateTime> I) {
+                CqlInterval<CqlDateTime> k_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
+                CqlDateTime l_ = context.Operators.Start(k_);
+                CqlDateTime m_ = context.Operators.End(k_);
+                int? n_ = context.Operators.DurationBetween(l_, m_, "day");
+                int? o_ = context.Operators.Add(n_, 1);
+                int?[] p_ = [
+                    o_,
                     0,
                 ];
-                int? bm_ = context.Operators.Max<int?>((IEnumerable<int?>)bl_);
-                return bm_;
-            };
-        }
+                int? q_ = context.Operators.Max<int?>((IEnumerable<int?>)p_);
+                return q_;
+            }
 
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? e_ = (CqlTupleMetadata_HDihbLieYfQbgeSbOWZBAMUIQ, collapsedIntervals, a_, b_(), c_(), d_());
+            IEnumerable<int?> i_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, int?>(collapsedIntervals, h_);
+            int? j_ = context.Operators.Sum(i_);
+            b_ = j_;
+        }
+        CqlInterval<CqlDateTime> c_;
+        int? r_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
+        bool? s_ = context.Operators.Equal(r_, 0);
+        if (s_ ?? false)
+        {
+            c_ = null as CqlInterval<CqlDateTime>;
+        }
+        else
+        {
+
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? t_(CqlInterval<CqlDateTime> I) {
+                CqlInterval<CqlDateTime> z_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
+                CqlDateTime aa_ = context.Operators.Start(z_);
+                CqlDateTime ab_ = context.Operators.End(z_);
+                int? ac_ = context.Operators.DurationBetween(aa_, ab_, "day");
+                int? ad_ = context.Operators.Add(ac_, 1);
+                int?[] ae_ = [
+                    ad_,
+                    0,
+                ];
+                int? af_ = context.Operators.Max<int?>((IEnumerable<int?>)ae_);
+                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ag_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, af_);
+                return ag_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> u_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, t_);
+
+            object v_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
+                int? ah_ = @this?.days;
+                return ah_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> w_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(u_, v_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? x_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(w_);
+            CqlInterval<CqlDateTime> y_ = x_?.interval;
+            c_ = y_;
+        }
+        int? d_;
+        int? ai_ = context.Operators.Count<CqlInterval<CqlDateTime>>(collapsedIntervals);
+        bool? aj_ = context.Operators.Equal(ai_, 0);
+        if (aj_ ?? false)
+        {
+            d_ = 0;
+        }
+        else
+        {
+
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ak_(CqlInterval<CqlDateTime> I) {
+                CqlInterval<CqlDateTime> be_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
+                CqlDateTime bf_ = context.Operators.Start(be_);
+                CqlDateTime bg_ = context.Operators.End(be_);
+                int? bh_ = context.Operators.DurationBetween(bf_, bg_, "day");
+                int? bi_ = context.Operators.Add(bh_, 1);
+                int?[] bj_ = [
+                    bi_,
+                    0,
+                ];
+                int? bk_ = context.Operators.Max<int?>((IEnumerable<int?>)bj_);
+                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? bl_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, bk_);
+                return bl_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> al_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, ak_);
+
+            object am_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
+                int? bm_ = @this?.days;
+                return bm_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> an_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(al_, am_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? ao_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(an_);
+            CqlInterval<CqlDateTime> ap_ = ao_?.interval;
+            CqlInterval<CqlDateTime> aq_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, ap_);
+            CqlDateTime ar_ = context.Operators.Start(aq_);
+
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? as_(CqlInterval<CqlDateTime> I) {
+                CqlInterval<CqlDateTime> bn_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, I);
+                CqlDateTime bo_ = context.Operators.Start(bn_);
+                CqlDateTime bp_ = context.Operators.End(bn_);
+                int? bq_ = context.Operators.DurationBetween(bo_, bp_, "day");
+                int? br_ = context.Operators.Add(bq_, 1);
+                int?[] bs_ = [
+                    br_,
+                    0,
+                ];
+                int? bt_ = context.Operators.Max<int?>((IEnumerable<int?>)bs_);
+                (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? bu_ = (CqlTupleMetadata_CGHEUIgjaCjJVKEADTSZEbdCL, I, bt_);
+                return bu_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> at_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(collapsedIntervals, as_);
+
+            object au_((CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? @this) {
+                int? bv_ = @this?.days;
+                return bv_;
+            }
+
+            IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?> av_ = context.Operators.SortBy<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(at_, au_, System.ComponentModel.ListSortDirection.Descending);
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)? aw_ = context.Operators.First<(CqlTupleMetadata, CqlInterval<CqlDateTime> interval, int? days)?>(av_);
+            CqlInterval<CqlDateTime> ax_ = aw_?.interval;
+            CqlInterval<CqlDateTime> ay_ = this.DateTime_Interval_Set_Nulls_to_Zero(context, ax_);
+            CqlDateTime az_ = context.Operators.End(ay_);
+            int? ba_ = context.Operators.DurationBetween(ar_, az_, "day");
+            int? bb_ = context.Operators.Add(ba_, 1);
+            int?[] bc_ = [
+                bb_,
+                0,
+            ];
+            int? bd_ = context.Operators.Max<int?>((IEnumerable<int?>)bc_);
+            d_ = bd_;
+        }
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? e_ = (CqlTupleMetadata_HDihbLieYfQbgeSbOWZBAMUIQ, collapsedIntervals, a_, b_, c_, d_);
         return e_;
     }
 
@@ -1252,15 +989,14 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Covering_Intervals)? variableDeclarations) {
-            IEnumerable<CqlInterval<CqlDateTime>> h_ = variableDeclarations?.Covering_Intervals;
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? i_ = this.Collapsed_DateTime_Interval_Stats(context, h_);
-            return i_;
+            IEnumerable<CqlInterval<CqlDateTime>> g_ = variableDeclarations?.Covering_Intervals;
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? h_ = this.Collapsed_DateTime_Interval_Stats(context, g_);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Covering_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Covering_Intervals)?>)c_, d_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? g_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Covering_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Covering_Intervals)?>)c_, d_);
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? f_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
+        return f_;
     }
 
 
@@ -1274,15 +1010,14 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
         ];
 
         (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? d_((CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Gap_Intervals)? variableDeclarations) {
-            IEnumerable<CqlInterval<CqlDateTime>> h_ = variableDeclarations?.Gap_Intervals;
-            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? i_ = this.Collapsed_DateTime_Interval_Stats(context, h_);
-            return i_;
+            IEnumerable<CqlInterval<CqlDateTime>> g_ = variableDeclarations?.Gap_Intervals;
+            (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? h_ = this.Collapsed_DateTime_Interval_Stats(context, g_);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Gap_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Gap_Intervals)?>)c_, d_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
-        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? g_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?> e_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Gap_Intervals)?, (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Gap_Intervals)?>)c_, d_);
+        (CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)? f_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlInterval<CqlDateTime>> Intervals, int? Interval_Count, int? Total_Days_In_Intervals, CqlInterval<CqlDateTime> Longest_Interval, int? Total_Days_In_Longest_Interval)?>(e_);
+        return f_;
     }
 
 
@@ -1290,50 +1025,43 @@ public partial class NCQACQLBase_1_0_0 : ILibrary, ISingleton<NCQACQLBase_1_0_0>
     public CqlDateTime Convert_To_UTC_DateTime(CqlContext context, CqlDate d)
     {
         int? a_ = context.Operators.DateTimeComponentFrom(d, "year");
-
-        int? b_() {
-            if ((context.Operators.DateTimeComponentFrom(d, "month")) is null)
-            {
-                return 0;
-            }
-            else
-            {
-                int? j_ = context.Operators.DateTimeComponentFrom(d, "month");
-                return j_;
-            };
+        int? b_;
+        if ((context.Operators.DateTimeComponentFrom(d, "month")) is null)
+        {
+            b_ = 0;
         }
-
-
-        int? c_() {
-            if ((context.Operators.DateTimeComponentFrom(d, "day")) is null)
-            {
-                return 0;
-            }
-            else
-            {
-                int? k_ = context.Operators.DateTimeComponentFrom(d, "day");
-                return k_;
-            };
+        else
+        {
+            int? i_ = context.Operators.DateTimeComponentFrom(d, "month");
+            b_ = i_;
         }
-
-        (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)? d_ = (CqlTupleMetadata_BgJFbOiFcaejXZjQOBFLJLhjg, a_, b_(), c_());
+        int? c_;
+        if ((context.Operators.DateTimeComponentFrom(d, "day")) is null)
+        {
+            c_ = 0;
+        }
+        else
+        {
+            int? j_ = context.Operators.DateTimeComponentFrom(d, "day");
+            c_ = j_;
+        }
+        (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)? d_ = (CqlTupleMetadata_BgJFbOiFcaejXZjQOBFLJLhjg, a_, b_, c_);
         (CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)?[] e_ = [
             d_,
         ];
 
         CqlDateTime f_((CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)? i) {
-            int? l_ = i?.StartYear;
-            int? m_ = i?.StartMonth;
-            int? n_ = i?.StartDay;
-            decimal? o_ = context.Operators.ConvertIntegerToDecimal(0);
-            CqlDateTime p_ = context.Operators.DateTime(l_, m_, n_, 0, 0, 0, 0, o_);
-            return p_;
+            int? k_ = i?.StartYear;
+            int? l_ = i?.StartMonth;
+            int? m_ = i?.StartDay;
+            decimal? n_ = context.Operators.ConvertIntegerToDecimal(0);
+            CqlDateTime o_ = context.Operators.DateTime(k_, l_, m_, 0, 0, 0, 0, n_);
+            return o_;
         }
 
-        IEnumerable<CqlDateTime> g_ = context.Operators.Select<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)?, CqlDateTime>((IEnumerable<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)?>)e_, f_);
-        IEnumerable<CqlDateTime> h_ = context.Operators.Distinct<CqlDateTime>(g_);
-        CqlDateTime i_ = context.Operators.SingletonFrom<CqlDateTime>(h_);
-        return i_;
+        IEnumerable<CqlDateTime> g_ = context.Operators.SelectDistinct<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)?, CqlDateTime>((IEnumerable<(CqlTupleMetadata, int? StartYear, int? StartMonth, int? StartDay)?>)e_, f_);
+        CqlDateTime h_ = context.Operators.SingletonFrom<CqlDateTime>(g_);
+        return h_;
     }
 
 

@@ -25,11 +25,22 @@ trigger:
     - refs/tags/v*
     - spike*
 
+pr:
+  branches:
+    include:
+    - '*'
+  drafts: false
+
 stages:
 - template: check-skip-stage.yml@templates
   parameters:
     ignorePatterns:
       - '^docs/.+'
+      # Any markdown file anywhere - covers CLAUDE.md (root and nested), README.md files,
+      # .github/copilot-instructions*.md, and .claude/skills/*/SKILL.md
+      - '^.*\.md$'
+      # Non-markdown AI instruction/config files (e.g. .claude/settings.local.json)
+      - '^\.claude/.+$'
 
 # Include the build-test-sign template which defines Build, Test, and Package stages
 - template: build-test-sign.yml
@@ -37,8 +48,9 @@ stages:
     buildStageDependsOn: checkSkipStage
     buildStageCondition: and(succeeded(), ne(dependencies.checkSkipStage.outputs['checkChanges.evaluateIgnorePatterns.skip'], 'true'))
     dotNetCoreVersion: $(DOTNET_CORE_SDK)
-    multiTargetTestProjects: $(multiTargetTestProjects)
+    unitTestProjects: $(unitTestProjects)
     net10IntegrationTestProjects: $(net10IntegrationTestProjects)
+    hedisIntegrationTestProjects: $(hedisIntegrationTestProjects)
     buildConfiguration: $(buildConfiguration)
     testConsoleLoggerVerbosity: $(testConsoleLoggerVerbosity)
     checkoutSubmodules: 'true'

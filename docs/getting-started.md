@@ -20,6 +20,29 @@ This repository contains deeply nested file paths that exceed Windows' default 2
 
 > **Note:** A system restart may be required after changing the Windows registry setting.
 
+### Repository tooling
+
+Building and using the SDK needs nothing but the .NET SDK (the projects target `net10.0`). The
+maintenance scripts under [tools/](../tools/README.md) and [LibrarySets/](../LibrarySets/) are a
+separate matter, and each brings its own toolchain — none of which is required to build, test or
+consume the SDK itself:
+
+| Needed for | Requirement |
+|---|---|
+| [tools/condense_spec/](../tools/condense_spec/README.md) — CQL/FHIR spec condensing<br>[tools/dqic_sync/](../tools/dqic_sync/README.md) — conformance-suite comparison | **Python 3**, standard library only — no `pip install` step |
+| [tools/mermaid/](../tools/mermaid/README.md) — rendering diagrams to SVG | **Node.js** (the scripts call `npx -y @mermaid-js/mermaid-cli`, so nothing is installed globally) and **PowerShell** or bash, whichever half of the script pair you run |
+| [LibrarySets/sync-dqm-2025.ps1](../LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
+| [tools/XsdToCSharpConverter/](../tools/XsdToCSharpConverter/README.md) — XSD to C# generation | nothing extra; it is a .NET project |
+
+Python was chosen for the scripts that parse or emit structured data — a JSON or XML tool wants a
+parser from its standard library rather than an indentation-shaped text assumption — and it is
+deliberately kept to the standard library so that "install Python 3" is the whole setup.
+
+The integration runner submodule is a **private** repository, so the rest of this note applies only if
+you have access to it. It carries its own tooling with its own prerequisites, documented in that
+repository's README — including a Python script that completes paged VSAC value set expansions, which
+additionally needs a UMLS API key.
+
 ## Repository Structure
 
 ```
@@ -33,7 +56,9 @@ firely-cql-sdk/
 ```
 
 External submodule repositories:
-* `submodules/Firely.Cql.Sdk.Integration.Runner/` — integration test runner for CMS measures
+* `submodules/Firely.Cql.Sdk.Integration.Runner/` — integration test runner for CMS measures. A
+  **private** repository: `git submodule update` only succeeds if you have access, and the
+  `Cql-Sdk-All.slnx` solution needs it, which is why `Cql-Sdk.slnf` is the recommended build.
 
 ## Building the SDK
 
@@ -43,7 +68,7 @@ Build the core SDK using the `Cql-Sdk.slnf` solution filter (recommended):
 dotnet build Cql-Sdk.slnf
 ```
 
-To also build demos and examples, use `Cql-Sdk-Demos-Examples.slnf`. The `Cql-Sdk-All.sln` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
+To also build demos and examples, use `Cql-Sdk-Demos-Examples.slnf`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
 
 ## Invoking CQL — The Recommended Approach
 
@@ -108,9 +133,13 @@ var results = invoker
 
 See the **[Examples project](../Examples/CqlSdkExamples/)** for complete, runnable samples:
 - **210–251**: Packaging CQL/ELM into FHIR Library resources
-- **310–340**: Invoking CQL definitions, parameters, functions, and caching
-- **400–410**: Loading and invoking from FHIR resource directories
+- **310–350**: Invoking CQL definitions, parameters, functions, caching, and pooling library sets
+- **400–420**: Loading and invoking from FHIR resource directories, and checking assemblies before loading them
 - **500**: Extending SDK functionality
+
+If you are running the same CQL repeatedly — evaluating a measure over a population, for instance — read
+**[Caching strategies](caching-strategies.md)** before you tune anything. It covers which of the SDK's
+caches to reach for, what each one costs, and how they interact.
 
 ## How CQL Execution Works
 
@@ -118,9 +147,9 @@ The SDK follows a pipeline from CQL source to .NET execution results:
 
 1. **CQL → ELM**: CQL text is parsed and compiled to ELM (a structured representation). The .NET `Hl7.Cql.CqlToElm` package handles this. For production use with complex measures, the Java-based [CQL-to-ELM tool](https://github.com/cqframework/clinical_quality_language/tree/master/Src/java) may also be used.
 
-2. **ELM → LINQ Expressions**: The `Hl7.Cql.Compiler` package interprets the ELM tree and produces `System.Linq.Expressions` lambdas for each CQL definition.
+2. **ELM → typed IR**: The `Hl7.Cql.Compiler` package interprets the ELM tree and produces a typed code model (IR) for each CQL definition.
 
-3. **LINQ Expressions → .NET Assembly**: The `Hl7.Cql.CodeGeneration.NET` package converts the expressions to C# source code, which is then compiled to a .NET assembly by Roslyn.
+3. **Typed IR → .NET Assembly**: The `Hl7.Cql.CodeGeneration.NET` package emits C# source code from the typed IR, which is then compiled to a .NET assembly by Roslyn.
 
 4. **Assembly → CQL Results**: The `Hl7.Cql.Invocation` toolkit loads the assembly, binds a `CqlContext` (containing patient data, parameters, value sets, and the reference date), and invokes individual definitions.
 
@@ -142,9 +171,10 @@ See the **[Demo Projects](demo-projects.md)** guide for the project structure, p
 ## Further Reading
 
 * [CQL Engine Architecture](cql-engine-architecture.md) — internal design and key classes
+* [Caching strategies](caching-strategies.md) — which cache to reach for, what each one costs, and how they interact
 * [Toolkit Services Dependency Diagrams](dependency-diagrams.md) — service dependency graphs
 * [Demo Projects](demo-projects.md) — project structure and how to configure a measure project
 * [CQL Build Pipeline](build-pipeline.md) — build scripts, Java CQL-to-ELM tooling, PackagerCLI, and MSBuild targets
 * [CQL Packager Reference](cql-packager.md) — all `cql-package` commands, options, and examples
-* [Technical README](technical-readme.md) — multi-targeting, code generation versioning, and CI/CD details (maintainers)
+* [Technical README](technical-readme.md) — target framework, code generation versioning, and CI/CD details (maintainers)
 * [DevDays 2023 presentation](https://youtu.be/CkTbgfbttJc) — introductory walkthrough

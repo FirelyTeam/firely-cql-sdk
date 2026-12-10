@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("AdvancedIllnessandFrailtyExclusionECQMFHIR4", "5.17.000")]
 public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILibrary, ISingleton<AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000>
 {
@@ -117,17 +117,18 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
         IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/MedicationRequest"));
         IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/StructureDefinition/MedicationRequest"));
 
-        IEnumerable<MedicationRequest> d_(MedicationRequest MR) {
+        bool? d_(MedicationRequest MR) {
             IEnumerable<Medication> i_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/StructureDefinition/Medication"));
 
             bool? j_(Medication M) {
-                Id n_ = M?.IdElement;
-                string o_ = FHIRHelpers_4_0_001.Instance.ToString(context, n_);
-                object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference");
-                string q_ = FHIRHelpers_4_0_001.Instance.ToString(context, p_ as FhirString);
+                Id l_ = M?.IdElement;
+                string m_ = FHIRHelpers_4_0_001.Instance.ToString(context, l_);
+                DataType n_ = MR?.Medication;
+                FhirString p_ = n_ is ResourceReference o_ ? o_.ReferenceElement : null;
+                string q_ = FHIRHelpers_4_0_001.Instance.ToString(context, p_);
                 IEnumerable<string> r_ = context.Operators.Split(q_, "/");
                 string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(o_, s_);
+                bool? t_ = context.Operators.Equal(m_, s_);
                 CodeableConcept u_ = M?.Code;
                 CqlConcept v_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, u_);
                 CqlValueSet w_ = this.Dementia_Medications(context);
@@ -136,13 +137,11 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
                 return y_;
             }
 
-            IEnumerable<Medication> k_ = context.Operators.Where<Medication>(i_, j_);
-            MedicationRequest l_(Medication M) => MR;
-            IEnumerable<MedicationRequest> m_ = context.Operators.Select<Medication, MedicationRequest>(k_, l_);
-            return m_;
+            bool? k_ = context.Operators.AnyRelated<Medication>(i_, j_);
+            return k_;
         }
 
-        IEnumerable<MedicationRequest> e_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, d_);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Where<MedicationRequest>(c_, d_);
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(b_, e_);
 
         bool? g_(MedicationRequest DementiaMed) {
@@ -153,16 +152,16 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
             string ad_ = FHIRHelpers_4_0_001.Instance.ToString(context, ac_);
             bool? ae_ = context.Operators.Equal(ad_, "order");
             bool? af_ = context.Operators.And(ab_, ae_);
-            CqlInterval<CqlDateTime> ag_ = CumulativeMedicationDurationFHIR4_1_0_000.Instance.MedicationPeriod(context, DementiaMed as object);
+            CqlInterval<CqlDateTime> ag_ = CumulativeMedicationDurationFHIR4_1_0_000.Instance.MedicationPeriod(context, DementiaMed);
             CqlInterval<CqlDateTime> ah_ = this.Measurement_Period(context);
             CqlDateTime ai_ = context.Operators.Start(ah_);
             CqlQuantity aj_ = context.Operators.Quantity(1m, "year");
             CqlDateTime ak_ = context.Operators.Subtract(ai_, aj_);
-            CqlDateTime am_ = context.Operators.End(ah_);
-            CqlInterval<CqlDateTime> an_ = context.Operators.Interval(ak_, am_, true, true);
-            bool? ao_ = context.Operators.Overlaps(ag_, an_, (string)default);
-            bool? ap_ = context.Operators.And(af_, ao_);
-            return ap_;
+            CqlDateTime al_ = context.Operators.End(ah_);
+            CqlInterval<CqlDateTime> am_ = context.Operators.Interval(ak_, al_, true, true);
+            bool? an_ = context.Operators.Overlaps(ag_, am_, (string)default);
+            bool? ao_ = context.Operators.And(af_, an_);
+            return ao_;
         }
 
         IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
@@ -185,30 +184,29 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
         IEnumerable<Encounter> e_ = context.Operators.Union<Encounter>(b_, d_);
 
         bool? f_(Encounter LongTermFacilityEncounter) {
-            Code<Encounter.EncounterStatus> k_ = LongTermFacilityEncounter?.StatusElement;
-            string l_ = FHIRHelpers_4_0_001.Instance.ToString(context, k_);
-            bool? m_ = context.Operators.Equal(l_, "finished");
-            Period n_ = LongTermFacilityEncounter?.Period;
-            CqlInterval<CqlDateTime> o_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, n_ as object);
-            CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
-            bool? q_ = context.Operators.Overlaps(o_, p_, (string)default);
-            bool? r_ = context.Operators.And(m_, q_);
-            return r_;
+            Code<Encounter.EncounterStatus> j_ = LongTermFacilityEncounter?.StatusElement;
+            string k_ = FHIRHelpers_4_0_001.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "finished");
+            Period m_ = LongTermFacilityEncounter?.Period;
+            CqlInterval<CqlDateTime> n_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, m_);
+            CqlInterval<CqlDateTime> o_ = this.Measurement_Period(context);
+            bool? p_ = context.Operators.Overlaps(n_, o_, (string)default);
+            bool? q_ = context.Operators.And(l_, p_);
+            return q_;
         }
 
-        IEnumerable<Encounter> g_ = context.Operators.Where<Encounter>(e_, f_);
 
-        CqlInterval<CqlDateTime> h_(Encounter LongTermFacilityEncounter) {
-            Period s_ = LongTermFacilityEncounter?.Period;
-            CqlInterval<CqlDateTime> t_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, s_ as object);
-            CqlInterval<CqlDateTime> u_ = this.Measurement_Period(context);
-            CqlInterval<CqlDateTime> v_ = context.Operators.Intersect<CqlDateTime>(t_, u_);
-            return v_;
+        CqlInterval<CqlDateTime> g_(Encounter LongTermFacilityEncounter) {
+            Period r_ = LongTermFacilityEncounter?.Period;
+            CqlInterval<CqlDateTime> s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, r_);
+            CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
+            CqlInterval<CqlDateTime> u_ = context.Operators.Intersect<CqlDateTime>(s_, t_);
+            return u_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Select<Encounter, CqlInterval<CqlDateTime>>(g_, h_);
-        IEnumerable<CqlInterval<CqlDateTime>> j_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(i_);
-        return j_;
+        IEnumerable<CqlInterval<CqlDateTime>> h_ = context.Operators.WhereSelect<Encounter, CqlInterval<CqlDateTime>>(e_, f_, g_);
+        IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(h_);
+        return i_;
     }
 
 
@@ -241,37 +239,33 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
 
         IEnumerable<Encounter> m_ = context.Operators.Where<Encounter>(k_, l_);
 
-        IEnumerable<Encounter> n_(Encounter OutpatientEncounter) {
+        bool? n_(Encounter OutpatientEncounter) {
             CqlValueSet s_ = this.Advanced_Illness(context);
             IEnumerable<Condition> t_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, s_, default, "http://hl7.org/fhir/StructureDefinition/Condition"));
 
             bool? u_(Condition AdvancedIllnessDiagnosis) {
-                IEnumerable<Condition> y_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.EncounterDiagnosis(context, OutpatientEncounter);
-                bool? z_ = context.Operators.In<Condition>(AdvancedIllnessDiagnosis, y_);
-                Period aa_ = OutpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> ab_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, aa_ as object);
-                CqlDateTime ac_ = context.Operators.Start(ab_);
-                CqlInterval<CqlDateTime> ad_ = this.Measurement_Period(context);
-                CqlDateTime ae_ = context.Operators.End(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(2m, "years");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlDateTime ai_ = context.Operators.End(ad_);
-                CqlInterval<CqlDateTime> aj_ = context.Operators.Interval(ag_, ai_, true, true);
-                bool? ak_ = context.Operators.In<CqlDateTime>(ac_, aj_, (string)default);
-                CqlDateTime am_ = context.Operators.End(ad_);
-                bool? an_ = context.Operators.Not((bool?)(am_ is null));
-                bool? ao_ = context.Operators.And(ak_, an_);
-                bool? ap_ = context.Operators.And(z_, ao_);
-                return ap_;
+                IEnumerable<Condition> w_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.EncounterDiagnosis(context, OutpatientEncounter);
+                bool? x_ = context.Operators.In<Condition>(AdvancedIllnessDiagnosis, w_);
+                Period y_ = OutpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> z_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, y_);
+                CqlDateTime aa_ = context.Operators.Start(z_);
+                CqlInterval<CqlDateTime> ab_ = this.Measurement_Period(context);
+                CqlDateTime ac_ = context.Operators.End(ab_);
+                CqlQuantity ad_ = context.Operators.Quantity(2m, "years");
+                CqlDateTime ae_ = context.Operators.Subtract(ac_, ad_);
+                CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ae_, ac_, true, true);
+                bool? ag_ = context.Operators.In<CqlDateTime>(aa_, af_, (string)default);
+                bool? ah_ = context.Operators.Not((bool?)(ac_ is null));
+                bool? ai_ = context.Operators.And(ag_, ah_);
+                bool? aj_ = context.Operators.And(x_, ai_);
+                return aj_;
             }
 
-            IEnumerable<Condition> v_ = context.Operators.Where<Condition>(t_, u_);
-            Encounter w_(Condition AdvancedIllnessDiagnosis) => OutpatientEncounter;
-            IEnumerable<Encounter> x_ = context.Operators.Select<Condition, Encounter>(v_, w_);
-            return x_;
+            bool? v_ = context.Operators.AnyRelated<Condition>(t_, u_);
+            return v_;
         }
 
-        IEnumerable<Encounter> o_ = context.Operators.SelectMany<Encounter, Encounter>(m_, n_);
+        IEnumerable<Encounter> o_ = context.Operators.Where<Encounter>(m_, n_);
         return o_;
     }
 
@@ -285,33 +279,31 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
     private IEnumerable<Encounter> Two_Outpatient_Encounters_with_Advanced_Illness_on_Different_Dates_of_Service_Compute(CqlContext context)
     {
         IEnumerable<Encounter> a_ = this.Outpatient_Encounters_with_Advanced_Illness(context);
-        IEnumerable<ValueTuple<Encounter, Encounter>> c_ = context.Operators.CrossJoin<Encounter, Encounter>(a_, a_);
+        IEnumerable<ValueTuple<Encounter, Encounter>> b_ = context.Operators.CrossJoin<Encounter, Encounter>(a_, a_);
 
-        (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? d_(ValueTuple<Encounter, Encounter> _valueTuple) {
-            (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? k_ = (CqlTupleMetadata_EaLaedgLDgRRYaLbKIIcBTOiA, _valueTuple.Item1, _valueTuple.Item2);
-            return k_;
+        (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? c_(ValueTuple<Encounter, Encounter> _valueTuple) {
+            (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? h_ = (CqlTupleMetadata_EaLaedgLDgRRYaLbKIIcBTOiA, _valueTuple.Item1, _valueTuple.Item2);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?> e_ = context.Operators.Select<ValueTuple<Encounter, Encounter>, (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?>(c_, d_);
 
-        bool? f_((CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? tuple_ealaedgldgrryalbkiicbtoia) {
-            Period l_ = tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter2?.Period;
+        bool? d_((CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? tuple_ealaedgldgrryalbkiicbtoia) {
+            Period i_ = tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter2?.Period;
+            CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, i_);
+            CqlDateTime k_ = context.Operators.End(j_);
+            Period l_ = tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter1?.Period;
             CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, l_);
             CqlDateTime n_ = context.Operators.End(m_);
-            Period o_ = tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter1?.Period;
-            CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, o_);
-            CqlDateTime q_ = context.Operators.End(p_);
-            CqlQuantity r_ = context.Operators.Quantity(1m, "day");
-            CqlDateTime s_ = context.Operators.Add(q_, r_);
-            bool? t_ = context.Operators.SameOrAfter(n_, s_, "day");
-            return t_;
+            CqlQuantity o_ = context.Operators.Quantity(1m, "day");
+            CqlDateTime p_ = context.Operators.Add(n_, o_);
+            bool? q_ = context.Operators.SameOrAfter(k_, p_, "day");
+            return q_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?> g_ = context.Operators.Where<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?>(e_, f_);
-        Encounter h_((CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? tuple_ealaedgldgrryalbkiicbtoia) => tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter1;
-        IEnumerable<Encounter> i_ = context.Operators.Select<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?, Encounter>(g_, h_);
-        IEnumerable<Encounter> j_ = context.Operators.Distinct<Encounter>(i_);
-        return j_;
+        IEnumerable<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?> e_ = context.Operators.SelectWhere<ValueTuple<Encounter, Encounter>, (CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?>(b_, c_, d_);
+        Encounter f_((CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)? tuple_ealaedgldgrryalbkiicbtoia) => tuple_ealaedgldgrryalbkiicbtoia?.OutpatientEncounter1;
+        IEnumerable<Encounter> g_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter OutpatientEncounter1, Encounter OutpatientEncounter2)?, Encounter>(e_, f_);
+        return g_;
     }
 
 
@@ -338,40 +330,38 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
     private IEnumerable<CqlInterval<CqlDateTime>> Long_Term_Care_Adjacent_Periods_Compute(CqlContext context)
     {
         IEnumerable<CqlInterval<CqlDateTime>> a_ = this.Long_Term_Care_Overlapping_Periods(context);
-        IEnumerable<ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>> c_ = context.Operators.CrossJoin<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(a_, a_);
+        IEnumerable<ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>> b_ = context.Operators.CrossJoin<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>(a_, a_);
 
-        (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? d_(ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>> _valueTuple) {
-            (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? k_ = (CqlTupleMetadata_CgaDVOXeQBMgMPCPZOThIIdDb, _valueTuple.Item1, _valueTuple.Item2);
-            return k_;
+        (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? c_(ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>> _valueTuple) {
+            (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? h_ = (CqlTupleMetadata_CgaDVOXeQBMgMPCPZOThIIdDb, _valueTuple.Item1, _valueTuple.Item2);
+            return h_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?> e_ = context.Operators.Select<ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>, (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?>(c_, d_);
 
-        bool? f_((CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? tuple_cgadvoxeqbmgmpcpzothiiddb) {
-            CqlDateTime l_ = context.Operators.End(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod1);
-            CqlDateTime m_ = context.Operators.Start(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod2);
-            CqlQuantity n_ = context.Operators.Quantity(1m, "day");
-            CqlDateTime o_ = context.Operators.Subtract(m_, n_);
-            CqlDateTime r_ = context.Operators.Add(m_, n_);
-            CqlInterval<CqlDateTime> s_ = context.Operators.Interval(o_, r_, true, true);
-            bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-            bool? v_ = context.Operators.Not((bool?)(m_ is null));
-            bool? w_ = context.Operators.And(t_, v_);
-            return w_;
+        bool? d_((CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? tuple_cgadvoxeqbmgmpcpzothiiddb) {
+            CqlDateTime i_ = context.Operators.End(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod1);
+            CqlDateTime j_ = context.Operators.Start(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod2);
+            CqlQuantity k_ = context.Operators.Quantity(1m, "day");
+            CqlDateTime l_ = context.Operators.Subtract(j_, k_);
+            CqlDateTime m_ = context.Operators.Add(j_, k_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(l_, m_, true, true);
+            bool? o_ = context.Operators.In<CqlDateTime>(i_, n_, (string)default);
+            bool? p_ = context.Operators.Not((bool?)(j_ is null));
+            bool? q_ = context.Operators.And(o_, p_);
+            return q_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?> g_ = context.Operators.Where<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?>(e_, f_);
+        IEnumerable<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?> e_ = context.Operators.SelectWhere<ValueTuple<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>, (CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?>(b_, c_, d_);
 
-        CqlInterval<CqlDateTime> h_((CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? tuple_cgadvoxeqbmgmpcpzothiiddb) {
-            CqlDateTime x_ = context.Operators.Start(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod1);
-            CqlDateTime y_ = context.Operators.End(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod2);
-            CqlInterval<CqlDateTime> z_ = context.Operators.Interval(x_, y_, true, true);
-            return z_;
+        CqlInterval<CqlDateTime> f_((CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)? tuple_cgadvoxeqbmgmpcpzothiiddb) {
+            CqlDateTime r_ = context.Operators.Start(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod1);
+            CqlDateTime s_ = context.Operators.End(tuple_cgadvoxeqbmgmpcpzothiiddb?.LTCPeriod2);
+            CqlInterval<CqlDateTime> t_ = context.Operators.Interval(r_, s_, true, true);
+            return t_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Select<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?, CqlInterval<CqlDateTime>>(g_, h_);
-        IEnumerable<CqlInterval<CqlDateTime>> j_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(i_);
-        return j_;
+        IEnumerable<CqlInterval<CqlDateTime>> g_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlInterval<CqlDateTime> LTCPeriod1, CqlInterval<CqlDateTime> LTCPeriod2)?, CqlInterval<CqlDateTime>>(e_, f_);
+        return g_;
     }
 
 
@@ -389,16 +379,15 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
         IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Collapse(c_, (string)default);
 
         int? e_(CqlInterval<CqlDateTime> LTCPeriods) {
-            CqlDateTime i_ = context.Operators.Start(LTCPeriods);
-            CqlDateTime j_ = context.Operators.End(LTCPeriods);
-            int? k_ = context.Operators.DurationBetween(i_, j_, "day");
-            return k_;
+            CqlDateTime h_ = context.Operators.Start(LTCPeriods);
+            CqlDateTime i_ = context.Operators.End(LTCPeriods);
+            int? j_ = context.Operators.DurationBetween(h_, i_, "day");
+            return j_;
         }
 
-        IEnumerable<int?> f_ = context.Operators.Select<CqlInterval<CqlDateTime>, int?>(d_, e_);
-        IEnumerable<int?> g_ = context.Operators.Distinct<int?>(f_);
-        int? h_ = context.Operators.Max<int?>(g_);
-        return h_;
+        IEnumerable<int?> f_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, int?>(d_, e_);
+        int? g_ = context.Operators.Max<int?>(f_);
+        return g_;
     }
 
 
@@ -422,37 +411,33 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
 
         IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
 
-        IEnumerable<Encounter> e_(Encounter InpatientEncounter) {
+        bool? e_(Encounter InpatientEncounter) {
             CqlValueSet j_ = this.Advanced_Illness(context);
             IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/StructureDefinition/Condition"));
 
             bool? l_(Condition AdvancedIllnessDiagnosis) {
-                IEnumerable<Condition> p_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.EncounterDiagnosis(context, InpatientEncounter);
-                bool? q_ = context.Operators.In<Condition>(AdvancedIllnessDiagnosis, p_);
-                Period r_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, r_ as object);
-                CqlDateTime t_ = context.Operators.Start(s_);
-                CqlInterval<CqlDateTime> u_ = this.Measurement_Period(context);
-                CqlDateTime v_ = context.Operators.End(u_);
-                CqlQuantity w_ = context.Operators.Quantity(2m, "years");
-                CqlDateTime x_ = context.Operators.Subtract(v_, w_);
-                CqlDateTime z_ = context.Operators.End(u_);
-                CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(x_, z_, true, true);
-                bool? ab_ = context.Operators.In<CqlDateTime>(t_, aa_, (string)default);
-                CqlDateTime ad_ = context.Operators.End(u_);
-                bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
-                bool? af_ = context.Operators.And(ab_, ae_);
-                bool? ag_ = context.Operators.And(q_, af_);
-                return ag_;
+                IEnumerable<Condition> n_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.EncounterDiagnosis(context, InpatientEncounter);
+                bool? o_ = context.Operators.In<Condition>(AdvancedIllnessDiagnosis, n_);
+                Period p_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, p_);
+                CqlDateTime r_ = context.Operators.Start(q_);
+                CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
+                CqlDateTime t_ = context.Operators.End(s_);
+                CqlQuantity u_ = context.Operators.Quantity(2m, "years");
+                CqlDateTime v_ = context.Operators.Subtract(t_, u_);
+                CqlInterval<CqlDateTime> w_ = context.Operators.Interval(v_, t_, true, true);
+                bool? x_ = context.Operators.In<CqlDateTime>(r_, w_, (string)default);
+                bool? y_ = context.Operators.Not((bool?)(t_ is null));
+                bool? z_ = context.Operators.And(x_, y_);
+                bool? aa_ = context.Operators.And(o_, z_);
+                return aa_;
             }
 
-            IEnumerable<Condition> m_ = context.Operators.Where<Condition>(k_, l_);
-            Encounter n_(Condition AdvancedIllnessDiagnosis) => InpatientEncounter;
-            IEnumerable<Encounter> o_ = context.Operators.Select<Condition, Encounter>(m_, n_);
-            return o_;
+            bool? m_ = context.Operators.AnyRelated<Condition>(k_, l_);
+            return m_;
         }
 
-        IEnumerable<Encounter> f_ = context.Operators.SelectMany<Encounter, Encounter>(d_, e_);
+        IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
         return f_;
     }
 
@@ -467,110 +452,104 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
     {
         CqlValueSet a_ = this.Frailty_Device(context);
         IEnumerable<DeviceRequest> b_ = context.Operators.Retrieve<DeviceRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/DeviceRequest"));
-        IEnumerable<DeviceRequest> d_ = context.Operators.Retrieve<DeviceRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/DeviceRequest"));
-        IEnumerable<DeviceRequest> e_ = context.Operators.Union<DeviceRequest>(b_, d_);
+        IEnumerable<DeviceRequest> c_ = context.Operators.Union<DeviceRequest>(b_, b_);
 
-        bool? f_(DeviceRequest FrailtyDeviceOrder) {
-            Code<RequestStatus> ag_ = FrailtyDeviceOrder?.StatusElement;
-            string ah_ = FHIRHelpers_4_0_001.Instance.ToString(context, ag_);
-            string[] ai_ = [
+        bool? d_(DeviceRequest FrailtyDeviceOrder) {
+            Code<RequestStatus> y_ = FrailtyDeviceOrder?.StatusElement;
+            string z_ = FHIRHelpers_4_0_001.Instance.ToString(context, y_);
+            string[] aa_ = [
                 "active",
                 "on-hold",
                 "completed",
             ];
-            bool? aj_ = context.Operators.In<string>(ah_, (IEnumerable<string>)ai_);
-            Code<RequestIntent> ak_ = FrailtyDeviceOrder?.IntentElement;
-            string al_ = FHIRHelpers_4_0_001.Instance.ToString(context, ak_);
-            bool? am_ = context.Operators.Equal(al_, "order");
-            bool? an_ = context.Operators.And(aj_, am_);
-            CqlInterval<CqlDateTime> ao_ = this.Measurement_Period(context);
-            FhirDateTime ap_ = FrailtyDeviceOrder?.AuthoredOnElement;
-            CqlInterval<CqlDateTime> aq_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ap_ as object);
-            bool? ar_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ao_, aq_, (string)default);
-            bool? as_ = context.Operators.And(an_, ar_);
-            return as_;
+            bool? ab_ = context.Operators.In<string>(z_, (IEnumerable<string>)aa_);
+            Code<RequestIntent> ac_ = FrailtyDeviceOrder?.IntentElement;
+            string ad_ = FHIRHelpers_4_0_001.Instance.ToString(context, ac_);
+            bool? ae_ = context.Operators.Equal(ad_, "order");
+            bool? af_ = context.Operators.And(ab_, ae_);
+            CqlInterval<CqlDateTime> ag_ = this.Measurement_Period(context);
+            FhirDateTime ah_ = FrailtyDeviceOrder?.AuthoredOnElement;
+            CqlInterval<CqlDateTime> ai_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ah_);
+            bool? aj_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ag_, ai_, (string)default);
+            bool? ak_ = context.Operators.And(af_, aj_);
+            return ak_;
         }
 
-        IEnumerable<DeviceRequest> g_ = context.Operators.Where<DeviceRequest>(e_, f_);
-        bool? h_ = context.Operators.Exists<DeviceRequest>(g_);
-        IEnumerable<Observation> j_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
+        bool? e_ = context.Operators.WhereAny<DeviceRequest>(c_, d_);
+        IEnumerable<Observation> f_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
-        bool? k_(Observation FrailtyDeviceApplied) {
-            Code<ObservationStatus> at_ = FrailtyDeviceApplied?.StatusElement;
-            string au_ = FHIRHelpers_4_0_001.Instance.ToString(context, at_);
-            string[] av_ = [
+        bool? g_(Observation FrailtyDeviceApplied) {
+            Code<ObservationStatus> al_ = FrailtyDeviceApplied?.StatusElement;
+            string am_ = FHIRHelpers_4_0_001.Instance.ToString(context, al_);
+            string[] an_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? aw_ = context.Operators.In<string>(au_, (IEnumerable<string>)av_);
-            DataType ax_ = FrailtyDeviceApplied?.Effective;
-            CqlInterval<CqlDateTime> ay_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ax_);
-            CqlInterval<CqlDateTime> az_ = this.Measurement_Period(context);
-            bool? ba_ = context.Operators.Overlaps(ay_, az_, (string)default);
-            bool? bb_ = context.Operators.And(aw_, ba_);
-            return bb_;
+            bool? ao_ = context.Operators.In<string>(am_, (IEnumerable<string>)an_);
+            DataType ap_ = FrailtyDeviceApplied?.Effective;
+            CqlInterval<CqlDateTime> aq_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ap_);
+            CqlInterval<CqlDateTime> ar_ = this.Measurement_Period(context);
+            bool? as_ = context.Operators.Overlaps(aq_, ar_, (string)default);
+            bool? at_ = context.Operators.And(ao_, as_);
+            return at_;
         }
 
-        IEnumerable<Observation> l_ = context.Operators.Where<Observation>(j_, k_);
-        bool? m_ = context.Operators.Exists<Observation>(l_);
-        bool? n_ = context.Operators.Or(h_, m_);
-        CqlValueSet o_ = this.Frailty_Diagnosis(context);
-        IEnumerable<Condition> p_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, o_, default, "http://hl7.org/fhir/StructureDefinition/Condition"));
+        bool? h_ = context.Operators.WhereAny<Observation>(f_, g_);
+        bool? i_ = context.Operators.Or(e_, h_);
+        CqlValueSet j_ = this.Frailty_Diagnosis(context);
+        IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/StructureDefinition/Condition"));
 
-        bool? q_(Condition FrailtyDiagnosis) {
-            CqlInterval<CqlDateTime> bc_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Prevalence_Period(context, FrailtyDiagnosis);
-            CqlInterval<CqlDateTime> bd_ = this.Measurement_Period(context);
-            bool? be_ = context.Operators.Overlaps(bc_, bd_, (string)default);
+        bool? l_(Condition FrailtyDiagnosis) {
+            CqlInterval<CqlDateTime> au_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Prevalence_Period(context, FrailtyDiagnosis);
+            CqlInterval<CqlDateTime> av_ = this.Measurement_Period(context);
+            bool? aw_ = context.Operators.Overlaps(au_, av_, (string)default);
+            return aw_;
+        }
+
+        bool? m_ = context.Operators.WhereAny<Condition>(k_, l_);
+        bool? n_ = context.Operators.Or(i_, m_);
+        CqlValueSet o_ = this.Frailty_Encounter(context);
+        IEnumerable<Encounter> p_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, o_, default, "http://hl7.org/fhir/StructureDefinition/Encounter"));
+
+        bool? q_(Encounter FrailtyEncounter) {
+            Code<Encounter.EncounterStatus> ax_ = FrailtyEncounter?.StatusElement;
+            string ay_ = FHIRHelpers_4_0_001.Instance.ToString(context, ax_);
+            bool? az_ = context.Operators.Equal(ay_, "finished");
+            Period ba_ = FrailtyEncounter?.Period;
+            CqlInterval<CqlDateTime> bb_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ba_);
+            CqlInterval<CqlDateTime> bc_ = this.Measurement_Period(context);
+            bool? bd_ = context.Operators.Overlaps(bb_, bc_, (string)default);
+            bool? be_ = context.Operators.And(az_, bd_);
             return be_;
         }
 
-        IEnumerable<Condition> r_ = context.Operators.Where<Condition>(p_, q_);
-        bool? s_ = context.Operators.Exists<Condition>(r_);
-        bool? t_ = context.Operators.Or(n_, s_);
-        CqlValueSet u_ = this.Frailty_Encounter(context);
-        IEnumerable<Encounter> v_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, u_, default, "http://hl7.org/fhir/StructureDefinition/Encounter"));
+        bool? r_ = context.Operators.WhereAny<Encounter>(p_, q_);
+        bool? s_ = context.Operators.Or(n_, r_);
+        CqlValueSet t_ = this.Frailty_Symptom(context);
+        IEnumerable<Observation> u_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, t_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
-        bool? w_(Encounter FrailtyEncounter) {
-            Code<Encounter.EncounterStatus> bf_ = FrailtyEncounter?.StatusElement;
+        bool? v_(Observation FrailtySymptom) {
+            Code<ObservationStatus> bf_ = FrailtySymptom?.StatusElement;
             string bg_ = FHIRHelpers_4_0_001.Instance.ToString(context, bf_);
-            bool? bh_ = context.Operators.Equal(bg_, "finished");
-            Period bi_ = FrailtyEncounter?.Period;
-            CqlInterval<CqlDateTime> bj_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bi_ as object);
-            CqlInterval<CqlDateTime> bk_ = this.Measurement_Period(context);
-            bool? bl_ = context.Operators.Overlaps(bj_, bk_, (string)default);
-            bool? bm_ = context.Operators.And(bh_, bl_);
-            return bm_;
-        }
-
-        IEnumerable<Encounter> x_ = context.Operators.Where<Encounter>(v_, w_);
-        bool? y_ = context.Operators.Exists<Encounter>(x_);
-        bool? z_ = context.Operators.Or(t_, y_);
-        CqlValueSet aa_ = this.Frailty_Symptom(context);
-        IEnumerable<Observation> ab_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, aa_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
-
-        bool? ac_(Observation FrailtySymptom) {
-            Code<ObservationStatus> bn_ = FrailtySymptom?.StatusElement;
-            string bo_ = FHIRHelpers_4_0_001.Instance.ToString(context, bn_);
-            string[] bp_ = [
+            string[] bh_ = [
                 "preliminary",
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? bq_ = context.Operators.In<string>(bo_, (IEnumerable<string>)bp_);
-            DataType br_ = FrailtySymptom?.Effective;
-            CqlInterval<CqlDateTime> bs_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, br_);
-            CqlInterval<CqlDateTime> bt_ = this.Measurement_Period(context);
-            bool? bu_ = context.Operators.Overlaps(bs_, bt_, (string)default);
-            bool? bv_ = context.Operators.And(bq_, bu_);
-            return bv_;
+            bool? bi_ = context.Operators.In<string>(bg_, (IEnumerable<string>)bh_);
+            DataType bj_ = FrailtySymptom?.Effective;
+            CqlInterval<CqlDateTime> bk_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bj_);
+            CqlInterval<CqlDateTime> bl_ = this.Measurement_Period(context);
+            bool? bm_ = context.Operators.Overlaps(bk_, bl_, (string)default);
+            bool? bn_ = context.Operators.And(bi_, bm_);
+            return bn_;
         }
 
-        IEnumerable<Observation> ad_ = context.Operators.Where<Observation>(ab_, ac_);
-        bool? ae_ = context.Operators.Exists<Observation>(ad_);
-        bool? af_ = context.Operators.Or(z_, ae_);
-        return af_;
+        bool? w_ = context.Operators.WhereAny<Observation>(u_, v_);
+        bool? x_ = context.Operators.Or(s_, w_);
+        return x_;
     }
 
 
@@ -603,16 +582,10 @@ public partial class AdvancedIllnessandFrailtyExclusionECQMFHIR4_5_17_000 : ILib
         bool? s_ = context.Operators.Exists<MedicationRequest>(r_);
         bool? t_ = context.Operators.Or(q_, s_);
         bool? u_ = context.Operators.And(l_, t_);
-        Date w_ = a_?.BirthDateElement;
-        string x_ = w_?.Value;
-        CqlDate y_ = context.Operators.ConvertStringToDate(x_);
-        CqlDateTime aa_ = context.Operators.Start(e_);
-        CqlDate ab_ = context.Operators.DateFrom(aa_);
-        int? ac_ = context.Operators.CalculateAgeAt(y_, ab_, "year");
-        bool? ad_ = context.Operators.GreaterOrEqual(ac_, 80);
-        bool? af_ = context.Operators.And(ad_, k_);
-        bool? ag_ = context.Operators.Or(u_, af_);
-        return ag_;
+        bool? v_ = context.Operators.GreaterOrEqual(h_, 80);
+        bool? w_ = context.Operators.And(v_, k_);
+        bool? x_ = context.Operators.Or(u_, w_);
+        return x_;
     }
 
 

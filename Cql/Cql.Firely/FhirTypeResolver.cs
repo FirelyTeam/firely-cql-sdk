@@ -7,10 +7,10 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Abstractions;
 using Hl7.Cql.Runtime;
 using Hl7.Fhir.Introspection;
 using Hl7.Fhir.Model;
-using Hl7.Fhir.Utility;
 
 namespace Hl7.Cql.Fhir
 {
@@ -21,10 +21,10 @@ namespace Hl7.Cql.Fhir
         /// <nodoc />
         public FhirTypeResolver(ModelInspector inspector)
         {
-            Inspector = inspector;
+            _inspector = inspector;
 
             AddTypesFromInspector();
-            // Fix lack of inheritance in the SDK
+            // Types the model has but the SDK has no class for
             adjust();
         }
 
@@ -37,7 +37,7 @@ namespace Hl7.Cql.Fhir
         }
 
 
-        internal override IEnumerable<Assembly> ModelAssemblies => Inspector.ClassMappings.Select(cm => cm.NativeType.Assembly).Distinct();
+        internal override IEnumerable<Assembly> ModelAssemblies => _inspector.ClassMappings.Select(cm => cm.NativeType.Assembly).Distinct();
         internal override IEnumerable<string> ModelNamespaces => new[] { "Hl7.Fhir.Model" };
 
         internal override IEnumerable<(string alias, string type)> Aliases => base.Aliases
@@ -63,7 +63,7 @@ namespace Hl7.Cql.Fhir
             }
             else
             {
-                var cm = Inspector.FindClassMapping(type);
+                var cm = _inspector.FindClassMapping(type);
                 if (cm != null)
                 {
                     if (propertyName == "value" && cm.PrimitiveValueProperty is { } valueProp)
@@ -87,6 +87,22 @@ namespace Hl7.Cql.Fhir
             return result;
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Only a datatype choice with an enumerated list of types qualifies. An element that may hold
+        /// any data type (its mapping lists <see cref="DataType"/> itself) and a contained-resource
+        /// choice are left unenumerated: their alternatives are the whole model.
+        /// </remarks>
+        internal override IReadOnlyList<Type>? GetChoiceTypes(PropertyInfo property) =>
+            property is FhirModelPropertyInfo { Mapping: { Choice: ChoiceType.DatatypeChoice, FhirType: { Length: > 1 } types } }
+            && !types.Contains(typeof(DataType))
+                ? types
+                : null;
+
+        /// <inheritdoc/>
+        internal override string? GetModelTypeCanonical(Type type) =>
+            _inspector.FindClassMapping(type)?.Canonical;
+
         internal override PropertyInfo? GetPrimaryCodePath(string typeSpecifier)
         {
             // This is not used by the data source, but we'll implement it nonetheless.
@@ -108,35 +124,42 @@ namespace Hl7.Cql.Fhir
             return type == typeof(FhirDateTime) && propertyName == "value";
         }
 
-        internal override Type? PatientType => Inspector.PatientMapping?.NativeType;
+        /// <remarks>
+        /// Memoized via <see cref="PatientTypeInfo"/> in <see cref="BaseTypeResolver"/>. Asking the inspector for its
+        /// patient mapping searches its class mappings and allocates while doing so; neither the inspector nor its
+        /// mappings change over the lifetime of this resolver.
+        /// </remarks>
+        internal override PatientTypeInfo CreatePatientTypeInfo() =>
+            new PatientTypeInfo(
+                resolveType: () => _inspector.PatientMapping?.NativeType,
+                // Every FHIR patient type implements IPatient, so the birth date is an interface call rather than
+                // anything resolved by reflection; the patient type argument is not needed.
+                resolveBirthDateGetter: _ => BirthDateGetter);
 
-        internal override PropertyInfo? PatientBirthDateProperty => typeof(IPatient).GetProperty(nameof(IPatient.BirthDate));
+        private static readonly Func<object, object?> BirthDateGetter =
+            static patient => (patient as IPatient)?.BirthDate;
 
-        internal ModelInspector Inspector { get; }
-
-        internal IDictionary<Type, string> TypeSpecifiers { get; } = new Dictionary<Type, string>();
+        private readonly ModelInspector _inspector;
 
         private void adjust()
         {
-            Types["{http://hl7.org/fhir}positiveInt"] = typeof(Hl7.Fhir.Model.Integer);
-            Types["{http://hl7.org/fhir}unsignedInt"] = typeof(Hl7.Fhir.Model.Integer);
-
+            // Profiles of Quantity, whose instances are Quantity POCOs. Specialized primitives such as
+            // positiveInt resolve to their own classes: those are not subclasses of their base's class.
             Types["{http://hl7.org/fhir}SimpleQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
             Types["{http://hl7.org/fhir}MoneyQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
         }
 
         private void AddTypesFromInspector()
         {
-            var classes = Inspector.ClassMappings.Select(cm => ($"{{http://hl7.org/fhir}}{cm.Name}", cm.NativeType));
+            var classes = _inspector.ClassMappings.Select(cm => ($"{{http://hl7.org/fhir}}{cm.Name}", cm.NativeType));
 
             // Ignore the valuesets, we have to resolve via bindings for now.
             foreach (var (name, type) in classes)
             {
                 Types.TryAdd(name, type);
-                TypeSpecifiers.TryAdd(type, name);
             }
 
-            var bindings = from cm in Inspector.ClassMappings
+            var bindings = from cm in _inspector.ClassMappings
                            from pm in cm.PropertyMappings
                            orderby pm.BindingName
                            where pm.BindingName is not null
@@ -149,8 +172,6 @@ namespace Hl7.Cql.Fhir
                     binding.Name.Replace("-", "_");
 
                 Types.TryAdd(bindingName, binding.Type);
-                TypeSpecifiers.TryAdd(binding.Type, bindingName);
-
             }
         }
     }

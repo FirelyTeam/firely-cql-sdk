@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -85,8 +85,17 @@ public partial class Library
         if (!file.Exists)
             throw new FileNotFoundException($"File {file.FullName} does not exist.");
 
-        using var stream = file.OpenRead();
-        return LoadFromJson(stream, validate, originalFilePath: file.FullName);
+        var utf8Json = LibraryJsonSerializer.WithoutUtf8Bom(File.ReadAllBytes(file.FullName));
+
+        var node = JsonNode.Parse(utf8Json, LibraryJsonSerializer.GetJsonNodeOptions(), LibraryJsonSerializer.GetJsonDocumentOptions()) ??
+                   throw new InvalidOperationException("JsonNode.Parse unexpectedly returned null.");
+
+        var library = LibraryJsonSerializer.DeserializeFromJsonNode(node, validate, originalFilePath: file.FullName);
+
+        // Normalized at the point of capture, so every consumer of these bytes gets the same result
+        // whatever line endings the file was checked out with.
+        library.SourceJsonUtf8 = LibraryJsonSerializer.NormalizeNewLinesUtf8(utf8Json);
+        return library;
     }
 
     /// <summary>
@@ -94,7 +103,7 @@ public partial class Library
     /// </summary>
     public static Library LoadFromJson(Stream stream, bool validate = true, string? originalFilePath = null)
     {
-        var node = JsonNode.Parse(stream, documentOptions: LibraryJsonSerializer.GetJsonDocumentOptions()) ??
+        var node = JsonNode.Parse(stream, LibraryJsonSerializer.GetJsonNodeOptions(), LibraryJsonSerializer.GetJsonDocumentOptions()) ??
                    throw new InvalidOperationException("JsonNode.Parse unexpectedly returned null.");
 
         originalFilePath ??= stream switch
@@ -115,6 +124,24 @@ public partial class Library
     }
 
     /// <summary>
+    /// Returns this library as UTF-8 JSON with LF line breaks and the requested indentation. A library that
+    /// kept the JSON it was read from re-formats that JSON; any other is serialized, both straight into UTF-8.
+    /// </summary>
+    /// <param name="writeIndented">Whether to format the JSON with indentation.</param>
+    /// <remarks>
+    /// When <see cref="SourceJsonUtf8"/> is available the result is that JSON with only its insignificant
+    /// formatting changed — whitespace, and string escaping normalized by the writer — which is not the
+    /// same as serializing: see <see cref="SourceJsonUtf8"/> for how the two differ.
+    /// Serializing costs less once the serializer's metadata is built, while re-formatting saves building it in a
+    /// process that serializes nothing else. Re-formatting is kept for its fidelity: it keeps the source's content,
+    /// which serializing does not reproduce.
+    /// </remarks>
+    internal byte[] ToJsonUtf8(bool writeIndented) =>
+        SourceJsonUtf8 is { } sourceJson
+            ? LibraryJsonSerializer.ReformatUtf8Json(sourceJson, writeIndented)
+            : LibraryJsonSerializer.SerializeToUtf8(this, writeIndented);
+
+    /// <summary>
     /// Writes this library in JSON format to <paramref name="stream"/>.
     /// </summary>
     /// <param name="stream">A writable stream.</param>
@@ -122,14 +149,5 @@ public partial class Library
     public void WriteJson(Stream stream, bool writeIndented = true)
     {
         LibraryJsonSerializer.SerializeToStream(this, stream, writeIndented);
-    }
-
-    /// <summary>
-    /// Builds JSON serializer options for ELM serialization.
-    /// This method is exposed for testing purposes.
-    /// </summary>
-    internal static JsonSerializerOptions BuildSerializerOptions(bool allowOldStyleTypeDiscriminators = false)
-    {
-        return LibraryJsonSerializer.BuildSerializerOptions(allowOldStyleTypeDiscriminators);
     }
 }

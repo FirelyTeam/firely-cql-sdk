@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS871FHIRHHHyper", "1.0.000")]
 public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIRHHHyper_1_0_000>
 {
@@ -96,32 +96,32 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<Procedure> b_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
         bool? c_(Procedure ProcedureCM) {
-            Code<EventStatus> j_ = ProcedureCM?.StatusElement;
-            EventStatus? k_ = j_?.Value;
-            string l_ = context.Operators.Convert<string>(k_);
-            bool? m_ = context.Operators.Equal(l_, "completed");
-            return m_;
+            Code<EventStatus> i_ = ProcedureCM?.StatusElement;
+            EventStatus? j_ = i_?.Value;
+            string k_ = context.Operators.Convert<string>(j_);
+            bool? l_ = context.Operators.Equal(k_, "completed");
+            return l_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
-        IEnumerable<ServiceRequest> f_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-servicerequest"));
+        IEnumerable<ServiceRequest> e_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-servicerequest"));
 
-        bool? g_(ServiceRequest ServiceReq) {
-            Code<RequestStatus> n_ = ServiceReq?.StatusElement;
-            RequestStatus? o_ = n_?.Value;
-            Code<RequestStatus> p_ = context.Operators.Convert<Code<RequestStatus>>(o_);
-            string q_ = context.Operators.Convert<string>(p_);
-            string[] r_ = [
+        bool? f_(ServiceRequest ServiceReq) {
+            Code<RequestStatus> m_ = ServiceReq?.StatusElement;
+            RequestStatus? n_ = m_?.Value;
+            Code<RequestStatus> o_ = context.Operators.Convert<Code<RequestStatus>>(n_);
+            string p_ = context.Operators.Convert<string>(o_);
+            string[] q_ = [
                 "active",
                 "completed",
             ];
-            bool? s_ = context.Operators.In<string>(q_, (IEnumerable<string>)r_);
-            return s_;
+            bool? r_ = context.Operators.In<string>(p_, (IEnumerable<string>)q_);
+            return r_;
         }
 
-        IEnumerable<ServiceRequest> h_ = context.Operators.Where<ServiceRequest>(f_, g_);
-        IEnumerable<object> i_ = context.Operators.Union<object>(d_ as IEnumerable<object>, h_ as IEnumerable<object>);
-        return i_;
+        IEnumerable<ServiceRequest> g_ = context.Operators.Where<ServiceRequest>(e_, f_);
+        IEnumerable<object> h_ = context.Operators.Union<object>(d_ as IEnumerable<object>, g_ as IEnumerable<object>);
+        return h_;
     }
 
 
@@ -147,17 +147,16 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
             CqlDate l_ = context.Operators.DateFrom(k_);
             int? m_ = context.Operators.CalculateAgeAt(h_, l_, "year");
             bool? n_ = context.Operators.GreaterOrEqual(m_, 18);
-            CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-            CqlDateTime q_ = context.Operators.End(p_);
-            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
-            bool? s_ = context.Operators.In<CqlDateTime>(q_, r_, "day");
-            bool? t_ = context.Operators.And(n_, s_);
-            Code<Encounter.EncounterStatus> u_ = InpatientEncounter?.StatusElement;
-            Encounter.EncounterStatus? v_ = u_?.Value;
-            Code<Encounter.EncounterStatus> w_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(v_);
-            bool? x_ = context.Operators.Equal(w_, "finished");
-            bool? y_ = context.Operators.And(t_, x_);
-            return y_;
+            CqlDateTime o_ = context.Operators.End(j_);
+            CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+            bool? q_ = context.Operators.In<CqlDateTime>(o_, p_, "day");
+            bool? r_ = context.Operators.And(n_, q_);
+            Code<Encounter.EncounterStatus> s_ = InpatientEncounter?.StatusElement;
+            Encounter.EncounterStatus? t_ = s_?.Value;
+            Code<Encounter.EncounterStatus> u_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(t_);
+            bool? v_ = context.Operators.Equal(u_, "finished");
+            bool? w_ = context.Operators.And(r_, v_);
+            return w_;
         }
 
         IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
@@ -176,14 +175,13 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<Encounter> a_ = this.Qualifying_Encounter(context);
 
         (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? b_(Encounter QualifyingHospitalization) {
-            CqlInterval<CqlDateTime> e_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingHospitalization);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? f_ = (CqlTupleMetadata_GPLfQTPONQabPZigKbYFERDVQ, QualifyingHospitalization, e_);
-            return f_;
+            CqlInterval<CqlDateTime> d_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingHospitalization);
+            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? e_ = (CqlTupleMetadata_GPLfQTPONQabPZigKbYFERDVQ, QualifyingHospitalization, d_);
+            return e_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(a_, b_);
+        return c_;
     }
 
 
@@ -197,101 +195,94 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     {
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> a_ = this.Encounter_with_Hospitalization_Period(context);
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
-            CqlValueSet g_ = this.Diabetes(context);
-            IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        bool? b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
+            CqlValueSet f_ = this.Diabetes(context);
+            IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
 
-            bool? i_(Condition DiabetesEncounter) {
-                Encounter t_ = Hospitalization?.encounter;
-                List<ResourceReference> u_ = t_?.ReasonReference;
-                bool? v_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)u_, DiabetesEncounter);
-                List<CodeableConcept> x_ = t_?.ReasonCode;
+            bool? h_(Condition DiabetesEncounter) {
+                Encounter p_ = Hospitalization?.encounter;
+                List<ResourceReference> q_ = p_?.ReasonReference;
+                bool? r_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)q_, DiabetesEncounter);
+                List<CodeableConcept> s_ = p_?.ReasonCode;
 
-                CqlConcept y_(CodeableConcept @this) {
-                    CqlConcept aj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                    return aj_;
+                CqlConcept t_(CodeableConcept @this) {
+                    CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                    return ae_;
                 }
 
-                IEnumerable<CqlConcept> z_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)x_, y_);
-                CqlValueSet aa_ = this.Diabetes(context);
-                bool? ab_ = context.Operators.ConceptsInValueSet(z_, aa_);
-                bool? ac_ = context.Operators.Or(v_, ab_);
-                CqlInterval<CqlDateTime> ad_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesEncounter as object);
-                CqlDateTime ae_ = context.Operators.Start(ad_);
-                CqlInterval<CqlDateTime> af_ = Hospitalization?.hospitalizationPeriod;
-                CqlDateTime ag_ = context.Operators.End(af_);
-                bool? ah_ = context.Operators.Before(ae_, ag_, (string)default);
-                bool? ai_ = context.Operators.And(ac_, ah_);
-                return ai_;
+                IEnumerable<CqlConcept> u_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)s_, t_);
+                CqlValueSet v_ = this.Diabetes(context);
+                bool? w_ = context.Operators.ConceptsInValueSet(u_, v_);
+                bool? x_ = context.Operators.Or(r_, w_);
+                CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesEncounter);
+                CqlDateTime z_ = context.Operators.Start(y_);
+                CqlInterval<CqlDateTime> aa_ = Hospitalization?.hospitalizationPeriod;
+                CqlDateTime ab_ = context.Operators.End(aa_);
+                bool? ac_ = context.Operators.Before(z_, ab_, (string)default);
+                bool? ad_ = context.Operators.And(x_, ac_);
+                return ad_;
             }
 
-            IEnumerable<Condition> j_ = context.Operators.Where<Condition>(h_, i_);
-            IEnumerable<Condition> l_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+            IEnumerable<Condition> i_ = context.Operators.Where<Condition>(g_, h_);
+            IEnumerable<Condition> j_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
-            bool? m_(Condition DiabetesProblem) {
-                CodeableConcept ak_ = DiabetesProblem?.VerificationStatus;
-                CqlConcept al_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ak_);
-                bool? am_ = context.Operators.Not((bool?)(al_ is null));
-                CqlConcept ao_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ak_);
-                CqlCode ap_ = QICoreCommon_4_0_000.Instance.confirmed(context);
+            bool? k_(Condition DiabetesProblem) {
+                CodeableConcept af_ = DiabetesProblem?.VerificationStatus;
+                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_);
+                bool? ah_ = context.Operators.Not((bool?)(ag_ is null));
+                CqlCode ai_ = QICoreCommon_4_0_000.Instance.confirmed(context);
+                CqlConcept aj_ = context.Operators.ConvertCodeToConcept(ai_);
+                bool? ak_ = context.Operators.Equivalent(ag_, aj_);
+                CqlCode al_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+                CqlConcept am_ = context.Operators.ConvertCodeToConcept(al_);
+                bool? an_ = context.Operators.Equivalent(ag_, am_);
+                bool? ao_ = context.Operators.Or(ak_, an_);
+                CqlCode ap_ = QICoreCommon_4_0_000.Instance.provisional(context);
                 CqlConcept aq_ = context.Operators.ConvertCodeToConcept(ap_);
-                bool? ar_ = context.Operators.Equivalent(ao_, aq_);
-                CqlConcept at_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ak_);
-                CqlCode au_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
-                CqlConcept av_ = context.Operators.ConvertCodeToConcept(au_);
-                bool? aw_ = context.Operators.Equivalent(at_, av_);
-                bool? ax_ = context.Operators.Or(ar_, aw_);
-                CqlConcept az_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ak_);
-                CqlCode ba_ = QICoreCommon_4_0_000.Instance.provisional(context);
-                CqlConcept bb_ = context.Operators.ConvertCodeToConcept(ba_);
-                bool? bc_ = context.Operators.Equivalent(az_, bb_);
-                bool? bd_ = context.Operators.Or(ax_, bc_);
-                CqlConcept bf_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ak_);
-                CqlCode bg_ = QICoreCommon_4_0_000.Instance.differential(context);
-                CqlConcept bh_ = context.Operators.ConvertCodeToConcept(bg_);
-                bool? bi_ = context.Operators.Equivalent(bf_, bh_);
-                bool? bj_ = context.Operators.Or(bd_, bi_);
-                CqlInterval<CqlDateTime> bk_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesProblem as object);
-                CqlDateTime bl_ = context.Operators.Start(bk_);
-                CqlInterval<CqlDateTime> bm_ = Hospitalization?.hospitalizationPeriod;
-                CqlDateTime bn_ = context.Operators.End(bm_);
-                bool? bo_ = context.Operators.Before(bl_, bn_, (string)default);
-                bool? bp_ = context.Operators.And(bj_, bo_);
-                bool? bq_ = context.Operators.Implies(am_, bp_);
-                return bq_;
+                bool? ar_ = context.Operators.Equivalent(ag_, aq_);
+                bool? as_ = context.Operators.Or(ao_, ar_);
+                CqlCode at_ = QICoreCommon_4_0_000.Instance.differential(context);
+                CqlConcept au_ = context.Operators.ConvertCodeToConcept(at_);
+                bool? av_ = context.Operators.Equivalent(ag_, au_);
+                bool? aw_ = context.Operators.Or(as_, av_);
+                CqlInterval<CqlDateTime> ax_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesProblem);
+                CqlDateTime ay_ = context.Operators.Start(ax_);
+                CqlInterval<CqlDateTime> az_ = Hospitalization?.hospitalizationPeriod;
+                CqlDateTime ba_ = context.Operators.End(az_);
+                bool? bb_ = context.Operators.Before(ay_, ba_, (string)default);
+                bool? bc_ = context.Operators.And(aw_, bb_);
+                bool? bd_ = context.Operators.Implies(ah_, bc_);
+                return bd_;
             }
 
-            IEnumerable<Condition> n_ = context.Operators.Where<Condition>(l_, m_);
-            IEnumerable<object> o_ = context.Operators.Union<object>(j_ as IEnumerable<object>, n_ as IEnumerable<object>);
+            IEnumerable<Condition> l_ = context.Operators.Where<Condition>(j_, k_);
+            IEnumerable<Condition> m_ = context.Operators.Union<Condition>(i_, l_);
 
-            bool? p_(object DiabetesCondition) {
-                ResourceReference br_ = context.Operators.LateBoundProperty<ResourceReference>(DiabetesCondition, "subject");
-                FhirString bs_ = br_?.ReferenceElement;
-                string bt_ = bs_?.Value;
-                Encounter bu_ = Hospitalization?.encounter;
-                ResourceReference bv_ = bu_?.Subject;
-                FhirString bw_ = bv_?.ReferenceElement;
-                string bx_ = bw_?.Value;
-                bool? by_ = context.Operators.Equal(bt_, bx_);
-                return by_;
+            bool? n_(Condition DiabetesCondition) {
+                ResourceReference be_ = DiabetesCondition?.Subject;
+                FhirString bf_ = be_?.ReferenceElement;
+                string bg_ = bf_?.Value;
+                Encounter bh_ = Hospitalization?.encounter;
+                ResourceReference bi_ = bh_?.Subject;
+                FhirString bj_ = bi_?.ReferenceElement;
+                string bk_ = bj_?.Value;
+                bool? bl_ = context.Operators.Equal(bg_, bk_);
+                return bl_;
             }
 
-            IEnumerable<object> q_ = context.Operators.Where<object>(o_, p_);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? r_(object DiabetesCondition) => Hospitalization;
-            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> s_ = context.Operators.Select<object, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(q_, r_);
-            return s_;
+            bool? o_ = context.Operators.AnyRelated<Condition>(m_, n_);
+            return o_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> c_ = context.Operators.SelectMany<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(a_, b_);
 
-        Encounter d_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
-            Encounter bz_ = Hospitalization?.encounter;
-            return bz_;
+        Encounter c_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
+            Encounter bm_ = Hospitalization?.encounter;
+            return bm_;
         }
 
-        IEnumerable<Encounter> e_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, Encounter>(c_, d_);
-        IEnumerable<Encounter> f_ = context.Operators.Distinct<Encounter>(e_);
-        return f_;
+        IEnumerable<Encounter> d_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, Encounter>(a_, b_, c_);
+        IEnumerable<Encounter> e_ = context.Operators.Distinct<Encounter>(d_);
+        return e_;
     }
 
 
@@ -304,19 +295,20 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     private IEnumerable<Encounter> Encounter_with_Hypoglycemic_Medication_Compute(CqlContext context)
     {
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> a_ = this.Encounter_with_Hospitalization_Period(context);
-        CqlValueSet b_ = this.Hypoglycemics_Treatment_Medications(context);
-        IEnumerable<MedicationAdministration> c_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, b_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
-        IEnumerable<MedicationAdministration> d_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
 
-        IEnumerable<MedicationAdministration> e_(MedicationAdministration MR) {
-            IEnumerable<Medication> p_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? c_(MedicationAdministration MR) {
+            IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? q_(Medication M) {
-                object u_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object v_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> w_ = context.Operators.Split((string)v_, "/");
+            bool? o_(Medication M) {
+                Id q_ = M?.IdElement;
+                string r_ = q_?.Value;
+                DataType s_ = MR?.Medication;
+                FhirString u_ = s_ is ResourceReference t_ ? t_.ReferenceElement : null;
+                string v_ = u_?.Value;
+                IEnumerable<string> w_ = context.Operators.Split(v_, "/");
                 string x_ = context.Operators.Last<string>(w_);
-                bool? y_ = context.Operators.Equal(u_, x_);
+                bool? y_ = context.Operators.Equal(r_, x_);
                 CodeableConcept z_ = M?.Code;
                 CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
                 CqlValueSet ab_ = this.Hypoglycemics_Treatment_Medications(context);
@@ -325,14 +317,14 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
                 return ad_;
             }
 
-            IEnumerable<Medication> r_ = context.Operators.Where<Medication>(p_, q_);
-            MedicationAdministration s_(Medication M) => MR;
-            IEnumerable<MedicationAdministration> t_ = context.Operators.Select<Medication, MedicationAdministration>(r_, s_);
-            return t_;
+            bool? p_ = context.Operators.AnyRelated<Medication>(n_, o_);
+            return p_;
         }
 
-        IEnumerable<MedicationAdministration> f_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(d_, e_);
-        IEnumerable<MedicationAdministration> g_ = context.Operators.Union<MedicationAdministration>(c_, f_);
+        IEnumerable<MedicationAdministration> d_ = context.Operators.Where<MedicationAdministration>(b_, c_);
+        CqlValueSet e_ = this.Hypoglycemics_Treatment_Medications(context);
+        IEnumerable<MedicationAdministration> f_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> g_ = context.Operators.Union<MedicationAdministration>(d_, f_);
         IEnumerable<ValueTuple<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, MedicationAdministration>> h_ = context.Operators.CrossJoin<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, MedicationAdministration>(a_, g_);
 
         (CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)? i_(ValueTuple<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, MedicationAdministration> _valueTuple) {
@@ -340,9 +332,8 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
             return ae_;
         }
 
-        IEnumerable<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?> j_ = context.Operators.Select<ValueTuple<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, MedicationAdministration>, (CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?>(h_, i_);
 
-        bool? k_((CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)? tuple_brdbxsuhdqixbcfmgdsacwig) {
+        bool? j_((CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)? tuple_brdbxsuhdqixbcfmgdsacwig) {
             Code<MedicationAdministration.MedicationAdministrationStatusCodes> af_ = tuple_brdbxsuhdqixbcfmgdsacwig?.HypoglycemicMed?.StatusElement;
             MedicationAdministration.MedicationAdministrationStatusCodes? ag_ = af_?.Value;
             string ah_ = context.Operators.Convert<string>(ag_);
@@ -360,16 +351,15 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
             return ap_;
         }
 
-        IEnumerable<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?> l_ = context.Operators.Where<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?>(j_, k_);
+        IEnumerable<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?> k_ = context.Operators.SelectWhere<ValueTuple<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, MedicationAdministration>, (CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?>(h_, i_, j_);
 
-        Encounter m_((CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)? tuple_brdbxsuhdqixbcfmgdsacwig) {
+        Encounter l_((CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)? tuple_brdbxsuhdqixbcfmgdsacwig) {
             Encounter aq_ = tuple_brdbxsuhdqixbcfmgdsacwig?.Hospitalization?.encounter;
             return aq_;
         }
 
-        IEnumerable<Encounter> n_ = context.Operators.Select<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?, Encounter>(l_, m_);
-        IEnumerable<Encounter> o_ = context.Operators.Distinct<Encounter>(n_);
-        return o_;
+        IEnumerable<Encounter> m_ = context.Operators.SelectDistinct<(CqlTupleMetadata, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization, MedicationAdministration HypoglycemicMed)?, Encounter>(k_, l_);
+        return m_;
     }
 
 
@@ -383,98 +373,83 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     {
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> a_ = this.Encounter_with_Hospitalization_Period(context);
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
-            CqlValueSet g_ = this.Glucose_Lab_Test_Mass_Per_Volume(context);
-            IEnumerable<Observation> h_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+        bool? b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
+            CqlValueSet f_ = this.Glucose_Lab_Test_Mass_Per_Volume(context);
+            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
 
-            bool? i_(Observation GlucoseTest) {
-
-                object m_() {
-
-                    bool ab_() {
-                        DataType ae_ = GlucoseTest?.Effective;
-                        object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                        bool ag_ = af_ is CqlDateTime;
-                        return ag_;
-                    }
-
-
-                    bool ac_() {
-                        DataType ah_ = GlucoseTest?.Effective;
-                        object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                        bool aj_ = ai_ is CqlInterval<CqlDateTime>;
-                        return aj_;
-                    }
-
-
-                    bool ad_() {
-                        DataType ak_ = GlucoseTest?.Effective;
-                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                        bool am_ = al_ is CqlDateTime;
-                        return am_;
-                    }
-
-                    if (ab_())
+            bool? h_(Observation GlucoseTest) {
+                object j_;
+                DataType y_ = GlucoseTest?.Effective;
+                object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                bool aa_ = z_ is CqlDateTime;
+                if (aa_)
+                {
+                    DataType ab_ = GlucoseTest?.Effective;
+                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                    j_ = ac_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ad_ = GlucoseTest?.Effective;
+                    object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+                    bool af_ = ae_ is CqlDateTime;
+                    if (af_)
                     {
-                        DataType an_ = GlucoseTest?.Effective;
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        return (ao_ as CqlDateTime) as object;
-                    }
-                    else if (ac_())
-                    {
-                        DataType ap_ = GlucoseTest?.Effective;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        return (aq_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (ad_())
-                    {
-                        DataType ar_ = GlucoseTest?.Effective;
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        return (as_ as CqlDateTime) as object;
+                        DataType ag_ = GlucoseTest?.Effective;
+                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                        j_ = ah_ as CqlDateTime;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ai_ = GlucoseTest?.Effective;
+                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                        bool ak_ = aj_ is CqlInterval<CqlDateTime>;
+                        if (ak_)
+                        {
+                            DataType al_ = GlucoseTest?.Effective;
+                            object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                            j_ = am_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            j_ = null;
+                        }
+                    }
                 }
-
-                CqlDateTime n_ = QICoreCommon_4_0_000.Instance.earliest(context, m_());
-                CqlInterval<CqlDateTime> o_ = Hospitalization?.hospitalizationPeriod;
-                bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
-                Code<ObservationStatus> q_ = GlucoseTest?.StatusElement;
-                ObservationStatus? r_ = q_?.Value;
-                string s_ = context.Operators.Convert<string>(r_);
-                string[] t_ = [
+                CqlDateTime k_ = QICoreCommon_4_0_000.Instance.earliest(context, j_);
+                CqlInterval<CqlDateTime> l_ = Hospitalization?.hospitalizationPeriod;
+                bool? m_ = context.Operators.In<CqlDateTime>(k_, l_, (string)default);
+                Code<ObservationStatus> n_ = GlucoseTest?.StatusElement;
+                ObservationStatus? o_ = n_?.Value;
+                string p_ = context.Operators.Convert<string>(o_);
+                string[] q_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? u_ = context.Operators.In<string>(s_, (IEnumerable<string>)t_);
-                bool? v_ = context.Operators.And(p_, u_);
-                DataType w_ = GlucoseTest?.Value;
-                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-                CqlQuantity y_ = context.Operators.Quantity(200m, "mg/dL");
-                bool? z_ = context.Operators.GreaterOrEqual(x_ as CqlQuantity, y_);
-                bool? aa_ = context.Operators.And(v_, z_);
-                return aa_;
+                bool? r_ = context.Operators.In<string>(p_, (IEnumerable<string>)q_);
+                bool? s_ = context.Operators.And(m_, r_);
+                DataType t_ = GlucoseTest?.Value;
+                object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                CqlQuantity v_ = context.Operators.Quantity(200m, "mg/dL");
+                bool? w_ = context.Operators.GreaterOrEqual(u_ as CqlQuantity, v_);
+                bool? x_ = context.Operators.And(s_, w_);
+                return x_;
             }
 
-            IEnumerable<Observation> j_ = context.Operators.Where<Observation>(h_, i_);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? k_(Observation GlucoseTest) => Hospitalization;
-            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> l_ = context.Operators.Select<Observation, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(j_, k_);
-            return l_;
+            bool? i_ = context.Operators.AnyRelated<Observation>(g_, h_);
+            return i_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?> c_ = context.Operators.SelectMany<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?>(a_, b_);
 
-        Encounter d_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
-            Encounter at_ = Hospitalization?.encounter;
-            return at_;
+        Encounter c_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)? Hospitalization) {
+            Encounter an_ = Hospitalization?.encounter;
+            return an_;
         }
 
-        IEnumerable<Encounter> e_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, Encounter>(c_, d_);
-        IEnumerable<Encounter> f_ = context.Operators.Distinct<Encounter>(e_);
-        return f_;
+        IEnumerable<Encounter> d_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod)?, Encounter>(a_, b_, c_);
+        IEnumerable<Encounter> e_ = context.Operators.Distinct<Encounter>(d_);
+        return e_;
     }
 
 
@@ -526,15 +501,15 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     {
         CqlDateTime a_ = context.Operators.Start(Period);
         CqlDateTime b_ = context.Operators.End(Period);
-        CqlQuantity d_ = context.Operators.Quantity(10m, "days");
-        CqlDateTime e_ = context.Operators.Add(a_, d_);
-        CqlDateTime[] f_ = [
+        CqlQuantity c_ = context.Operators.Quantity(10m, "days");
+        CqlDateTime d_ = context.Operators.Add(a_, c_);
+        CqlDateTime[] e_ = [
             b_,
-            e_,
+            d_,
         ];
-        CqlDateTime g_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)f_);
-        CqlInterval<CqlDateTime> h_ = context.Operators.Interval(a_, g_, true, true);
-        return h_;
+        CqlDateTime f_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)e_);
+        CqlInterval<CqlDateTime> g_ = context.Operators.Interval(a_, f_, true, true);
+        return g_;
     }
 
 
@@ -549,17 +524,15 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<Encounter> a_ = this.Measurement_Population(context);
 
         (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)? b_(Encounter EligibleInpatientHospitalization) {
-            CqlInterval<CqlDateTime> e_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, EligibleInpatientHospitalization);
-            CqlInterval<CqlDateTime> g_ = this.hospitalDaysMax10(context, e_);
-            CqlInterval<CqlDateTime> i_ = this.hospitalDaysMax10(context, e_);
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> j_ = QICoreCommon_4_0_000.Instance.daysInPeriod(context, i_);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)? k_ = (CqlTupleMetadata_GPAhHPfDKIJRYDEIWbaMLZGHU, EligibleInpatientHospitalization, e_, g_, j_);
-            return k_;
+            CqlInterval<CqlDateTime> d_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, EligibleInpatientHospitalization);
+            CqlInterval<CqlDateTime> e_ = this.hospitalDaysMax10(context, d_);
+            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> f_ = QICoreCommon_4_0_000.Instance.daysInPeriod(context, e_);
+            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)? g_ = (CqlTupleMetadata_GPAhHPfDKIJRYDEIWbaMLZGHU, EligibleInpatientHospitalization, d_, e_, f_);
+            return g_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?>(a_, b_);
+        return c_;
     }
 
 
@@ -574,251 +547,208 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?> a_ = this.Days_in_Hospitalization(context);
 
         (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)? b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)? InpatientHospitalDays) {
-            Encounter e_ = InpatientHospitalDays?.encounter;
-            CqlInterval<CqlDateTime> f_ = InpatientHospitalDays?.relevantPeriod;
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> g_ = InpatientHospitalDays?.relevantDays;
+            Encounter d_ = InpatientHospitalDays?.encounter;
+            CqlInterval<CqlDateTime> e_ = InpatientHospitalDays?.relevantPeriod;
+            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> f_ = InpatientHospitalDays?.relevantDays;
 
-            (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? h_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)? EncounterDay) {
-                int? l_ = EncounterDay?.dayIndex;
-                CqlInterval<CqlDateTime> m_ = EncounterDay?.dayPeriod;
-                CqlValueSet n_ = this.Glucose_Lab_Test_Mass_Per_Volume(context);
-                IEnumerable<Observation> o_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+            (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? g_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)? EncounterDay) {
+                int? j_ = EncounterDay?.dayIndex;
+                CqlInterval<CqlDateTime> k_ = EncounterDay?.dayPeriod;
+                CqlValueSet l_ = this.Glucose_Lab_Test_Mass_Per_Volume(context);
+                IEnumerable<Observation> m_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+
+                bool? n_(Observation GlucoseTest) {
+                    Code<ObservationStatus> v_ = GlucoseTest?.StatusElement;
+                    ObservationStatus? w_ = v_?.Value;
+                    string x_ = context.Operators.Convert<string>(w_);
+                    string[] y_ = [
+                        "final",
+                        "amended",
+                        "corrected",
+                    ];
+                    bool? z_ = context.Operators.In<string>(x_, (IEnumerable<string>)y_);
+                    DataType aa_ = GlucoseTest?.Value;
+                    object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                    CqlQuantity ac_ = context.Operators.Quantity(300m, "mg/dL");
+                    bool? ad_ = context.Operators.Greater(ab_ as CqlQuantity, ac_);
+                    bool? ae_ = context.Operators.And(z_, ad_);
+                    object af_;
+                    DataType ak_ = GlucoseTest?.Effective;
+                    object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                    bool am_ = al_ is CqlDateTime;
+                    if (am_)
+                    {
+                        DataType an_ = GlucoseTest?.Effective;
+                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                        af_ = ao_ as CqlDateTime;
+                    }
+                    else
+                    {
+                        DataType ap_ = GlucoseTest?.Effective;
+                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                        bool ar_ = aq_ is CqlDateTime;
+                        if (ar_)
+                        {
+                            DataType as_ = GlucoseTest?.Effective;
+                            object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
+                            af_ = at_ as CqlDateTime;
+                        }
+                        else
+                        {
+                            DataType au_ = GlucoseTest?.Effective;
+                            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                            bool aw_ = av_ is CqlInterval<CqlDateTime>;
+                            if (aw_)
+                            {
+                                DataType ax_ = GlucoseTest?.Effective;
+                                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
+                                af_ = ay_ as CqlInterval<CqlDateTime>;
+                            }
+                            else
+                            {
+                                af_ = null;
+                            }
+                        }
+                    }
+                    CqlDateTime ag_ = QICoreCommon_4_0_000.Instance.earliest(context, af_);
+                    CqlInterval<CqlDateTime> ah_ = EncounterDay?.dayPeriod;
+                    bool? ai_ = context.Operators.In<CqlDateTime>(ag_, ah_, (string)default);
+                    bool? aj_ = context.Operators.And(ae_, ai_);
+                    return aj_;
+                }
+
+                bool? o_ = context.Operators.WhereAny<Observation>(m_, n_);
 
                 bool? p_(Observation GlucoseTest) {
-                    Code<ObservationStatus> ae_ = GlucoseTest?.StatusElement;
-                    ObservationStatus? af_ = ae_?.Value;
-                    string ag_ = context.Operators.Convert<string>(af_);
-                    string[] ah_ = [
+                    Code<ObservationStatus> az_ = GlucoseTest?.StatusElement;
+                    ObservationStatus? ba_ = az_?.Value;
+                    string bb_ = context.Operators.Convert<string>(ba_);
+                    string[] bc_ = [
                         "final",
                         "amended",
                         "corrected",
                     ];
-                    bool? ai_ = context.Operators.In<string>(ag_, (IEnumerable<string>)ah_);
-                    DataType aj_ = GlucoseTest?.Value;
-                    object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                    CqlQuantity al_ = context.Operators.Quantity(300m, "mg/dL");
-                    bool? am_ = context.Operators.Greater(ak_ as CqlQuantity, al_);
-                    bool? an_ = context.Operators.And(ai_, am_);
-
-                    object ao_() {
-
-                        bool at_() {
-                            DataType aw_ = GlucoseTest?.Effective;
-                            object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-                            bool ay_ = ax_ is CqlDateTime;
-                            return ay_;
-                        }
-
-
-                        bool au_() {
-                            DataType az_ = GlucoseTest?.Effective;
-                            object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-                            bool bb_ = ba_ is CqlInterval<CqlDateTime>;
-                            return bb_;
-                        }
-
-
-                        bool av_() {
-                            DataType bc_ = GlucoseTest?.Effective;
-                            object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                            bool be_ = bd_ is CqlDateTime;
-                            return be_;
-                        }
-
-                        if (at_())
+                    bool? bd_ = context.Operators.In<string>(bb_, (IEnumerable<string>)bc_);
+                    DataType be_ = GlucoseTest?.Value;
+                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                    CqlQuantity bg_ = context.Operators.Quantity(200m, "mg/dL");
+                    bool? bh_ = context.Operators.GreaterOrEqual(bf_ as CqlQuantity, bg_);
+                    bool? bi_ = context.Operators.And(bd_, bh_);
+                    object bj_;
+                    DataType bo_ = GlucoseTest?.Effective;
+                    object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
+                    bool bq_ = bp_ is CqlDateTime;
+                    if (bq_)
+                    {
+                        DataType br_ = GlucoseTest?.Effective;
+                        object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
+                        bj_ = bs_ as CqlDateTime;
+                    }
+                    else
+                    {
+                        DataType bt_ = GlucoseTest?.Effective;
+                        object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
+                        bool bv_ = bu_ is CqlDateTime;
+                        if (bv_)
                         {
-                            DataType bf_ = GlucoseTest?.Effective;
-                            object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-                            return (bg_ as CqlDateTime) as object;
-                        }
-                        else if (au_())
-                        {
-                            DataType bh_ = GlucoseTest?.Effective;
-                            object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                            return (bi_ as CqlInterval<CqlDateTime>) as object;
-                        }
-                        else if (av_())
-                        {
-                            DataType bj_ = GlucoseTest?.Effective;
-                            object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                            return (bk_ as CqlDateTime) as object;
+                            DataType bw_ = GlucoseTest?.Effective;
+                            object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                            bj_ = bx_ as CqlDateTime;
                         }
                         else
                         {
-                            return null;
-                        };
+                            DataType by_ = GlucoseTest?.Effective;
+                            object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
+                            bool ca_ = bz_ is CqlInterval<CqlDateTime>;
+                            if (ca_)
+                            {
+                                DataType cb_ = GlucoseTest?.Effective;
+                                object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                                bj_ = cc_ as CqlInterval<CqlDateTime>;
+                            }
+                            else
+                            {
+                                bj_ = null;
+                            }
+                        }
                     }
-
-                    CqlDateTime ap_ = QICoreCommon_4_0_000.Instance.earliest(context, ao_());
-                    CqlInterval<CqlDateTime> aq_ = EncounterDay?.dayPeriod;
-                    bool? ar_ = context.Operators.In<CqlDateTime>(ap_, aq_, (string)default);
-                    bool? as_ = context.Operators.And(an_, ar_);
-                    return as_;
+                    CqlDateTime bk_ = QICoreCommon_4_0_000.Instance.earliest(context, bj_);
+                    CqlInterval<CqlDateTime> bl_ = EncounterDay?.dayPeriod;
+                    bool? bm_ = context.Operators.In<CqlDateTime>(bk_, bl_, (string)default);
+                    bool? bn_ = context.Operators.And(bi_, bm_);
+                    return bn_;
                 }
 
-                IEnumerable<Observation> q_ = context.Operators.Where<Observation>(o_, p_);
-                bool? r_ = context.Operators.Exists<Observation>(q_);
-                IEnumerable<Observation> t_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+                bool? q_ = context.Operators.WhereAny<Observation>(m_, p_);
 
-                bool? u_(Observation GlucoseTest) {
-                    Code<ObservationStatus> bl_ = GlucoseTest?.StatusElement;
-                    ObservationStatus? bm_ = bl_?.Value;
-                    string bn_ = context.Operators.Convert<string>(bm_);
-                    string[] bo_ = [
+                bool? r_(Observation GlucoseTest) {
+                    Code<ObservationStatus> cd_ = GlucoseTest?.StatusElement;
+                    ObservationStatus? ce_ = cd_?.Value;
+                    string cf_ = context.Operators.Convert<string>(ce_);
+                    string[] cg_ = [
                         "final",
                         "amended",
                         "corrected",
                     ];
-                    bool? bp_ = context.Operators.In<string>(bn_, (IEnumerable<string>)bo_);
-                    DataType bq_ = GlucoseTest?.Value;
-                    object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
-                    CqlQuantity bs_ = context.Operators.Quantity(200m, "mg/dL");
-                    bool? bt_ = context.Operators.GreaterOrEqual(br_ as CqlQuantity, bs_);
-                    bool? bu_ = context.Operators.And(bp_, bt_);
-
-                    object bv_() {
-
-                        bool ca_() {
-                            DataType cd_ = GlucoseTest?.Effective;
-                            object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
-                            bool cf_ = ce_ is CqlDateTime;
-                            return cf_;
-                        }
-
-
-                        bool cb_() {
-                            DataType cg_ = GlucoseTest?.Effective;
-                            object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
-                            bool ci_ = ch_ is CqlInterval<CqlDateTime>;
-                            return ci_;
-                        }
-
-
-                        bool cc_() {
-                            DataType cj_ = GlucoseTest?.Effective;
-                            object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
-                            bool cl_ = ck_ is CqlDateTime;
-                            return cl_;
-                        }
-
-                        if (ca_())
+                    bool? ch_ = context.Operators.In<string>(cf_, (IEnumerable<string>)cg_);
+                    object ci_;
+                    DataType cn_ = GlucoseTest?.Effective;
+                    object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
+                    bool cp_ = co_ is CqlDateTime;
+                    if (cp_)
+                    {
+                        DataType cq_ = GlucoseTest?.Effective;
+                        object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+                        ci_ = cr_ as CqlDateTime;
+                    }
+                    else
+                    {
+                        DataType cs_ = GlucoseTest?.Effective;
+                        object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
+                        bool cu_ = ct_ is CqlDateTime;
+                        if (cu_)
                         {
-                            DataType cm_ = GlucoseTest?.Effective;
-                            object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
-                            return (cn_ as CqlDateTime) as object;
-                        }
-                        else if (cb_())
-                        {
-                            DataType co_ = GlucoseTest?.Effective;
-                            object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
-                            return (cp_ as CqlInterval<CqlDateTime>) as object;
-                        }
-                        else if (cc_())
-                        {
-                            DataType cq_ = GlucoseTest?.Effective;
-                            object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
-                            return (cr_ as CqlDateTime) as object;
+                            DataType cv_ = GlucoseTest?.Effective;
+                            object cw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cv_);
+                            ci_ = cw_ as CqlDateTime;
                         }
                         else
                         {
-                            return null;
-                        };
+                            DataType cx_ = GlucoseTest?.Effective;
+                            object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                            bool cz_ = cy_ is CqlInterval<CqlDateTime>;
+                            if (cz_)
+                            {
+                                DataType da_ = GlucoseTest?.Effective;
+                                object db_ = FHIRHelpers_4_4_000.Instance.ToValue(context, da_);
+                                ci_ = db_ as CqlInterval<CqlDateTime>;
+                            }
+                            else
+                            {
+                                ci_ = null;
+                            }
+                        }
                     }
-
-                    CqlDateTime bw_ = QICoreCommon_4_0_000.Instance.earliest(context, bv_());
-                    CqlInterval<CqlDateTime> bx_ = EncounterDay?.dayPeriod;
-                    bool? by_ = context.Operators.In<CqlDateTime>(bw_, bx_, (string)default);
-                    bool? bz_ = context.Operators.And(bu_, by_);
-                    return bz_;
+                    CqlDateTime cj_ = QICoreCommon_4_0_000.Instance.earliest(context, ci_);
+                    CqlInterval<CqlDateTime> ck_ = EncounterDay?.dayPeriod;
+                    bool? cl_ = context.Operators.In<CqlDateTime>(cj_, ck_, (string)default);
+                    bool? cm_ = context.Operators.And(ch_, cl_);
+                    return cm_;
                 }
 
-                IEnumerable<Observation> v_ = context.Operators.Where<Observation>(t_, u_);
-                bool? w_ = context.Operators.Exists<Observation>(v_);
-                IEnumerable<Observation> y_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
-
-                bool? z_(Observation GlucoseTest) {
-                    Code<ObservationStatus> cs_ = GlucoseTest?.StatusElement;
-                    ObservationStatus? ct_ = cs_?.Value;
-                    string cu_ = context.Operators.Convert<string>(ct_);
-                    string[] cv_ = [
-                        "final",
-                        "amended",
-                        "corrected",
-                    ];
-                    bool? cw_ = context.Operators.In<string>(cu_, (IEnumerable<string>)cv_);
-
-                    object cx_() {
-
-                        bool dc_() {
-                            DataType df_ = GlucoseTest?.Effective;
-                            object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
-                            bool dh_ = dg_ is CqlDateTime;
-                            return dh_;
-                        }
-
-
-                        bool dd_() {
-                            DataType di_ = GlucoseTest?.Effective;
-                            object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-                            bool dk_ = dj_ is CqlInterval<CqlDateTime>;
-                            return dk_;
-                        }
-
-
-                        bool de_() {
-                            DataType dl_ = GlucoseTest?.Effective;
-                            object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
-                            bool dn_ = dm_ is CqlDateTime;
-                            return dn_;
-                        }
-
-                        if (dc_())
-                        {
-                            DataType do_ = GlucoseTest?.Effective;
-                            object dp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, do_);
-                            return (dp_ as CqlDateTime) as object;
-                        }
-                        else if (dd_())
-                        {
-                            DataType dq_ = GlucoseTest?.Effective;
-                            object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
-                            return (dr_ as CqlInterval<CqlDateTime>) as object;
-                        }
-                        else if (de_())
-                        {
-                            DataType ds_ = GlucoseTest?.Effective;
-                            object dt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ds_);
-                            return (dt_ as CqlDateTime) as object;
-                        }
-                        else
-                        {
-                            return null;
-                        };
-                    }
-
-                    CqlDateTime cy_ = QICoreCommon_4_0_000.Instance.earliest(context, cx_());
-                    CqlInterval<CqlDateTime> cz_ = EncounterDay?.dayPeriod;
-                    bool? da_ = context.Operators.In<CqlDateTime>(cy_, cz_, (string)default);
-                    bool? db_ = context.Operators.And(cw_, da_);
-                    return db_;
-                }
-
-                IEnumerable<Observation> aa_ = context.Operators.Where<Observation>(y_, z_);
-                bool? ab_ = context.Operators.Exists<Observation>(aa_);
-                bool? ac_ = context.Operators.Not(ab_);
-                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? ad_ = (CqlTupleMetadata_BbhMZNJZUhELHSIeBfBEVUQGO, l_, m_, r_, w_, ac_);
-                return ad_;
+                bool? s_ = context.Operators.WhereAny<Observation>(m_, r_);
+                bool? t_ = context.Operators.Not(s_);
+                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? u_ = (CqlTupleMetadata_BbhMZNJZUhELHSIeBfBEVUQGO, j_, k_, o_, q_, t_);
+                return u_;
             }
 
-            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> i_ = context.Operators.Select<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?, (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(g_, h_);
-            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> j_ = context.Operators.Distinct<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(i_);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)? k_ = (CqlTupleMetadata_FhADCCAGbeXAiadgccRECiPBd, e_, f_, j_);
-            return k_;
+            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?, (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(f_, g_);
+            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)? i_ = (CqlTupleMetadata_FhADCCAGbeXAiadgccRECiPBd, d_, e_, h_);
+            return i_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?> c_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?> c_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> hospitalizationPeriod, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod)?> relevantDays)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?>(a_, b_);
+        return c_;
     }
 
 
@@ -833,46 +763,44 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?> a_ = this.Days_with_Glucose_Results(context);
 
         (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)? EncounterWithResultDays) {
-            Encounter e_ = EncounterWithResultDays?.encounter;
-            CqlInterval<CqlDateTime> f_ = EncounterWithResultDays?.relevantPeriod;
-            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> g_ = EncounterWithResultDays?.relevantDays;
+            Encounter d_ = EncounterWithResultDays?.encounter;
+            CqlInterval<CqlDateTime> e_ = EncounterWithResultDays?.relevantPeriod;
+            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> f_ = EncounterWithResultDays?.relevantDays;
 
-            bool? h_((CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? EncounterDay) {
+            bool? g_((CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? EncounterDay) {
+                int? l_ = EncounterDay?.dayNumber;
+                bool? m_ = context.Operators.Greater(l_, 1);
+                return m_;
+            }
+
+
+            (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? h_((CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? EncounterDay) {
                 int? n_ = EncounterDay?.dayNumber;
-                bool? o_ = context.Operators.Greater(n_, 1);
-                return o_;
+                CqlInterval<CqlDateTime> o_ = EncounterDay?.dayPeriod;
+                bool? p_ = EncounterDay?.hasSevereResult;
+                bool? q_ = EncounterDay?.hasNoGlucoseTest;
+                IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> r_ = EncounterWithResultDays?.relevantDays;
+                int? s_ = context.Operators.Subtract(n_, 2);
+                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? t_ = context.Operators.Indexer<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(r_, s_);
+                bool? u_ = t_?.hasElevatedResult;
+                bool? v_ = context.Operators.And(q_, u_);
+                int? w_ = context.Operators.Subtract(n_, 3);
+                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? x_ = context.Operators.Indexer<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(r_, w_);
+                bool? y_ = x_?.hasElevatedResult;
+                bool? z_ = context.Operators.And(v_, y_);
+                bool? aa_ = context.Operators.Or(p_, z_);
+                (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? ab_ = (CqlTupleMetadata_FNeERNKXWKJeEjWXREHDLePdY, n_, o_, aa_);
+                return ab_;
             }
 
-            IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> i_ = context.Operators.Where<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(g_, h_);
-
-            (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? j_((CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? EncounterDay) {
-                int? p_ = EncounterDay?.dayNumber;
-                CqlInterval<CqlDateTime> q_ = EncounterDay?.dayPeriod;
-                bool? r_ = EncounterDay?.hasSevereResult;
-                bool? s_ = EncounterDay?.hasNoGlucoseTest;
-                IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> t_ = EncounterWithResultDays?.relevantDays;
-                int? v_ = context.Operators.Subtract(p_, 2);
-                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? w_ = context.Operators.Indexer<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(t_, v_);
-                bool? x_ = w_?.hasElevatedResult;
-                bool? y_ = context.Operators.And(s_, x_);
-                int? ab_ = context.Operators.Subtract(p_, 3);
-                (CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)? ac_ = context.Operators.Indexer<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?>(t_, ab_);
-                bool? ad_ = ac_?.hasElevatedResult;
-                bool? ae_ = context.Operators.And(y_, ad_);
-                bool? af_ = context.Operators.Or(r_, ae_);
-                (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? ag_ = (CqlTupleMetadata_FNeERNKXWKJeEjWXREHDLePdY, p_, q_, af_);
-                return ag_;
-            }
-
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> k_ = context.Operators.Select<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?, (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(i_, j_);
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> l_ = context.Operators.Distinct<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(k_);
-            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? m_ = (CqlTupleMetadata_GJFejXJaZWjRVYgMbQUZgIPjK, e_, f_, l_);
-            return m_;
+            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> i_ = context.Operators.WhereSelect<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?, (CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(f_, g_, h_);
+            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> j_ = context.Operators.Distinct<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(i_);
+            (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? k_ = (CqlTupleMetadata_GJFejXJaZWjRVYgMbQUZgIPjK, d_, e_, j_);
+            return k_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> c_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> c_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayNumber, CqlInterval<CqlDateTime> dayPeriod, bool? hasSevereResult, bool? hasElevatedResult, bool? hasNoGlucoseTest)?> relevantDays)?, (CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(a_, b_);
+        return c_;
     }
 
 
@@ -890,96 +818,81 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<ValueTuple<Encounter, Observation>> d_ = context.Operators.CrossJoin<Encounter, Observation>(a_, c_);
 
         (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? e_(ValueTuple<Encounter, Observation> _valueTuple) {
-            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? l_ = (CqlTupleMetadata_CLZgggJGDQVFHPIfbiSZOiXTH, _valueTuple.Item1, _valueTuple.Item2);
-            return l_;
+            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? j_ = (CqlTupleMetadata_CLZgggJGDQVFHPIfbiSZOiXTH, _valueTuple.Item1, _valueTuple.Item2);
+            return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?> f_ = context.Operators.Select<ValueTuple<Encounter, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?>(d_, e_);
 
-        bool? g_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? tuple_gldtpgaqprrprerabeflfanwh) {
-            DataType m_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Value;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlQuantity o_ = context.Operators.Quantity(600m, "mg/dL");
-            bool? p_ = context.Operators.Greater(n_ as CqlQuantity, o_);
-            Code<ObservationStatus> q_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.StatusElement;
-            ObservationStatus? r_ = q_?.Value;
-            string s_ = context.Operators.Convert<string>(r_);
-            string[] t_ = [
+        bool? f_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? tuple_gldtpgaqprrprerabeflfanwh) {
+            DataType k_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Value;
+            object l_ = FHIRHelpers_4_4_000.Instance.ToValue(context, k_);
+            CqlQuantity m_ = context.Operators.Quantity(600m, "mg/dL");
+            bool? n_ = context.Operators.Greater(l_ as CqlQuantity, m_);
+            Code<ObservationStatus> o_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.StatusElement;
+            ObservationStatus? p_ = o_?.Value;
+            string q_ = context.Operators.Convert<string>(p_);
+            string[] r_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? u_ = context.Operators.In<string>(s_, (IEnumerable<string>)t_);
-            bool? v_ = context.Operators.And(p_, u_);
-
-            object w_() {
-
-                bool aj_() {
-                    DataType am_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                    bool ao_ = an_ is CqlDateTime;
-                    return ao_;
-                }
-
-
-                bool ak_() {
-                    DataType ap_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                    bool ar_ = aq_ is CqlInterval<CqlDateTime>;
-                    return ar_;
-                }
-
-
-                bool al_() {
-                    DataType as_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
-                    bool au_ = at_ is CqlDateTime;
-                    return au_;
-                }
-
-                if (aj_())
+            bool? s_ = context.Operators.In<string>(q_, (IEnumerable<string>)r_);
+            bool? t_ = context.Operators.And(n_, s_);
+            object u_;
+            DataType af_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+            bool ah_ = ag_ is CqlDateTime;
+            if (ah_)
+            {
+                DataType ai_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+                object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                u_ = aj_ as CqlDateTime;
+            }
+            else
+            {
+                DataType ak_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+                object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                bool am_ = al_ is CqlDateTime;
+                if (am_)
                 {
-                    DataType av_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
-                    return (aw_ as CqlDateTime) as object;
-                }
-                else if (ak_())
-                {
-                    DataType ax_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                    return (ay_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (al_())
-                {
-                    DataType az_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
-                    object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-                    return (ba_ as CqlDateTime) as object;
+                    DataType an_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+                    object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                    u_ = ao_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ap_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+                    object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                    bool ar_ = aq_ is CqlInterval<CqlDateTime>;
+                    if (ar_)
+                    {
+                        DataType as_ = tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest?.Effective;
+                        object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
+                        u_ = at_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        u_ = null;
+                    }
+                }
             }
-
-            CqlDateTime x_ = QICoreCommon_4_0_000.Instance.earliest(context, w_());
-            CqlInterval<CqlDateTime> y_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_gldtpgaqprrprerabeflfanwh?.InpatientHospitalization);
-            CqlDateTime z_ = context.Operators.Start(y_);
-            CqlQuantity aa_ = context.Operators.Quantity(1m, "hour");
-            CqlDateTime ab_ = context.Operators.Subtract(z_, aa_);
-            CqlDateTime ad_ = context.Operators.Start(y_);
-            CqlQuantity ae_ = context.Operators.Quantity(6m, "hours");
-            CqlDateTime af_ = context.Operators.Add(ad_, ae_);
-            CqlInterval<CqlDateTime> ag_ = context.Operators.Interval(ab_, af_, true, true);
-            bool? ah_ = context.Operators.In<CqlDateTime>(x_, ag_, (string)default);
-            bool? ai_ = context.Operators.And(v_, ah_);
-            return ai_;
+            CqlDateTime v_ = QICoreCommon_4_0_000.Instance.earliest(context, u_);
+            CqlInterval<CqlDateTime> w_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_gldtpgaqprrprerabeflfanwh?.InpatientHospitalization);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlQuantity y_ = context.Operators.Quantity(1m, "hour");
+            CqlDateTime z_ = context.Operators.Subtract(x_, y_);
+            CqlQuantity aa_ = context.Operators.Quantity(6m, "hours");
+            CqlDateTime ab_ = context.Operators.Add(x_, aa_);
+            CqlInterval<CqlDateTime> ac_ = context.Operators.Interval(z_, ab_, true, true);
+            bool? ad_ = context.Operators.In<CqlDateTime>(v_, ac_, (string)default);
+            bool? ae_ = context.Operators.And(t_, ad_);
+            return ae_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?> h_ = context.Operators.Where<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?>(f_, g_);
-        Observation i_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? tuple_gldtpgaqprrprerabeflfanwh) => tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest;
-        IEnumerable<Observation> j_ = context.Operators.Select<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?, Observation>(h_, i_);
-        IEnumerable<Observation> k_ = context.Operators.Distinct<Observation>(j_);
-        return k_;
+        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?> g_ = context.Operators.SelectWhere<ValueTuple<Encounter, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?>(d_, e_, f_);
+        Observation h_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)? tuple_gldtpgaqprrprerabeflfanwh) => tuple_gldtpgaqprrprerabeflfanwh?.GlucoseTest;
+        IEnumerable<Observation> i_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseTest)?, Observation>(g_, h_);
+        return i_;
     }
 
 
@@ -998,195 +911,154 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<ValueTuple<Encounter, Observation, Observation>> e_ = context.Operators.CrossJoin<Encounter, Observation, Observation>(a_, b_, d_);
 
         (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? f_(ValueTuple<Encounter, Observation, Observation> _valueTuple) {
-            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? m_ = (CqlTupleMetadata_GABJOQOeJbjRSJMaADeBWVJQa, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
-            return m_;
+            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? k_ = (CqlTupleMetadata_GABJOQOeJbjRSJMaADeBWVJQa, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3);
+            return k_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?> g_ = context.Operators.Select<ValueTuple<Encounter, Observation, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?>(e_, f_);
 
-        bool? h_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? tuple_ghpnfyjsiaqamntcrzhgtgped) {
-
-            object n_() {
-
-                bool ar_() {
-                    DataType au_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                    bool aw_ = av_ is CqlDateTime;
-                    return aw_;
-                }
-
-
-                bool as_() {
-                    DataType ax_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                    bool az_ = ay_ is CqlInterval<CqlDateTime>;
-                    return az_;
-                }
-
-
-                bool at_() {
-                    DataType ba_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
-                    bool bc_ = bb_ is CqlDateTime;
-                    return bc_;
-                }
-
-                if (ar_())
+        bool? g_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? tuple_ghpnfyjsiaqamntcrzhgtgped) {
+            object l_;
+            DataType aj_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+            object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+            bool al_ = ak_ is CqlDateTime;
+            if (al_)
+            {
+                DataType am_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+                l_ = an_ as CqlDateTime;
+            }
+            else
+            {
+                DataType ao_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+                bool aq_ = ap_ is CqlDateTime;
+                if (aq_)
                 {
-                    DataType bd_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
-                    return (be_ as CqlDateTime) as object;
-                }
-                else if (as_())
-                {
-                    DataType bf_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-                    return (bg_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (at_())
-                {
-                    DataType bh_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    return (bi_ as CqlDateTime) as object;
+                    DataType ar_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                    object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                    l_ = as_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType at_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                    object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
+                    bool av_ = au_ is CqlInterval<CqlDateTime>;
+                    if (av_)
+                    {
+                        DataType aw_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                        object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
+                        l_ = ax_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        l_ = null;
+                    }
+                }
             }
-
-            CqlDateTime o_ = QICoreCommon_4_0_000.Instance.earliest(context, n_());
-            CqlInterval<CqlDateTime> p_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_ghpnfyjsiaqamntcrzhgtgped?.InpatientHospitalization);
-            CqlDateTime q_ = context.Operators.Start(p_);
-            CqlQuantity r_ = context.Operators.Quantity(1m, "hour");
-            CqlDateTime s_ = context.Operators.Subtract(q_, r_);
-            CqlDateTime u_ = context.Operators.Start(p_);
-            CqlQuantity v_ = context.Operators.Quantity(6m, "hour");
-            CqlDateTime w_ = context.Operators.Add(u_, v_);
-            CqlInterval<CqlDateTime> x_ = context.Operators.Interval(s_, w_, true, true);
-            bool? y_ = context.Operators.In<CqlDateTime>(o_, x_, (string)default);
-
-            object z_() {
-
-                bool bj_() {
-                    DataType bm_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
-                    object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                    bool bo_ = bn_ is CqlDateTime;
-                    return bo_;
-                }
-
-
-                bool bk_() {
-                    DataType bp_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
-                    object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                    bool br_ = bq_ is CqlInterval<CqlDateTime>;
-                    return br_;
-                }
-
-
-                bool bl_() {
-                    DataType bs_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
-                    object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                    bool bu_ = bt_ is CqlDateTime;
-                    return bu_;
-                }
-
-                if (bj_())
+            CqlDateTime m_ = QICoreCommon_4_0_000.Instance.earliest(context, l_);
+            CqlInterval<CqlDateTime> n_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_ghpnfyjsiaqamntcrzhgtgped?.InpatientHospitalization);
+            CqlDateTime o_ = context.Operators.Start(n_);
+            CqlQuantity p_ = context.Operators.Quantity(1m, "hour");
+            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
+            CqlQuantity r_ = context.Operators.Quantity(6m, "hour");
+            CqlDateTime s_ = context.Operators.Add(o_, r_);
+            CqlInterval<CqlDateTime> t_ = context.Operators.Interval(q_, s_, true, true);
+            bool? u_ = context.Operators.In<CqlDateTime>(m_, t_, (string)default);
+            object v_;
+            DataType ay_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+            object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
+            bool ba_ = az_ is CqlDateTime;
+            if (ba_)
+            {
+                DataType bb_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
+                v_ = bc_ as CqlDateTime;
+            }
+            else
+            {
+                DataType bd_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
+                bool bf_ = be_ is CqlDateTime;
+                if (bf_)
                 {
-                    DataType bv_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                    DataType bg_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                    object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
+                    v_ = bh_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bi_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                    object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
+                    bool bk_ = bj_ is CqlInterval<CqlDateTime>;
+                    if (bk_)
+                    {
+                        DataType bl_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                        object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                        v_ = bm_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        v_ = null;
+                    }
+                }
+            }
+            CqlDateTime w_ = QICoreCommon_4_0_000.Instance.earliest(context, v_);
+            object x_;
+            DataType bn_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+            object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+            bool bp_ = bo_ is CqlDateTime;
+            if (bp_)
+            {
+                DataType bq_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+                x_ = br_ as CqlDateTime;
+            }
+            else
+            {
+                DataType bs_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                bool bu_ = bt_ is CqlDateTime;
+                if (bu_)
+                {
+                    DataType bv_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
                     object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
-                    return (bw_ as CqlDateTime) as object;
+                    x_ = bw_ as CqlDateTime;
                 }
-                else if (bk_())
+                else
                 {
-                    DataType bx_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
+                    DataType bx_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
                     object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
-                    return (by_ as CqlInterval<CqlDateTime>) as object;
+                    bool bz_ = by_ is CqlInterval<CqlDateTime>;
+                    if (bz_)
+                    {
+                        DataType ca_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
+                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
+                        x_ = cb_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        x_ = null;
+                    }
                 }
-                else if (bl_())
-                {
-                    DataType bz_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.Effective;
-                    object ca_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bz_);
-                    return (ca_ as CqlDateTime) as object;
-                }
-                else
-                {
-                    return null;
-                };
             }
-
-            CqlDateTime aa_ = QICoreCommon_4_0_000.Instance.earliest(context, z_());
-            CqlDateTime ac_ = context.Operators.Start(p_);
-            CqlDateTime ae_ = context.Operators.Subtract(ac_, r_);
-
-            object af_() {
-
-                bool cb_() {
-                    DataType ce_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                    bool cg_ = cf_ is CqlDateTime;
-                    return cg_;
-                }
-
-
-                bool cc_() {
-                    DataType ch_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                    bool cj_ = ci_ is CqlInterval<CqlDateTime>;
-                    return cj_;
-                }
-
-
-                bool cd_() {
-                    DataType ck_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
-                    bool cm_ = cl_ is CqlDateTime;
-                    return cm_;
-                }
-
-                if (cb_())
-                {
-                    DataType cn_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
-                    return (co_ as CqlDateTime) as object;
-                }
-                else if (cc_())
-                {
-                    DataType cp_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                    return (cq_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (cd_())
-                {
-                    DataType cr_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.Effective;
-                    object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
-                    return (cs_ as CqlDateTime) as object;
-                }
-                else
-                {
-                    return null;
-                };
-            }
-
-            CqlDateTime ag_ = QICoreCommon_4_0_000.Instance.earliest(context, af_());
-            CqlInterval<CqlDateTime> ah_ = context.Operators.Interval(ae_, ag_, true, false);
-            bool? ai_ = context.Operators.In<CqlDateTime>(aa_, ah_, (string)default);
-            bool? aj_ = context.Operators.And(y_, ai_);
-            Id ak_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.IdElement;
-            string al_ = ak_?.Value;
-            Id am_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.IdElement;
-            string an_ = am_?.Value;
-            bool? ao_ = context.Operators.Equivalent(al_, an_);
-            bool? ap_ = context.Operators.Not(ao_);
-            bool? aq_ = context.Operators.And(aj_, ap_);
-            return aq_;
+            CqlDateTime y_ = QICoreCommon_4_0_000.Instance.earliest(context, x_);
+            CqlInterval<CqlDateTime> z_ = context.Operators.Interval(q_, y_, true, false);
+            bool? aa_ = context.Operators.In<CqlDateTime>(w_, z_, (string)default);
+            bool? ab_ = context.Operators.And(u_, aa_);
+            Id ac_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.EarlierGlucoseTest?.IdElement;
+            string ad_ = ac_?.Value;
+            Id ae_ = tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600?.IdElement;
+            string af_ = ae_?.Value;
+            bool? ag_ = context.Operators.Equivalent(ad_, af_);
+            bool? ah_ = context.Operators.Not(ag_);
+            bool? ai_ = context.Operators.And(ab_, ah_);
+            return ai_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?> i_ = context.Operators.Where<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?>(g_, h_);
-        Observation j_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? tuple_ghpnfyjsiaqamntcrzhgtgped) => tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600;
-        IEnumerable<Observation> k_ = context.Operators.Select<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?, Observation>(i_, j_);
-        IEnumerable<Observation> l_ = context.Operators.Distinct<Observation>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?> h_ = context.Operators.SelectWhere<ValueTuple<Encounter, Observation, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?>(e_, f_, g_);
+        Observation i_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)? tuple_ghpnfyjsiaqamntcrzhgtgped) => tuple_ghpnfyjsiaqamntcrzhgtgped?.GlucoseResult600;
+        IEnumerable<Observation> j_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation GlucoseResult600, Observation EarlierGlucoseTest)?, Observation>(h_, i_);
+        return j_;
     }
 
 
@@ -1206,26 +1078,23 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
             IEnumerable<Observation> f_ = this.Glucose_Tests_Earlier_Than_Glucose_Greater_Than_600_within_1_Hour_Prior_To_and_6_Hours_After_Encounter_Start(context);
 
             bool? g_(Observation @this) {
-                string m_ = (@this is Resource
-                    ? (@this as Resource).IdElement
-                    : default)?.Value;
+                Id l_ = @this?.IdElement;
+                string m_ = l_?.Value;
                 bool? n_ = context.Operators.Not((bool?)(m_ is null));
                 return n_;
             }
 
-            IEnumerable<Observation> h_ = context.Operators.Where<Observation>(f_, g_);
 
-            string i_(Observation @this) {
-                string o_ = (@this is Resource
-                    ? (@this as Resource).IdElement
-                    : default)?.Value;
-                return o_;
+            string h_(Observation @this) {
+                Id o_ = @this?.IdElement;
+                string p_ = o_?.Value;
+                return p_;
             }
 
-            IEnumerable<string> j_ = context.Operators.Select<Observation, string>(h_, i_);
-            bool? k_ = context.Operators.In<string>(e_, j_);
-            bool? l_ = context.Operators.Not(k_);
-            return l_;
+            IEnumerable<string> i_ = context.Operators.WhereSelect<Observation, string>(f_, g_, h_);
+            bool? j_ = context.Operators.In<string>(e_, i_);
+            bool? k_ = context.Operators.Not(j_);
+            return k_;
         }
 
         IEnumerable<Observation> c_ = context.Operators.Where<Observation>(a_, b_);
@@ -1246,96 +1115,81 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<ValueTuple<Encounter, Observation>> c_ = context.Operators.CrossJoin<Encounter, Observation>(a_, b_);
 
         (CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? d_(ValueTuple<Encounter, Observation> _valueTuple) {
-            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? k_ = (CqlTupleMetadata_FKMcFMaULYFKDORcVDcXWYTVb, _valueTuple.Item1, _valueTuple.Item2);
-            return k_;
+            (CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? i_ = (CqlTupleMetadata_FKMcFMaULYFKDORcVDcXWYTVb, _valueTuple.Item1, _valueTuple.Item2);
+            return i_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?> e_ = context.Operators.Select<ValueTuple<Encounter, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?>(c_, d_);
 
-        bool? f_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? tuple_olaiqtwvfyenjplsytlpsbjd) {
-            DataType l_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Value;
-            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
-            CqlQuantity n_ = context.Operators.Quantity(600m, "mg/dL");
-            bool? o_ = context.Operators.Greater(m_ as CqlQuantity, n_);
-            Code<ObservationStatus> p_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.StatusElement;
-            ObservationStatus? q_ = p_?.Value;
-            string r_ = context.Operators.Convert<string>(q_);
-            string[] s_ = [
+        bool? e_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? tuple_olaiqtwvfyenjplsytlpsbjd) {
+            DataType j_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Value;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            CqlQuantity l_ = context.Operators.Quantity(600m, "mg/dL");
+            bool? m_ = context.Operators.Greater(k_ as CqlQuantity, l_);
+            Code<ObservationStatus> n_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.StatusElement;
+            ObservationStatus? o_ = n_?.Value;
+            string p_ = context.Operators.Convert<string>(o_);
+            string[] q_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? t_ = context.Operators.In<string>(r_, (IEnumerable<string>)s_);
-            bool? u_ = context.Operators.And(o_, t_);
-
-            object v_() {
-
-                bool ai_() {
-                    DataType al_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                    bool an_ = am_ is CqlDateTime;
-                    return an_;
-                }
-
-
-                bool aj_() {
-                    DataType ao_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                    bool aq_ = ap_ is CqlInterval<CqlDateTime>;
-                    return aq_;
-                }
-
-
-                bool ak_() {
-                    DataType ar_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                    bool at_ = as_ is CqlDateTime;
-                    return at_;
-                }
-
-                if (ai_())
+            bool? r_ = context.Operators.In<string>(p_, (IEnumerable<string>)q_);
+            bool? s_ = context.Operators.And(m_, r_);
+            object t_;
+            DataType ae_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+            bool ag_ = af_ is CqlDateTime;
+            if (ag_)
+            {
+                DataType ah_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+                object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
+                t_ = ai_ as CqlDateTime;
+            }
+            else
+            {
+                DataType aj_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+                object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                bool al_ = ak_ is CqlDateTime;
+                if (al_)
                 {
-                    DataType au_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                    return (av_ as CqlDateTime) as object;
-                }
-                else if (aj_())
-                {
-                    DataType aw_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-                    return (ax_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ak_())
-                {
-                    DataType ay_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
-                    object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
-                    return (az_ as CqlDateTime) as object;
+                    DataType am_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+                    object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+                    t_ = an_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ao_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+                    bool aq_ = ap_ is CqlInterval<CqlDateTime>;
+                    if (aq_)
+                    {
+                        DataType ar_ = tuple_olaiqtwvfyenjplsytlpsbjd?.EarlyGlucoseResult?.Effective;
+                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                        t_ = as_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        t_ = null;
+                    }
+                }
             }
-
-            CqlDateTime w_ = QICoreCommon_4_0_000.Instance.earliest(context, v_());
-            CqlInterval<CqlDateTime> x_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_olaiqtwvfyenjplsytlpsbjd?.InpatientHospitalization);
-            CqlDateTime y_ = context.Operators.Start(x_);
-            CqlQuantity z_ = context.Operators.Quantity(1m, "hour");
-            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
-            CqlDateTime ac_ = context.Operators.Start(x_);
-            CqlQuantity ad_ = context.Operators.Quantity(6m, "hours");
-            CqlDateTime ae_ = context.Operators.Add(ac_, ad_);
-            CqlInterval<CqlDateTime> af_ = context.Operators.Interval(aa_, ae_, true, true);
-            bool? ag_ = context.Operators.In<CqlDateTime>(w_, af_, (string)default);
-            bool? ah_ = context.Operators.And(u_, ag_);
-            return ah_;
+            CqlDateTime u_ = QICoreCommon_4_0_000.Instance.earliest(context, t_);
+            CqlInterval<CqlDateTime> v_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_olaiqtwvfyenjplsytlpsbjd?.InpatientHospitalization);
+            CqlDateTime w_ = context.Operators.Start(v_);
+            CqlQuantity x_ = context.Operators.Quantity(1m, "hour");
+            CqlDateTime y_ = context.Operators.Subtract(w_, x_);
+            CqlQuantity z_ = context.Operators.Quantity(6m, "hours");
+            CqlDateTime aa_ = context.Operators.Add(w_, z_);
+            CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(y_, aa_, true, true);
+            bool? ac_ = context.Operators.In<CqlDateTime>(u_, ab_, (string)default);
+            bool? ad_ = context.Operators.And(s_, ac_);
+            return ad_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?> g_ = context.Operators.Where<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?>(e_, f_);
-        Encounter h_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? tuple_olaiqtwvfyenjplsytlpsbjd) => tuple_olaiqtwvfyenjplsytlpsbjd?.InpatientHospitalization;
-        IEnumerable<Encounter> i_ = context.Operators.Select<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?, Encounter>(g_, h_);
-        IEnumerable<Encounter> j_ = context.Operators.Distinct<Encounter>(i_);
-        return j_;
+        IEnumerable<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?> f_ = context.Operators.SelectWhere<ValueTuple<Encounter, Observation>, (CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?>(c_, d_, e_);
+        Encounter g_((CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)? tuple_olaiqtwvfyenjplsytlpsbjd) => tuple_olaiqtwvfyenjplsytlpsbjd?.InpatientHospitalization;
+        IEnumerable<Encounter> h_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter InpatientHospitalization, Observation EarlyGlucoseResult)?, Encounter>(f_, g_);
+        return h_;
     }
 
 
@@ -1349,91 +1203,75 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     {
         IEnumerable<Encounter> a_ = this.Initial_Population(context);
 
-        IEnumerable<Encounter> b_(Encounter InpatientHospitalization) {
+        bool? b_(Encounter InpatientHospitalization) {
             IEnumerable<object> d_ = this.Comfort_Measures_Care(context);
 
             bool? e_(object ComfortCare) {
-
-                object i_() {
-
-                    bool q_() {
-                        object u_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-                        bool w_ = v_ is CqlDateTime;
-                        return w_;
-                    }
-
-
-                    bool r_() {
-                        object x_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                        bool z_ = y_ is CqlInterval<CqlDateTime>;
-                        return z_;
-                    }
-
-
-                    bool s_() {
-                        object aa_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                        bool ac_ = ab_ is CqlQuantity;
-                        return ac_;
-                    }
-
-
-                    bool t_() {
-                        object ad_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                        bool af_ = ae_ is CqlInterval<CqlQuantity>;
-                        return af_;
-                    }
-
-                    if (q_())
+                object g_;
+                object q_ = ComfortCare is Procedure p_ ? p_.Performed : null;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                bool s_ = r_ is CqlDateTime;
+                if (s_)
+                {
+                    object u_ = ComfortCare is Procedure t_ ? t_.Performed : null;
+                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+                    g_ = v_ as CqlDateTime;
+                }
+                else
+                {
+                    object x_ = ComfortCare is Procedure w_ ? w_.Performed : null;
+                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
+                    bool z_ = y_ is CqlQuantity;
+                    if (z_)
                     {
-                        object ag_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                        return (ah_ as CqlDateTime) as object;
-                    }
-                    else if (r_())
-                    {
-                        object ai_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                        return (aj_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (s_())
-                    {
-                        object ak_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                        return (al_ as CqlQuantity) as object;
-                    }
-                    else if (t_())
-                    {
-                        object am_ = context.Operators.LateBoundProperty<object>(ComfortCare, "performed");
-                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                        return (an_ as CqlInterval<CqlQuantity>) as object;
+                        object ab_ = ComfortCare is Procedure aa_ ? aa_.Performed : null;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        g_ = ac_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        object ae_ = ComfortCare is Procedure ad_ ? ad_.Performed : null;
+                        object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+                        bool ag_ = af_ is CqlInterval<CqlDateTime>;
+                        if (ag_)
+                        {
+                            object ai_ = ComfortCare is Procedure ah_ ? ah_.Performed : null;
+                            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                            g_ = aj_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            object al_ = ComfortCare is Procedure ak_ ? ak_.Performed : null;
+                            object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                            bool an_ = am_ is CqlInterval<CqlQuantity>;
+                            if (an_)
+                            {
+                                object ap_ = ComfortCare is Procedure ao_ ? ao_.Performed : null;
+                                object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                                g_ = aq_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                g_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.toInterval(context, i_());
-                object k_ = context.Operators.LateBoundProperty<object>(ComfortCare, "authoredOn");
-                CqlDateTime l_ = context.Operators.LateBoundProperty<CqlDateTime>(k_, "value");
-                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_ as object);
-                CqlDateTime n_ = context.Operators.Start(j_ ?? m_);
-                CqlInterval<CqlDateTime> o_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
-                bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
-                return p_;
+                CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+                FhirDateTime j_ = ComfortCare is ServiceRequest i_ ? i_.AuthoredOnElement : null;
+                CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
+                CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_);
+                CqlDateTime m_ = context.Operators.Start(h_ ?? l_);
+                CqlInterval<CqlDateTime> n_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
+                bool? o_ = context.Operators.In<CqlDateTime>(m_, n_, (string)default);
+                return o_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object ComfortCare) => InpatientHospitalization;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<object>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -1454,12 +1292,10 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
             CqlConcept f_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, e_);
             CqlValueSet g_ = this.Discharged_to_Home_for_Hospice_Care(context);
             bool? h_ = context.Operators.ConceptInValueSet(f_, g_);
-            CodeableConcept j_ = d_?.DischargeDisposition;
-            CqlConcept k_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, j_);
-            CqlValueSet l_ = this.Discharged_to_Health_Care_Facility_for_Hospice_Care(context);
-            bool? m_ = context.Operators.ConceptInValueSet(k_, l_);
-            bool? n_ = context.Operators.Or(h_, m_);
-            return n_;
+            CqlValueSet i_ = this.Discharged_to_Health_Care_Facility_for_Hospice_Care(context);
+            bool? j_ = context.Operators.ConceptInValueSet(f_, i_);
+            bool? k_ = context.Operators.Or(h_, j_);
+            return k_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -1508,28 +1344,26 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
         IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> a_ = this.Days_with_Hyperglycemic_Events(context);
 
         bool? b_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? HyperglycemicEventDays) {
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> g_ = HyperglycemicEventDays?.eligibleEventDays;
+            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> f_ = HyperglycemicEventDays?.eligibleEventDays;
 
-            bool? h_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? EligibleEventDay) {
-                bool? k_ = EligibleEventDay?.hasHyperglycemicEvent;
-                return k_;
+            bool? g_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? EligibleEventDay) {
+                bool? i_ = EligibleEventDay?.hasHyperglycemicEvent;
+                return i_;
             }
 
-            IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> i_ = context.Operators.Where<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(g_, h_);
-            bool? j_ = context.Operators.Exists<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(i_);
+            bool? h_ = context.Operators.WhereAny<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(f_, g_);
+            return h_;
+        }
+
+
+        Encounter c_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? HyperglycemicEventDays) {
+            Encounter j_ = HyperglycemicEventDays?.encounter;
             return j_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> c_ = context.Operators.Where<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(a_, b_);
-
-        Encounter d_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? HyperglycemicEventDays) {
-            Encounter l_ = HyperglycemicEventDays?.encounter;
-            return l_;
-        }
-
-        IEnumerable<Encounter> e_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, Encounter>(c_, d_);
-        IEnumerable<Encounter> f_ = context.Operators.Distinct<Encounter>(e_);
-        return f_;
+        IEnumerable<Encounter> d_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, Encounter>(a_, b_, c_);
+        IEnumerable<Encounter> e_ = context.Operators.Distinct<Encounter>(d_);
+        return e_;
     }
 
 
@@ -1614,167 +1448,135 @@ public partial class CMS871FHIRHHHyper_1_0_000 : ILibrary, ISingleton<CMS871FHIR
     [CqlFunctionDefinition("Denominator Observations")]
     public int? Denominator_Observations(CqlContext context, Encounter QualifyingEncounter)
     {
+        Id a_ = QualifyingEncounter?.IdElement;
+        string b_ = a_?.Value;
+        IEnumerable<Encounter> c_ = this.Denominator_Exclusions(context);
 
-        int? a_() {
-
-            bool b_() {
-                string c_ = (QualifyingEncounter is Resource
-                    ? (QualifyingEncounter as Resource).IdElement
-                    : default)?.Value;
-                IEnumerable<Encounter> d_ = this.Denominator_Exclusions(context);
-
-                bool? e_(Encounter @this) {
-                    string j_ = (@this is Resource
-                        ? (@this as Resource).IdElement
-                        : default)?.Value;
-                    bool? k_ = context.Operators.Not((bool?)(j_ is null));
-                    return k_;
-                }
-
-                IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-
-                string g_(Encounter @this) {
-                    string l_ = (@this is Resource
-                        ? (@this as Resource).IdElement
-                        : default)?.Value;
-                    return l_;
-                }
-
-                IEnumerable<string> h_ = context.Operators.Select<Encounter, string>(f_, g_);
-                bool? i_ = context.Operators.In<string>(c_, h_);
-                return i_ ?? false;
-            }
-
-            if (b_())
-            {
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> m_ = this.Days_with_Hyperglycemic_Events(context);
-
-                bool? n_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    Encounter t_ = EncounterWithEventDays?.encounter;
-                    bool? u_ = context.Operators.Equal(t_, QualifyingEncounter);
-                    return u_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> o_ = context.Operators.Where<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(m_, n_);
-                int? p_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) => 0;
-                IEnumerable<int?> q_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(o_, p_);
-                IEnumerable<int?> r_ = context.Operators.Distinct<int?>(q_);
-                int? s_ = context.Operators.SingletonFrom<int?>(r_);
-                return s_;
-            }
-            else
-            {
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> v_ = this.Days_with_Hyperglycemic_Events(context);
-
-                bool? w_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    Encounter ac_ = EncounterWithEventDays?.encounter;
-                    bool? ad_ = context.Operators.Equal(ac_, QualifyingEncounter);
-                    return ad_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> x_ = context.Operators.Where<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(v_, w_);
-
-                int? y_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ae_ = EncounterWithEventDays?.eligibleEventDays;
-                    int? af_ = context.Operators.Count<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ae_);
-                    return af_;
-                }
-
-                IEnumerable<int?> z_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(x_, y_);
-                IEnumerable<int?> aa_ = context.Operators.Distinct<int?>(z_);
-                int? ab_ = context.Operators.SingletonFrom<int?>(aa_);
-                return ab_;
-            };
+        bool? d_(Encounter @this) {
+            Id h_ = @this?.IdElement;
+            string i_ = h_?.Value;
+            bool? j_ = context.Operators.Not((bool?)(i_ is null));
+            return j_;
         }
 
-        return a_();
+
+        string e_(Encounter @this) {
+            Id k_ = @this?.IdElement;
+            string l_ = k_?.Value;
+            return l_;
+        }
+
+        IEnumerable<string> f_ = context.Operators.WhereSelect<Encounter, string>(c_, d_, e_);
+        bool? g_ = context.Operators.In<string>(b_, f_);
+        if (g_ ?? false)
+        {
+            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> m_ = this.Days_with_Hyperglycemic_Events(context);
+
+            bool? n_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                Encounter s_ = EncounterWithEventDays?.encounter;
+                bool? t_ = context.Operators.Equal(s_, QualifyingEncounter);
+                return t_;
+            }
+
+            int? o_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) => 0;
+            IEnumerable<int?> p_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(m_, n_, o_);
+            IEnumerable<int?> q_ = context.Operators.Distinct<int?>(p_);
+            int? r_ = context.Operators.SingletonFrom<int?>(q_);
+            return r_;
+        }
+        else
+        {
+            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> u_ = this.Days_with_Hyperglycemic_Events(context);
+
+            bool? v_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                Encounter aa_ = EncounterWithEventDays?.encounter;
+                bool? ab_ = context.Operators.Equal(aa_, QualifyingEncounter);
+                return ab_;
+            }
+
+
+            int? w_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ac_ = EncounterWithEventDays?.eligibleEventDays;
+                int? ad_ = context.Operators.Count<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ac_);
+                return ad_;
+            }
+
+            IEnumerable<int?> x_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(u_, v_, w_);
+            IEnumerable<int?> y_ = context.Operators.Distinct<int?>(x_);
+            int? z_ = context.Operators.SingletonFrom<int?>(y_);
+            return z_;
+        }
     }
 
 
     [CqlFunctionDefinition("Numerator Observations")]
     public int? Numerator_Observations(CqlContext context, Encounter QualifyingEncounter)
     {
+        Id a_ = QualifyingEncounter?.IdElement;
+        string b_ = a_?.Value;
+        IEnumerable<Encounter> c_ = this.Denominator_Exclusions(context);
 
-        int? a_() {
-
-            bool b_() {
-                string c_ = (QualifyingEncounter is Resource
-                    ? (QualifyingEncounter as Resource).IdElement
-                    : default)?.Value;
-                IEnumerable<Encounter> d_ = this.Denominator_Exclusions(context);
-
-                bool? e_(Encounter @this) {
-                    string j_ = (@this is Resource
-                        ? (@this as Resource).IdElement
-                        : default)?.Value;
-                    bool? k_ = context.Operators.Not((bool?)(j_ is null));
-                    return k_;
-                }
-
-                IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-
-                string g_(Encounter @this) {
-                    string l_ = (@this is Resource
-                        ? (@this as Resource).IdElement
-                        : default)?.Value;
-                    return l_;
-                }
-
-                IEnumerable<string> h_ = context.Operators.Select<Encounter, string>(f_, g_);
-                bool? i_ = context.Operators.In<string>(c_, h_);
-                return i_ ?? false;
-            }
-
-            if (b_())
-            {
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> m_ = this.Days_with_Hyperglycemic_Events(context);
-
-                bool? n_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    Encounter t_ = EncounterWithEventDays?.encounter;
-                    bool? u_ = context.Operators.Equal(t_, QualifyingEncounter);
-                    return u_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> o_ = context.Operators.Where<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(m_, n_);
-                int? p_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) => 0;
-                IEnumerable<int?> q_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(o_, p_);
-                IEnumerable<int?> r_ = context.Operators.Distinct<int?>(q_);
-                int? s_ = context.Operators.SingletonFrom<int?>(r_);
-                return s_;
-            }
-            else
-            {
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> v_ = this.Days_with_Hyperglycemic_Events(context);
-
-                bool? w_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    Encounter ac_ = EncounterWithEventDays?.encounter;
-                    bool? ad_ = context.Operators.Equal(ac_, QualifyingEncounter);
-                    return ad_;
-                }
-
-                IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> x_ = context.Operators.Where<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?>(v_, w_);
-
-                int? y_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
-                    IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ae_ = EncounterWithEventDays?.eligibleEventDays;
-
-                    bool? af_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? EligibleEventDay) {
-                        bool? ai_ = EligibleEventDay?.hasHyperglycemicEvent;
-                        return ai_;
-                    }
-
-                    IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ag_ = context.Operators.Where<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ae_, af_);
-                    int? ah_ = context.Operators.Count<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ag_);
-                    return ah_;
-                }
-
-                IEnumerable<int?> z_ = context.Operators.Select<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(x_, y_);
-                IEnumerable<int?> aa_ = context.Operators.Distinct<int?>(z_);
-                int? ab_ = context.Operators.SingletonFrom<int?>(aa_);
-                return ab_;
-            };
+        bool? d_(Encounter @this) {
+            Id h_ = @this?.IdElement;
+            string i_ = h_?.Value;
+            bool? j_ = context.Operators.Not((bool?)(i_ is null));
+            return j_;
         }
 
-        return a_();
+
+        string e_(Encounter @this) {
+            Id k_ = @this?.IdElement;
+            string l_ = k_?.Value;
+            return l_;
+        }
+
+        IEnumerable<string> f_ = context.Operators.WhereSelect<Encounter, string>(c_, d_, e_);
+        bool? g_ = context.Operators.In<string>(b_, f_);
+        if (g_ ?? false)
+        {
+            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> m_ = this.Days_with_Hyperglycemic_Events(context);
+
+            bool? n_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                Encounter s_ = EncounterWithEventDays?.encounter;
+                bool? t_ = context.Operators.Equal(s_, QualifyingEncounter);
+                return t_;
+            }
+
+            int? o_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) => 0;
+            IEnumerable<int?> p_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(m_, n_, o_);
+            IEnumerable<int?> q_ = context.Operators.Distinct<int?>(p_);
+            int? r_ = context.Operators.SingletonFrom<int?>(q_);
+            return r_;
+        }
+        else
+        {
+            IEnumerable<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?> u_ = this.Days_with_Hyperglycemic_Events(context);
+
+            bool? v_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                Encounter aa_ = EncounterWithEventDays?.encounter;
+                bool? ab_ = context.Operators.Equal(aa_, QualifyingEncounter);
+                return ab_;
+            }
+
+
+            int? w_((CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)? EncounterWithEventDays) {
+                IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ac_ = EncounterWithEventDays?.eligibleEventDays;
+
+                bool? ad_((CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)? EligibleEventDay) {
+                    bool? ag_ = EligibleEventDay?.hasHyperglycemicEvent;
+                    return ag_;
+                }
+
+                IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> ae_ = context.Operators.Where<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ac_, ad_);
+                int? af_ = context.Operators.Count<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?>(ae_);
+                return af_;
+            }
+
+            IEnumerable<int?> x_ = context.Operators.WhereSelect<(CqlTupleMetadata, Encounter encounter, CqlInterval<CqlDateTime> relevantPeriod, IEnumerable<(CqlTupleMetadata, int? dayIndex, CqlInterval<CqlDateTime> dayPeriod, bool? hasHyperglycemicEvent)?> eligibleEventDays)?, int?>(u_, v_, w_);
+            IEnumerable<int?> y_ = context.Operators.Distinct<int?>(x_);
+            int? z_ = context.Operators.SingletonFrom<int?>(y_);
+            return z_;
+        }
     }
 
 

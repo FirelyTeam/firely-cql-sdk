@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("NCQAFHIRBase", "1.0.0")]
 public partial class NCQAFHIRBase_1_0_0 : ILibrary, ISingleton<NCQAFHIRBase_1_0_0>
 {
@@ -35,412 +35,370 @@ public partial class NCQAFHIRBase_1_0_0 : ILibrary, ISingleton<NCQAFHIRBase_1_0_
     [CqlFunctionDefinition("Normalize Onset")]
     public CqlInterval<CqlDateTime> Normalize_Onset(CqlContext context, object onset)
     {
-
-        CqlInterval<CqlDateTime> a_() {
-            if (onset is FhirDateTime)
+        if (onset is FhirDateTime a_)
+        {
+            CqlDateTime b_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, a_);
+            CqlInterval<CqlDateTime> c_ = context.Operators.Interval(b_, b_, true, true);
+            return c_;
+        }
+        else
+        {
+            if (onset is Period d_)
             {
-                CqlDateTime b_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, onset as FhirDateTime);
-                CqlInterval<CqlDateTime> d_ = context.Operators.Interval(b_, b_, true, true);
-                return d_;
-            }
-            else if (onset is Period)
-            {
-                FhirDateTime e_ = context.Operators.LateBoundProperty<FhirDateTime>(onset, "start");
-                CqlDateTime f_ = context.Operators.Convert<CqlDateTime>(e_);
-                FhirDateTime g_ = context.Operators.LateBoundProperty<FhirDateTime>(onset, "end");
-                CqlDateTime h_ = context.Operators.Convert<CqlDateTime>(g_);
-                CqlInterval<CqlDateTime> i_ = context.Operators.Interval(f_, h_, true, true);
-                return i_;
-            }
-            else if (onset is FhirString)
-            {
-                CqlInterval<CqlDateTime> j_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
-                return j_;
+                CqlDateTime e_ = context.Operators.Convert<CqlDateTime>(d_.StartElement);
+                CqlDateTime f_ = context.Operators.Convert<CqlDateTime>(d_.EndElement);
+                CqlInterval<CqlDateTime> g_ = context.Operators.Interval(e_, f_, true, true);
+                return g_;
             }
             else
             {
-
-                CqlInterval<CqlDate> k_() {
-                    if (onset is Age)
+                if (onset is FhirString h_)
+                {
+                    CqlInterval<CqlDateTime> i_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
+                    return i_;
+                }
+                else
+                {
+                    CqlInterval<CqlDate> k_;
+                    if (onset is Age j_)
                     {
-                        Patient v_ = this.Patient(context);
-                        Date w_ = v_?.BirthDateElement;
-                        CqlDate x_ = FHIRHelpers_4_0_001.Instance.ToDate(context, w_);
-                        CqlQuantity y_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, onset as Age);
-                        CqlDate z_ = context.Operators.Add(x_, y_);
-                        Date ab_ = v_?.BirthDateElement;
-                        CqlDate ac_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ab_);
-                        CqlDate ae_ = context.Operators.Add(ac_, y_);
-                        CqlQuantity af_ = context.Operators.Quantity(1m, "year");
-                        CqlDate ag_ = context.Operators.Add(ae_, af_);
-                        CqlInterval<CqlDate> ah_ = context.Operators.Interval(z_, ag_, true, false);
-                        return ah_;
-                    }
-                    else if (onset is Range)
-                    {
-                        Patient ai_ = this.Patient(context);
-                        Date aj_ = ai_?.BirthDateElement;
-                        CqlDate ak_ = FHIRHelpers_4_0_001.Instance.ToDate(context, aj_);
-                        Quantity al_ = (onset as Range)?.Low;
-                        CqlQuantity am_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, al_);
-                        CqlDate an_ = context.Operators.Add(ak_, am_);
-                        Date ap_ = ai_?.BirthDateElement;
-                        CqlDate aq_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ap_);
-                        Quantity ar_ = (onset as Range)?.High;
-                        CqlQuantity as_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ar_);
-                        CqlDate at_ = context.Operators.Add(aq_, as_);
-                        CqlQuantity au_ = context.Operators.Quantity(1m, "year");
-                        CqlDate av_ = context.Operators.Add(at_, au_);
-                        CqlInterval<CqlDate> aw_ = context.Operators.Interval(an_, av_, true, false);
-                        return aw_;
+                        Patient y_ = this.Patient(context);
+                        Date z_ = y_?.BirthDateElement;
+                        CqlDate aa_ = FHIRHelpers_4_0_001.Instance.ToDate(context, z_);
+                        CqlQuantity ab_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, j_);
+                        CqlDate ac_ = context.Operators.Add(aa_, ab_);
+                        CqlQuantity ad_ = context.Operators.Quantity(1m, "year");
+                        CqlDate ae_ = context.Operators.Add(ac_, ad_);
+                        CqlInterval<CqlDate> af_ = context.Operators.Interval(ac_, ae_, true, false);
+                        k_ = af_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                CqlDate l_ = (k_())?.low;
-                CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
-
-                CqlInterval<CqlDate> n_() {
-                    if (onset is Age)
-                    {
-                        Patient ax_ = this.Patient(context);
-                        Date ay_ = ax_?.BirthDateElement;
-                        CqlDate az_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ay_);
-                        CqlQuantity ba_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, onset as Age);
-                        CqlDate bb_ = context.Operators.Add(az_, ba_);
-                        Date bd_ = ax_?.BirthDateElement;
-                        CqlDate be_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bd_);
-                        CqlDate bg_ = context.Operators.Add(be_, ba_);
-                        CqlQuantity bh_ = context.Operators.Quantity(1m, "year");
-                        CqlDate bi_ = context.Operators.Add(bg_, bh_);
-                        CqlInterval<CqlDate> bj_ = context.Operators.Interval(bb_, bi_, true, false);
-                        return bj_;
+                        CqlInterval<CqlDate> ah_;
+                        if (onset is Range ag_)
+                        {
+                            Patient ai_ = this.Patient(context);
+                            Date aj_ = ai_?.BirthDateElement;
+                            CqlDate ak_ = FHIRHelpers_4_0_001.Instance.ToDate(context, aj_);
+                            CqlQuantity al_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ag_.Low);
+                            CqlDate am_ = context.Operators.Add(ak_, al_);
+                            CqlQuantity an_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ag_.High);
+                            CqlDate ao_ = context.Operators.Add(ak_, an_);
+                            CqlQuantity ap_ = context.Operators.Quantity(1m, "year");
+                            CqlDate aq_ = context.Operators.Add(ao_, ap_);
+                            CqlInterval<CqlDate> ar_ = context.Operators.Interval(am_, aq_, true, false);
+                            ah_ = ar_;
+                        }
+                        else
+                        {
+                            ah_ = null as CqlInterval<CqlDate>;
+                        }
+                        k_ = ah_;
                     }
-                    else if (onset is Range)
+                    CqlDate l_ = k_?.low;
+                    CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
+                    CqlInterval<CqlDate> o_;
+                    if (onset is Age n_)
                     {
-                        Patient bk_ = this.Patient(context);
-                        Date bl_ = bk_?.BirthDateElement;
-                        CqlDate bm_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bl_);
-                        Quantity bn_ = (onset as Range)?.Low;
-                        CqlQuantity bo_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bn_);
-                        CqlDate bp_ = context.Operators.Add(bm_, bo_);
-                        Date br_ = bk_?.BirthDateElement;
-                        CqlDate bs_ = FHIRHelpers_4_0_001.Instance.ToDate(context, br_);
-                        Quantity bt_ = (onset as Range)?.High;
-                        CqlQuantity bu_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bt_);
-                        CqlDate bv_ = context.Operators.Add(bs_, bu_);
-                        CqlQuantity bw_ = context.Operators.Quantity(1m, "year");
-                        CqlDate bx_ = context.Operators.Add(bv_, bw_);
-                        CqlInterval<CqlDate> by_ = context.Operators.Interval(bp_, bx_, true, false);
-                        return by_;
+                        Patient as_ = this.Patient(context);
+                        Date at_ = as_?.BirthDateElement;
+                        CqlDate au_ = FHIRHelpers_4_0_001.Instance.ToDate(context, at_);
+                        CqlQuantity av_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, n_);
+                        CqlDate aw_ = context.Operators.Add(au_, av_);
+                        CqlQuantity ax_ = context.Operators.Quantity(1m, "year");
+                        CqlDate ay_ = context.Operators.Add(aw_, ax_);
+                        CqlInterval<CqlDate> az_ = context.Operators.Interval(aw_, ay_, true, false);
+                        o_ = az_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                CqlDate o_ = (n_())?.high;
-                CqlDateTime p_ = context.Operators.ConvertDateToDateTime(o_);
-
-                CqlInterval<CqlDate> q_() {
-                    if (onset is Age)
+                        CqlInterval<CqlDate> bb_;
+                        if (onset is Range ba_)
+                        {
+                            Patient bc_ = this.Patient(context);
+                            Date bd_ = bc_?.BirthDateElement;
+                            CqlDate be_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bd_);
+                            CqlQuantity bf_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ba_.Low);
+                            CqlDate bg_ = context.Operators.Add(be_, bf_);
+                            CqlQuantity bh_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ba_.High);
+                            CqlDate bi_ = context.Operators.Add(be_, bh_);
+                            CqlQuantity bj_ = context.Operators.Quantity(1m, "year");
+                            CqlDate bk_ = context.Operators.Add(bi_, bj_);
+                            CqlInterval<CqlDate> bl_ = context.Operators.Interval(bg_, bk_, true, false);
+                            bb_ = bl_;
+                        }
+                        else
+                        {
+                            bb_ = null as CqlInterval<CqlDate>;
+                        }
+                        o_ = bb_;
+                    }
+                    CqlDate p_ = o_?.high;
+                    CqlDateTime q_ = context.Operators.ConvertDateToDateTime(p_);
+                    CqlInterval<CqlDate> s_;
+                    if (onset is Age r_)
                     {
-                        Patient bz_ = this.Patient(context);
-                        Date ca_ = bz_?.BirthDateElement;
-                        CqlDate cb_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ca_);
-                        CqlQuantity cc_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, onset as Age);
-                        CqlDate cd_ = context.Operators.Add(cb_, cc_);
-                        Date cf_ = bz_?.BirthDateElement;
-                        CqlDate cg_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cf_);
-                        CqlDate ci_ = context.Operators.Add(cg_, cc_);
-                        CqlQuantity cj_ = context.Operators.Quantity(1m, "year");
+                        Patient bm_ = this.Patient(context);
+                        Date bn_ = bm_?.BirthDateElement;
+                        CqlDate bo_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bn_);
+                        CqlQuantity bp_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, r_);
+                        CqlDate bq_ = context.Operators.Add(bo_, bp_);
+                        CqlQuantity br_ = context.Operators.Quantity(1m, "year");
+                        CqlDate bs_ = context.Operators.Add(bq_, br_);
+                        CqlInterval<CqlDate> bt_ = context.Operators.Interval(bq_, bs_, true, false);
+                        s_ = bt_;
+                    }
+                    else
+                    {
+                        CqlInterval<CqlDate> bv_;
+                        if (onset is Range bu_)
+                        {
+                            Patient bw_ = this.Patient(context);
+                            Date bx_ = bw_?.BirthDateElement;
+                            CqlDate by_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bx_);
+                            CqlQuantity bz_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bu_.Low);
+                            CqlDate ca_ = context.Operators.Add(by_, bz_);
+                            CqlQuantity cb_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bu_.High);
+                            CqlDate cc_ = context.Operators.Add(by_, cb_);
+                            CqlQuantity cd_ = context.Operators.Quantity(1m, "year");
+                            CqlDate ce_ = context.Operators.Add(cc_, cd_);
+                            CqlInterval<CqlDate> cf_ = context.Operators.Interval(ca_, ce_, true, false);
+                            bv_ = cf_;
+                        }
+                        else
+                        {
+                            bv_ = null as CqlInterval<CqlDate>;
+                        }
+                        s_ = bv_;
+                    }
+                    bool? t_ = s_?.lowClosed;
+                    CqlInterval<CqlDate> v_;
+                    if (onset is Age u_)
+                    {
+                        Patient cg_ = this.Patient(context);
+                        Date ch_ = cg_?.BirthDateElement;
+                        CqlDate ci_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ch_);
+                        CqlQuantity cj_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, u_);
                         CqlDate ck_ = context.Operators.Add(ci_, cj_);
-                        CqlInterval<CqlDate> cl_ = context.Operators.Interval(cd_, ck_, true, false);
-                        return cl_;
-                    }
-                    else if (onset is Range)
-                    {
-                        Patient cm_ = this.Patient(context);
-                        Date cn_ = cm_?.BirthDateElement;
-                        CqlDate co_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cn_);
-                        Quantity cp_ = (onset as Range)?.Low;
-                        CqlQuantity cq_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cp_);
-                        CqlDate cr_ = context.Operators.Add(co_, cq_);
-                        Date ct_ = cm_?.BirthDateElement;
-                        CqlDate cu_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ct_);
-                        Quantity cv_ = (onset as Range)?.High;
-                        CqlQuantity cw_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cv_);
-                        CqlDate cx_ = context.Operators.Add(cu_, cw_);
-                        CqlQuantity cy_ = context.Operators.Quantity(1m, "year");
-                        CqlDate cz_ = context.Operators.Add(cx_, cy_);
-                        CqlInterval<CqlDate> da_ = context.Operators.Interval(cr_, cz_, true, false);
-                        return da_;
+                        CqlQuantity cl_ = context.Operators.Quantity(1m, "year");
+                        CqlDate cm_ = context.Operators.Add(ck_, cl_);
+                        CqlInterval<CqlDate> cn_ = context.Operators.Interval(ck_, cm_, true, false);
+                        v_ = cn_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                bool? r_ = (q_())?.lowClosed;
-
-                CqlInterval<CqlDate> s_() {
-                    if (onset is Age)
-                    {
-                        Patient db_ = this.Patient(context);
-                        Date dc_ = db_?.BirthDateElement;
-                        CqlDate dd_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dc_);
-                        CqlQuantity de_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, onset as Age);
-                        CqlDate df_ = context.Operators.Add(dd_, de_);
-                        Date dh_ = db_?.BirthDateElement;
-                        CqlDate di_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dh_);
-                        CqlDate dk_ = context.Operators.Add(di_, de_);
-                        CqlQuantity dl_ = context.Operators.Quantity(1m, "year");
-                        CqlDate dm_ = context.Operators.Add(dk_, dl_);
-                        CqlInterval<CqlDate> dn_ = context.Operators.Interval(df_, dm_, true, false);
-                        return dn_;
+                        CqlInterval<CqlDate> cp_;
+                        if (onset is Range co_)
+                        {
+                            Patient cq_ = this.Patient(context);
+                            Date cr_ = cq_?.BirthDateElement;
+                            CqlDate cs_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cr_);
+                            CqlQuantity ct_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, co_.Low);
+                            CqlDate cu_ = context.Operators.Add(cs_, ct_);
+                            CqlQuantity cv_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, co_.High);
+                            CqlDate cw_ = context.Operators.Add(cs_, cv_);
+                            CqlQuantity cx_ = context.Operators.Quantity(1m, "year");
+                            CqlDate cy_ = context.Operators.Add(cw_, cx_);
+                            CqlInterval<CqlDate> cz_ = context.Operators.Interval(cu_, cy_, true, false);
+                            cp_ = cz_;
+                        }
+                        else
+                        {
+                            cp_ = null as CqlInterval<CqlDate>;
+                        }
+                        v_ = cp_;
                     }
-                    else if (onset is Range)
-                    {
-                        Patient do_ = this.Patient(context);
-                        Date dp_ = do_?.BirthDateElement;
-                        CqlDate dq_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dp_);
-                        Quantity dr_ = (onset as Range)?.Low;
-                        CqlQuantity ds_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, dr_);
-                        CqlDate dt_ = context.Operators.Add(dq_, ds_);
-                        Date dv_ = do_?.BirthDateElement;
-                        CqlDate dw_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dv_);
-                        Quantity dx_ = (onset as Range)?.High;
-                        CqlQuantity dy_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, dx_);
-                        CqlDate dz_ = context.Operators.Add(dw_, dy_);
-                        CqlQuantity ea_ = context.Operators.Quantity(1m, "year");
-                        CqlDate eb_ = context.Operators.Add(dz_, ea_);
-                        CqlInterval<CqlDate> ec_ = context.Operators.Interval(dt_, eb_, true, false);
-                        return ec_;
-                    }
-                    else
-                    {
-                        return null as CqlInterval<CqlDate>;
-                    };
+                    bool? w_ = v_?.highClosed;
+                    CqlInterval<CqlDateTime> x_ = context.Operators.Interval(m_, q_, t_, w_);
+                    return x_;
                 }
-
-                bool? t_ = (s_())?.highClosed;
-                CqlInterval<CqlDateTime> u_ = context.Operators.Interval(m_, p_, r_, t_);
-                return u_;
-            };
+            }
         }
-
-        return a_();
     }
 
 
     [CqlFunctionDefinition("Normalize Abatement")]
     public CqlInterval<CqlDateTime> Normalize_Abatement(CqlContext context, object abatement)
     {
-
-        CqlInterval<CqlDateTime> a_() {
-            if (abatement is FhirDateTime)
+        if (abatement is FhirDateTime a_)
+        {
+            CqlDateTime b_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, a_);
+            CqlInterval<CqlDateTime> c_ = context.Operators.Interval(b_, b_, true, true);
+            return c_;
+        }
+        else
+        {
+            if (abatement is Period d_)
             {
-                CqlDateTime b_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, abatement as FhirDateTime);
-                CqlInterval<CqlDateTime> d_ = context.Operators.Interval(b_, b_, true, true);
-                return d_;
-            }
-            else if (abatement is Period)
-            {
-                FhirDateTime e_ = context.Operators.LateBoundProperty<FhirDateTime>(abatement, "start");
-                CqlDateTime f_ = context.Operators.Convert<CqlDateTime>(e_);
-                FhirDateTime g_ = context.Operators.LateBoundProperty<FhirDateTime>(abatement, "end");
-                CqlDateTime h_ = context.Operators.Convert<CqlDateTime>(g_);
-                CqlInterval<CqlDateTime> i_ = context.Operators.Interval(f_, h_, true, true);
-                return i_;
-            }
-            else if (abatement is FhirString)
-            {
-                CqlInterval<CqlDateTime> j_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
-                return j_;
+                CqlDateTime e_ = context.Operators.Convert<CqlDateTime>(d_.StartElement);
+                CqlDateTime f_ = context.Operators.Convert<CqlDateTime>(d_.EndElement);
+                CqlInterval<CqlDateTime> g_ = context.Operators.Interval(e_, f_, true, true);
+                return g_;
             }
             else
             {
-
-                CqlInterval<CqlDate> k_() {
-                    if (abatement is Age)
+                if (abatement is FhirString h_)
+                {
+                    CqlInterval<CqlDateTime> i_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
+                    return i_;
+                }
+                else
+                {
+                    CqlInterval<CqlDate> k_;
+                    if (abatement is Age j_)
                     {
-                        Patient v_ = this.Patient(context);
-                        Date w_ = v_?.BirthDateElement;
-                        CqlDate x_ = FHIRHelpers_4_0_001.Instance.ToDate(context, w_);
-                        CqlQuantity y_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, abatement as Age);
-                        CqlDate z_ = context.Operators.Add(x_, y_);
-                        Date ab_ = v_?.BirthDateElement;
-                        CqlDate ac_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ab_);
-                        CqlDate ae_ = context.Operators.Add(ac_, y_);
-                        CqlQuantity af_ = context.Operators.Quantity(1m, "year");
-                        CqlDate ag_ = context.Operators.Add(ae_, af_);
-                        CqlInterval<CqlDate> ah_ = context.Operators.Interval(z_, ag_, true, false);
-                        return ah_;
-                    }
-                    else if (abatement is Range)
-                    {
-                        Patient ai_ = this.Patient(context);
-                        Date aj_ = ai_?.BirthDateElement;
-                        CqlDate ak_ = FHIRHelpers_4_0_001.Instance.ToDate(context, aj_);
-                        Quantity al_ = (abatement as Range)?.Low;
-                        CqlQuantity am_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, al_);
-                        CqlDate an_ = context.Operators.Add(ak_, am_);
-                        Date ap_ = ai_?.BirthDateElement;
-                        CqlDate aq_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ap_);
-                        Quantity ar_ = (abatement as Range)?.High;
-                        CqlQuantity as_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ar_);
-                        CqlDate at_ = context.Operators.Add(aq_, as_);
-                        CqlQuantity au_ = context.Operators.Quantity(1m, "year");
-                        CqlDate av_ = context.Operators.Add(at_, au_);
-                        CqlInterval<CqlDate> aw_ = context.Operators.Interval(an_, av_, true, false);
-                        return aw_;
+                        Patient y_ = this.Patient(context);
+                        Date z_ = y_?.BirthDateElement;
+                        CqlDate aa_ = FHIRHelpers_4_0_001.Instance.ToDate(context, z_);
+                        CqlQuantity ab_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, j_);
+                        CqlDate ac_ = context.Operators.Add(aa_, ab_);
+                        CqlQuantity ad_ = context.Operators.Quantity(1m, "year");
+                        CqlDate ae_ = context.Operators.Add(ac_, ad_);
+                        CqlInterval<CqlDate> af_ = context.Operators.Interval(ac_, ae_, true, false);
+                        k_ = af_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                CqlDate l_ = (k_())?.low;
-                CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
-
-                CqlInterval<CqlDate> n_() {
-                    if (abatement is Age)
-                    {
-                        Patient ax_ = this.Patient(context);
-                        Date ay_ = ax_?.BirthDateElement;
-                        CqlDate az_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ay_);
-                        CqlQuantity ba_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, abatement as Age);
-                        CqlDate bb_ = context.Operators.Add(az_, ba_);
-                        Date bd_ = ax_?.BirthDateElement;
-                        CqlDate be_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bd_);
-                        CqlDate bg_ = context.Operators.Add(be_, ba_);
-                        CqlQuantity bh_ = context.Operators.Quantity(1m, "year");
-                        CqlDate bi_ = context.Operators.Add(bg_, bh_);
-                        CqlInterval<CqlDate> bj_ = context.Operators.Interval(bb_, bi_, true, false);
-                        return bj_;
+                        CqlInterval<CqlDate> ah_;
+                        if (abatement is Range ag_)
+                        {
+                            Patient ai_ = this.Patient(context);
+                            Date aj_ = ai_?.BirthDateElement;
+                            CqlDate ak_ = FHIRHelpers_4_0_001.Instance.ToDate(context, aj_);
+                            CqlQuantity al_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ag_.Low);
+                            CqlDate am_ = context.Operators.Add(ak_, al_);
+                            CqlQuantity an_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ag_.High);
+                            CqlDate ao_ = context.Operators.Add(ak_, an_);
+                            CqlQuantity ap_ = context.Operators.Quantity(1m, "year");
+                            CqlDate aq_ = context.Operators.Add(ao_, ap_);
+                            CqlInterval<CqlDate> ar_ = context.Operators.Interval(am_, aq_, true, false);
+                            ah_ = ar_;
+                        }
+                        else
+                        {
+                            ah_ = null as CqlInterval<CqlDate>;
+                        }
+                        k_ = ah_;
                     }
-                    else if (abatement is Range)
+                    CqlDate l_ = k_?.low;
+                    CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
+                    CqlInterval<CqlDate> o_;
+                    if (abatement is Age n_)
                     {
-                        Patient bk_ = this.Patient(context);
-                        Date bl_ = bk_?.BirthDateElement;
-                        CqlDate bm_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bl_);
-                        Quantity bn_ = (abatement as Range)?.Low;
-                        CqlQuantity bo_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bn_);
-                        CqlDate bp_ = context.Operators.Add(bm_, bo_);
-                        Date br_ = bk_?.BirthDateElement;
-                        CqlDate bs_ = FHIRHelpers_4_0_001.Instance.ToDate(context, br_);
-                        Quantity bt_ = (abatement as Range)?.High;
-                        CqlQuantity bu_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bt_);
-                        CqlDate bv_ = context.Operators.Add(bs_, bu_);
-                        CqlQuantity bw_ = context.Operators.Quantity(1m, "year");
-                        CqlDate bx_ = context.Operators.Add(bv_, bw_);
-                        CqlInterval<CqlDate> by_ = context.Operators.Interval(bp_, bx_, true, false);
-                        return by_;
+                        Patient as_ = this.Patient(context);
+                        Date at_ = as_?.BirthDateElement;
+                        CqlDate au_ = FHIRHelpers_4_0_001.Instance.ToDate(context, at_);
+                        CqlQuantity av_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, n_);
+                        CqlDate aw_ = context.Operators.Add(au_, av_);
+                        CqlQuantity ax_ = context.Operators.Quantity(1m, "year");
+                        CqlDate ay_ = context.Operators.Add(aw_, ax_);
+                        CqlInterval<CqlDate> az_ = context.Operators.Interval(aw_, ay_, true, false);
+                        o_ = az_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                CqlDate o_ = (n_())?.high;
-                CqlDateTime p_ = context.Operators.ConvertDateToDateTime(o_);
-
-                CqlInterval<CqlDate> q_() {
-                    if (abatement is Age)
+                        CqlInterval<CqlDate> bb_;
+                        if (abatement is Range ba_)
+                        {
+                            Patient bc_ = this.Patient(context);
+                            Date bd_ = bc_?.BirthDateElement;
+                            CqlDate be_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bd_);
+                            CqlQuantity bf_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ba_.Low);
+                            CqlDate bg_ = context.Operators.Add(be_, bf_);
+                            CqlQuantity bh_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ba_.High);
+                            CqlDate bi_ = context.Operators.Add(be_, bh_);
+                            CqlQuantity bj_ = context.Operators.Quantity(1m, "year");
+                            CqlDate bk_ = context.Operators.Add(bi_, bj_);
+                            CqlInterval<CqlDate> bl_ = context.Operators.Interval(bg_, bk_, true, false);
+                            bb_ = bl_;
+                        }
+                        else
+                        {
+                            bb_ = null as CqlInterval<CqlDate>;
+                        }
+                        o_ = bb_;
+                    }
+                    CqlDate p_ = o_?.high;
+                    CqlDateTime q_ = context.Operators.ConvertDateToDateTime(p_);
+                    CqlInterval<CqlDate> s_;
+                    if (abatement is Age r_)
                     {
-                        Patient bz_ = this.Patient(context);
-                        Date ca_ = bz_?.BirthDateElement;
-                        CqlDate cb_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ca_);
-                        CqlQuantity cc_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, abatement as Age);
-                        CqlDate cd_ = context.Operators.Add(cb_, cc_);
-                        Date cf_ = bz_?.BirthDateElement;
-                        CqlDate cg_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cf_);
-                        CqlDate ci_ = context.Operators.Add(cg_, cc_);
-                        CqlQuantity cj_ = context.Operators.Quantity(1m, "year");
+                        Patient bm_ = this.Patient(context);
+                        Date bn_ = bm_?.BirthDateElement;
+                        CqlDate bo_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bn_);
+                        CqlQuantity bp_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, r_);
+                        CqlDate bq_ = context.Operators.Add(bo_, bp_);
+                        CqlQuantity br_ = context.Operators.Quantity(1m, "year");
+                        CqlDate bs_ = context.Operators.Add(bq_, br_);
+                        CqlInterval<CqlDate> bt_ = context.Operators.Interval(bq_, bs_, true, false);
+                        s_ = bt_;
+                    }
+                    else
+                    {
+                        CqlInterval<CqlDate> bv_;
+                        if (abatement is Range bu_)
+                        {
+                            Patient bw_ = this.Patient(context);
+                            Date bx_ = bw_?.BirthDateElement;
+                            CqlDate by_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bx_);
+                            CqlQuantity bz_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bu_.Low);
+                            CqlDate ca_ = context.Operators.Add(by_, bz_);
+                            CqlQuantity cb_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bu_.High);
+                            CqlDate cc_ = context.Operators.Add(by_, cb_);
+                            CqlQuantity cd_ = context.Operators.Quantity(1m, "year");
+                            CqlDate ce_ = context.Operators.Add(cc_, cd_);
+                            CqlInterval<CqlDate> cf_ = context.Operators.Interval(ca_, ce_, true, false);
+                            bv_ = cf_;
+                        }
+                        else
+                        {
+                            bv_ = null as CqlInterval<CqlDate>;
+                        }
+                        s_ = bv_;
+                    }
+                    bool? t_ = s_?.lowClosed;
+                    CqlInterval<CqlDate> v_;
+                    if (abatement is Age u_)
+                    {
+                        Patient cg_ = this.Patient(context);
+                        Date ch_ = cg_?.BirthDateElement;
+                        CqlDate ci_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ch_);
+                        CqlQuantity cj_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, u_);
                         CqlDate ck_ = context.Operators.Add(ci_, cj_);
-                        CqlInterval<CqlDate> cl_ = context.Operators.Interval(cd_, ck_, true, false);
-                        return cl_;
-                    }
-                    else if (abatement is Range)
-                    {
-                        Patient cm_ = this.Patient(context);
-                        Date cn_ = cm_?.BirthDateElement;
-                        CqlDate co_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cn_);
-                        Quantity cp_ = (abatement as Range)?.Low;
-                        CqlQuantity cq_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cp_);
-                        CqlDate cr_ = context.Operators.Add(co_, cq_);
-                        Date ct_ = cm_?.BirthDateElement;
-                        CqlDate cu_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ct_);
-                        Quantity cv_ = (abatement as Range)?.High;
-                        CqlQuantity cw_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cv_);
-                        CqlDate cx_ = context.Operators.Add(cu_, cw_);
-                        CqlQuantity cy_ = context.Operators.Quantity(1m, "year");
-                        CqlDate cz_ = context.Operators.Add(cx_, cy_);
-                        CqlInterval<CqlDate> da_ = context.Operators.Interval(cr_, cz_, true, false);
-                        return da_;
+                        CqlQuantity cl_ = context.Operators.Quantity(1m, "year");
+                        CqlDate cm_ = context.Operators.Add(ck_, cl_);
+                        CqlInterval<CqlDate> cn_ = context.Operators.Interval(ck_, cm_, true, false);
+                        v_ = cn_;
                     }
                     else
                     {
-                        return null as CqlInterval<CqlDate>;
-                    };
-                }
-
-                bool? r_ = (q_())?.lowClosed;
-
-                CqlInterval<CqlDate> s_() {
-                    if (abatement is Age)
-                    {
-                        Patient db_ = this.Patient(context);
-                        Date dc_ = db_?.BirthDateElement;
-                        CqlDate dd_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dc_);
-                        CqlQuantity de_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, abatement as Age);
-                        CqlDate df_ = context.Operators.Add(dd_, de_);
-                        Date dh_ = db_?.BirthDateElement;
-                        CqlDate di_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dh_);
-                        CqlDate dk_ = context.Operators.Add(di_, de_);
-                        CqlQuantity dl_ = context.Operators.Quantity(1m, "year");
-                        CqlDate dm_ = context.Operators.Add(dk_, dl_);
-                        CqlInterval<CqlDate> dn_ = context.Operators.Interval(df_, dm_, true, false);
-                        return dn_;
+                        CqlInterval<CqlDate> cp_;
+                        if (abatement is Range co_)
+                        {
+                            Patient cq_ = this.Patient(context);
+                            Date cr_ = cq_?.BirthDateElement;
+                            CqlDate cs_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cr_);
+                            CqlQuantity ct_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, co_.Low);
+                            CqlDate cu_ = context.Operators.Add(cs_, ct_);
+                            CqlQuantity cv_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, co_.High);
+                            CqlDate cw_ = context.Operators.Add(cs_, cv_);
+                            CqlQuantity cx_ = context.Operators.Quantity(1m, "year");
+                            CqlDate cy_ = context.Operators.Add(cw_, cx_);
+                            CqlInterval<CqlDate> cz_ = context.Operators.Interval(cu_, cy_, true, false);
+                            cp_ = cz_;
+                        }
+                        else
+                        {
+                            cp_ = null as CqlInterval<CqlDate>;
+                        }
+                        v_ = cp_;
                     }
-                    else if (abatement is Range)
-                    {
-                        Patient do_ = this.Patient(context);
-                        Date dp_ = do_?.BirthDateElement;
-                        CqlDate dq_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dp_);
-                        Quantity dr_ = (abatement as Range)?.Low;
-                        CqlQuantity ds_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, dr_);
-                        CqlDate dt_ = context.Operators.Add(dq_, ds_);
-                        Date dv_ = do_?.BirthDateElement;
-                        CqlDate dw_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dv_);
-                        Quantity dx_ = (abatement as Range)?.High;
-                        CqlQuantity dy_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, dx_);
-                        CqlDate dz_ = context.Operators.Add(dw_, dy_);
-                        CqlQuantity ea_ = context.Operators.Quantity(1m, "year");
-                        CqlDate eb_ = context.Operators.Add(dz_, ea_);
-                        CqlInterval<CqlDate> ec_ = context.Operators.Interval(dt_, eb_, true, false);
-                        return ec_;
-                    }
-                    else
-                    {
-                        return null as CqlInterval<CqlDate>;
-                    };
+                    bool? w_ = v_?.highClosed;
+                    CqlInterval<CqlDateTime> x_ = context.Operators.Interval(m_, q_, t_, w_);
+                    return x_;
                 }
-
-                bool? t_ = (s_())?.highClosed;
-                CqlInterval<CqlDateTime> u_ = context.Operators.Interval(m_, p_, r_, t_);
-                return u_;
-            };
+            }
         }
-
-        return a_();
     }
 
 
@@ -461,183 +419,94 @@ public partial class NCQAFHIRBase_1_0_0 : ILibrary, ISingleton<NCQAFHIRBase_1_0_
     [CqlFunctionDefinition("Normalize Interval")]
     public CqlInterval<CqlDateTime> Normalize_Interval(CqlContext context, object choice)
     {
-
-        CqlInterval<CqlDateTime> a_() {
-            if (choice is FhirDateTime)
-            {
-                CqlDateTime b_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, choice as FhirDateTime);
-                CqlInterval<CqlDateTime> d_ = context.Operators.Interval(b_, b_, true, true);
-                return d_;
-            }
-            else if (choice is Date)
-            {
-                CqlDate e_ = FHIRHelpers_4_0_001.Instance.ToDate(context, choice as Date);
-                CqlDateTime f_ = context.Operators.ConvertDateToDateTime(e_);
-                CqlDateTime h_ = context.Operators.ConvertDateToDateTime(e_);
-                CqlInterval<CqlDateTime> i_ = context.Operators.Interval(f_, h_, true, true);
-                return i_;
-            }
-            else if (choice is Period)
-            {
-                FhirDateTime j_ = context.Operators.LateBoundProperty<FhirDateTime>(choice, "start");
-                CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
-                FhirDateTime l_ = context.Operators.LateBoundProperty<FhirDateTime>(choice, "end");
-                CqlDateTime m_ = context.Operators.Convert<CqlDateTime>(l_);
-                CqlInterval<CqlDateTime> n_ = context.Operators.Interval(k_, m_, true, true);
-                return n_;
-            }
-            else if (choice is Instant)
-            {
-                CqlDateTime o_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, choice as Instant);
-                CqlInterval<CqlDateTime> q_ = context.Operators.Interval(o_, o_, true, true);
-                return q_;
-            }
-            else if (choice is Age)
-            {
-                Patient r_ = this.Patient(context);
-                Date s_ = r_?.BirthDateElement;
-                CqlDate t_ = FHIRHelpers_4_0_001.Instance.ToDate(context, s_);
-                CqlQuantity u_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, choice as Age);
-                CqlDate v_ = context.Operators.Add(t_, u_);
-                Date x_ = r_?.BirthDateElement;
-                CqlDate y_ = FHIRHelpers_4_0_001.Instance.ToDate(context, x_);
-                CqlDate aa_ = context.Operators.Add(y_, u_);
-                CqlQuantity ab_ = context.Operators.Quantity(1m, "year");
-                CqlDate ac_ = context.Operators.Add(aa_, ab_);
-                CqlInterval<CqlDate> ad_ = context.Operators.Interval(v_, ac_, true, false);
-                CqlDate ae_ = ad_?.low;
-                CqlDateTime af_ = context.Operators.ConvertDateToDateTime(ae_);
-                Date ah_ = r_?.BirthDateElement;
-                CqlDate ai_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ah_);
-                CqlDate ak_ = context.Operators.Add(ai_, u_);
-                Date am_ = r_?.BirthDateElement;
-                CqlDate an_ = FHIRHelpers_4_0_001.Instance.ToDate(context, am_);
-                CqlDate ap_ = context.Operators.Add(an_, u_);
-                CqlDate ar_ = context.Operators.Add(ap_, ab_);
-                CqlInterval<CqlDate> as_ = context.Operators.Interval(ak_, ar_, true, false);
-                CqlDate at_ = as_?.high;
-                CqlDateTime au_ = context.Operators.ConvertDateToDateTime(at_);
-                Date aw_ = r_?.BirthDateElement;
-                CqlDate ax_ = FHIRHelpers_4_0_001.Instance.ToDate(context, aw_);
-                CqlDate az_ = context.Operators.Add(ax_, u_);
-                Date bb_ = r_?.BirthDateElement;
-                CqlDate bc_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bb_);
-                CqlDate be_ = context.Operators.Add(bc_, u_);
-                CqlDate bg_ = context.Operators.Add(be_, ab_);
-                CqlInterval<CqlDate> bh_ = context.Operators.Interval(az_, bg_, true, false);
-                bool? bi_ = bh_?.lowClosed;
-                Date bk_ = r_?.BirthDateElement;
-                CqlDate bl_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bk_);
-                CqlDate bn_ = context.Operators.Add(bl_, u_);
-                Date bp_ = r_?.BirthDateElement;
-                CqlDate bq_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bp_);
-                CqlDate bs_ = context.Operators.Add(bq_, u_);
-                CqlDate bu_ = context.Operators.Add(bs_, ab_);
-                CqlInterval<CqlDate> bv_ = context.Operators.Interval(bn_, bu_, true, false);
-                bool? bw_ = bv_?.highClosed;
-                CqlInterval<CqlDateTime> bx_ = context.Operators.Interval(af_, au_, bi_, bw_);
-                return bx_;
-            }
-            else if (choice is Range)
-            {
-                Patient by_ = this.Patient(context);
-                Date bz_ = by_?.BirthDateElement;
-                CqlDate ca_ = FHIRHelpers_4_0_001.Instance.ToDate(context, bz_);
-                Quantity cb_ = (choice as Range)?.Low;
-                CqlQuantity cc_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cb_);
-                CqlDate cd_ = context.Operators.Add(ca_, cc_);
-                Date cf_ = by_?.BirthDateElement;
-                CqlDate cg_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cf_);
-                Quantity ch_ = (choice as Range)?.High;
-                CqlQuantity ci_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ch_);
-                CqlDate cj_ = context.Operators.Add(cg_, ci_);
-                CqlQuantity ck_ = context.Operators.Quantity(1m, "year");
-                CqlDate cl_ = context.Operators.Add(cj_, ck_);
-                CqlInterval<CqlDate> cm_ = context.Operators.Interval(cd_, cl_, true, false);
-                CqlDate cn_ = cm_?.low;
-                CqlDateTime co_ = context.Operators.ConvertDateToDateTime(cn_);
-                Date cq_ = by_?.BirthDateElement;
-                CqlDate cr_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cq_);
-                CqlQuantity ct_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cb_);
-                CqlDate cu_ = context.Operators.Add(cr_, ct_);
-                Date cw_ = by_?.BirthDateElement;
-                CqlDate cx_ = FHIRHelpers_4_0_001.Instance.ToDate(context, cw_);
-                CqlQuantity cz_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ch_);
-                CqlDate da_ = context.Operators.Add(cx_, cz_);
-                CqlDate dc_ = context.Operators.Add(da_, ck_);
-                CqlInterval<CqlDate> dd_ = context.Operators.Interval(cu_, dc_, true, false);
-                CqlDate de_ = dd_?.high;
-                CqlDateTime df_ = context.Operators.ConvertDateToDateTime(de_);
-                Date dh_ = by_?.BirthDateElement;
-                CqlDate di_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dh_);
-                CqlQuantity dk_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cb_);
-                CqlDate dl_ = context.Operators.Add(di_, dk_);
-                Date dn_ = by_?.BirthDateElement;
-                CqlDate do_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dn_);
-                CqlQuantity dq_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ch_);
-                CqlDate dr_ = context.Operators.Add(do_, dq_);
-                CqlDate dt_ = context.Operators.Add(dr_, ck_);
-                CqlInterval<CqlDate> du_ = context.Operators.Interval(dl_, dt_, true, false);
-                bool? dv_ = du_?.lowClosed;
-                Date dx_ = by_?.BirthDateElement;
-                CqlDate dy_ = FHIRHelpers_4_0_001.Instance.ToDate(context, dx_);
-                CqlQuantity ea_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cb_);
-                CqlDate eb_ = context.Operators.Add(dy_, ea_);
-                Date ed_ = by_?.BirthDateElement;
-                CqlDate ee_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ed_);
-                CqlQuantity eg_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ch_);
-                CqlDate eh_ = context.Operators.Add(ee_, eg_);
-                CqlDate ej_ = context.Operators.Add(eh_, ck_);
-                CqlInterval<CqlDate> ek_ = context.Operators.Interval(eb_, ej_, true, false);
-                bool? el_ = ek_?.highClosed;
-                CqlInterval<CqlDateTime> em_ = context.Operators.Interval(co_, df_, dv_, el_);
-                return em_;
-            }
-            else if (choice is Timing)
-            {
-                CqlInterval<CqlDateTime> en_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute a single interval from a Timing type");
-                return en_;
-            }
-            else if (choice is FhirString)
-            {
-                CqlInterval<CqlDateTime> eo_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
-                return eo_;
-            }
-            else
-            {
-                return null as CqlInterval<CqlDateTime>;
-            };
+        if (choice is FhirDateTime a_)
+        {
+            CqlDateTime i_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, a_);
+            CqlInterval<CqlDateTime> j_ = context.Operators.Interval(i_, i_, true, true);
+            return j_;
         }
-
-        return a_();
+        else if (choice is Date b_)
+        {
+            CqlDate k_ = FHIRHelpers_4_0_001.Instance.ToDate(context, b_);
+            CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
+            CqlInterval<CqlDateTime> m_ = context.Operators.Interval(l_, l_, true, true);
+            return m_;
+        }
+        else if (choice is Period c_)
+        {
+            CqlDateTime n_ = context.Operators.Convert<CqlDateTime>(c_.StartElement);
+            CqlDateTime o_ = context.Operators.Convert<CqlDateTime>(c_.EndElement);
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(n_, o_, true, true);
+            return p_;
+        }
+        else if (choice is Instant d_)
+        {
+            CqlDateTime q_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, d_);
+            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(q_, q_, true, true);
+            return r_;
+        }
+        else if (choice is Age e_)
+        {
+            Patient s_ = this.Patient(context);
+            Date t_ = s_?.BirthDateElement;
+            CqlDate u_ = FHIRHelpers_4_0_001.Instance.ToDate(context, t_);
+            CqlQuantity v_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, e_);
+            CqlDate w_ = context.Operators.Add(u_, v_);
+            CqlDateTime x_ = context.Operators.ConvertDateToDateTime(w_);
+            CqlQuantity y_ = context.Operators.Quantity(1m, "year");
+            CqlDate z_ = context.Operators.Add(w_, y_);
+            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(z_);
+            CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(x_, aa_, true, false);
+            return ab_;
+        }
+        else if (choice is Range f_)
+        {
+            Patient ac_ = this.Patient(context);
+            Date ad_ = ac_?.BirthDateElement;
+            CqlDate ae_ = FHIRHelpers_4_0_001.Instance.ToDate(context, ad_);
+            CqlQuantity af_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, f_.Low);
+            CqlDate ag_ = context.Operators.Add(ae_, af_);
+            CqlDateTime ah_ = context.Operators.ConvertDateToDateTime(ag_);
+            CqlQuantity ai_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, f_.High);
+            CqlDate aj_ = context.Operators.Add(ae_, ai_);
+            CqlQuantity ak_ = context.Operators.Quantity(1m, "year");
+            CqlDate al_ = context.Operators.Add(aj_, ak_);
+            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(al_);
+            CqlInterval<CqlDateTime> an_ = context.Operators.Interval(ah_, am_, true, false);
+            return an_;
+        }
+        else if (choice is Timing g_)
+        {
+            CqlInterval<CqlDateTime> ao_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute a single interval from a Timing type");
+            return ao_;
+        }
+        else if (choice is FhirString h_)
+        {
+            CqlInterval<CqlDateTime> ap_ = context.Operators.Message<CqlInterval<CqlDateTime>>(null as CqlInterval<CqlDateTime>, "1", "Error", "Cannot compute an interval from a String value");
+            return ap_;
+        }
+        else
+        {
+            return null as CqlInterval<CqlDateTime>;
+        }
     }
 
 
     [CqlFunctionDefinition("GetId")]
     public string GetId(CqlContext context, string uri)
     {
-
-        string a_() {
-
-            bool b_() {
-                int? c_ = context.Operators.PositionOf("/", uri);
-                bool? d_ = context.Operators.Greater(c_, 0);
-                return d_ ?? false;
-            }
-
-            if (b_())
-            {
-                IEnumerable<string> e_ = context.Operators.Split(uri, "/");
-                string f_ = context.Operators.Last<string>(e_);
-                return f_;
-            }
-            else
-            {
-                return uri;
-            };
+        int? a_ = context.Operators.PositionOf("/", uri);
+        bool? b_ = context.Operators.Greater(a_, 0);
+        if (b_ ?? false)
+        {
+            IEnumerable<string> c_ = context.Operators.Split(uri, "/");
+            string d_ = context.Operators.Last<string>(c_);
+            return d_;
         }
-
-        return a_();
+        else
+        {
+            return uri;
+        }
     }
 
 
@@ -650,647 +519,511 @@ public partial class NCQAFHIRBase_1_0_0 : ILibrary, ISingleton<NCQAFHIRBase_1_0_
     public (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? First_Dates_per_31_Day_Periods(CqlContext context, IEnumerable<CqlDate> DateList)
     {
         CqlDate a_(CqlDate d) => d;
-        IEnumerable<CqlDate> b_ = context.Operators.Select<CqlDate, CqlDate>(DateList, a_);
-        IEnumerable<CqlDate> c_ = context.Operators.Distinct<CqlDate>(b_);
-        IEnumerable<CqlDate> d_ = context.Operators.ListSort<CqlDate>(c_, System.ComponentModel.ListSortDirection.Ascending);
+        IEnumerable<CqlDate> b_ = context.Operators.SelectDistinct<CqlDate, CqlDate>(DateList, a_);
+        IEnumerable<CqlDate> c_ = context.Operators.ListSort<CqlDate>(b_, System.ComponentModel.ListSortDirection.Ascending);
 
-        bool? e_(CqlDate X) {
-            bool? m_ = context.Operators.Not((bool?)(X is null));
-            return m_;
+        bool? d_(CqlDate X) {
+            bool? k_ = context.Operators.Not((bool?)(X is null));
+            return k_;
         }
 
-        IEnumerable<CqlDate> f_ = context.Operators.Where<CqlDate>(d_, e_);
-        (CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)? g_ = (CqlTupleMetadata_CfANiScMYDdVZFgRERKJQEVca, f_);
-        (CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?[] h_ = [
-            g_,
+        IEnumerable<CqlDate> e_ = context.Operators.Where<CqlDate>(c_, d_);
+        (CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)? f_ = (CqlTupleMetadata_CfANiScMYDdVZFgRERKJQEVca, e_);
+        (CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?[] g_ = [
+            f_,
         ];
 
-        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? i_((CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)? SortedDates) {
-            IEnumerable<CqlDate> n_ = SortedDates?.SortedDates;
-            (CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)? o_ = (CqlTupleMetadata_BDeBMdFeZaVSehBSFYjTFdYYD, n_, 0);
-            (CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?[] p_ = [
-                o_,
+        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? h_((CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)? SortedDates) {
+            IEnumerable<CqlDate> l_ = SortedDates?.SortedDates;
+            (CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)? m_ = (CqlTupleMetadata_BDeBMdFeZaVSehBSFYjTFdYYD, l_, 0);
+            (CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?[] n_ = [
+                m_,
             ];
 
-            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? q_((CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)? AnchorList) {
-                IEnumerable<CqlDate> u_ = AnchorList?.SortedList;
-                int? v_ = AnchorList?.AnchorIndex;
-                CqlDate w_ = context.Operators.Indexer<CqlDate>(u_, v_);
+            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? o_((CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)? AnchorList) {
+                IEnumerable<CqlDate> r_ = AnchorList?.SortedList;
+                int? s_ = AnchorList?.AnchorIndex;
+                CqlDate t_ = context.Operators.Indexer<CqlDate>(r_, s_);
 
-                bool? x_(CqlDate X) {
-                    IEnumerable<CqlDate> ah_ = AnchorList?.SortedList;
-                    int? ai_ = AnchorList?.AnchorIndex;
-                    CqlDate aj_ = context.Operators.Indexer<CqlDate>(ah_, ai_);
-                    CqlQuantity ak_ = context.Operators.Quantity(1m, "day");
-                    CqlDate al_ = context.Operators.Add(aj_ as CqlDate, ak_);
-                    CqlDate ao_ = context.Operators.Indexer<CqlDate>(ah_, ai_);
-                    CqlQuantity ap_ = context.Operators.Quantity(30m, "days");
-                    CqlDate aq_ = context.Operators.Add(ao_ as CqlDate, ap_);
-                    CqlInterval<CqlDate> ar_ = context.Operators.Interval(al_, aq_, true, true);
-                    bool? as_ = context.Operators.In<CqlDate>(X, ar_, (string)default);
-                    bool? at_ = context.Operators.Not(as_);
-                    return at_;
+                bool? u_(CqlDate X) {
+                    IEnumerable<CqlDate> ac_ = AnchorList?.SortedList;
+                    int? ad_ = AnchorList?.AnchorIndex;
+                    CqlDate ae_ = context.Operators.Indexer<CqlDate>(ac_, ad_);
+                    CqlQuantity af_ = context.Operators.Quantity(1m, "day");
+                    CqlDate ag_ = context.Operators.Add(ae_, af_);
+                    CqlQuantity ah_ = context.Operators.Quantity(30m, "days");
+                    CqlDate ai_ = context.Operators.Add(ae_, ah_);
+                    CqlInterval<CqlDate> aj_ = context.Operators.Interval(ag_, ai_, true, true);
+                    bool? ak_ = context.Operators.In<CqlDate>(X, aj_, (string)default);
+                    bool? al_ = context.Operators.Not(ak_);
+                    return al_;
                 }
 
-                IEnumerable<CqlDate> y_ = context.Operators.Where<CqlDate>(DateList, x_);
-                int? aa_ = context.Operators.Add(v_, 1);
-                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ab_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, w_ as CqlDate, y_, aa_);
-                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] ac_ = [
-                    ab_,
+                IEnumerable<CqlDate> v_ = context.Operators.Where<CqlDate>(DateList, u_);
+                int? w_ = context.Operators.Add(s_, 1);
+                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? x_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, t_, v_, w_);
+                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] y_ = [
+                    x_,
                 ];
 
-                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ad_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FirstList) {
+                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? z_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FirstList) {
+                    IEnumerable<CqlDate> am_ = FirstList?.NewList;
+                    int? an_ = FirstList?.IndexofNewDate;
+                    CqlDate ao_ = context.Operators.Indexer<CqlDate>(am_, an_);
+                    if (ao_ is null)
+                    {
+                        return FirstList;
+                    }
+                    else
+                    {
+                        IEnumerable<CqlDate> ap_ = FirstList?.NewList;
+                        int? aq_ = FirstList?.IndexofNewDate;
+                        CqlDate ar_ = context.Operators.Indexer<CqlDate>(ap_, aq_);
 
-                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? au_() {
-
-                        bool av_() {
-                            IEnumerable<CqlDate> aw_ = FirstList?.NewList;
-                            int? ax_ = FirstList?.IndexofNewDate;
-                            CqlDate ay_ = context.Operators.Indexer<CqlDate>(aw_, ax_);
-                            return ay_ is null;
+                        bool? as_(CqlDate X) {
+                            IEnumerable<CqlDate> ba_ = FirstList?.NewList;
+                            int? bb_ = FirstList?.IndexofNewDate;
+                            CqlDate bc_ = context.Operators.Indexer<CqlDate>(ba_, bb_);
+                            CqlQuantity bd_ = context.Operators.Quantity(1m, "day");
+                            CqlDate be_ = context.Operators.Add(bc_, bd_);
+                            CqlQuantity bf_ = context.Operators.Quantity(30m, "days");
+                            CqlDate bg_ = context.Operators.Add(bc_, bf_);
+                            CqlInterval<CqlDate> bh_ = context.Operators.Interval(be_, bg_, true, true);
+                            bool? bi_ = context.Operators.In<CqlDate>(X, bh_, (string)default);
+                            bool? bj_ = context.Operators.Not(bi_);
+                            return bj_;
                         }
 
-                        if (av_())
-                        {
-                            return FirstList;
-                        }
-                        else
-                        {
-                            IEnumerable<CqlDate> az_ = FirstList?.NewList;
-                            int? ba_ = FirstList?.IndexofNewDate;
-                            CqlDate bb_ = context.Operators.Indexer<CqlDate>(az_, ba_);
+                        IEnumerable<CqlDate> at_ = context.Operators.Where<CqlDate>(ap_, as_);
+                        int? au_ = context.Operators.Add(aq_, 1);
+                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? av_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, ar_, at_, au_);
+                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] aw_ = [
+                            av_,
+                        ];
 
-                            bool? bd_(CqlDate X) {
-                                IEnumerable<CqlDate> bn_ = FirstList?.NewList;
-                                int? bo_ = FirstList?.IndexofNewDate;
-                                CqlDate bp_ = context.Operators.Indexer<CqlDate>(bn_, bo_);
-                                CqlQuantity bq_ = context.Operators.Quantity(1m, "day");
-                                CqlDate br_ = context.Operators.Add(bp_ as CqlDate, bq_);
-                                CqlDate bu_ = context.Operators.Indexer<CqlDate>(bn_, bo_);
-                                CqlQuantity bv_ = context.Operators.Quantity(30m, "days");
-                                CqlDate bw_ = context.Operators.Add(bu_ as CqlDate, bv_);
-                                CqlInterval<CqlDate> bx_ = context.Operators.Interval(br_, bw_, true, true);
-                                bool? by_ = context.Operators.In<CqlDate>(X, bx_, (string)default);
-                                bool? bz_ = context.Operators.Not(by_);
-                                return bz_;
+                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ax_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SecondList) {
+                            IEnumerable<CqlDate> bk_ = SecondList?.NewList;
+                            int? bl_ = SecondList?.IndexofNewDate;
+                            CqlDate bm_ = context.Operators.Indexer<CqlDate>(bk_, bl_);
+                            if (bm_ is null)
+                            {
+                                return SecondList;
                             }
+                            else
+                            {
+                                IEnumerable<CqlDate> bn_ = SecondList?.NewList;
+                                int? bo_ = SecondList?.IndexofNewDate;
+                                CqlDate bp_ = context.Operators.Indexer<CqlDate>(bn_, bo_);
 
-                            IEnumerable<CqlDate> be_ = context.Operators.Where<CqlDate>(az_, bd_);
-                            int? bg_ = context.Operators.Add(ba_, 1);
-                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bh_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, bb_ as CqlDate, be_, bg_);
-                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] bi_ = [
-                                bh_,
-                            ];
+                                bool? bq_(CqlDate X) {
+                                    IEnumerable<CqlDate> by_ = SecondList?.NewList;
+                                    int? bz_ = SecondList?.IndexofNewDate;
+                                    CqlDate ca_ = context.Operators.Indexer<CqlDate>(by_, bz_);
+                                    CqlQuantity cb_ = context.Operators.Quantity(1m, "day");
+                                    CqlDate cc_ = context.Operators.Add(ca_, cb_);
+                                    CqlQuantity cd_ = context.Operators.Quantity(30m, "days");
+                                    CqlDate ce_ = context.Operators.Add(ca_, cd_);
+                                    CqlInterval<CqlDate> cf_ = context.Operators.Interval(cc_, ce_, true, true);
+                                    bool? cg_ = context.Operators.In<CqlDate>(X, cf_, (string)default);
+                                    bool? ch_ = context.Operators.Not(cg_);
+                                    return ch_;
+                                }
 
-                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bj_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SecondList) {
+                                IEnumerable<CqlDate> br_ = context.Operators.Where<CqlDate>(bn_, bq_);
+                                int? bs_ = context.Operators.Add(bo_, 1);
+                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bt_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, bp_, br_, bs_);
+                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] bu_ = [
+                                    bt_,
+                                ];
 
-                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ca_() {
-
-                                    bool cb_() {
-                                        IEnumerable<CqlDate> cc_ = SecondList?.NewList;
-                                        int? cd_ = SecondList?.IndexofNewDate;
-                                        CqlDate ce_ = context.Operators.Indexer<CqlDate>(cc_, cd_);
-                                        return ce_ is null;
-                                    }
-
-                                    if (cb_())
+                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bv_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ThirdList) {
+                                    IEnumerable<CqlDate> ci_ = ThirdList?.NewList;
+                                    int? cj_ = ThirdList?.IndexofNewDate;
+                                    CqlDate ck_ = context.Operators.Indexer<CqlDate>(ci_, cj_);
+                                    if (ck_ is null)
                                     {
-                                        return SecondList;
+                                        return ThirdList;
                                     }
                                     else
                                     {
-                                        IEnumerable<CqlDate> cf_ = SecondList?.NewList;
-                                        int? cg_ = SecondList?.IndexofNewDate;
-                                        CqlDate ch_ = context.Operators.Indexer<CqlDate>(cf_, cg_);
+                                        IEnumerable<CqlDate> cl_ = ThirdList?.NewList;
+                                        int? cm_ = ThirdList?.IndexofNewDate;
+                                        CqlDate cn_ = context.Operators.Indexer<CqlDate>(cl_, cm_);
 
-                                        bool? cj_(CqlDate X) {
-                                            IEnumerable<CqlDate> ct_ = SecondList?.NewList;
-                                            int? cu_ = SecondList?.IndexofNewDate;
-                                            CqlDate cv_ = context.Operators.Indexer<CqlDate>(ct_, cu_);
-                                            CqlQuantity cw_ = context.Operators.Quantity(1m, "day");
-                                            CqlDate cx_ = context.Operators.Add(cv_ as CqlDate, cw_);
-                                            CqlDate da_ = context.Operators.Indexer<CqlDate>(ct_, cu_);
+                                        bool? co_(CqlDate X) {
+                                            IEnumerable<CqlDate> cw_ = ThirdList?.NewList;
+                                            int? cx_ = ThirdList?.IndexofNewDate;
+                                            CqlDate cy_ = context.Operators.Indexer<CqlDate>(cw_, cx_);
+                                            CqlQuantity cz_ = context.Operators.Quantity(1m, "day");
+                                            CqlDate da_ = context.Operators.Add(cy_, cz_);
                                             CqlQuantity db_ = context.Operators.Quantity(30m, "days");
-                                            CqlDate dc_ = context.Operators.Add(da_ as CqlDate, db_);
-                                            CqlInterval<CqlDate> dd_ = context.Operators.Interval(cx_, dc_, true, true);
+                                            CqlDate dc_ = context.Operators.Add(cy_, db_);
+                                            CqlInterval<CqlDate> dd_ = context.Operators.Interval(da_, dc_, true, true);
                                             bool? de_ = context.Operators.In<CqlDate>(X, dd_, (string)default);
                                             bool? df_ = context.Operators.Not(de_);
                                             return df_;
                                         }
 
-                                        IEnumerable<CqlDate> ck_ = context.Operators.Where<CqlDate>(cf_, cj_);
-                                        int? cm_ = context.Operators.Add(cg_, 1);
-                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? cn_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, ch_ as CqlDate, ck_, cm_);
-                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] co_ = [
-                                            cn_,
+                                        IEnumerable<CqlDate> cp_ = context.Operators.Where<CqlDate>(cl_, co_);
+                                        int? cq_ = context.Operators.Add(cm_, 1);
+                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? cr_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, cn_, cp_, cq_);
+                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] cs_ = [
+                                            cr_,
                                         ];
 
-                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? cp_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ThirdList) {
+                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ct_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FourthList) {
+                                            IEnumerable<CqlDate> dg_ = FourthList?.NewList;
+                                            int? dh_ = FourthList?.IndexofNewDate;
+                                            CqlDate di_ = context.Operators.Indexer<CqlDate>(dg_, dh_);
+                                            if (di_ is null)
+                                            {
+                                                return FourthList;
+                                            }
+                                            else
+                                            {
+                                                IEnumerable<CqlDate> dj_ = FourthList?.NewList;
+                                                int? dk_ = FourthList?.IndexofNewDate;
+                                                CqlDate dl_ = context.Operators.Indexer<CqlDate>(dj_, dk_);
 
-                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dg_() {
-
-                                                bool dh_() {
-                                                    IEnumerable<CqlDate> di_ = ThirdList?.NewList;
-                                                    int? dj_ = ThirdList?.IndexofNewDate;
-                                                    CqlDate dk_ = context.Operators.Indexer<CqlDate>(di_, dj_);
-                                                    return dk_ is null;
+                                                bool? dm_(CqlDate X) {
+                                                    IEnumerable<CqlDate> du_ = FourthList?.NewList;
+                                                    int? dv_ = FourthList?.IndexofNewDate;
+                                                    CqlDate dw_ = context.Operators.Indexer<CqlDate>(du_, dv_);
+                                                    CqlQuantity dx_ = context.Operators.Quantity(1m, "day");
+                                                    CqlDate dy_ = context.Operators.Add(dw_, dx_);
+                                                    CqlQuantity dz_ = context.Operators.Quantity(30m, "days");
+                                                    CqlDate ea_ = context.Operators.Add(dw_, dz_);
+                                                    CqlInterval<CqlDate> eb_ = context.Operators.Interval(dy_, ea_, true, true);
+                                                    bool? ec_ = context.Operators.In<CqlDate>(X, eb_, (string)default);
+                                                    bool? ed_ = context.Operators.Not(ec_);
+                                                    return ed_;
                                                 }
 
-                                                if (dh_())
-                                                {
-                                                    return ThirdList;
-                                                }
-                                                else
-                                                {
-                                                    IEnumerable<CqlDate> dl_ = ThirdList?.NewList;
-                                                    int? dm_ = ThirdList?.IndexofNewDate;
-                                                    CqlDate dn_ = context.Operators.Indexer<CqlDate>(dl_, dm_);
+                                                IEnumerable<CqlDate> dn_ = context.Operators.Where<CqlDate>(dj_, dm_);
+                                                int? do_ = context.Operators.Add(dk_, 1);
+                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dp_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, dl_, dn_, do_);
+                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] dq_ = [
+                                                    dp_,
+                                                ];
 
-                                                    bool? dp_(CqlDate X) {
-                                                        IEnumerable<CqlDate> dz_ = ThirdList?.NewList;
-                                                        int? ea_ = ThirdList?.IndexofNewDate;
-                                                        CqlDate eb_ = context.Operators.Indexer<CqlDate>(dz_, ea_);
-                                                        CqlQuantity ec_ = context.Operators.Quantity(1m, "day");
-                                                        CqlDate ed_ = context.Operators.Add(eb_ as CqlDate, ec_);
-                                                        CqlDate eg_ = context.Operators.Indexer<CqlDate>(dz_, ea_);
-                                                        CqlQuantity eh_ = context.Operators.Quantity(30m, "days");
-                                                        CqlDate ei_ = context.Operators.Add(eg_ as CqlDate, eh_);
-                                                        CqlInterval<CqlDate> ej_ = context.Operators.Interval(ed_, ei_, true, true);
-                                                        bool? ek_ = context.Operators.In<CqlDate>(X, ej_, (string)default);
-                                                        bool? el_ = context.Operators.Not(ek_);
-                                                        return el_;
+                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dr_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FifthList) {
+                                                    IEnumerable<CqlDate> ee_ = FifthList?.NewList;
+                                                    int? ef_ = FifthList?.IndexofNewDate;
+                                                    CqlDate eg_ = context.Operators.Indexer<CqlDate>(ee_, ef_);
+                                                    if (eg_ is null)
+                                                    {
+                                                        return FifthList;
                                                     }
+                                                    else
+                                                    {
+                                                        IEnumerable<CqlDate> eh_ = FifthList?.NewList;
+                                                        int? ei_ = FifthList?.IndexofNewDate;
+                                                        CqlDate ej_ = context.Operators.Indexer<CqlDate>(eh_, ei_);
 
-                                                    IEnumerable<CqlDate> dq_ = context.Operators.Where<CqlDate>(dl_, dp_);
-                                                    int? ds_ = context.Operators.Add(dm_, 1);
-                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dt_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, dn_ as CqlDate, dq_, ds_);
-                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] du_ = [
-                                                        dt_,
-                                                    ];
+                                                        bool? ek_(CqlDate X) {
+                                                            IEnumerable<CqlDate> es_ = FifthList?.NewList;
+                                                            int? et_ = FifthList?.IndexofNewDate;
+                                                            CqlDate eu_ = context.Operators.Indexer<CqlDate>(es_, et_);
+                                                            CqlQuantity ev_ = context.Operators.Quantity(1m, "day");
+                                                            CqlDate ew_ = context.Operators.Add(eu_, ev_);
+                                                            CqlQuantity ex_ = context.Operators.Quantity(30m, "days");
+                                                            CqlDate ey_ = context.Operators.Add(eu_, ex_);
+                                                            CqlInterval<CqlDate> ez_ = context.Operators.Interval(ew_, ey_, true, true);
+                                                            bool? fa_ = context.Operators.In<CqlDate>(X, ez_, (string)default);
+                                                            bool? fb_ = context.Operators.Not(fa_);
+                                                            return fb_;
+                                                        }
 
-                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dv_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FourthList) {
+                                                        IEnumerable<CqlDate> el_ = context.Operators.Where<CqlDate>(eh_, ek_);
+                                                        int? em_ = context.Operators.Add(ei_, 1);
+                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? en_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, ej_, el_, em_);
+                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] eo_ = [
+                                                            en_,
+                                                        ];
 
-                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? em_() {
-
-                                                            bool en_() {
-                                                                IEnumerable<CqlDate> eo_ = FourthList?.NewList;
-                                                                int? ep_ = FourthList?.IndexofNewDate;
-                                                                CqlDate eq_ = context.Operators.Indexer<CqlDate>(eo_, ep_);
-                                                                return eq_ is null;
-                                                            }
-
-                                                            if (en_())
+                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ep_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SixthList) {
+                                                            IEnumerable<CqlDate> fc_ = SixthList?.NewList;
+                                                            int? fd_ = SixthList?.IndexofNewDate;
+                                                            CqlDate fe_ = context.Operators.Indexer<CqlDate>(fc_, fd_);
+                                                            if (fe_ is null)
                                                             {
-                                                                return FourthList;
+                                                                return SixthList;
                                                             }
                                                             else
                                                             {
-                                                                IEnumerable<CqlDate> er_ = FourthList?.NewList;
-                                                                int? es_ = FourthList?.IndexofNewDate;
-                                                                CqlDate et_ = context.Operators.Indexer<CqlDate>(er_, es_);
+                                                                IEnumerable<CqlDate> ff_ = SixthList?.NewList;
+                                                                int? fg_ = SixthList?.IndexofNewDate;
+                                                                CqlDate fh_ = context.Operators.Indexer<CqlDate>(ff_, fg_);
 
-                                                                bool? ev_(CqlDate X) {
-                                                                    IEnumerable<CqlDate> ff_ = FourthList?.NewList;
-                                                                    int? fg_ = FourthList?.IndexofNewDate;
-                                                                    CqlDate fh_ = context.Operators.Indexer<CqlDate>(ff_, fg_);
-                                                                    CqlQuantity fi_ = context.Operators.Quantity(1m, "day");
-                                                                    CqlDate fj_ = context.Operators.Add(fh_ as CqlDate, fi_);
-                                                                    CqlDate fm_ = context.Operators.Indexer<CqlDate>(ff_, fg_);
-                                                                    CqlQuantity fn_ = context.Operators.Quantity(30m, "days");
-                                                                    CqlDate fo_ = context.Operators.Add(fm_ as CqlDate, fn_);
-                                                                    CqlInterval<CqlDate> fp_ = context.Operators.Interval(fj_, fo_, true, true);
-                                                                    bool? fq_ = context.Operators.In<CqlDate>(X, fp_, (string)default);
-                                                                    bool? fr_ = context.Operators.Not(fq_);
-                                                                    return fr_;
+                                                                bool? fi_(CqlDate X) {
+                                                                    IEnumerable<CqlDate> fq_ = SixthList?.NewList;
+                                                                    int? fr_ = SixthList?.IndexofNewDate;
+                                                                    CqlDate fs_ = context.Operators.Indexer<CqlDate>(fq_, fr_);
+                                                                    CqlQuantity ft_ = context.Operators.Quantity(1m, "day");
+                                                                    CqlDate fu_ = context.Operators.Add(fs_, ft_);
+                                                                    CqlQuantity fv_ = context.Operators.Quantity(30m, "days");
+                                                                    CqlDate fw_ = context.Operators.Add(fs_, fv_);
+                                                                    CqlInterval<CqlDate> fx_ = context.Operators.Interval(fu_, fw_, true, true);
+                                                                    bool? fy_ = context.Operators.In<CqlDate>(X, fx_, (string)default);
+                                                                    bool? fz_ = context.Operators.Not(fy_);
+                                                                    return fz_;
                                                                 }
 
-                                                                IEnumerable<CqlDate> ew_ = context.Operators.Where<CqlDate>(er_, ev_);
-                                                                int? ey_ = context.Operators.Add(es_, 1);
-                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ez_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, et_ as CqlDate, ew_, ey_);
-                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] fa_ = [
-                                                                    ez_,
+                                                                IEnumerable<CqlDate> fj_ = context.Operators.Where<CqlDate>(ff_, fi_);
+                                                                int? fk_ = context.Operators.Add(fg_, 1);
+                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fl_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, fh_, fj_, fk_);
+                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] fm_ = [
+                                                                    fl_,
                                                                 ];
 
-                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fb_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? FifthList) {
+                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fn_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SeventhList) {
+                                                                    IEnumerable<CqlDate> ga_ = SeventhList?.NewList;
+                                                                    int? gb_ = SeventhList?.IndexofNewDate;
+                                                                    CqlDate gc_ = context.Operators.Indexer<CqlDate>(ga_, gb_);
+                                                                    if (gc_ is null)
+                                                                    {
+                                                                        return SeventhList;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        IEnumerable<CqlDate> gd_ = SeventhList?.NewList;
+                                                                        int? ge_ = SeventhList?.IndexofNewDate;
+                                                                        CqlDate gf_ = context.Operators.Indexer<CqlDate>(gd_, ge_);
 
-                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fs_() {
-
-                                                                        bool ft_() {
-                                                                            IEnumerable<CqlDate> fu_ = FifthList?.NewList;
-                                                                            int? fv_ = FifthList?.IndexofNewDate;
-                                                                            CqlDate fw_ = context.Operators.Indexer<CqlDate>(fu_, fv_);
-                                                                            return fw_ is null;
+                                                                        bool? gg_(CqlDate X) {
+                                                                            IEnumerable<CqlDate> go_ = SeventhList?.NewList;
+                                                                            int? gp_ = SeventhList?.IndexofNewDate;
+                                                                            CqlDate gq_ = context.Operators.Indexer<CqlDate>(go_, gp_);
+                                                                            CqlQuantity gr_ = context.Operators.Quantity(1m, "day");
+                                                                            CqlDate gs_ = context.Operators.Add(gq_, gr_);
+                                                                            CqlQuantity gt_ = context.Operators.Quantity(30m, "days");
+                                                                            CqlDate gu_ = context.Operators.Add(gq_, gt_);
+                                                                            CqlInterval<CqlDate> gv_ = context.Operators.Interval(gs_, gu_, true, true);
+                                                                            bool? gw_ = context.Operators.In<CqlDate>(X, gv_, (string)default);
+                                                                            bool? gx_ = context.Operators.Not(gw_);
+                                                                            return gx_;
                                                                         }
 
-                                                                        if (ft_())
-                                                                        {
-                                                                            return FifthList;
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            IEnumerable<CqlDate> fx_ = FifthList?.NewList;
-                                                                            int? fy_ = FifthList?.IndexofNewDate;
-                                                                            CqlDate fz_ = context.Operators.Indexer<CqlDate>(fx_, fy_);
+                                                                        IEnumerable<CqlDate> gh_ = context.Operators.Where<CqlDate>(gd_, gg_);
+                                                                        int? gi_ = context.Operators.Add(ge_, 1);
+                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gj_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, gf_, gh_, gi_);
+                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] gk_ = [
+                                                                            gj_,
+                                                                        ];
 
-                                                                            bool? gb_(CqlDate X) {
-                                                                                IEnumerable<CqlDate> gl_ = FifthList?.NewList;
-                                                                                int? gm_ = FifthList?.IndexofNewDate;
-                                                                                CqlDate gn_ = context.Operators.Indexer<CqlDate>(gl_, gm_);
-                                                                                CqlQuantity go_ = context.Operators.Quantity(1m, "day");
-                                                                                CqlDate gp_ = context.Operators.Add(gn_ as CqlDate, go_);
-                                                                                CqlDate gs_ = context.Operators.Indexer<CqlDate>(gl_, gm_);
-                                                                                CqlQuantity gt_ = context.Operators.Quantity(30m, "days");
-                                                                                CqlDate gu_ = context.Operators.Add(gs_ as CqlDate, gt_);
-                                                                                CqlInterval<CqlDate> gv_ = context.Operators.Interval(gp_, gu_, true, true);
-                                                                                bool? gw_ = context.Operators.In<CqlDate>(X, gv_, (string)default);
-                                                                                bool? gx_ = context.Operators.Not(gw_);
-                                                                                return gx_;
+                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gl_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? EighthList) {
+                                                                            IEnumerable<CqlDate> gy_ = EighthList?.NewList;
+                                                                            int? gz_ = EighthList?.IndexofNewDate;
+                                                                            CqlDate ha_ = context.Operators.Indexer<CqlDate>(gy_, gz_);
+                                                                            if (ha_ is null)
+                                                                            {
+                                                                                return EighthList;
                                                                             }
+                                                                            else
+                                                                            {
+                                                                                IEnumerable<CqlDate> hb_ = EighthList?.NewList;
+                                                                                int? hc_ = EighthList?.IndexofNewDate;
+                                                                                CqlDate hd_ = context.Operators.Indexer<CqlDate>(hb_, hc_);
 
-                                                                            IEnumerable<CqlDate> gc_ = context.Operators.Where<CqlDate>(fx_, gb_);
-                                                                            int? ge_ = context.Operators.Add(fy_, 1);
-                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gf_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, fz_ as CqlDate, gc_, ge_);
-                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] gg_ = [
-                                                                                gf_,
-                                                                            ];
+                                                                                bool? he_(CqlDate X) {
+                                                                                    IEnumerable<CqlDate> hm_ = EighthList?.NewList;
+                                                                                    int? hn_ = EighthList?.IndexofNewDate;
+                                                                                    CqlDate ho_ = context.Operators.Indexer<CqlDate>(hm_, hn_);
+                                                                                    CqlQuantity hp_ = context.Operators.Quantity(1m, "day");
+                                                                                    CqlDate hq_ = context.Operators.Add(ho_, hp_);
+                                                                                    CqlQuantity hr_ = context.Operators.Quantity(30m, "days");
+                                                                                    CqlDate hs_ = context.Operators.Add(ho_, hr_);
+                                                                                    CqlInterval<CqlDate> ht_ = context.Operators.Interval(hq_, hs_, true, true);
+                                                                                    bool? hu_ = context.Operators.In<CqlDate>(X, ht_, (string)default);
+                                                                                    bool? hv_ = context.Operators.Not(hu_);
+                                                                                    return hv_;
+                                                                                }
 
-                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gh_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SixthList) {
+                                                                                IEnumerable<CqlDate> hf_ = context.Operators.Where<CqlDate>(hb_, he_);
+                                                                                int? hg_ = context.Operators.Add(hc_, 1);
+                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hh_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, hd_, hf_, hg_);
+                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] hi_ = [
+                                                                                    hh_,
+                                                                                ];
 
-                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gy_() {
-
-                                                                                    bool gz_() {
-                                                                                        IEnumerable<CqlDate> ha_ = SixthList?.NewList;
-                                                                                        int? hb_ = SixthList?.IndexofNewDate;
-                                                                                        CqlDate hc_ = context.Operators.Indexer<CqlDate>(ha_, hb_);
-                                                                                        return hc_ is null;
-                                                                                    }
-
-                                                                                    if (gz_())
+                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hj_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? NinethList) {
+                                                                                    IEnumerable<CqlDate> hw_ = NinethList?.NewList;
+                                                                                    int? hx_ = NinethList?.IndexofNewDate;
+                                                                                    CqlDate hy_ = context.Operators.Indexer<CqlDate>(hw_, hx_);
+                                                                                    if (hy_ is null)
                                                                                     {
-                                                                                        return SixthList;
+                                                                                        return NinethList;
                                                                                     }
                                                                                     else
                                                                                     {
-                                                                                        IEnumerable<CqlDate> hd_ = SixthList?.NewList;
-                                                                                        int? he_ = SixthList?.IndexofNewDate;
-                                                                                        CqlDate hf_ = context.Operators.Indexer<CqlDate>(hd_, he_);
+                                                                                        IEnumerable<CqlDate> hz_ = NinethList?.NewList;
+                                                                                        int? ia_ = NinethList?.IndexofNewDate;
+                                                                                        CqlDate ib_ = context.Operators.Indexer<CqlDate>(hz_, ia_);
 
-                                                                                        bool? hh_(CqlDate X) {
-                                                                                            IEnumerable<CqlDate> hr_ = SixthList?.NewList;
-                                                                                            int? hs_ = SixthList?.IndexofNewDate;
-                                                                                            CqlDate ht_ = context.Operators.Indexer<CqlDate>(hr_, hs_);
-                                                                                            CqlQuantity hu_ = context.Operators.Quantity(1m, "day");
-                                                                                            CqlDate hv_ = context.Operators.Add(ht_ as CqlDate, hu_);
-                                                                                            CqlDate hy_ = context.Operators.Indexer<CqlDate>(hr_, hs_);
-                                                                                            CqlQuantity hz_ = context.Operators.Quantity(30m, "days");
-                                                                                            CqlDate ia_ = context.Operators.Add(hy_ as CqlDate, hz_);
-                                                                                            CqlInterval<CqlDate> ib_ = context.Operators.Interval(hv_, ia_, true, true);
-                                                                                            bool? ic_ = context.Operators.In<CqlDate>(X, ib_, (string)default);
-                                                                                            bool? id_ = context.Operators.Not(ic_);
-                                                                                            return id_;
+                                                                                        bool? ic_(CqlDate X) {
+                                                                                            IEnumerable<CqlDate> ik_ = NinethList?.NewList;
+                                                                                            int? il_ = NinethList?.IndexofNewDate;
+                                                                                            CqlDate im_ = context.Operators.Indexer<CqlDate>(ik_, il_);
+                                                                                            CqlQuantity in_ = context.Operators.Quantity(1m, "day");
+                                                                                            CqlDate io_ = context.Operators.Add(im_, in_);
+                                                                                            CqlQuantity ip_ = context.Operators.Quantity(30m, "days");
+                                                                                            CqlDate iq_ = context.Operators.Add(im_, ip_);
+                                                                                            CqlInterval<CqlDate> ir_ = context.Operators.Interval(io_, iq_, true, true);
+                                                                                            bool? is_ = context.Operators.In<CqlDate>(X, ir_, (string)default);
+                                                                                            bool? it_ = context.Operators.Not(is_);
+                                                                                            return it_;
                                                                                         }
 
-                                                                                        IEnumerable<CqlDate> hi_ = context.Operators.Where<CqlDate>(hd_, hh_);
-                                                                                        int? hk_ = context.Operators.Add(he_, 1);
-                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hl_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, hf_ as CqlDate, hi_, hk_);
-                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] hm_ = [
-                                                                                            hl_,
+                                                                                        IEnumerable<CqlDate> id_ = context.Operators.Where<CqlDate>(hz_, ic_);
+                                                                                        int? ie_ = context.Operators.Add(ia_, 1);
+                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? if_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, ib_, id_, ie_);
+                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] ig_ = [
+                                                                                            if_,
                                                                                         ];
 
-                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hn_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? SeventhList) {
+                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ih_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? TenthList) {
+                                                                                            IEnumerable<CqlDate> iu_ = TenthList?.NewList;
+                                                                                            int? iv_ = TenthList?.IndexofNewDate;
+                                                                                            CqlDate iw_ = context.Operators.Indexer<CqlDate>(iu_, iv_);
+                                                                                            if (iw_ is null)
+                                                                                            {
+                                                                                                return TenthList;
+                                                                                            }
+                                                                                            else
+                                                                                            {
+                                                                                                IEnumerable<CqlDate> ix_ = TenthList?.NewList;
+                                                                                                int? iy_ = TenthList?.IndexofNewDate;
+                                                                                                CqlDate iz_ = context.Operators.Indexer<CqlDate>(ix_, iy_);
 
-                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ie_() {
-
-                                                                                                bool if_() {
-                                                                                                    IEnumerable<CqlDate> ig_ = SeventhList?.NewList;
-                                                                                                    int? ih_ = SeventhList?.IndexofNewDate;
-                                                                                                    CqlDate ii_ = context.Operators.Indexer<CqlDate>(ig_, ih_);
-                                                                                                    return ii_ is null;
+                                                                                                bool? ja_(CqlDate X) {
+                                                                                                    IEnumerable<CqlDate> ji_ = TenthList?.NewList;
+                                                                                                    int? jj_ = TenthList?.IndexofNewDate;
+                                                                                                    CqlDate jk_ = context.Operators.Indexer<CqlDate>(ji_, jj_);
+                                                                                                    CqlQuantity jl_ = context.Operators.Quantity(1m, "day");
+                                                                                                    CqlDate jm_ = context.Operators.Add(jk_, jl_);
+                                                                                                    CqlQuantity jn_ = context.Operators.Quantity(30m, "days");
+                                                                                                    CqlDate jo_ = context.Operators.Add(jk_, jn_);
+                                                                                                    CqlInterval<CqlDate> jp_ = context.Operators.Interval(jm_, jo_, true, true);
+                                                                                                    bool? jq_ = context.Operators.In<CqlDate>(X, jp_, (string)default);
+                                                                                                    bool? jr_ = context.Operators.Not(jq_);
+                                                                                                    return jr_;
                                                                                                 }
 
-                                                                                                if (if_())
-                                                                                                {
-                                                                                                    return SeventhList;
-                                                                                                }
-                                                                                                else
-                                                                                                {
-                                                                                                    IEnumerable<CqlDate> ij_ = SeventhList?.NewList;
-                                                                                                    int? ik_ = SeventhList?.IndexofNewDate;
-                                                                                                    CqlDate il_ = context.Operators.Indexer<CqlDate>(ij_, ik_);
+                                                                                                IEnumerable<CqlDate> jb_ = context.Operators.Where<CqlDate>(ix_, ja_);
+                                                                                                int? jc_ = context.Operators.Add(iy_, 1);
+                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jd_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, iz_, jb_, jc_);
+                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] je_ = [
+                                                                                                    jd_,
+                                                                                                ];
 
-                                                                                                    bool? in_(CqlDate X) {
-                                                                                                        IEnumerable<CqlDate> ix_ = SeventhList?.NewList;
-                                                                                                        int? iy_ = SeventhList?.IndexofNewDate;
-                                                                                                        CqlDate iz_ = context.Operators.Indexer<CqlDate>(ix_, iy_);
-                                                                                                        CqlQuantity ja_ = context.Operators.Quantity(1m, "day");
-                                                                                                        CqlDate jb_ = context.Operators.Add(iz_ as CqlDate, ja_);
-                                                                                                        CqlDate je_ = context.Operators.Indexer<CqlDate>(ix_, iy_);
-                                                                                                        CqlQuantity jf_ = context.Operators.Quantity(30m, "days");
-                                                                                                        CqlDate jg_ = context.Operators.Add(je_ as CqlDate, jf_);
-                                                                                                        CqlInterval<CqlDate> jh_ = context.Operators.Interval(jb_, jg_, true, true);
-                                                                                                        bool? ji_ = context.Operators.In<CqlDate>(X, jh_, (string)default);
-                                                                                                        bool? jj_ = context.Operators.Not(ji_);
-                                                                                                        return jj_;
+                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jf_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? EleventhList) {
+                                                                                                    IEnumerable<CqlDate> js_ = EleventhList?.NewList;
+                                                                                                    int? jt_ = EleventhList?.IndexofNewDate;
+                                                                                                    CqlDate ju_ = context.Operators.Indexer<CqlDate>(js_, jt_);
+                                                                                                    if (ju_ is null)
+                                                                                                    {
+                                                                                                        return EleventhList;
                                                                                                     }
+                                                                                                    else
+                                                                                                    {
+                                                                                                        IEnumerable<CqlDate> jv_ = EleventhList?.NewList;
+                                                                                                        int? jw_ = EleventhList?.IndexofNewDate;
+                                                                                                        CqlDate jx_ = context.Operators.Indexer<CqlDate>(jv_, jw_);
 
-                                                                                                    IEnumerable<CqlDate> io_ = context.Operators.Where<CqlDate>(ij_, in_);
-                                                                                                    int? iq_ = context.Operators.Add(ik_, 1);
-                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ir_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, il_ as CqlDate, io_, iq_);
-                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] is_ = [
-                                                                                                        ir_,
-                                                                                                    ];
-
-                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? it_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? EighthList) {
-
-                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jk_() {
-
-                                                                                                            bool jl_() {
-                                                                                                                IEnumerable<CqlDate> jm_ = EighthList?.NewList;
-                                                                                                                int? jn_ = EighthList?.IndexofNewDate;
-                                                                                                                CqlDate jo_ = context.Operators.Indexer<CqlDate>(jm_, jn_);
-                                                                                                                return jo_ is null;
-                                                                                                            }
-
-                                                                                                            if (jl_())
-                                                                                                            {
-                                                                                                                return EighthList;
-                                                                                                            }
-                                                                                                            else
-                                                                                                            {
-                                                                                                                IEnumerable<CqlDate> jp_ = EighthList?.NewList;
-                                                                                                                int? jq_ = EighthList?.IndexofNewDate;
-                                                                                                                CqlDate jr_ = context.Operators.Indexer<CqlDate>(jp_, jq_);
-
-                                                                                                                bool? jt_(CqlDate X) {
-                                                                                                                    IEnumerable<CqlDate> kd_ = EighthList?.NewList;
-                                                                                                                    int? ke_ = EighthList?.IndexofNewDate;
-                                                                                                                    CqlDate kf_ = context.Operators.Indexer<CqlDate>(kd_, ke_);
-                                                                                                                    CqlQuantity kg_ = context.Operators.Quantity(1m, "day");
-                                                                                                                    CqlDate kh_ = context.Operators.Add(kf_ as CqlDate, kg_);
-                                                                                                                    CqlDate kk_ = context.Operators.Indexer<CqlDate>(kd_, ke_);
-                                                                                                                    CqlQuantity kl_ = context.Operators.Quantity(30m, "days");
-                                                                                                                    CqlDate km_ = context.Operators.Add(kk_ as CqlDate, kl_);
-                                                                                                                    CqlInterval<CqlDate> kn_ = context.Operators.Interval(kh_, km_, true, true);
-                                                                                                                    bool? ko_ = context.Operators.In<CqlDate>(X, kn_, (string)default);
-                                                                                                                    bool? kp_ = context.Operators.Not(ko_);
-                                                                                                                    return kp_;
-                                                                                                                }
-
-                                                                                                                IEnumerable<CqlDate> ju_ = context.Operators.Where<CqlDate>(jp_, jt_);
-                                                                                                                int? jw_ = context.Operators.Add(jq_, 1);
-                                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jx_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, jr_ as CqlDate, ju_, jw_);
-                                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] jy_ = [
-                                                                                                                    jx_,
-                                                                                                                ];
-
-                                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jz_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? NinethList) {
-
-                                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? kq_() {
-
-                                                                                                                        bool kr_() {
-                                                                                                                            IEnumerable<CqlDate> ks_ = NinethList?.NewList;
-                                                                                                                            int? kt_ = NinethList?.IndexofNewDate;
-                                                                                                                            CqlDate ku_ = context.Operators.Indexer<CqlDate>(ks_, kt_);
-                                                                                                                            return ku_ is null;
-                                                                                                                        }
-
-                                                                                                                        if (kr_())
-                                                                                                                        {
-                                                                                                                            return NinethList;
-                                                                                                                        }
-                                                                                                                        else
-                                                                                                                        {
-                                                                                                                            IEnumerable<CqlDate> kv_ = NinethList?.NewList;
-                                                                                                                            int? kw_ = NinethList?.IndexofNewDate;
-                                                                                                                            CqlDate kx_ = context.Operators.Indexer<CqlDate>(kv_, kw_);
-
-                                                                                                                            bool? kz_(CqlDate X) {
-                                                                                                                                IEnumerable<CqlDate> lj_ = NinethList?.NewList;
-                                                                                                                                int? lk_ = NinethList?.IndexofNewDate;
-                                                                                                                                CqlDate ll_ = context.Operators.Indexer<CqlDate>(lj_, lk_);
-                                                                                                                                CqlQuantity lm_ = context.Operators.Quantity(1m, "day");
-                                                                                                                                CqlDate ln_ = context.Operators.Add(ll_ as CqlDate, lm_);
-                                                                                                                                CqlDate lq_ = context.Operators.Indexer<CqlDate>(lj_, lk_);
-                                                                                                                                CqlQuantity lr_ = context.Operators.Quantity(30m, "days");
-                                                                                                                                CqlDate ls_ = context.Operators.Add(lq_ as CqlDate, lr_);
-                                                                                                                                CqlInterval<CqlDate> lt_ = context.Operators.Interval(ln_, ls_, true, true);
-                                                                                                                                bool? lu_ = context.Operators.In<CqlDate>(X, lt_, (string)default);
-                                                                                                                                bool? lv_ = context.Operators.Not(lu_);
-                                                                                                                                return lv_;
-                                                                                                                            }
-
-                                                                                                                            IEnumerable<CqlDate> la_ = context.Operators.Where<CqlDate>(kv_, kz_);
-                                                                                                                            int? lc_ = context.Operators.Add(kw_, 1);
-                                                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ld_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, kx_ as CqlDate, la_, lc_);
-                                                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] le_ = [
-                                                                                                                                ld_,
-                                                                                                                            ];
-
-                                                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? lf_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? TenthList) {
-
-                                                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? lw_() {
-
-                                                                                                                                    bool lx_() {
-                                                                                                                                        IEnumerable<CqlDate> ly_ = TenthList?.NewList;
-                                                                                                                                        int? lz_ = TenthList?.IndexofNewDate;
-                                                                                                                                        CqlDate ma_ = context.Operators.Indexer<CqlDate>(ly_, lz_);
-                                                                                                                                        return ma_ is null;
-                                                                                                                                    }
-
-                                                                                                                                    if (lx_())
-                                                                                                                                    {
-                                                                                                                                        return TenthList;
-                                                                                                                                    }
-                                                                                                                                    else
-                                                                                                                                    {
-                                                                                                                                        IEnumerable<CqlDate> mb_ = TenthList?.NewList;
-                                                                                                                                        int? mc_ = TenthList?.IndexofNewDate;
-                                                                                                                                        CqlDate md_ = context.Operators.Indexer<CqlDate>(mb_, mc_);
-
-                                                                                                                                        bool? mf_(CqlDate X) {
-                                                                                                                                            IEnumerable<CqlDate> mp_ = TenthList?.NewList;
-                                                                                                                                            int? mq_ = TenthList?.IndexofNewDate;
-                                                                                                                                            CqlDate mr_ = context.Operators.Indexer<CqlDate>(mp_, mq_);
-                                                                                                                                            CqlQuantity ms_ = context.Operators.Quantity(1m, "day");
-                                                                                                                                            CqlDate mt_ = context.Operators.Add(mr_ as CqlDate, ms_);
-                                                                                                                                            CqlDate mw_ = context.Operators.Indexer<CqlDate>(mp_, mq_);
-                                                                                                                                            CqlQuantity mx_ = context.Operators.Quantity(30m, "days");
-                                                                                                                                            CqlDate my_ = context.Operators.Add(mw_ as CqlDate, mx_);
-                                                                                                                                            CqlInterval<CqlDate> mz_ = context.Operators.Interval(mt_, my_, true, true);
-                                                                                                                                            bool? na_ = context.Operators.In<CqlDate>(X, mz_, (string)default);
-                                                                                                                                            bool? nb_ = context.Operators.Not(na_);
-                                                                                                                                            return nb_;
-                                                                                                                                        }
-
-                                                                                                                                        IEnumerable<CqlDate> mg_ = context.Operators.Where<CqlDate>(mb_, mf_);
-                                                                                                                                        int? mi_ = context.Operators.Add(mc_, 1);
-                                                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? mj_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, md_ as CqlDate, mg_, mi_);
-                                                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?[] mk_ = [
-                                                                                                                                            mj_,
-                                                                                                                                        ];
-
-                                                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ml_((CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? EleventhList) {
-
-                                                                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? nc_() {
-
-                                                                                                                                                bool nd_() {
-                                                                                                                                                    IEnumerable<CqlDate> ne_ = EleventhList?.NewList;
-                                                                                                                                                    int? nf_ = EleventhList?.IndexofNewDate;
-                                                                                                                                                    CqlDate ng_ = context.Operators.Indexer<CqlDate>(ne_, nf_);
-                                                                                                                                                    return ng_ is null;
-                                                                                                                                                }
-
-                                                                                                                                                if (nd_())
-                                                                                                                                                {
-                                                                                                                                                    return EleventhList;
-                                                                                                                                                }
-                                                                                                                                                else
-                                                                                                                                                {
-                                                                                                                                                    IEnumerable<CqlDate> nh_ = EleventhList?.NewList;
-                                                                                                                                                    int? ni_ = EleventhList?.IndexofNewDate;
-                                                                                                                                                    CqlDate nj_ = context.Operators.Indexer<CqlDate>(nh_, ni_);
-
-                                                                                                                                                    bool? nl_(CqlDate X) {
-                                                                                                                                                        IEnumerable<CqlDate> nq_ = EleventhList?.NewList;
-                                                                                                                                                        int? nr_ = EleventhList?.IndexofNewDate;
-                                                                                                                                                        CqlDate ns_ = context.Operators.Indexer<CqlDate>(nq_, nr_);
-                                                                                                                                                        CqlQuantity nt_ = context.Operators.Quantity(1m, "day");
-                                                                                                                                                        CqlDate nu_ = context.Operators.Add(ns_ as CqlDate, nt_);
-                                                                                                                                                        CqlDate nx_ = context.Operators.Indexer<CqlDate>(nq_, nr_);
-                                                                                                                                                        CqlQuantity ny_ = context.Operators.Quantity(30m, "days");
-                                                                                                                                                        CqlDate nz_ = context.Operators.Add(nx_ as CqlDate, ny_);
-                                                                                                                                                        CqlInterval<CqlDate> oa_ = context.Operators.Interval(nu_, nz_, true, true);
-                                                                                                                                                        bool? ob_ = context.Operators.In<CqlDate>(X, oa_, (string)default);
-                                                                                                                                                        bool? oc_ = context.Operators.Not(ob_);
-                                                                                                                                                        return oc_;
-                                                                                                                                                    }
-
-                                                                                                                                                    IEnumerable<CqlDate> nm_ = context.Operators.Where<CqlDate>(nh_, nl_);
-                                                                                                                                                    int? no_ = context.Operators.Add(ni_, 1);
-                                                                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? np_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, nj_ as CqlDate, nm_, no_);
-                                                                                                                                                    return np_;
-                                                                                                                                                };
-                                                                                                                                            }
-
-                                                                                                                                            return nc_();
-                                                                                                                                        }
-
-                                                                                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> mm_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)mk_, ml_);
-                                                                                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> mn_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(mm_);
-                                                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? mo_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(mn_);
-                                                                                                                                        return mo_;
-                                                                                                                                    };
-                                                                                                                                }
-
-                                                                                                                                return lw_();
-                                                                                                                            }
-
-                                                                                                                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> lg_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)le_, lf_);
-                                                                                                                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> lh_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(lg_);
-                                                                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? li_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(lh_);
-                                                                                                                            return li_;
-                                                                                                                        };
-                                                                                                                    }
-
-                                                                                                                    return kq_();
-                                                                                                                }
-
-                                                                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ka_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)jy_, jz_);
-                                                                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> kb_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ka_);
-                                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? kc_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(kb_);
-                                                                                                                return kc_;
-                                                                                                            };
+                                                                                                        bool? jy_(CqlDate X) {
+                                                                                                            IEnumerable<CqlDate> kc_ = EleventhList?.NewList;
+                                                                                                            int? kd_ = EleventhList?.IndexofNewDate;
+                                                                                                            CqlDate ke_ = context.Operators.Indexer<CqlDate>(kc_, kd_);
+                                                                                                            CqlQuantity kf_ = context.Operators.Quantity(1m, "day");
+                                                                                                            CqlDate kg_ = context.Operators.Add(ke_, kf_);
+                                                                                                            CqlQuantity kh_ = context.Operators.Quantity(30m, "days");
+                                                                                                            CqlDate ki_ = context.Operators.Add(ke_, kh_);
+                                                                                                            CqlInterval<CqlDate> kj_ = context.Operators.Interval(kg_, ki_, true, true);
+                                                                                                            bool? kk_ = context.Operators.In<CqlDate>(X, kj_, (string)default);
+                                                                                                            bool? kl_ = context.Operators.Not(kk_);
+                                                                                                            return kl_;
                                                                                                         }
 
-                                                                                                        return jk_();
+                                                                                                        IEnumerable<CqlDate> jz_ = context.Operators.Where<CqlDate>(jv_, jy_);
+                                                                                                        int? ka_ = context.Operators.Add(jw_, 1);
+                                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? kb_ = (CqlTupleMetadata_EbRdcKZaDRhaFPaOQUGVhPhBc, jx_, jz_, ka_);
+                                                                                                        return kb_;
                                                                                                     }
+                                                                                                }
 
-                                                                                                    IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> iu_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)is_, it_);
-                                                                                                    IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> iv_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(iu_);
-                                                                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? iw_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(iv_);
-                                                                                                    return iw_;
-                                                                                                };
+                                                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> jg_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)je_, jf_);
+                                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? jh_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(jg_);
+                                                                                                return jh_;
                                                                                             }
-
-                                                                                            return ie_();
                                                                                         }
 
-                                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ho_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)hm_, hn_);
-                                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> hp_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ho_);
-                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hq_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(hp_);
-                                                                                        return hq_;
-                                                                                    };
+                                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ii_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)ig_, ih_);
+                                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ij_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ii_);
+                                                                                        return ij_;
+                                                                                    }
                                                                                 }
 
-                                                                                return gy_();
+                                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> hk_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)hi_, hj_);
+                                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? hl_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(hk_);
+                                                                                return hl_;
                                                                             }
+                                                                        }
 
-                                                                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> gi_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)gg_, gh_);
-                                                                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> gj_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(gi_);
-                                                                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gk_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(gj_);
-                                                                            return gk_;
-                                                                        };
+                                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> gm_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)gk_, gl_);
+                                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? gn_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(gm_);
+                                                                        return gn_;
                                                                     }
-
-                                                                    return fs_();
                                                                 }
 
-                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> fc_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)fa_, fb_);
-                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> fd_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(fc_);
-                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fe_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(fd_);
-                                                                return fe_;
-                                                            };
+                                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> fo_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)fm_, fn_);
+                                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? fp_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(fo_);
+                                                                return fp_;
+                                                            }
                                                         }
 
-                                                        return em_();
+                                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> eq_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)eo_, ep_);
+                                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? er_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(eq_);
+                                                        return er_;
                                                     }
+                                                }
 
-                                                    IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> dw_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)du_, dv_);
-                                                    IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> dx_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(dw_);
-                                                    (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dy_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(dx_);
-                                                    return dy_;
-                                                };
+                                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ds_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)dq_, dr_);
+                                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? dt_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ds_);
+                                                return dt_;
                                             }
-
-                                            return dg_();
                                         }
 
-                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> cq_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)co_, cp_);
-                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> cr_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(cq_);
-                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? cs_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(cr_);
-                                        return cs_;
-                                    };
+                                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> cu_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)cs_, ct_);
+                                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? cv_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(cu_);
+                                        return cv_;
+                                    }
                                 }
 
-                                return ca_();
+                                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> bw_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)bu_, bv_);
+                                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bx_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(bw_);
+                                return bx_;
                             }
+                        }
 
-                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> bk_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)bi_, bj_);
-                            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> bl_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(bk_);
-                            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? bm_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(bl_);
-                            return bm_;
-                        };
+                        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ay_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)aw_, ax_);
+                        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? az_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ay_);
+                        return az_;
                     }
-
-                    return au_();
                 }
 
-                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> ae_ = context.Operators.Select<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)ac_, ad_);
-                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> af_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(ae_);
-                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ag_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(af_);
-                return ag_;
+                IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> aa_ = context.Operators.SelectDistinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>)y_, z_);
+                (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? ab_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(aa_);
+                return ab_;
             }
 
-            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> r_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?>)p_, q_);
-            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> s_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(r_);
-            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? t_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(s_);
-            return t_;
+            IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> p_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlDate> SortedList, int? AnchorIndex)?>)n_, o_);
+            (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? q_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(p_);
+            return q_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> j_ = context.Operators.Select<(CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?>)h_, i_);
-        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> k_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(j_);
-        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? l_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(k_);
-        return l_;
+        IEnumerable<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?> i_ = context.Operators.SelectDistinct<(CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?, (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>((IEnumerable<(CqlTupleMetadata, IEnumerable<CqlDate> SortedDates)?>)g_, h_);
+        (CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)? j_ = context.Operators.SingletonFrom<(CqlTupleMetadata, CqlDate NextDate, IEnumerable<CqlDate> NewList, int? IndexofNewDate)?>(i_);
+        return j_;
     }
 
 

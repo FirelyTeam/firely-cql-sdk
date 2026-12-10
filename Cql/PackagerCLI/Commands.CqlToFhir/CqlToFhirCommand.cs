@@ -12,7 +12,7 @@ using Hl7.Cql.Packager.Options;
 namespace Hl7.Cql.Packager.Commands.CqlToFhir;
 
 [UsedImplicitly]
-public record CqlToFhirCommand
+internal record CqlToFhirCommand
 (
     // Do not rename these properties, they must match the command line options e.g. --cql maps to Cql, etc
     DirectoryInfo Cql,
@@ -25,9 +25,9 @@ public record CqlToFhirCommand
     DirectoryInfo? Measures,
     DateTimeOffset? OverrideUtcDateTime,
     string? CanonicalRootUrl,
-    string? CSharpNamespace,
+    string? MeasureGroupCodeSystem,
+    string? CsNamespace,
     bool? JsonPretty,
-    bool? ExitOnError,
     bool? FlattenDirHierarchy,
     DebugSymbolsFormat? DebugSymbols)
 {
@@ -56,7 +56,7 @@ public record CqlToFhirCommand
     public static Command CreateCommand() =>
         new Command(Name, Description)
             .AddOptions(Options)
-            .SetHandler(typeof(CqlToFhirProgram), nameof(CqlToFhirProgram.CommandHandler));
+            .SetHandler(CqlToFhirProgram.CommandHandler);
 
     public static readonly Option[] Options =
     [
@@ -122,6 +122,14 @@ public record CqlToFhirCommand
             (Used with --fhir)
             """),
 
+        Option<string>(
+            "--measure-group-code-system",
+            """
+            The code system url used for the group codes in FHIR measures.
+            When set, each measure group's id is also output as a coding on Measure.group.code with this system and the group id as its code.
+            (Used with --fhir or --measures)
+            """),
+
         Option<DateTimeOffset>(
             "--override-utc-date-time",
             """
@@ -172,10 +180,10 @@ public record CqlToFhirCommand
         (Measures, [CqlToFhirOptions.ConfigSection, nameof(CqlToFhirOptions.MeasuresOutDir)]),
         (FlattenDirHierarchy, [CqlToFhirOptions.ConfigSection, nameof(CqlToFhirOptions.FlattenDirHierarchy)]),
         (DebugSymbols, [ElmOptions.ConfigSection, nameof(ElmOptions.DebugSymbolsFormat)]),
-        (CSharpNamespace, [ElmOptions.ConfigSection, nameof(ElmOptions.CSharpNamespace)]),
+        (CsNamespace, [ElmOptions.ConfigSection, nameof(ElmOptions.CSharpNamespace)]),
         (CanonicalRootUrl, [PackagingOptions.ConfigSection, nameof(PackagingOptions.CanonicalRootUrl)]),
+        (MeasureGroupCodeSystem, [PackagingOptions.ConfigSection, nameof(PackagingOptions.MeasureGroupCodeSystem)]),
         (OverrideUtcDateTime, [PackagingOptions.ConfigSection, nameof(PackagingOptions.OverrideDate)]),
-        (ExitOnError, [PackagingOptions.ConfigSection, nameof(PackagingOptions.ExitOnError)]),
         (JsonPretty, [PackagingOptions.ConfigSection, nameof(PackagingOptions.JsonPretty)]),
     ];
 }

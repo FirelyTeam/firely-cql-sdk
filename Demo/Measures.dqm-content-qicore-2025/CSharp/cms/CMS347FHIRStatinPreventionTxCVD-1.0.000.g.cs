@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS347FHIRStatinPreventionTxCVD", "1.0.000")]
 public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingleton<CMS347FHIRStatinPreventionTxCVD_1_0_000>
 {
@@ -222,32 +222,28 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
 
 
     [CqlFunctionDefinition("isVerified")]
-    public bool? isVerified(CqlContext context, object condition)
+    public bool? isVerified(CqlContext context, Condition condition)
     {
-        object a_ = context.Operators.LateBoundProperty<object>(condition, "verificationStatus");
-        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
+        CodeableConcept a_ = condition?.VerificationStatus;
+        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_);
         bool? c_ = context.Operators.Not((bool?)(b_ is null));
-        CqlConcept e_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode f_ = QICoreCommon_4_0_000.Instance.confirmed(context);
-        CqlConcept g_ = context.Operators.ConvertCodeToConcept(f_);
-        bool? h_ = context.Operators.Equivalent(e_, g_);
-        CqlConcept j_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode k_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlCode d_ = QICoreCommon_4_0_000.Instance.confirmed(context);
+        CqlConcept e_ = context.Operators.ConvertCodeToConcept(d_);
+        bool? f_ = context.Operators.Equivalent(b_, e_);
+        CqlCode g_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlConcept h_ = context.Operators.ConvertCodeToConcept(g_);
+        bool? i_ = context.Operators.Equivalent(b_, h_);
+        bool? j_ = context.Operators.Or(f_, i_);
+        CqlCode k_ = QICoreCommon_4_0_000.Instance.provisional(context);
         CqlConcept l_ = context.Operators.ConvertCodeToConcept(k_);
-        bool? m_ = context.Operators.Equivalent(j_, l_);
-        bool? n_ = context.Operators.Or(h_, m_);
-        CqlConcept p_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode q_ = QICoreCommon_4_0_000.Instance.provisional(context);
-        CqlConcept r_ = context.Operators.ConvertCodeToConcept(q_);
-        bool? s_ = context.Operators.Equivalent(p_, r_);
-        bool? t_ = context.Operators.Or(n_, s_);
-        CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode w_ = QICoreCommon_4_0_000.Instance.differential(context);
-        CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
-        bool? y_ = context.Operators.Equivalent(v_, x_);
-        bool? z_ = context.Operators.Or(t_, y_);
-        bool? aa_ = context.Operators.Implies(c_, z_);
-        return aa_;
+        bool? m_ = context.Operators.Equivalent(b_, l_);
+        bool? n_ = context.Operators.Or(j_, m_);
+        CqlCode o_ = QICoreCommon_4_0_000.Instance.differential(context);
+        CqlConcept p_ = context.Operators.ConvertCodeToConcept(o_);
+        bool? q_ = context.Operators.Equivalent(b_, p_);
+        bool? r_ = context.Operators.Or(n_, q_);
+        bool? s_ = context.Operators.Implies(c_, r_);
+        return s_;
     }
 
 
@@ -279,12 +275,12 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> r_ = context.Operators.Union<Condition>(l_, q_);
 
         bool? s_(Condition ASCVDDiagnosis) {
-            CqlInterval<CqlDateTime> ai_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ASCVDDiagnosis as object);
+            CqlInterval<CqlDateTime> ai_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ASCVDDiagnosis);
             CqlDateTime aj_ = context.Operators.Start(ai_);
             CqlInterval<CqlDateTime> ak_ = this.Measurement_Period(context);
             CqlDateTime al_ = context.Operators.End(ak_);
             bool? am_ = context.Operators.SameOrBefore(aj_, al_, "day");
-            bool? an_ = this.isVerified(context, ASCVDDiagnosis as object);
+            bool? an_ = this.isVerified(context, ASCVDDiagnosis);
             bool? ao_ = context.Operators.And(am_, an_);
             return ao_;
         }
@@ -303,71 +299,57 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Procedure> ae_ = context.Operators.Union<Procedure>(y_, ad_);
 
         bool? af_(Procedure ASCVDProcedure) {
-
-            object ap_() {
-
-                bool ba_() {
-                    DataType be_ = ASCVDProcedure?.Performed;
-                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                    bool bg_ = bf_ is CqlDateTime;
-                    return bg_;
-                }
-
-
-                bool bb_() {
-                    DataType bh_ = ASCVDProcedure?.Performed;
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    bool bj_ = bi_ is CqlInterval<CqlDateTime>;
-                    return bj_;
-                }
-
-
-                bool bc_() {
-                    DataType bk_ = ASCVDProcedure?.Performed;
-                    object bl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bk_);
-                    bool bm_ = bl_ is CqlQuantity;
-                    return bm_;
-                }
-
-
-                bool bd_() {
-                    DataType bn_ = ASCVDProcedure?.Performed;
-                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                    bool bp_ = bo_ is CqlInterval<CqlQuantity>;
-                    return bp_;
-                }
-
-                if (ba_())
+            object ap_;
+            DataType ba_ = ASCVDProcedure?.Performed;
+            object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
+            bool bc_ = bb_ is CqlDateTime;
+            if (bc_)
+            {
+                DataType bd_ = ASCVDProcedure?.Performed;
+                object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
+                ap_ = be_ as CqlDateTime;
+            }
+            else
+            {
+                DataType bf_ = ASCVDProcedure?.Performed;
+                object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
+                bool bh_ = bg_ is CqlQuantity;
+                if (bh_)
                 {
-                    DataType bq_ = ASCVDProcedure?.Performed;
-                    object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
-                    return (br_ as CqlDateTime) as object;
-                }
-                else if (bb_())
-                {
-                    DataType bs_ = ASCVDProcedure?.Performed;
-                    object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                    return (bt_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (bc_())
-                {
-                    DataType bu_ = ASCVDProcedure?.Performed;
-                    object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
-                    return (bv_ as CqlQuantity) as object;
-                }
-                else if (bd_())
-                {
-                    DataType bw_ = ASCVDProcedure?.Performed;
-                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                    return (bx_ as CqlInterval<CqlQuantity>) as object;
+                    DataType bi_ = ASCVDProcedure?.Performed;
+                    object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
+                    ap_ = bj_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType bk_ = ASCVDProcedure?.Performed;
+                    object bl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bk_);
+                    bool bm_ = bl_ is CqlInterval<CqlDateTime>;
+                    if (bm_)
+                    {
+                        DataType bn_ = ASCVDProcedure?.Performed;
+                        object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+                        ap_ = bo_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType bp_ = ASCVDProcedure?.Performed;
+                        object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
+                        bool br_ = bq_ is CqlInterval<CqlQuantity>;
+                        if (br_)
+                        {
+                            DataType bs_ = ASCVDProcedure?.Performed;
+                            object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                            ap_ = bt_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            ap_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_());
+            CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_);
             CqlDateTime ar_ = context.Operators.Start(aq_);
             CqlInterval<CqlDateTime> as_ = this.Measurement_Period(context);
             CqlDateTime at_ = context.Operators.End(as_);
@@ -533,12 +515,12 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
         bool? c_(Condition Hypercholesterolemia) {
-            CqlInterval<CqlDateTime> e_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Hypercholesterolemia as object);
+            CqlInterval<CqlDateTime> e_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Hypercholesterolemia);
             CqlDateTime f_ = context.Operators.Start(e_);
             CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
             CqlDateTime h_ = context.Operators.End(g_);
             bool? i_ = context.Operators.SameOrBefore(f_, h_, "day");
-            bool? j_ = this.isVerified(context, Hypercholesterolemia as object);
+            bool? j_ = this.isVerified(context, Hypercholesterolemia);
             bool? k_ = context.Operators.And(i_, j_);
             return k_;
         }
@@ -598,17 +580,16 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
         bool? c_(Condition DiabetesDiagnosis) {
-            CqlInterval<CqlDateTime> f_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDiagnosis as object);
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-            bool? h_ = context.Operators.Overlaps(f_, g_, "day");
-            bool? i_ = this.isVerified(context, DiabetesDiagnosis as object);
-            bool? j_ = context.Operators.And(h_, i_);
-            return j_;
+            CqlInterval<CqlDateTime> e_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDiagnosis);
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            bool? g_ = context.Operators.Overlaps(e_, f_, "day");
+            bool? h_ = this.isVerified(context, DiabetesDiagnosis);
+            bool? i_ = context.Operators.And(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Condition> d_ = context.Operators.Where<Condition>(b_, c_);
-        bool? e_ = context.Operators.Exists<Condition>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<Condition>(b_, c_);
+        return d_;
     }
 
 
@@ -681,32 +662,31 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Observation> g_ = context.Operators.Union<Observation>(c_, f_);
 
         bool? h_(Observation AtRiskCVD) {
-            DataType k_ = AtRiskCVD?.Value;
-            object l_ = FHIRHelpers_4_4_000.Instance.ToValue(context, k_);
-            CqlQuantity m_ = context.Operators.Quantity(20m, "%");
-            bool? n_ = context.Operators.GreaterOrEqual(l_ as CqlQuantity, m_);
-            CqlInterval<CqlDateTime> o_ = this.Measurement_Period(context);
-            DataType p_ = AtRiskCVD?.Effective;
-            object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
-            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
-            bool? s_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(o_, r_, "day");
-            bool? t_ = context.Operators.And(n_, s_);
-            Code<ObservationStatus> u_ = AtRiskCVD?.StatusElement;
-            ObservationStatus? v_ = u_?.Value;
-            string w_ = context.Operators.Convert<string>(v_);
-            string[] x_ = [
+            DataType j_ = AtRiskCVD?.Value;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            CqlQuantity l_ = context.Operators.Quantity(20m, "%");
+            bool? m_ = context.Operators.GreaterOrEqual(k_ as CqlQuantity, l_);
+            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
+            DataType o_ = AtRiskCVD?.Effective;
+            object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
+            CqlInterval<CqlDateTime> q_ = QICoreCommon_4_0_000.Instance.toInterval(context, p_);
+            bool? r_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(n_, q_, "day");
+            bool? s_ = context.Operators.And(m_, r_);
+            Code<ObservationStatus> t_ = AtRiskCVD?.StatusElement;
+            ObservationStatus? u_ = t_?.Value;
+            string v_ = context.Operators.Convert<string>(u_);
+            string[] w_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? y_ = context.Operators.In<string>(w_, (IEnumerable<string>)x_);
-            bool? z_ = context.Operators.And(t_, y_);
-            return z_;
+            bool? x_ = context.Operators.In<string>(v_, (IEnumerable<string>)w_);
+            bool? y_ = context.Operators.And(s_, x_);
+            return y_;
         }
 
-        IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
-        bool? j_ = context.Operators.Exists<Observation>(i_);
-        return j_;
+        bool? i_ = context.Operators.WhereAny<Observation>(g_, h_);
+        return i_;
     }
 
 
@@ -827,23 +807,22 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         CqlValueSet c_ = this.Rhabdomyolysis(context);
         IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> e_ = context.Operators.Union<Condition>(b_, d_);
-        IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> h_ = context.Operators.Union<object>(e_ as IEnumerable<object>, g_ as IEnumerable<object>);
-        IEnumerable<Condition> j_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> k_ = context.Operators.Union<object>(h_ as IEnumerable<object>, j_ as IEnumerable<object>);
+        IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_, f_);
+        IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> i_ = context.Operators.Union<Condition>(g_, h_);
 
-        bool? l_(object ExclusionDiagnosis) {
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ExclusionDiagnosis);
-            CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
-            bool? q_ = context.Operators.Overlaps(o_, p_, "day");
-            bool? r_ = this.isVerified(context, ExclusionDiagnosis);
-            bool? s_ = context.Operators.And(q_, r_);
-            return s_;
+        bool? j_(Condition ExclusionDiagnosis) {
+            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ExclusionDiagnosis);
+            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
+            bool? n_ = context.Operators.Overlaps(l_, m_, "day");
+            bool? o_ = this.isVerified(context, ExclusionDiagnosis);
+            bool? p_ = context.Operators.And(n_, o_);
+            return p_;
         }
 
-        IEnumerable<object> m_ = context.Operators.Where<object>(k_, l_);
-        bool? n_ = context.Operators.Exists<object>(m_);
-        return n_;
+        bool? k_ = context.Operators.WhereAny<Condition>(i_, j_);
+        return k_;
     }
 
 
@@ -859,23 +838,22 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<AllergyIntolerance> b_ = context.Operators.Retrieve<AllergyIntolerance>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-allergyintolerance"));
 
         bool? c_(AllergyIntolerance StatinAllergy) {
-            DataType f_ = StatinAllergy?.Onset;
-            object g_ = FHIRHelpers_4_4_000.Instance.ToValue(context, f_);
-            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
-            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
-            bool? j_ = context.Operators.Overlaps(h_, i_, "day");
-            CodeableConcept k_ = StatinAllergy?.ClinicalStatus;
-            CqlConcept l_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, k_);
-            CqlCode m_ = QICoreCommon_4_0_000.Instance.allergy_active(context);
-            CqlConcept n_ = context.Operators.ConvertCodeToConcept(m_);
-            bool? o_ = context.Operators.Equivalent(l_, n_);
-            bool? p_ = context.Operators.And(j_, o_);
-            return p_;
+            DataType e_ = StatinAllergy?.Onset;
+            object f_ = FHIRHelpers_4_4_000.Instance.ToValue(context, e_);
+            CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.toInterval(context, f_);
+            CqlInterval<CqlDateTime> h_ = this.Measurement_Period(context);
+            bool? i_ = context.Operators.Overlaps(g_, h_, "day");
+            CodeableConcept j_ = StatinAllergy?.ClinicalStatus;
+            CqlConcept k_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, j_);
+            CqlCode l_ = QICoreCommon_4_0_000.Instance.allergy_active(context);
+            CqlConcept m_ = context.Operators.ConvertCodeToConcept(l_);
+            bool? n_ = context.Operators.Equivalent(k_, m_);
+            bool? o_ = context.Operators.And(i_, n_);
+            return o_;
         }
 
-        IEnumerable<AllergyIntolerance> d_ = context.Operators.Where<AllergyIntolerance>(b_, c_);
-        bool? e_ = context.Operators.Exists<AllergyIntolerance>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<AllergyIntolerance>(b_, c_);
+        return d_;
     }
 
 
@@ -897,17 +875,16 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> h_ = context.Operators.Union<Condition>(e_, g_);
 
         bool? i_(Condition HepatitisLiverDisease) {
-            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, HepatitisLiverDisease as object);
-            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
-            bool? n_ = context.Operators.Overlaps(l_, m_, "day");
-            bool? o_ = this.isVerified(context, HepatitisLiverDisease as object);
-            bool? p_ = context.Operators.And(n_, o_);
-            return p_;
+            CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, HepatitisLiverDisease);
+            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
+            bool? m_ = context.Operators.Overlaps(k_, l_, "day");
+            bool? n_ = this.isVerified(context, HepatitisLiverDisease);
+            bool? o_ = context.Operators.And(m_, n_);
+            return o_;
         }
 
-        IEnumerable<Condition> j_ = context.Operators.Where<Condition>(h_, i_);
-        bool? k_ = context.Operators.Exists<Condition>(j_);
-        return k_;
+        bool? j_ = context.Operators.WhereAny<Condition>(h_, i_);
+        return j_;
     }
 
 
@@ -923,17 +900,16 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
         bool? c_(Condition StatinMuscleSymptom) {
-            CqlInterval<CqlDateTime> f_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, StatinMuscleSymptom as object);
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-            bool? h_ = context.Operators.Overlaps(f_, g_, "day");
-            bool? i_ = this.isVerified(context, StatinMuscleSymptom as object);
-            bool? j_ = context.Operators.And(h_, i_);
-            return j_;
+            CqlInterval<CqlDateTime> e_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, StatinMuscleSymptom);
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            bool? g_ = context.Operators.Overlaps(e_, f_, "day");
+            bool? h_ = this.isVerified(context, StatinMuscleSymptom);
+            bool? i_ = context.Operators.And(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Condition> d_ = context.Operators.Where<Condition>(b_, c_);
-        bool? e_ = context.Operators.Exists<Condition>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<Condition>(b_, c_);
+        return d_;
     }
 
 
@@ -949,17 +925,16 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
         bool? c_(Condition ESRD) {
-            CqlInterval<CqlDateTime> f_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ESRD as object);
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-            bool? h_ = context.Operators.Overlaps(f_, g_, "day");
-            bool? i_ = this.isVerified(context, ESRD as object);
-            bool? j_ = context.Operators.And(h_, i_);
-            return j_;
+            CqlInterval<CqlDateTime> e_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ESRD);
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            bool? g_ = context.Operators.Overlaps(e_, f_, "day");
+            bool? h_ = this.isVerified(context, ESRD);
+            bool? i_ = context.Operators.And(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Condition> d_ = context.Operators.Where<Condition>(b_, c_);
-        bool? e_ = context.Operators.Exists<Condition>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<Condition>(b_, c_);
+        return d_;
     }
 
 
@@ -975,18 +950,17 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
         IEnumerable<AdverseEvent> b_ = context.Operators.Retrieve<AdverseEvent>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-adverseevent"));
 
         bool? c_(AdverseEvent StatinReaction) {
-            FhirDateTime f_ = StatinReaction?.DateElement;
-            CqlDateTime g_ = context.Operators.Convert<CqlDateTime>(f_);
-            FhirDateTime h_ = StatinReaction?.RecordedDateElement;
-            CqlDateTime i_ = context.Operators.Convert<CqlDateTime>(h_);
-            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
-            bool? k_ = context.Operators.In<CqlDateTime>(g_ ?? i_, j_, "day");
-            return k_;
+            FhirDateTime e_ = StatinReaction?.DateElement;
+            CqlDateTime f_ = context.Operators.Convert<CqlDateTime>(e_);
+            FhirDateTime g_ = StatinReaction?.RecordedDateElement;
+            CqlDateTime h_ = context.Operators.Convert<CqlDateTime>(g_);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            bool? j_ = context.Operators.In<CqlDateTime>(f_ ?? h_, i_, "day");
+            return j_;
         }
 
-        IEnumerable<AdverseEvent> d_ = context.Operators.Where<AdverseEvent>(b_, c_);
-        bool? e_ = context.Operators.Exists<AdverseEvent>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<AdverseEvent>(b_, c_);
+        return d_;
     }
 
 
@@ -1000,60 +974,54 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
     {
         CqlValueSet a_ = this.Low_Intensity_Statin_Therapy(context);
         IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> d_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> e_ = context.Operators.Union<MedicationRequest>(b_, d_);
-        CqlValueSet f_ = this.Moderate_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> g_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> i_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> j_ = context.Operators.Union<MedicationRequest>(g_, i_);
-        IEnumerable<MedicationRequest> k_ = context.Operators.Union<MedicationRequest>(e_, j_);
-        CqlValueSet l_ = this.High_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> m_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> o_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> p_ = context.Operators.Union<MedicationRequest>(m_, o_);
-        IEnumerable<MedicationRequest> q_ = context.Operators.Union<MedicationRequest>(k_, p_);
+        IEnumerable<MedicationRequest> c_ = context.Operators.Union<MedicationRequest>(b_, b_);
+        CqlValueSet d_ = this.Moderate_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
+        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(e_, e_);
+        IEnumerable<MedicationRequest> g_ = context.Operators.Union<MedicationRequest>(c_, f_);
+        CqlValueSet h_ = this.High_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> i_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
+        IEnumerable<MedicationRequest> j_ = context.Operators.Union<MedicationRequest>(i_, i_);
+        IEnumerable<MedicationRequest> k_ = context.Operators.Union<MedicationRequest>(g_, j_);
 
-        IEnumerable<MedicationRequest> r_(MedicationRequest NoStatinTherapyOrdered) {
-            IEnumerable<Encounter> u_ = this.Qualifying_Encounter_During_Day_of_Measurement_Period(context);
+        bool? l_(MedicationRequest NoStatinTherapyOrdered) {
+            IEnumerable<Encounter> n_ = this.Qualifying_Encounter_During_Day_of_Measurement_Period(context);
 
-            bool? v_(Encounter QualifyingEncounter) {
-                FhirDateTime z_ = NoStatinTherapyOrdered?.AuthoredOnElement;
-                CqlDateTime aa_ = context.Operators.Convert<CqlDateTime>(z_);
-                Period ab_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ab_);
-                bool? ad_ = context.Operators.In<CqlDateTime>(aa_, ac_, "day");
-                Code<MedicationRequest.MedicationrequestStatus> ae_ = NoStatinTherapyOrdered?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? af_ = ae_?.Value;
-                string ag_ = context.Operators.Convert<string>(af_);
-                string[] ah_ = [
+            bool? o_(Encounter QualifyingEncounter) {
+                FhirDateTime q_ = NoStatinTherapyOrdered?.AuthoredOnElement;
+                CqlDateTime r_ = context.Operators.Convert<CqlDateTime>(q_);
+                Period s_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, s_);
+                bool? u_ = context.Operators.In<CqlDateTime>(r_, t_, "day");
+                Code<MedicationRequest.MedicationrequestStatus> v_ = NoStatinTherapyOrdered?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? w_ = v_?.Value;
+                string x_ = context.Operators.Convert<string>(w_);
+                string[] y_ = [
                     "active",
                     "completed",
                 ];
-                bool? ai_ = context.Operators.In<string>(ag_, (IEnumerable<string>)ah_);
-                bool? aj_ = context.Operators.And(ad_, ai_);
-                List<CodeableConcept> ak_ = NoStatinTherapyOrdered?.ReasonCode;
+                bool? z_ = context.Operators.In<string>(x_, (IEnumerable<string>)y_);
+                bool? aa_ = context.Operators.And(u_, z_);
+                List<CodeableConcept> ab_ = NoStatinTherapyOrdered?.ReasonCode;
 
-                CqlConcept al_(CodeableConcept @this) {
-                    CqlConcept aq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                    return aq_;
+                CqlConcept ac_(CodeableConcept @this) {
+                    CqlConcept ah_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                    return ah_;
                 }
 
-                IEnumerable<CqlConcept> am_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)ak_, al_);
-                CqlValueSet an_ = this.Medical_Reason(context);
-                bool? ao_ = context.Operators.ConceptsInValueSet(am_, an_);
-                bool? ap_ = context.Operators.And(aj_, ao_);
-                return ap_;
+                IEnumerable<CqlConcept> ad_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)ab_, ac_);
+                CqlValueSet ae_ = this.Medical_Reason(context);
+                bool? af_ = context.Operators.ConceptsInValueSet(ad_, ae_);
+                bool? ag_ = context.Operators.And(aa_, af_);
+                return ag_;
             }
 
-            IEnumerable<Encounter> w_ = context.Operators.Where<Encounter>(u_, v_);
-            MedicationRequest x_(Encounter QualifyingEncounter) => NoStatinTherapyOrdered;
-            IEnumerable<MedicationRequest> y_ = context.Operators.Select<Encounter, MedicationRequest>(w_, x_);
-            return y_;
+            bool? p_ = context.Operators.AnyRelated<Encounter>(n_, o_);
+            return p_;
         }
 
-        IEnumerable<MedicationRequest> s_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(q_, r_);
-        bool? t_ = context.Operators.Exists<MedicationRequest>(s_);
-        return t_;
+        bool? m_ = context.Operators.WhereAny<MedicationRequest>(k_, l_);
+        return m_;
     }
 
 
@@ -1092,19 +1060,20 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
 
     private IEnumerable<MedicationRequest> Statin_Therapy_Ordered_during_Measurement_Period_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Low_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> a_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> d_(MedicationRequest MR) {
-            IEnumerable<Medication> w_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationRequest MR) {
+            IEnumerable<Medication> u_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? x_(Medication M) {
-                object ab_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ac_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ad_ = context.Operators.Split((string)ac_, "/");
+            bool? v_(Medication M) {
+                Id x_ = M?.IdElement;
+                string y_ = x_?.Value;
+                DataType z_ = MR?.Medication;
+                FhirString ab_ = z_ is ResourceReference aa_ ? aa_.ReferenceElement : null;
+                string ac_ = ab_?.Value;
+                IEnumerable<string> ad_ = context.Operators.Split(ac_, "/");
                 string ae_ = context.Operators.Last<string>(ad_);
-                bool? af_ = context.Operators.Equal(ab_, ae_);
+                bool? af_ = context.Operators.Equal(y_, ae_);
                 CodeableConcept ag_ = M?.Code;
                 CqlConcept ah_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ag_);
                 CqlValueSet ai_ = this.Low_Intensity_Statin_Therapy(context);
@@ -1113,104 +1082,106 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
                 return ak_;
             }
 
-            IEnumerable<Medication> y_ = context.Operators.Where<Medication>(w_, x_);
-            MedicationRequest z_(Medication M) => MR;
-            IEnumerable<MedicationRequest> aa_ = context.Operators.Select<Medication, MedicationRequest>(y_, z_);
-            return aa_;
+            bool? w_ = context.Operators.AnyRelated<Medication>(u_, v_);
+            return w_;
         }
 
-        IEnumerable<MedicationRequest> e_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, d_);
-        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(b_, e_);
-        CqlValueSet g_ = this.Moderate_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> h_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> c_ = context.Operators.Where<MedicationRequest>(a_, b_);
+        CqlValueSet d_ = this.Low_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
-        IEnumerable<MedicationRequest> j_(MedicationRequest MR) {
+        bool? g_(MedicationRequest MR) {
             IEnumerable<Medication> al_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? am_(Medication M) {
-                object aq_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ar_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> as_ = context.Operators.Split((string)ar_, "/");
-                string at_ = context.Operators.Last<string>(as_);
-                bool? au_ = context.Operators.Equal(aq_, at_);
-                CodeableConcept av_ = M?.Code;
-                CqlConcept aw_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, av_);
-                CqlValueSet ax_ = this.Moderate_Intensity_Statin_Therapy(context);
-                bool? ay_ = context.Operators.ConceptInValueSet(aw_, ax_);
-                bool? az_ = context.Operators.And(au_, ay_);
-                return az_;
+                Id ao_ = M?.IdElement;
+                string ap_ = ao_?.Value;
+                DataType aq_ = MR?.Medication;
+                FhirString as_ = aq_ is ResourceReference ar_ ? ar_.ReferenceElement : null;
+                string at_ = as_?.Value;
+                IEnumerable<string> au_ = context.Operators.Split(at_, "/");
+                string av_ = context.Operators.Last<string>(au_);
+                bool? aw_ = context.Operators.Equal(ap_, av_);
+                CodeableConcept ax_ = M?.Code;
+                CqlConcept ay_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ax_);
+                CqlValueSet az_ = this.Moderate_Intensity_Statin_Therapy(context);
+                bool? ba_ = context.Operators.ConceptInValueSet(ay_, az_);
+                bool? bb_ = context.Operators.And(aw_, ba_);
+                return bb_;
             }
 
-            IEnumerable<Medication> an_ = context.Operators.Where<Medication>(al_, am_);
-            MedicationRequest ao_(Medication M) => MR;
-            IEnumerable<MedicationRequest> ap_ = context.Operators.Select<Medication, MedicationRequest>(an_, ao_);
-            return ap_;
+            bool? an_ = context.Operators.AnyRelated<Medication>(al_, am_);
+            return an_;
         }
 
-        IEnumerable<MedicationRequest> k_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, j_);
-        IEnumerable<MedicationRequest> l_ = context.Operators.Union<MedicationRequest>(h_, k_);
-        IEnumerable<MedicationRequest> m_ = context.Operators.Union<MedicationRequest>(f_, l_);
-        CqlValueSet n_ = this.High_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> o_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(a_, g_);
+        CqlValueSet i_ = this.Moderate_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> j_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, i_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> k_ = context.Operators.Union<MedicationRequest>(h_, j_);
+        IEnumerable<MedicationRequest> l_ = context.Operators.Union<MedicationRequest>(f_, k_);
 
-        IEnumerable<MedicationRequest> q_(MedicationRequest MR) {
-            IEnumerable<Medication> ba_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? m_(MedicationRequest MR) {
+            IEnumerable<Medication> bc_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? bb_(Medication M) {
-                object bf_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object bg_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> bh_ = context.Operators.Split((string)bg_, "/");
-                string bi_ = context.Operators.Last<string>(bh_);
-                bool? bj_ = context.Operators.Equal(bf_, bi_);
-                CodeableConcept bk_ = M?.Code;
-                CqlConcept bl_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bk_);
-                CqlValueSet bm_ = this.High_Intensity_Statin_Therapy(context);
-                bool? bn_ = context.Operators.ConceptInValueSet(bl_, bm_);
-                bool? bo_ = context.Operators.And(bj_, bn_);
-                return bo_;
+            bool? bd_(Medication M) {
+                Id bf_ = M?.IdElement;
+                string bg_ = bf_?.Value;
+                DataType bh_ = MR?.Medication;
+                FhirString bj_ = bh_ is ResourceReference bi_ ? bi_.ReferenceElement : null;
+                string bk_ = bj_?.Value;
+                IEnumerable<string> bl_ = context.Operators.Split(bk_, "/");
+                string bm_ = context.Operators.Last<string>(bl_);
+                bool? bn_ = context.Operators.Equal(bg_, bm_);
+                CodeableConcept bo_ = M?.Code;
+                CqlConcept bp_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bo_);
+                CqlValueSet bq_ = this.High_Intensity_Statin_Therapy(context);
+                bool? br_ = context.Operators.ConceptInValueSet(bp_, bq_);
+                bool? bs_ = context.Operators.And(bn_, br_);
+                return bs_;
             }
 
-            IEnumerable<Medication> bc_ = context.Operators.Where<Medication>(ba_, bb_);
-            MedicationRequest bd_(Medication M) => MR;
-            IEnumerable<MedicationRequest> be_ = context.Operators.Select<Medication, MedicationRequest>(bc_, bd_);
+            bool? be_ = context.Operators.AnyRelated<Medication>(bc_, bd_);
             return be_;
         }
 
-        IEnumerable<MedicationRequest> r_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, q_);
-        IEnumerable<MedicationRequest> s_ = context.Operators.Union<MedicationRequest>(o_, r_);
-        IEnumerable<MedicationRequest> t_ = context.Operators.Union<MedicationRequest>(m_, s_);
+        IEnumerable<MedicationRequest> n_ = context.Operators.Where<MedicationRequest>(a_, m_);
+        CqlValueSet o_ = this.High_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> p_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, o_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> q_ = context.Operators.Union<MedicationRequest>(n_, p_);
+        IEnumerable<MedicationRequest> r_ = context.Operators.Union<MedicationRequest>(l_, q_);
 
-        bool? u_(MedicationRequest StatinRequest) {
-            FhirDateTime bp_ = StatinRequest?.AuthoredOnElement;
-            CqlDateTime bq_ = context.Operators.Convert<CqlDateTime>(bp_);
-            CqlInterval<CqlDateTime> br_ = this.Measurement_Period(context);
-            bool? bs_ = context.Operators.In<CqlDateTime>(bq_, br_, "day");
-            Code<MedicationRequest.MedicationrequestStatus> bt_ = StatinRequest?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? bu_ = bt_?.Value;
-            string bv_ = context.Operators.Convert<string>(bu_);
-            string[] bw_ = [
+        bool? s_(MedicationRequest StatinRequest) {
+            FhirDateTime bt_ = StatinRequest?.AuthoredOnElement;
+            CqlDateTime bu_ = context.Operators.Convert<CqlDateTime>(bt_);
+            CqlInterval<CqlDateTime> bv_ = this.Measurement_Period(context);
+            bool? bw_ = context.Operators.In<CqlDateTime>(bu_, bv_, "day");
+            Code<MedicationRequest.MedicationrequestStatus> bx_ = StatinRequest?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? by_ = bx_?.Value;
+            string bz_ = context.Operators.Convert<string>(by_);
+            string[] ca_ = [
                 "active",
                 "completed",
             ];
-            bool? bx_ = context.Operators.In<string>(bv_, (IEnumerable<string>)bw_);
-            bool? by_ = context.Operators.And(bs_, bx_);
-            Code<MedicationRequest.MedicationRequestIntent> bz_ = StatinRequest?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? ca_ = bz_?.Value;
-            string cb_ = context.Operators.Convert<string>(ca_);
-            string[] cc_ = [
+            bool? cb_ = context.Operators.In<string>(bz_, (IEnumerable<string>)ca_);
+            bool? cc_ = context.Operators.And(bw_, cb_);
+            Code<MedicationRequest.MedicationRequestIntent> cd_ = StatinRequest?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? ce_ = cd_?.Value;
+            string cf_ = context.Operators.Convert<string>(ce_);
+            string[] cg_ = [
                 "order",
                 "original-order",
                 "reflex-order",
                 "filter-order",
                 "instance-order",
             ];
-            bool? cd_ = context.Operators.In<string>(cb_, (IEnumerable<string>)cc_);
-            bool? ce_ = context.Operators.And(by_, cd_);
-            return ce_;
+            bool? ch_ = context.Operators.In<string>(cf_, (IEnumerable<string>)cg_);
+            bool? ci_ = context.Operators.And(cc_, ch_);
+            return ci_;
         }
 
-        IEnumerable<MedicationRequest> v_ = context.Operators.Where<MedicationRequest>(t_, u_);
-        return v_;
+        IEnumerable<MedicationRequest> t_ = context.Operators.Where<MedicationRequest>(r_, s_);
+        return t_;
     }
 
 
@@ -1222,19 +1193,20 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
 
     private IEnumerable<MedicationRequest> Medication_Active_during_the_Measurement_Period_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Low_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> a_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> d_(MedicationRequest MR) {
-            IEnumerable<Medication> w_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationRequest MR) {
+            IEnumerable<Medication> u_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? x_(Medication M) {
-                object ab_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ac_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ad_ = context.Operators.Split((string)ac_, "/");
+            bool? v_(Medication M) {
+                Id x_ = M?.IdElement;
+                string y_ = x_?.Value;
+                DataType z_ = MR?.Medication;
+                FhirString ab_ = z_ is ResourceReference aa_ ? aa_.ReferenceElement : null;
+                string ac_ = ab_?.Value;
+                IEnumerable<string> ad_ = context.Operators.Split(ac_, "/");
                 string ae_ = context.Operators.Last<string>(ad_);
-                bool? af_ = context.Operators.Equal(ab_, ae_);
+                bool? af_ = context.Operators.Equal(y_, ae_);
                 CodeableConcept ag_ = M?.Code;
                 CqlConcept ah_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ag_);
                 CqlValueSet ai_ = this.Low_Intensity_Statin_Therapy(context);
@@ -1243,98 +1215,100 @@ public partial class CMS347FHIRStatinPreventionTxCVD_1_0_000 : ILibrary, ISingle
                 return ak_;
             }
 
-            IEnumerable<Medication> y_ = context.Operators.Where<Medication>(w_, x_);
-            MedicationRequest z_(Medication M) => MR;
-            IEnumerable<MedicationRequest> aa_ = context.Operators.Select<Medication, MedicationRequest>(y_, z_);
-            return aa_;
+            bool? w_ = context.Operators.AnyRelated<Medication>(u_, v_);
+            return w_;
         }
 
-        IEnumerable<MedicationRequest> e_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, d_);
-        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(b_, e_);
-        CqlValueSet g_ = this.Moderate_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> h_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> c_ = context.Operators.Where<MedicationRequest>(a_, b_);
+        CqlValueSet d_ = this.Low_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
-        IEnumerable<MedicationRequest> j_(MedicationRequest MR) {
+        bool? g_(MedicationRequest MR) {
             IEnumerable<Medication> al_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? am_(Medication M) {
-                object aq_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ar_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> as_ = context.Operators.Split((string)ar_, "/");
-                string at_ = context.Operators.Last<string>(as_);
-                bool? au_ = context.Operators.Equal(aq_, at_);
-                CodeableConcept av_ = M?.Code;
-                CqlConcept aw_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, av_);
-                CqlValueSet ax_ = this.Moderate_Intensity_Statin_Therapy(context);
-                bool? ay_ = context.Operators.ConceptInValueSet(aw_, ax_);
-                bool? az_ = context.Operators.And(au_, ay_);
-                return az_;
+                Id ao_ = M?.IdElement;
+                string ap_ = ao_?.Value;
+                DataType aq_ = MR?.Medication;
+                FhirString as_ = aq_ is ResourceReference ar_ ? ar_.ReferenceElement : null;
+                string at_ = as_?.Value;
+                IEnumerable<string> au_ = context.Operators.Split(at_, "/");
+                string av_ = context.Operators.Last<string>(au_);
+                bool? aw_ = context.Operators.Equal(ap_, av_);
+                CodeableConcept ax_ = M?.Code;
+                CqlConcept ay_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ax_);
+                CqlValueSet az_ = this.Moderate_Intensity_Statin_Therapy(context);
+                bool? ba_ = context.Operators.ConceptInValueSet(ay_, az_);
+                bool? bb_ = context.Operators.And(aw_, ba_);
+                return bb_;
             }
 
-            IEnumerable<Medication> an_ = context.Operators.Where<Medication>(al_, am_);
-            MedicationRequest ao_(Medication M) => MR;
-            IEnumerable<MedicationRequest> ap_ = context.Operators.Select<Medication, MedicationRequest>(an_, ao_);
-            return ap_;
+            bool? an_ = context.Operators.AnyRelated<Medication>(al_, am_);
+            return an_;
         }
 
-        IEnumerable<MedicationRequest> k_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, j_);
-        IEnumerable<MedicationRequest> l_ = context.Operators.Union<MedicationRequest>(h_, k_);
-        IEnumerable<MedicationRequest> m_ = context.Operators.Union<MedicationRequest>(f_, l_);
-        CqlValueSet n_ = this.High_Intensity_Statin_Therapy(context);
-        IEnumerable<MedicationRequest> o_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(a_, g_);
+        CqlValueSet i_ = this.Moderate_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> j_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, i_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> k_ = context.Operators.Union<MedicationRequest>(h_, j_);
+        IEnumerable<MedicationRequest> l_ = context.Operators.Union<MedicationRequest>(f_, k_);
 
-        IEnumerable<MedicationRequest> q_(MedicationRequest MR) {
-            IEnumerable<Medication> ba_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? m_(MedicationRequest MR) {
+            IEnumerable<Medication> bc_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? bb_(Medication M) {
-                object bf_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object bg_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> bh_ = context.Operators.Split((string)bg_, "/");
-                string bi_ = context.Operators.Last<string>(bh_);
-                bool? bj_ = context.Operators.Equal(bf_, bi_);
-                CodeableConcept bk_ = M?.Code;
-                CqlConcept bl_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bk_);
-                CqlValueSet bm_ = this.High_Intensity_Statin_Therapy(context);
-                bool? bn_ = context.Operators.ConceptInValueSet(bl_, bm_);
-                bool? bo_ = context.Operators.And(bj_, bn_);
-                return bo_;
+            bool? bd_(Medication M) {
+                Id bf_ = M?.IdElement;
+                string bg_ = bf_?.Value;
+                DataType bh_ = MR?.Medication;
+                FhirString bj_ = bh_ is ResourceReference bi_ ? bi_.ReferenceElement : null;
+                string bk_ = bj_?.Value;
+                IEnumerable<string> bl_ = context.Operators.Split(bk_, "/");
+                string bm_ = context.Operators.Last<string>(bl_);
+                bool? bn_ = context.Operators.Equal(bg_, bm_);
+                CodeableConcept bo_ = M?.Code;
+                CqlConcept bp_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bo_);
+                CqlValueSet bq_ = this.High_Intensity_Statin_Therapy(context);
+                bool? br_ = context.Operators.ConceptInValueSet(bp_, bq_);
+                bool? bs_ = context.Operators.And(bn_, br_);
+                return bs_;
             }
 
-            IEnumerable<Medication> bc_ = context.Operators.Where<Medication>(ba_, bb_);
-            MedicationRequest bd_(Medication M) => MR;
-            IEnumerable<MedicationRequest> be_ = context.Operators.Select<Medication, MedicationRequest>(bc_, bd_);
+            bool? be_ = context.Operators.AnyRelated<Medication>(bc_, bd_);
             return be_;
         }
 
-        IEnumerable<MedicationRequest> r_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, q_);
-        IEnumerable<MedicationRequest> s_ = context.Operators.Union<MedicationRequest>(o_, r_);
-        IEnumerable<MedicationRequest> t_ = context.Operators.Union<MedicationRequest>(m_, s_);
+        IEnumerable<MedicationRequest> n_ = context.Operators.Where<MedicationRequest>(a_, m_);
+        CqlValueSet o_ = this.High_Intensity_Statin_Therapy(context);
+        IEnumerable<MedicationRequest> p_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, o_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> q_ = context.Operators.Union<MedicationRequest>(n_, p_);
+        IEnumerable<MedicationRequest> r_ = context.Operators.Union<MedicationRequest>(l_, q_);
 
-        bool? u_(MedicationRequest ActiveStatin) {
-            CqlInterval<CqlDate> bp_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveStatin);
-            CqlDate bq_ = bp_?.low;
-            CqlDateTime br_ = context.Operators.ConvertDateToDateTime(bq_);
-            CqlDate bt_ = bp_?.high;
-            CqlDateTime bu_ = context.Operators.ConvertDateToDateTime(bt_);
-            bool? bw_ = bp_?.lowClosed;
-            bool? by_ = bp_?.highClosed;
-            CqlInterval<CqlDateTime> bz_ = context.Operators.Interval(br_, bu_, bw_, by_);
-            CqlInterval<CqlDateTime> ca_ = this.Measurement_Period(context);
-            bool? cb_ = context.Operators.Overlaps(bz_, ca_, "day");
-            Code<MedicationRequest.MedicationrequestStatus> cc_ = ActiveStatin?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? cd_ = cc_?.Value;
-            string ce_ = context.Operators.Convert<string>(cd_);
-            string[] cf_ = [
+        bool? s_(MedicationRequest ActiveStatin) {
+            CqlInterval<CqlDate> bt_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveStatin);
+            CqlDate bu_ = bt_?.low;
+            CqlDateTime bv_ = context.Operators.ConvertDateToDateTime(bu_);
+            CqlDate bw_ = bt_?.high;
+            CqlDateTime bx_ = context.Operators.ConvertDateToDateTime(bw_);
+            bool? by_ = bt_?.lowClosed;
+            bool? bz_ = bt_?.highClosed;
+            CqlInterval<CqlDateTime> ca_ = context.Operators.Interval(bv_, bx_, by_, bz_);
+            CqlInterval<CqlDateTime> cb_ = this.Measurement_Period(context);
+            bool? cc_ = context.Operators.Overlaps(ca_, cb_, "day");
+            Code<MedicationRequest.MedicationrequestStatus> cd_ = ActiveStatin?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? ce_ = cd_?.Value;
+            string cf_ = context.Operators.Convert<string>(ce_);
+            string[] cg_ = [
                 "active",
                 "completed",
             ];
-            bool? cg_ = context.Operators.In<string>(ce_, (IEnumerable<string>)cf_);
-            bool? ch_ = context.Operators.And(cb_, cg_);
-            return ch_;
+            bool? ch_ = context.Operators.In<string>(cf_, (IEnumerable<string>)cg_);
+            bool? ci_ = context.Operators.And(cc_, ch_);
+            return ci_;
         }
 
-        IEnumerable<MedicationRequest> v_ = context.Operators.Where<MedicationRequest>(t_, u_);
-        return v_;
+        IEnumerable<MedicationRequest> t_ = context.Operators.Where<MedicationRequest>(r_, s_);
+        return t_;
     }
 
 

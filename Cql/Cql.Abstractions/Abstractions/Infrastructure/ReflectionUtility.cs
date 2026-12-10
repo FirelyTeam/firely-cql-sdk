@@ -6,7 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-namespace Hl7.Cql.Compiler.Infrastructure;
+namespace Hl7.Cql.Abstractions.Infrastructure;
 
 
 /// <summary>
@@ -94,10 +94,7 @@ internal static class ReflectionUtility
     public static MethodInfo GenericMethodDefinitionOf(
         Expression<Action> fnToMethodCall,
         [CallerArgumentExpression(nameof(fnToMethodCall))] string expression = "") =>
-        (MethodOf(fnToMethodCall, expression)
-            ?.GetGenericMethodDefinition())
-            ?? throw new InvalidOperationException($"Expression is not a generic method: '{expression}'.");
-
-    public static bool IsExtensionMethod(this MethodInfo info) =>
-        info.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), true);
+        MethodOf(fnToMethodCall, expression) is { IsGenericMethod: true } method
+            ? method.GetGenericMethodDefinition()
+            : throw new InvalidOperationException($"Expression is not a generic method: '{expression}'.");
 }

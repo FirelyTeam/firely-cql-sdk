@@ -22,17 +22,24 @@ namespace Hl7.Cql.CqlToElm
 
         public CultureInfo Culture { get; }
 
+        /// <summary>
+        /// Renders a type for a message. Some expressions rejected during validation carry no result
+        /// type, and the message describing a later failure on such an expression is built from it,
+        /// so a missing type renders the way <see cref="FunctionDef.ToString"/> renders one.
+        /// </summary>
+        private static string TypeName(TypeSpecifier? type) => type?.ToString() ?? "(missing)";
+
         public string AmbiguousType(string name, params string[] modelNames)
             => string.Format(Culture, Messages.AmbiguousTypeName, name, string.Join(", ", modelNames));
 
         public string CallIsAmbiguous(string name, Expression[] arguments, SignatureMatchResult[] others) {
-            var argTypeString = string.Join(", ", arguments.Select(a => a.resultTypeSpecifier.ToString()));
+            var argTypeString = string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
             // match cql-to-elm reference implementation (Java) error messages
             var errorSb = new StringBuilder();
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
             foreach (var match in others)
             {
-                var matchTypeString = string.Join(", ", match.Arguments.Select(od => od.Result.resultTypeSpecifier.ToString()));
+                var matchTypeString = string.Join(", ", match.Arguments.Select(od => TypeName(od.Result.resultTypeSpecifier)));
                 errorSb.AppendLine(CultureInfo.InvariantCulture, $"\t- {name}({matchTypeString})");
             }
             return errorSb.ToString();
@@ -40,24 +47,26 @@ namespace Hl7.Cql.CqlToElm
 
         public string CannotResolveCircularReference() =>
              Messages.CannotResolveCircularReference;
+        public string ConstructNotImplemented(string ruleName, string sourceText) =>
+            string.Format(Culture, Messages.ConstructNotImplemented, ruleName, sourceText);
         public string CouldNotResolveContextName(string contextName, params string[] modelNames) =>
             string.Format(Culture, Messages.CouldNotResolveContextName, contextName, string.Join(", ", modelNames));
         public string CouldNotResolveFunction(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", arguments.Select(t => t.resultTypeSpecifier.ToString())));
-        public string CouldNotResolveFunction(string functionName, params TypeSpecifier[] types) =>
-            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", types.Select(t => t.ToString())));
+            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
+        public string CouldNotResolveFunction(string functionName, params TypeSpecifier?[] types) =>
+            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", types.Select(TypeName)));
         public string CouldNotResolveInLibrary(string identifier, string library) =>
             string.Format(Culture, Messages.CouldNotResolveInLibrary, identifier, library);
         public string CouldNotResolveInCurrent(string identifier) =>
             string.Format(Culture, Messages.CouldNotResolveInCurrent, identifier);
-        public string CouldNotResolveLibrary(string name, string? version) =>
-             string.Format(Culture, Messages.CouldNotFindLibrary, name, version ?? Messages.Latest);
         public string CouldNotResolveModel(string name) =>
              string.Format(Culture, Messages.CouldNotResolveModel, name);
         public string ExpressionCannotBeLibraryRef(string library) =>
             string.Format(Culture, Messages.ExpressionCannotBeLibraryRef, library);
         public string FoundMultipleLibraries(string name) =>
             string.Format(Culture, Messages.FoundMultipleLibraries, name);        
+        public string FunctionRedefined(string name) =>
+            string.Format(Culture, Messages.FunctionRedefined, name);
         public string IdentifierAlreadyInUse(string name) =>
             string.Format(Culture, Messages.IdentifierAlreadyInUse, name);
         public string IdentifierAlreadyInScope(string name) =>
@@ -65,12 +74,18 @@ namespace Hl7.Cql.CqlToElm
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);
-        public string TypeFoundIsNotExpected(TypeSpecifier from, TypeSpecifier to) =>
-            string.Format(Culture, Messages.TypeFoundIsNotExpected, from, to);
+        public string TypeFoundIsNotExpected(TypeSpecifier found, TypeSpecifier expected) =>
+            string.Format(Culture, Messages.TypeFoundIsNotExpected, expected, found);
         public string UnexpectedLibraryReference() =>
             Messages.UnexpectedLibraryReference;
+        public string UnexpectedTypeReference() =>
+            Messages.UnexpectedTypeReference;
         public string UnableToResolveLibrary(string library, string? version = null) =>
           string.Format(Culture, Messages.UnableToResolveLibrary, library, version ?? "latest");
+        public string UnableToResolveLibraryOnIncludeCycle(string library, IEnumerable<string> librariesOnCycle) =>
+          string.Format(Culture, Messages.UnableToResolveLibraryOnIncludeCycle, library, string.Join(", which includes ", librariesOnCycle));
+        public string UnableToResolveReferenceLibrary(string library, string? version, IEnumerable<string> conflictingNames) =>
+          string.Format(Culture, Messages.UnableToResolveReferenceLibrary, library, version ?? "latest", string.Join(", ", conflictingNames.Distinct().Select(name => $"'{name}'")));
 
 
     }

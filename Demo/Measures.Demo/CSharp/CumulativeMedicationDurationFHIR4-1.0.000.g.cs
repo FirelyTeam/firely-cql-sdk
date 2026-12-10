@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CumulativeMedicationDurationFHIR4", "1.0.000")]
 public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISingleton<CumulativeMedicationDurationFHIR4_1_0_000>
 {
@@ -200,412 +200,352 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
     [CqlFunctionDefinition("ToDaily")]
     public decimal? ToDaily(CqlContext context, int? frequency, CqlQuantity period)
     {
-
-        decimal? a_() {
-
-            bool b_() {
-                string w_ = period?.unit;
-                bool? x_ = context.Operators.Equal(w_, "h");
-                return x_ ?? false;
-            }
-
-
-            bool c_() {
-                string y_ = period?.unit;
-                bool? z_ = context.Operators.Equal(y_, "min");
-                return z_ ?? false;
-            }
-
-
-            bool d_() {
-                string aa_ = period?.unit;
-                bool? ab_ = context.Operators.Equal(aa_, "s");
-                return ab_ ?? false;
-            }
-
-
-            bool e_() {
-                string ac_ = period?.unit;
-                bool? ad_ = context.Operators.Equal(ac_, "d");
-                return ad_ ?? false;
-            }
-
-
-            bool f_() {
-                string ae_ = period?.unit;
-                bool? af_ = context.Operators.Equal(ae_, "wk");
-                return af_ ?? false;
-            }
-
-
-            bool g_() {
-                string ag_ = period?.unit;
-                bool? ah_ = context.Operators.Equal(ag_, "mo");
-                return ah_ ?? false;
-            }
-
-
-            bool h_() {
-                string ai_ = period?.unit;
-                bool? aj_ = context.Operators.Equal(ai_, "a");
-                return aj_ ?? false;
-            }
-
-
-            bool i_() {
-                string ak_ = period?.unit;
-                bool? al_ = context.Operators.Equal(ak_, "hour");
-                return al_ ?? false;
-            }
-
-
-            bool j_() {
-                string am_ = period?.unit;
-                bool? an_ = context.Operators.Equal(am_, "minute");
-                return an_ ?? false;
-            }
-
-
-            bool k_() {
-                string ao_ = period?.unit;
-                bool? ap_ = context.Operators.Equal(ao_, "second");
-                return ap_ ?? false;
-            }
-
-
-            bool l_() {
-                string aq_ = period?.unit;
-                bool? ar_ = context.Operators.Equal(aq_, "day");
-                return ar_ ?? false;
-            }
-
-
-            bool m_() {
-                string as_ = period?.unit;
-                bool? at_ = context.Operators.Equal(as_, "week");
-                return at_ ?? false;
-            }
-
-
-            bool n_() {
-                string au_ = period?.unit;
-                bool? av_ = context.Operators.Equal(au_, "month");
-                return av_ ?? false;
-            }
-
-
-            bool o_() {
-                string aw_ = period?.unit;
-                bool? ax_ = context.Operators.Equal(aw_, "year");
-                return ax_ ?? false;
-            }
-
-
-            bool p_() {
-                string ay_ = period?.unit;
-                bool? az_ = context.Operators.Equal(ay_, "hours");
-                return az_ ?? false;
-            }
-
-
-            bool q_() {
-                string ba_ = period?.unit;
-                bool? bb_ = context.Operators.Equal(ba_, "minutes");
-                return bb_ ?? false;
-            }
-
-
-            bool r_() {
-                string bc_ = period?.unit;
-                bool? bd_ = context.Operators.Equal(bc_, "seconds");
-                return bd_ ?? false;
-            }
-
-
-            bool s_() {
-                string be_ = period?.unit;
-                bool? bf_ = context.Operators.Equal(be_, "days");
-                return bf_ ?? false;
-            }
-
-
-            bool t_() {
-                string bg_ = period?.unit;
-                bool? bh_ = context.Operators.Equal(bg_, "weeks");
-                return bh_ ?? false;
-            }
-
-
-            bool u_() {
-                string bi_ = period?.unit;
-                bool? bj_ = context.Operators.Equal(bi_, "months");
-                return bj_ ?? false;
-            }
-
-
-            bool v_() {
-                string bk_ = period?.unit;
-                bool? bl_ = context.Operators.Equal(bk_, "years");
-                return bl_ ?? false;
-            }
-
-            if (b_())
+        string a_ = period?.unit;
+        bool? b_ = context.Operators.Equal(a_, "h");
+        if (b_ ?? false)
+        {
+            decimal? c_ = context.Operators.ConvertIntegerToDecimal(frequency);
+            decimal? d_ = period?.value;
+            decimal? e_ = context.Operators.Divide(24.0m, d_);
+            decimal? f_ = context.Operators.Multiply(c_, e_);
+            return f_;
+        }
+        else
+        {
+            string g_ = period?.unit;
+            bool? h_ = context.Operators.Equal(g_, "min");
+            if (h_ ?? false)
             {
-                decimal? bm_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? bn_ = period?.value;
-                decimal? bo_ = context.Operators.Divide(24.0m, bn_);
-                decimal? bp_ = context.Operators.Multiply(bm_, bo_);
-                return bp_;
-            }
-            else if (c_())
-            {
-                decimal? bq_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? br_ = period?.value;
-                decimal? bs_ = context.Operators.Divide(24.0m, br_);
-                decimal? bt_ = context.Operators.Multiply(bq_, bs_);
-                decimal? bu_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? bv_ = context.Operators.Multiply(bt_, bu_);
-                return bv_;
-            }
-            else if (d_())
-            {
-                decimal? bw_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? bx_ = period?.value;
-                decimal? by_ = context.Operators.Divide(24.0m, bx_);
-                decimal? bz_ = context.Operators.Multiply(bw_, by_);
-                decimal? ca_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? cb_ = context.Operators.Multiply(bz_, ca_);
-                decimal? cd_ = context.Operators.Multiply(cb_, ca_);
-                return cd_;
-            }
-            else if (e_())
-            {
-                decimal? ce_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? cf_ = period?.value;
-                decimal? cg_ = context.Operators.Divide(24.0m, cf_);
-                decimal? ch_ = context.Operators.Multiply(ce_, cg_);
-                decimal? ci_ = context.Operators.ConvertIntegerToDecimal(24);
-                decimal? cj_ = context.Operators.Divide(ch_, ci_);
-                return cj_;
-            }
-            else if (f_())
-            {
-                decimal? ck_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? cl_ = period?.value;
-                decimal? cm_ = context.Operators.Divide(24.0m, cl_);
-                decimal? cn_ = context.Operators.Multiply(ck_, cm_);
-                int? co_ = context.Operators.Multiply(24, 7);
-                decimal? cp_ = context.Operators.ConvertIntegerToDecimal(co_);
-                decimal? cq_ = context.Operators.Divide(cn_, cp_);
-                return cq_;
-            }
-            else if (g_())
-            {
-                decimal? cr_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? cs_ = period?.value;
-                decimal? ct_ = context.Operators.Divide(24.0m, cs_);
-                decimal? cu_ = context.Operators.Multiply(cr_, ct_);
-                int? cv_ = context.Operators.Multiply(24, 30);
-                decimal? cw_ = context.Operators.ConvertIntegerToDecimal(cv_);
-                decimal? cx_ = context.Operators.Divide(cu_, cw_);
-                return cx_;
-            }
-            else if (h_())
-            {
-                decimal? cy_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? cz_ = period?.value;
-                decimal? da_ = context.Operators.Divide(24.0m, cz_);
-                decimal? db_ = context.Operators.Multiply(cy_, da_);
-                int? dc_ = context.Operators.Multiply(24, 365);
-                decimal? dd_ = context.Operators.ConvertIntegerToDecimal(dc_);
-                decimal? de_ = context.Operators.Divide(db_, dd_);
-                return de_;
-            }
-            else if (i_())
-            {
-                decimal? df_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? dg_ = period?.value;
-                decimal? dh_ = context.Operators.Divide(24.0m, dg_);
-                decimal? di_ = context.Operators.Multiply(df_, dh_);
-                return di_;
-            }
-            else if (j_())
-            {
-                decimal? dj_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? dk_ = period?.value;
-                decimal? dl_ = context.Operators.Divide(24.0m, dk_);
-                decimal? dm_ = context.Operators.Multiply(dj_, dl_);
-                decimal? dn_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? do_ = context.Operators.Multiply(dm_, dn_);
-                return do_;
-            }
-            else if (k_())
-            {
-                decimal? dp_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? dq_ = period?.value;
-                decimal? dr_ = context.Operators.Divide(24.0m, dq_);
-                decimal? ds_ = context.Operators.Multiply(dp_, dr_);
-                decimal? dt_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? du_ = context.Operators.Multiply(ds_, dt_);
-                decimal? dw_ = context.Operators.Multiply(du_, dt_);
-                return dw_;
-            }
-            else if (l_())
-            {
-                decimal? dx_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? dy_ = period?.value;
-                decimal? dz_ = context.Operators.Divide(24.0m, dy_);
-                decimal? ea_ = context.Operators.Multiply(dx_, dz_);
-                decimal? eb_ = context.Operators.ConvertIntegerToDecimal(24);
-                decimal? ec_ = context.Operators.Divide(ea_, eb_);
-                return ec_;
-            }
-            else if (m_())
-            {
-                decimal? ed_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? ee_ = period?.value;
-                decimal? ef_ = context.Operators.Divide(24.0m, ee_);
-                decimal? eg_ = context.Operators.Multiply(ed_, ef_);
-                int? eh_ = context.Operators.Multiply(24, 7);
-                decimal? ei_ = context.Operators.ConvertIntegerToDecimal(eh_);
-                decimal? ej_ = context.Operators.Divide(eg_, ei_);
-                return ej_;
-            }
-            else if (n_())
-            {
-                decimal? ek_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? el_ = period?.value;
-                decimal? em_ = context.Operators.Divide(24.0m, el_);
-                decimal? en_ = context.Operators.Multiply(ek_, em_);
-                int? eo_ = context.Operators.Multiply(24, 30);
-                decimal? ep_ = context.Operators.ConvertIntegerToDecimal(eo_);
-                decimal? eq_ = context.Operators.Divide(en_, ep_);
-                return eq_;
-            }
-            else if (o_())
-            {
-                decimal? er_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? es_ = period?.value;
-                decimal? et_ = context.Operators.Divide(24.0m, es_);
-                decimal? eu_ = context.Operators.Multiply(er_, et_);
-                int? ev_ = context.Operators.Multiply(24, 365);
-                decimal? ew_ = context.Operators.ConvertIntegerToDecimal(ev_);
-                decimal? ex_ = context.Operators.Divide(eu_, ew_);
-                return ex_;
-            }
-            else if (p_())
-            {
-                decimal? ey_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? ez_ = period?.value;
-                decimal? fa_ = context.Operators.Divide(24.0m, ez_);
-                decimal? fb_ = context.Operators.Multiply(ey_, fa_);
-                return fb_;
-            }
-            else if (q_())
-            {
-                decimal? fc_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? fd_ = period?.value;
-                decimal? fe_ = context.Operators.Divide(24.0m, fd_);
-                decimal? ff_ = context.Operators.Multiply(fc_, fe_);
-                decimal? fg_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? fh_ = context.Operators.Multiply(ff_, fg_);
-                return fh_;
-            }
-            else if (r_())
-            {
-                decimal? fi_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? fj_ = period?.value;
-                decimal? fk_ = context.Operators.Divide(24.0m, fj_);
-                decimal? fl_ = context.Operators.Multiply(fi_, fk_);
-                decimal? fm_ = context.Operators.ConvertIntegerToDecimal(60);
-                decimal? fn_ = context.Operators.Multiply(fl_, fm_);
-                decimal? fp_ = context.Operators.Multiply(fn_, fm_);
-                return fp_;
-            }
-            else if (s_())
-            {
-                decimal? fq_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? fr_ = period?.value;
-                decimal? fs_ = context.Operators.Divide(24.0m, fr_);
-                decimal? ft_ = context.Operators.Multiply(fq_, fs_);
-                decimal? fu_ = context.Operators.ConvertIntegerToDecimal(24);
-                decimal? fv_ = context.Operators.Divide(ft_, fu_);
-                return fv_;
-            }
-            else if (t_())
-            {
-                decimal? fw_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? fx_ = period?.value;
-                decimal? fy_ = context.Operators.Divide(24.0m, fx_);
-                decimal? fz_ = context.Operators.Multiply(fw_, fy_);
-                int? ga_ = context.Operators.Multiply(24, 7);
-                decimal? gb_ = context.Operators.ConvertIntegerToDecimal(ga_);
-                decimal? gc_ = context.Operators.Divide(fz_, gb_);
-                return gc_;
-            }
-            else if (u_())
-            {
-                decimal? gd_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? ge_ = period?.value;
-                decimal? gf_ = context.Operators.Divide(24.0m, ge_);
-                decimal? gg_ = context.Operators.Multiply(gd_, gf_);
-                int? gh_ = context.Operators.Multiply(24, 30);
-                decimal? gi_ = context.Operators.ConvertIntegerToDecimal(gh_);
-                decimal? gj_ = context.Operators.Divide(gg_, gi_);
-                return gj_;
-            }
-            else if (v_())
-            {
-                decimal? gk_ = context.Operators.ConvertIntegerToDecimal(frequency);
-                decimal? gl_ = period?.value;
-                decimal? gm_ = context.Operators.Divide(24.0m, gl_);
-                decimal? gn_ = context.Operators.Multiply(gk_, gm_);
-                int? go_ = context.Operators.Multiply(24, 365);
-                decimal? gp_ = context.Operators.ConvertIntegerToDecimal(go_);
-                decimal? gq_ = context.Operators.Divide(gn_, gp_);
-                return gq_;
+                decimal? i_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                decimal? j_ = period?.value;
+                decimal? k_ = context.Operators.Divide(24.0m, j_);
+                decimal? l_ = context.Operators.Multiply(i_, k_);
+                decimal? m_ = context.Operators.ConvertIntegerToDecimal(60);
+                decimal? n_ = context.Operators.Multiply(l_, m_);
+                return n_;
             }
             else
             {
-                string gr_ = this.ErrorLevel(context);
-                string gs_ = period?.unit;
-                string gt_ = context.Operators.Concatenate("Unknown unit ", gs_ ?? "");
-                object gu_ = context.Operators.Message<object>((object)null, "CMDLogic.ToDaily.UnknownUnit", gr_, gt_);
-                return gu_ as decimal?;
-            };
+                string o_ = period?.unit;
+                bool? p_ = context.Operators.Equal(o_, "s");
+                if (p_ ?? false)
+                {
+                    decimal? q_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                    decimal? r_ = period?.value;
+                    decimal? s_ = context.Operators.Divide(24.0m, r_);
+                    decimal? t_ = context.Operators.Multiply(q_, s_);
+                    decimal? u_ = context.Operators.ConvertIntegerToDecimal(60);
+                    decimal? v_ = context.Operators.Multiply(t_, u_);
+                    decimal? w_ = context.Operators.Multiply(v_, u_);
+                    return w_;
+                }
+                else
+                {
+                    string x_ = period?.unit;
+                    bool? y_ = context.Operators.Equal(x_, "d");
+                    if (y_ ?? false)
+                    {
+                        decimal? z_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                        decimal? aa_ = period?.value;
+                        decimal? ab_ = context.Operators.Divide(24.0m, aa_);
+                        decimal? ac_ = context.Operators.Multiply(z_, ab_);
+                        decimal? ad_ = context.Operators.ConvertIntegerToDecimal(24);
+                        decimal? ae_ = context.Operators.Divide(ac_, ad_);
+                        return ae_;
+                    }
+                    else
+                    {
+                        string af_ = period?.unit;
+                        bool? ag_ = context.Operators.Equal(af_, "wk");
+                        if (ag_ ?? false)
+                        {
+                            decimal? ah_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                            decimal? ai_ = period?.value;
+                            decimal? aj_ = context.Operators.Divide(24.0m, ai_);
+                            decimal? ak_ = context.Operators.Multiply(ah_, aj_);
+                            int? al_ = context.Operators.Multiply(24, 7);
+                            decimal? am_ = context.Operators.ConvertIntegerToDecimal(al_);
+                            decimal? an_ = context.Operators.Divide(ak_, am_);
+                            return an_;
+                        }
+                        else
+                        {
+                            string ao_ = period?.unit;
+                            bool? ap_ = context.Operators.Equal(ao_, "mo");
+                            if (ap_ ?? false)
+                            {
+                                decimal? aq_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                decimal? ar_ = period?.value;
+                                decimal? as_ = context.Operators.Divide(24.0m, ar_);
+                                decimal? at_ = context.Operators.Multiply(aq_, as_);
+                                int? au_ = context.Operators.Multiply(24, 30);
+                                decimal? av_ = context.Operators.ConvertIntegerToDecimal(au_);
+                                decimal? aw_ = context.Operators.Divide(at_, av_);
+                                return aw_;
+                            }
+                            else
+                            {
+                                string ax_ = period?.unit;
+                                bool? ay_ = context.Operators.Equal(ax_, "a");
+                                if (ay_ ?? false)
+                                {
+                                    decimal? az_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                    decimal? ba_ = period?.value;
+                                    decimal? bb_ = context.Operators.Divide(24.0m, ba_);
+                                    decimal? bc_ = context.Operators.Multiply(az_, bb_);
+                                    int? bd_ = context.Operators.Multiply(24, 365);
+                                    decimal? be_ = context.Operators.ConvertIntegerToDecimal(bd_);
+                                    decimal? bf_ = context.Operators.Divide(bc_, be_);
+                                    return bf_;
+                                }
+                                else
+                                {
+                                    string bg_ = period?.unit;
+                                    bool? bh_ = context.Operators.Equal(bg_, "hour");
+                                    if (bh_ ?? false)
+                                    {
+                                        decimal? bi_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                        decimal? bj_ = period?.value;
+                                        decimal? bk_ = context.Operators.Divide(24.0m, bj_);
+                                        decimal? bl_ = context.Operators.Multiply(bi_, bk_);
+                                        return bl_;
+                                    }
+                                    else
+                                    {
+                                        string bm_ = period?.unit;
+                                        bool? bn_ = context.Operators.Equal(bm_, "minute");
+                                        if (bn_ ?? false)
+                                        {
+                                            decimal? bo_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                            decimal? bp_ = period?.value;
+                                            decimal? bq_ = context.Operators.Divide(24.0m, bp_);
+                                            decimal? br_ = context.Operators.Multiply(bo_, bq_);
+                                            decimal? bs_ = context.Operators.ConvertIntegerToDecimal(60);
+                                            decimal? bt_ = context.Operators.Multiply(br_, bs_);
+                                            return bt_;
+                                        }
+                                        else
+                                        {
+                                            string bu_ = period?.unit;
+                                            bool? bv_ = context.Operators.Equal(bu_, "second");
+                                            if (bv_ ?? false)
+                                            {
+                                                decimal? bw_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                decimal? bx_ = period?.value;
+                                                decimal? by_ = context.Operators.Divide(24.0m, bx_);
+                                                decimal? bz_ = context.Operators.Multiply(bw_, by_);
+                                                decimal? ca_ = context.Operators.ConvertIntegerToDecimal(60);
+                                                decimal? cb_ = context.Operators.Multiply(bz_, ca_);
+                                                decimal? cc_ = context.Operators.Multiply(cb_, ca_);
+                                                return cc_;
+                                            }
+                                            else
+                                            {
+                                                string cd_ = period?.unit;
+                                                bool? ce_ = context.Operators.Equal(cd_, "day");
+                                                if (ce_ ?? false)
+                                                {
+                                                    decimal? cf_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                    decimal? cg_ = period?.value;
+                                                    decimal? ch_ = context.Operators.Divide(24.0m, cg_);
+                                                    decimal? ci_ = context.Operators.Multiply(cf_, ch_);
+                                                    decimal? cj_ = context.Operators.ConvertIntegerToDecimal(24);
+                                                    decimal? ck_ = context.Operators.Divide(ci_, cj_);
+                                                    return ck_;
+                                                }
+                                                else
+                                                {
+                                                    string cl_ = period?.unit;
+                                                    bool? cm_ = context.Operators.Equal(cl_, "week");
+                                                    if (cm_ ?? false)
+                                                    {
+                                                        decimal? cn_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                        decimal? co_ = period?.value;
+                                                        decimal? cp_ = context.Operators.Divide(24.0m, co_);
+                                                        decimal? cq_ = context.Operators.Multiply(cn_, cp_);
+                                                        int? cr_ = context.Operators.Multiply(24, 7);
+                                                        decimal? cs_ = context.Operators.ConvertIntegerToDecimal(cr_);
+                                                        decimal? ct_ = context.Operators.Divide(cq_, cs_);
+                                                        return ct_;
+                                                    }
+                                                    else
+                                                    {
+                                                        string cu_ = period?.unit;
+                                                        bool? cv_ = context.Operators.Equal(cu_, "month");
+                                                        if (cv_ ?? false)
+                                                        {
+                                                            decimal? cw_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                            decimal? cx_ = period?.value;
+                                                            decimal? cy_ = context.Operators.Divide(24.0m, cx_);
+                                                            decimal? cz_ = context.Operators.Multiply(cw_, cy_);
+                                                            int? da_ = context.Operators.Multiply(24, 30);
+                                                            decimal? db_ = context.Operators.ConvertIntegerToDecimal(da_);
+                                                            decimal? dc_ = context.Operators.Divide(cz_, db_);
+                                                            return dc_;
+                                                        }
+                                                        else
+                                                        {
+                                                            string dd_ = period?.unit;
+                                                            bool? de_ = context.Operators.Equal(dd_, "year");
+                                                            if (de_ ?? false)
+                                                            {
+                                                                decimal? df_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                decimal? dg_ = period?.value;
+                                                                decimal? dh_ = context.Operators.Divide(24.0m, dg_);
+                                                                decimal? di_ = context.Operators.Multiply(df_, dh_);
+                                                                int? dj_ = context.Operators.Multiply(24, 365);
+                                                                decimal? dk_ = context.Operators.ConvertIntegerToDecimal(dj_);
+                                                                decimal? dl_ = context.Operators.Divide(di_, dk_);
+                                                                return dl_;
+                                                            }
+                                                            else
+                                                            {
+                                                                string dm_ = period?.unit;
+                                                                bool? dn_ = context.Operators.Equal(dm_, "hours");
+                                                                if (dn_ ?? false)
+                                                                {
+                                                                    decimal? do_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                    decimal? dp_ = period?.value;
+                                                                    decimal? dq_ = context.Operators.Divide(24.0m, dp_);
+                                                                    decimal? dr_ = context.Operators.Multiply(do_, dq_);
+                                                                    return dr_;
+                                                                }
+                                                                else
+                                                                {
+                                                                    string ds_ = period?.unit;
+                                                                    bool? dt_ = context.Operators.Equal(ds_, "minutes");
+                                                                    if (dt_ ?? false)
+                                                                    {
+                                                                        decimal? du_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                        decimal? dv_ = period?.value;
+                                                                        decimal? dw_ = context.Operators.Divide(24.0m, dv_);
+                                                                        decimal? dx_ = context.Operators.Multiply(du_, dw_);
+                                                                        decimal? dy_ = context.Operators.ConvertIntegerToDecimal(60);
+                                                                        decimal? dz_ = context.Operators.Multiply(dx_, dy_);
+                                                                        return dz_;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        string ea_ = period?.unit;
+                                                                        bool? eb_ = context.Operators.Equal(ea_, "seconds");
+                                                                        if (eb_ ?? false)
+                                                                        {
+                                                                            decimal? ec_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                            decimal? ed_ = period?.value;
+                                                                            decimal? ee_ = context.Operators.Divide(24.0m, ed_);
+                                                                            decimal? ef_ = context.Operators.Multiply(ec_, ee_);
+                                                                            decimal? eg_ = context.Operators.ConvertIntegerToDecimal(60);
+                                                                            decimal? eh_ = context.Operators.Multiply(ef_, eg_);
+                                                                            decimal? ei_ = context.Operators.Multiply(eh_, eg_);
+                                                                            return ei_;
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            string ej_ = period?.unit;
+                                                                            bool? ek_ = context.Operators.Equal(ej_, "days");
+                                                                            if (ek_ ?? false)
+                                                                            {
+                                                                                decimal? el_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                                decimal? em_ = period?.value;
+                                                                                decimal? en_ = context.Operators.Divide(24.0m, em_);
+                                                                                decimal? eo_ = context.Operators.Multiply(el_, en_);
+                                                                                decimal? ep_ = context.Operators.ConvertIntegerToDecimal(24);
+                                                                                decimal? eq_ = context.Operators.Divide(eo_, ep_);
+                                                                                return eq_;
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                string er_ = period?.unit;
+                                                                                bool? es_ = context.Operators.Equal(er_, "weeks");
+                                                                                if (es_ ?? false)
+                                                                                {
+                                                                                    decimal? et_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                                    decimal? eu_ = period?.value;
+                                                                                    decimal? ev_ = context.Operators.Divide(24.0m, eu_);
+                                                                                    decimal? ew_ = context.Operators.Multiply(et_, ev_);
+                                                                                    int? ex_ = context.Operators.Multiply(24, 7);
+                                                                                    decimal? ey_ = context.Operators.ConvertIntegerToDecimal(ex_);
+                                                                                    decimal? ez_ = context.Operators.Divide(ew_, ey_);
+                                                                                    return ez_;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    string fa_ = period?.unit;
+                                                                                    bool? fb_ = context.Operators.Equal(fa_, "months");
+                                                                                    if (fb_ ?? false)
+                                                                                    {
+                                                                                        decimal? fc_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                                        decimal? fd_ = period?.value;
+                                                                                        decimal? fe_ = context.Operators.Divide(24.0m, fd_);
+                                                                                        decimal? ff_ = context.Operators.Multiply(fc_, fe_);
+                                                                                        int? fg_ = context.Operators.Multiply(24, 30);
+                                                                                        decimal? fh_ = context.Operators.ConvertIntegerToDecimal(fg_);
+                                                                                        decimal? fi_ = context.Operators.Divide(ff_, fh_);
+                                                                                        return fi_;
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        string fj_ = period?.unit;
+                                                                                        bool? fk_ = context.Operators.Equal(fj_, "years");
+                                                                                        if (fk_ ?? false)
+                                                                                        {
+                                                                                            decimal? fl_ = context.Operators.ConvertIntegerToDecimal(frequency);
+                                                                                            decimal? fm_ = period?.value;
+                                                                                            decimal? fn_ = context.Operators.Divide(24.0m, fm_);
+                                                                                            decimal? fo_ = context.Operators.Multiply(fl_, fn_);
+                                                                                            int? fp_ = context.Operators.Multiply(24, 365);
+                                                                                            decimal? fq_ = context.Operators.ConvertIntegerToDecimal(fp_);
+                                                                                            decimal? fr_ = context.Operators.Divide(fo_, fq_);
+                                                                                            return fr_;
+                                                                                        }
+                                                                                        else
+                                                                                        {
+                                                                                            string fs_ = this.ErrorLevel(context);
+                                                                                            string ft_ = period?.unit;
+                                                                                            string fu_ = context.Operators.Concatenate("Unknown unit ", ft_ ?? "");
+                                                                                            object fv_ = context.Operators.Message<object>((object)null, "CMDLogic.ToDaily.UnknownUnit", fs_, fu_);
+                                                                                            return fv_ as decimal?;
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-
-        return a_();
     }
 
 
     [CqlFunctionDefinition("ToDaily")]
     public decimal? ToDaily(CqlContext context, CqlCode frequency)
     {
-
-        decimal? a_() {
-
-            bool b_() {
-                CqlCode c_ = this.C(context);
-                bool? d_ = context.Operators.Equal(frequency, c_);
-                return d_ ?? false;
-            }
-
-            if (b_())
-            {
-                return 3.0m;
-            }
-            else
-            {
-                string e_ = this.ErrorLevel(context);
-                string f_ = frequency?.code;
-                string g_ = context.Operators.Concatenate("Unknown frequency code ", f_ ?? "");
-                object h_ = context.Operators.Message<object>((object)null, "CMDLogic.ToDaily.UnknownFrequencyCode", e_, g_);
-                return h_ as decimal?;
-            };
+        CqlCode a_ = this.C(context);
+        bool? b_ = context.Operators.Equal(frequency, a_);
+        if (b_ ?? false)
+        {
+            return 3.0m;
         }
-
-        return a_();
+        else
+        {
+            string c_ = this.ErrorLevel(context);
+            string d_ = frequency?.code;
+            string e_ = context.Operators.Concatenate("Unknown frequency code ", d_ ?? "");
+            object f_ = context.Operators.Message<object>((object)null, "CMDLogic.ToDaily.UnknownFrequencyCode", c_, e_);
+            return f_ as decimal?;
+        }
     }
 
 
@@ -617,145 +557,92 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
         ];
 
         CqlInterval<CqlDateTime> b_(MedicationRequest R) {
-
-            CqlInterval<CqlDateTime> f_() {
-
-                bool g_() {
-                    List<Dosage> h_ = R?.DosageInstruction;
-                    Dosage i_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)h_);
-                    Timing j_ = i_?.Timing;
-                    Timing.RepeatComponent k_ = j_?.Repeat;
-                    DataType l_ = k_?.Bounds;
-                    CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, l_ as Period);
-                    CqlDateTime n_ = context.Operators.End(m_);
-                    Dosage p_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)h_);
-                    Timing q_ = p_?.Timing;
-                    Timing.RepeatComponent r_ = q_?.Repeat;
-                    DataType s_ = r_?.Bounds;
-                    CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, s_ as Period);
-                    CqlDateTime u_ = context.Operators.End(t_);
-                    CqlDateTime v_ = context.Operators.MaxValue<CqlDateTime>();
-                    bool? w_ = context.Operators.Equal(u_, v_);
-                    bool? x_ = context.Operators.Or((bool?)(n_ is null), w_);
-                    bool? y_ = context.Operators.Not(x_);
-                    return y_ ?? false;
-                }
-
-                if (g_())
-                {
-                    List<Dosage> z_ = R?.DosageInstruction;
-                    Dosage aa_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)z_);
-                    Timing ab_ = aa_?.Timing;
-                    Timing.RepeatComponent ac_ = ab_?.Repeat;
-                    DataType ad_ = ac_?.Bounds;
-                    CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ad_ as Period);
-                    CqlDateTime af_ = context.Operators.Start(ae_);
-                    MedicationRequest.DispenseRequestComponent ag_ = R?.DispenseRequest;
-                    Period ah_ = ag_?.ValidityPeriod;
-                    CqlInterval<CqlDateTime> ai_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ah_);
-                    CqlDateTime aj_ = context.Operators.Start(ai_);
-                    FhirDateTime ak_ = R?.AuthoredOnElement;
-                    CqlDateTime al_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, ak_);
-                    Dosage an_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)z_);
-                    Timing ao_ = an_?.Timing;
-                    Timing.RepeatComponent ap_ = ao_?.Repeat;
-                    DataType aq_ = ap_?.Bounds;
-                    CqlInterval<CqlDateTime> ar_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, aq_ as Period);
-                    CqlDateTime as_ = context.Operators.End(ar_);
-                    CqlInterval<CqlDateTime> at_ = context.Operators.Interval((af_ ?? aj_) ?? al_, as_, true, true);
-                    return at_;
-                }
-                else
-                {
-                    List<Dosage> au_ = R?.DosageInstruction;
-                    Dosage av_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing aw_ = av_?.Timing;
-                    Timing.RepeatComponent ax_ = aw_?.Repeat;
-                    DataType ay_ = ax_?.Bounds;
-                    CqlInterval<CqlDateTime> az_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ay_ as Period);
-                    CqlDateTime ba_ = context.Operators.Start(az_);
-                    MedicationRequest.DispenseRequestComponent bb_ = R?.DispenseRequest;
-                    Period bc_ = bb_?.ValidityPeriod;
-                    CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, bc_);
-                    CqlDateTime be_ = context.Operators.Start(bd_);
-                    FhirDateTime bf_ = R?.AuthoredOnElement;
-                    CqlDateTime bg_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, bf_);
-                    Dosage bi_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing bj_ = bi_?.Timing;
-                    Timing.RepeatComponent bk_ = bj_?.Repeat;
-                    DataType bl_ = bk_?.Bounds;
-                    CqlInterval<CqlDateTime> bm_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, bl_ as Period);
-                    CqlDateTime bn_ = context.Operators.Start(bm_);
-                    Period bp_ = bb_?.ValidityPeriod;
-                    CqlInterval<CqlDateTime> bq_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, bp_);
-                    CqlDateTime br_ = context.Operators.Start(bq_);
-                    CqlDateTime bt_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, bf_);
-                    Duration bv_ = bb_?.ExpectedSupplyDuration;
-                    CqlQuantity bw_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bv_);
-                    Quantity by_ = bb_?.Quantity;
-                    CqlQuantity bz_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, by_);
-                    Dosage cb_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    List<Dosage.DoseAndRateComponent> cc_ = cb_?.DoseAndRate;
-                    Dosage.DoseAndRateComponent cd_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)cc_);
-                    DataType ce_ = cd_?.Dose;
-                    CqlInterval<CqlQuantity> cf_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ce_ as Range);
-                    CqlQuantity cg_ = context.Operators.End(cf_);
-                    Dosage ci_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    List<Dosage.DoseAndRateComponent> cj_ = ci_?.DoseAndRate;
-                    Dosage.DoseAndRateComponent ck_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)cj_);
-                    DataType cl_ = ck_?.Dose;
-                    CqlQuantity cm_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, cl_ as Quantity);
-                    Dosage co_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing cp_ = co_?.Timing;
-                    Timing.RepeatComponent cq_ = cp_?.Repeat;
-                    PositiveInt cr_ = cq_?.FrequencyMaxElement;
-                    Integer cs_ = context.Operators.Convert<Integer>(cr_);
-                    Dosage cu_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing cv_ = cu_?.Timing;
-                    Timing.RepeatComponent cw_ = cv_?.Repeat;
-                    PositiveInt cx_ = cw_?.FrequencyElement;
-                    Integer cy_ = context.Operators.Convert<Integer>(cx_);
-                    int? cz_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, cs_ ?? cy_);
-                    Dosage db_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing dc_ = db_?.Timing;
-                    Timing.RepeatComponent dd_ = dc_?.Repeat;
-                    FhirDecimal de_ = dd_?.PeriodElement;
-                    decimal? df_ = FHIRHelpers_4_0_001.Instance.ToDecimal(context, de_);
-                    Dosage dh_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing di_ = dh_?.Timing;
-                    Timing.RepeatComponent dj_ = di_?.Repeat;
-                    Code<Timing.UnitsOfTime> dk_ = dj_?.PeriodUnitElement;
-                    Timing.UnitsOfTime? dl_ = dk_?.Value;
-                    string dm_ = context.Operators.Convert<string>(dl_);
-                    decimal? dn_ = this.ToDaily(context, cz_, new CqlQuantity(df_, dm_));
-                    Dosage dp_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)au_);
-                    Timing dq_ = dp_?.Timing;
-                    Timing.RepeatComponent dr_ = dq_?.Repeat;
-                    List<Time> ds_ = dr_?.TimeOfDayElement;
-                    int? dt_ = context.Operators.Count<Time>((IEnumerable<Time>)ds_);
-                    decimal? du_ = context.Operators.ConvertIntegerToDecimal(dt_);
-                    CqlQuantity dv_ = context.Operators.ConvertDecimalToQuantity((dn_ ?? du_) ?? 1.0m);
-                    CqlQuantity dw_ = context.Operators.Multiply(cg_ ?? cm_, dv_);
-                    CqlQuantity dx_ = context.Operators.Divide(bz_, dw_);
-                    UnsignedInt dz_ = bb_?.NumberOfRepeatsAllowedElement;
-                    Integer ea_ = context.Operators.Convert<Integer>(dz_);
-                    int? eb_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, ea_);
-                    int? ec_ = context.Operators.Add(1, eb_ ?? 0);
-                    CqlQuantity ed_ = context.Operators.ConvertIntegerToQuantity(ec_);
-                    CqlQuantity ee_ = context.Operators.Multiply(bw_ ?? dx_, ed_);
-                    CqlDateTime ef_ = context.Operators.Add((bn_ ?? br_) ?? bt_, ee_);
-                    CqlInterval<CqlDateTime> eg_ = context.Operators.Interval((ba_ ?? be_) ?? bg_, ef_, true, true);
-                    return eg_;
-                };
+            List<Dosage> e_ = R?.DosageInstruction;
+            Dosage f_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)e_);
+            Timing g_ = f_?.Timing;
+            Timing.RepeatComponent h_ = g_?.Repeat;
+            DataType i_ = h_?.Bounds;
+            CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, i_ as Period);
+            CqlDateTime k_ = context.Operators.End(j_);
+            CqlDateTime l_ = context.Operators.MaxValue<CqlDateTime>();
+            bool? m_ = context.Operators.Equal(k_, l_);
+            bool? n_ = context.Operators.Or((bool?)(k_ is null), m_);
+            bool? o_ = context.Operators.Not(n_);
+            if (o_ ?? false)
+            {
+                List<Dosage> p_ = R?.DosageInstruction;
+                Dosage q_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
+                Timing r_ = q_?.Timing;
+                Timing.RepeatComponent s_ = r_?.Repeat;
+                DataType t_ = s_?.Bounds;
+                CqlInterval<CqlDateTime> u_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, t_ as Period);
+                CqlDateTime v_ = context.Operators.Start(u_);
+                MedicationRequest.DispenseRequestComponent w_ = R?.DispenseRequest;
+                Period x_ = w_?.ValidityPeriod;
+                CqlInterval<CqlDateTime> y_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, x_);
+                CqlDateTime z_ = context.Operators.Start(y_);
+                FhirDateTime aa_ = R?.AuthoredOnElement;
+                CqlDateTime ab_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, aa_);
+                CqlDateTime ac_ = context.Operators.End(u_);
+                CqlInterval<CqlDateTime> ad_ = context.Operators.Interval((v_ ?? z_) ?? ab_, ac_, true, true);
+                return ad_;
             }
-
-            return f_();
+            else
+            {
+                List<Dosage> ae_ = R?.DosageInstruction;
+                Dosage af_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)ae_);
+                Timing ag_ = af_?.Timing;
+                Timing.RepeatComponent ah_ = ag_?.Repeat;
+                DataType ai_ = ah_?.Bounds;
+                CqlInterval<CqlDateTime> aj_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ai_ as Period);
+                CqlDateTime ak_ = context.Operators.Start(aj_);
+                MedicationRequest.DispenseRequestComponent al_ = R?.DispenseRequest;
+                Period am_ = al_?.ValidityPeriod;
+                CqlInterval<CqlDateTime> an_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, am_);
+                CqlDateTime ao_ = context.Operators.Start(an_);
+                FhirDateTime ap_ = R?.AuthoredOnElement;
+                CqlDateTime aq_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, ap_);
+                Duration ar_ = al_?.ExpectedSupplyDuration;
+                CqlQuantity as_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ar_);
+                Quantity at_ = al_?.Quantity;
+                CqlQuantity au_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, at_);
+                List<Dosage.DoseAndRateComponent> av_ = af_?.DoseAndRate;
+                Dosage.DoseAndRateComponent aw_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)av_);
+                DataType ax_ = aw_?.Dose;
+                CqlInterval<CqlQuantity> ay_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, ax_ as Range);
+                CqlQuantity az_ = context.Operators.End(ay_);
+                CqlQuantity ba_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ax_ as Quantity);
+                PositiveInt bb_ = ah_?.FrequencyMaxElement;
+                PositiveInt bc_ = ah_?.FrequencyElement;
+                Integer bd_ = context.Operators.Convert<Integer>(bb_ ?? bc_);
+                int? be_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, bd_);
+                FhirDecimal bf_ = ah_?.PeriodElement;
+                decimal? bg_ = FHIRHelpers_4_0_001.Instance.ToDecimal(context, bf_);
+                Code<Timing.UnitsOfTime> bh_ = ah_?.PeriodUnitElement;
+                Timing.UnitsOfTime? bi_ = bh_?.Value;
+                string bj_ = context.Operators.Convert<string>(bi_);
+                decimal? bk_ = this.ToDaily(context, be_, new CqlQuantity(bg_, bj_));
+                List<Time> bl_ = ah_?.TimeOfDayElement;
+                int? bm_ = context.Operators.Count<Time>((IEnumerable<Time>)bl_);
+                decimal? bn_ = context.Operators.ConvertIntegerToDecimal(bm_);
+                CqlQuantity bo_ = context.Operators.ConvertDecimalToQuantity((bk_ ?? bn_) ?? 1.0m);
+                CqlQuantity bp_ = context.Operators.Multiply(az_ ?? ba_, bo_);
+                CqlQuantity bq_ = context.Operators.Divide(au_, bp_);
+                UnsignedInt br_ = al_?.NumberOfRepeatsAllowedElement;
+                Integer bs_ = context.Operators.Convert<Integer>(br_);
+                int? bt_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, bs_);
+                int? bu_ = context.Operators.Add(1, bt_ ?? 0);
+                CqlQuantity bv_ = context.Operators.ConvertIntegerToQuantity(bu_);
+                CqlQuantity bw_ = context.Operators.Multiply(as_ ?? bq_, bv_);
+                CqlDateTime bx_ = context.Operators.Add((ak_ ?? ao_) ?? aq_, bw_);
+                CqlInterval<CqlDateTime> by_ = context.Operators.Interval((ak_ ?? ao_) ?? aq_, bx_, true, true);
+                return by_;
+            }
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.Select<MedicationRequest, CqlInterval<CqlDateTime>>((IEnumerable<MedicationRequest>)a_, b_);
-        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(c_);
-        CqlInterval<CqlDateTime> e_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(d_);
-        return e_;
+        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.SelectDistinct<MedicationRequest, CqlInterval<CqlDateTime>>((IEnumerable<MedicationRequest>)a_, b_);
+        CqlInterval<CqlDateTime> d_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(c_);
+        return d_;
     }
 
 
@@ -767,67 +654,47 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
         ];
 
         CqlInterval<CqlDateTime> b_(MedicationDispense D) {
-            FhirDateTime f_ = D?.WhenHandedOverElement;
-            FhirDateTime g_ = D?.WhenPreparedElement;
-            CqlDateTime h_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, f_ ?? g_);
-            CqlDateTime k_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, f_ ?? g_);
-            Quantity l_ = D?.DaysSupply;
-            CqlQuantity m_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, l_);
-            Quantity n_ = D?.Quantity;
-            CqlQuantity o_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, n_);
-            List<Dosage> p_ = D?.DosageInstruction;
-            Dosage q_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            List<Dosage.DoseAndRateComponent> r_ = q_?.DoseAndRate;
-            Dosage.DoseAndRateComponent s_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)r_);
-            DataType t_ = s_?.Dose;
-            CqlInterval<CqlQuantity> u_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, t_ as Range);
-            CqlQuantity v_ = context.Operators.End(u_);
-            Dosage x_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            List<Dosage.DoseAndRateComponent> y_ = x_?.DoseAndRate;
-            Dosage.DoseAndRateComponent z_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)y_);
-            DataType aa_ = z_?.Dose;
-            CqlQuantity ab_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, aa_ as Quantity);
-            Dosage ad_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            Timing ae_ = ad_?.Timing;
-            Timing.RepeatComponent af_ = ae_?.Repeat;
-            PositiveInt ag_ = af_?.FrequencyMaxElement;
-            Integer ah_ = context.Operators.Convert<Integer>(ag_);
-            Dosage aj_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            Timing ak_ = aj_?.Timing;
-            Timing.RepeatComponent al_ = ak_?.Repeat;
-            PositiveInt am_ = al_?.FrequencyElement;
-            Integer an_ = context.Operators.Convert<Integer>(am_);
-            int? ao_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, ah_ ?? an_);
-            Dosage aq_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            Timing ar_ = aq_?.Timing;
-            Timing.RepeatComponent as_ = ar_?.Repeat;
-            FhirDecimal at_ = as_?.PeriodElement;
-            decimal? au_ = FHIRHelpers_4_0_001.Instance.ToDecimal(context, at_);
-            Dosage aw_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            Timing ax_ = aw_?.Timing;
-            Timing.RepeatComponent ay_ = ax_?.Repeat;
-            Code<Timing.UnitsOfTime> az_ = ay_?.PeriodUnitElement;
-            Timing.UnitsOfTime? ba_ = az_?.Value;
-            string bb_ = context.Operators.Convert<string>(ba_);
-            decimal? bc_ = this.ToDaily(context, ao_, new CqlQuantity(au_, bb_));
-            Dosage be_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)p_);
-            Timing bf_ = be_?.Timing;
-            Timing.RepeatComponent bg_ = bf_?.Repeat;
-            List<Time> bh_ = bg_?.TimeOfDayElement;
-            int? bi_ = context.Operators.Count<Time>((IEnumerable<Time>)bh_);
-            decimal? bj_ = context.Operators.ConvertIntegerToDecimal(bi_);
-            CqlQuantity bk_ = context.Operators.ConvertDecimalToQuantity((bc_ ?? bj_) ?? 1.0m);
-            CqlQuantity bl_ = context.Operators.Multiply(v_ ?? ab_, bk_);
-            CqlQuantity bm_ = context.Operators.Divide(o_, bl_);
-            CqlDateTime bn_ = context.Operators.Add(k_, m_ ?? bm_);
-            CqlInterval<CqlDateTime> bo_ = context.Operators.Interval(h_, bn_, true, true);
-            return bo_;
+            FhirDateTime e_ = D?.WhenHandedOverElement;
+            FhirDateTime f_ = D?.WhenPreparedElement;
+            CqlDateTime g_ = FHIRHelpers_4_0_001.Instance.ToDateTime(context, e_ ?? f_);
+            Quantity h_ = D?.DaysSupply;
+            CqlQuantity i_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, h_);
+            Quantity j_ = D?.Quantity;
+            CqlQuantity k_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, j_);
+            List<Dosage> l_ = D?.DosageInstruction;
+            Dosage m_ = context.Operators.SingletonFrom<Dosage>((IEnumerable<Dosage>)l_);
+            List<Dosage.DoseAndRateComponent> n_ = m_?.DoseAndRate;
+            Dosage.DoseAndRateComponent o_ = context.Operators.SingletonFrom<Dosage.DoseAndRateComponent>((IEnumerable<Dosage.DoseAndRateComponent>)n_);
+            DataType p_ = o_?.Dose;
+            CqlInterval<CqlQuantity> q_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, p_ as Range);
+            CqlQuantity r_ = context.Operators.End(q_);
+            CqlQuantity s_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, p_ as Quantity);
+            Timing t_ = m_?.Timing;
+            Timing.RepeatComponent u_ = t_?.Repeat;
+            PositiveInt v_ = u_?.FrequencyMaxElement;
+            PositiveInt w_ = u_?.FrequencyElement;
+            Integer x_ = context.Operators.Convert<Integer>(v_ ?? w_);
+            int? y_ = FHIRHelpers_4_0_001.Instance.ToInteger(context, x_);
+            FhirDecimal z_ = u_?.PeriodElement;
+            decimal? aa_ = FHIRHelpers_4_0_001.Instance.ToDecimal(context, z_);
+            Code<Timing.UnitsOfTime> ab_ = u_?.PeriodUnitElement;
+            Timing.UnitsOfTime? ac_ = ab_?.Value;
+            string ad_ = context.Operators.Convert<string>(ac_);
+            decimal? ae_ = this.ToDaily(context, y_, new CqlQuantity(aa_, ad_));
+            List<Time> af_ = u_?.TimeOfDayElement;
+            int? ag_ = context.Operators.Count<Time>((IEnumerable<Time>)af_);
+            decimal? ah_ = context.Operators.ConvertIntegerToDecimal(ag_);
+            CqlQuantity ai_ = context.Operators.ConvertDecimalToQuantity((ae_ ?? ah_) ?? 1.0m);
+            CqlQuantity aj_ = context.Operators.Multiply(r_ ?? s_, ai_);
+            CqlQuantity ak_ = context.Operators.Divide(k_, aj_);
+            CqlDateTime al_ = context.Operators.Add(g_, i_ ?? ak_);
+            CqlInterval<CqlDateTime> am_ = context.Operators.Interval(g_, al_, true, true);
+            return am_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.Select<MedicationDispense, CqlInterval<CqlDateTime>>((IEnumerable<MedicationDispense>)a_, b_);
-        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(c_);
-        CqlInterval<CqlDateTime> e_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(d_);
-        return e_;
+        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.SelectDistinct<MedicationDispense, CqlInterval<CqlDateTime>>((IEnumerable<MedicationDispense>)a_, b_);
+        CqlInterval<CqlDateTime> d_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(c_);
+        return d_;
     }
 
 
@@ -847,49 +714,36 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
         ];
 
         CqlInterval<CqlDateTime> b_(MedicationAdministration M) {
-
-            CqlInterval<CqlDateTime> f_() {
-
-                bool g_() {
-                    DataType h_ = Administration?.Effective;
-                    CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, h_ as Period);
-                    CqlDateTime j_ = context.Operators.Start(i_);
-                    bool? k_ = context.Operators.Not((bool?)(j_ is null));
-                    DataType l_ = Administration?.Medication;
-                    CqlConcept m_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, l_ as CodeableConcept);
-                    CqlQuantity n_ = this.TherapeuticDuration(context, m_);
-                    bool? o_ = context.Operators.Not((bool?)(n_ is null));
-                    bool? p_ = context.Operators.And(k_, o_);
-                    return p_ ?? false;
-                }
-
-                if (g_())
-                {
-                    DataType q_ = Administration?.Effective;
-                    CqlInterval<CqlDateTime> r_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, q_ as Period);
-                    CqlDateTime s_ = context.Operators.Start(r_);
-                    CqlInterval<CqlDateTime> u_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, q_ as Period);
-                    CqlDateTime v_ = context.Operators.Start(u_);
-                    DataType w_ = Administration?.Medication;
-                    CqlConcept x_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, w_ as CodeableConcept);
-                    CqlQuantity y_ = this.TherapeuticDuration(context, x_);
-                    CqlDateTime z_ = context.Operators.Add(v_, y_);
-                    CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(s_, z_, true, true);
-                    return aa_;
-                }
-                else
-                {
-                    return null as CqlInterval<CqlDateTime>;
-                };
+            DataType e_ = Administration?.Effective;
+            CqlInterval<CqlDateTime> f_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, e_ as Period);
+            CqlDateTime g_ = context.Operators.Start(f_);
+            bool? h_ = context.Operators.Not((bool?)(g_ is null));
+            DataType i_ = Administration?.Medication;
+            CqlConcept j_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, i_ as CodeableConcept);
+            CqlQuantity k_ = this.TherapeuticDuration(context, j_);
+            bool? l_ = context.Operators.Not((bool?)(k_ is null));
+            bool? m_ = context.Operators.And(h_, l_);
+            if (m_ ?? false)
+            {
+                DataType n_ = Administration?.Effective;
+                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_0_001.Instance.ToInterval(context, n_ as Period);
+                CqlDateTime p_ = context.Operators.Start(o_);
+                DataType q_ = Administration?.Medication;
+                CqlConcept r_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, q_ as CodeableConcept);
+                CqlQuantity s_ = this.TherapeuticDuration(context, r_);
+                CqlDateTime t_ = context.Operators.Add(p_, s_);
+                CqlInterval<CqlDateTime> u_ = context.Operators.Interval(p_, t_, true, true);
+                return u_;
             }
-
-            return f_();
+            else
+            {
+                return null as CqlInterval<CqlDateTime>;
+            }
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.Select<MedicationAdministration, CqlInterval<CqlDateTime>>((IEnumerable<MedicationAdministration>)a_, b_);
-        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(c_);
-        CqlInterval<CqlDateTime> e_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(d_);
-        return e_;
+        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.SelectDistinct<MedicationAdministration, CqlInterval<CqlDateTime>>((IEnumerable<MedicationAdministration>)a_, b_);
+        CqlInterval<CqlDateTime> d_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(c_);
+        return d_;
     }
 
 
@@ -921,39 +775,31 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
             ];
 
             CqlInterval<CqlDateTime> d_(CqlInterval<CqlDateTime> X) {
-                CqlInterval<CqlDateTime> j_ = context.Operators.Last<CqlInterval<CqlDateTime>>(R);
-                CqlDateTime k_ = context.Operators.End(j_);
-                CqlQuantity l_ = context.Operators.Quantity(1m, "day");
-                CqlDateTime m_ = context.Operators.Add(k_, l_);
-                CqlDateTime n_ = context.Operators.Start(X);
-                CqlDateTime[] o_ = [
+                CqlInterval<CqlDateTime> i_ = context.Operators.Last<CqlInterval<CqlDateTime>>(R);
+                CqlDateTime j_ = context.Operators.End(i_);
+                CqlQuantity k_ = context.Operators.Quantity(1m, "day");
+                CqlDateTime l_ = context.Operators.Add(j_, k_);
+                CqlDateTime m_ = context.Operators.Start(X);
+                CqlDateTime[] n_ = [
+                    l_,
                     m_,
-                    n_,
                 ];
-                CqlDateTime p_ = context.Operators.Max<CqlDateTime>((IEnumerable<CqlDateTime>)o_);
-                CqlDateTime r_ = context.Operators.End(j_);
-                CqlDateTime t_ = context.Operators.Add(r_, l_);
-                CqlDateTime[] v_ = [
-                    t_,
-                    n_,
-                ];
-                CqlDateTime w_ = context.Operators.Max<CqlDateTime>((IEnumerable<CqlDateTime>)v_);
-                CqlDateTime y_ = context.Operators.End(X);
-                int? z_ = context.Operators.DurationBetween(n_, y_, "day");
-                decimal? aa_ = context.Operators.ConvertIntegerToDecimal(z_ ?? 0);
-                CqlDateTime ab_ = context.Operators.Add(w_, new CqlQuantity(aa_, "day"));
-                CqlInterval<CqlDateTime> ac_ = context.Operators.Interval(p_, ab_, true, true);
-                return ac_;
+                CqlDateTime o_ = context.Operators.Max<CqlDateTime>((IEnumerable<CqlDateTime>)n_);
+                CqlDateTime p_ = context.Operators.End(X);
+                int? q_ = context.Operators.DurationBetween(m_, p_, "day");
+                decimal? r_ = context.Operators.ConvertIntegerToDecimal(q_ ?? 0);
+                CqlDateTime s_ = context.Operators.Add(o_, new CqlQuantity(r_, "day"));
+                CqlInterval<CqlDateTime> t_ = context.Operators.Interval(o_, s_, true, true);
+                return t_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> e_ = context.Operators.Select<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>((IEnumerable<CqlInterval<CqlDateTime>>)c_, d_);
-            IEnumerable<CqlInterval<CqlDateTime>> f_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(e_);
-            CqlInterval<CqlDateTime> g_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(f_);
-            CqlInterval<CqlDateTime>[] h_ = [
-                g_,
+            IEnumerable<CqlInterval<CqlDateTime>> e_ = context.Operators.SelectDistinct<CqlInterval<CqlDateTime>, CqlInterval<CqlDateTime>>((IEnumerable<CqlInterval<CqlDateTime>>)c_, d_);
+            CqlInterval<CqlDateTime> f_ = context.Operators.SingletonFrom<CqlInterval<CqlDateTime>>(e_);
+            CqlInterval<CqlDateTime>[] g_ = [
+                f_,
             ];
-            IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Union<CqlInterval<CqlDateTime>>(R, (IEnumerable<CqlInterval<CqlDateTime>>)h_);
-            return i_;
+            IEnumerable<CqlInterval<CqlDateTime>> h_ = context.Operators.Union<CqlInterval<CqlDateTime>>(R, (IEnumerable<CqlInterval<CqlDateTime>>)g_);
+            return h_;
         }
 
         IEnumerable<CqlInterval<CqlDateTime>> b_ = context.Operators.Aggregate<CqlInterval<CqlDateTime>, IEnumerable<CqlInterval<CqlDateTime>>>(intervals, a_, null as IEnumerable<CqlInterval<CqlDateTime>>);
@@ -962,33 +808,14 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
 
 
     [CqlFunctionDefinition("MedicationPeriod")]
-    public CqlInterval<CqlDateTime> MedicationPeriod(CqlContext context, object medication)
+    public CqlInterval<CqlDateTime> MedicationPeriod(CqlContext context, object medication) =>
+    medication switch
     {
-
-        CqlInterval<CqlDateTime> a_() {
-            if (medication is MedicationRequest)
-            {
-                CqlInterval<CqlDateTime> b_ = this.MedicationRequestPeriod(context, medication as MedicationRequest);
-                return b_;
-            }
-            else if (medication is MedicationDispense)
-            {
-                CqlInterval<CqlDateTime> c_ = this.MedicationDispensePeriod(context, medication as MedicationDispense);
-                return c_;
-            }
-            else if (medication is MedicationAdministration)
-            {
-                CqlInterval<CqlDateTime> d_ = this.MedicationAdministrationPeriod(context, medication as MedicationAdministration);
-                return d_;
-            }
-            else
-            {
-                return null as CqlInterval<CqlDateTime>;
-            };
-        }
-
-        return a_();
-    }
+        MedicationRequest a_ => this.MedicationRequestPeriod(context, a_),
+        MedicationDispense b_ => this.MedicationDispensePeriod(context, b_),
+        MedicationAdministration c_ => this.MedicationAdministrationPeriod(context, c_),
+        _ => null as CqlInterval<CqlDateTime>,
+    };
 
 
     [CqlFunctionDefinition("CumulativeMedicationDuration")]
@@ -996,40 +823,38 @@ public partial class CumulativeMedicationDurationFHIR4_1_0_000 : ILibrary, ISing
     {
 
         bool? a_(object M) {
-            bool n_ = M is MedicationRequest;
-            return n_ as bool?;
+            bool l_ = M is MedicationRequest;
+            return l_ as bool?;
         }
 
-        IEnumerable<object> b_ = context.Operators.Where<object>(Medications, a_);
 
-        CqlInterval<CqlDateTime> c_(object M) {
-            CqlInterval<CqlDateTime> o_ = this.MedicationPeriod(context, M);
-            return o_;
+        CqlInterval<CqlDateTime> b_(object M) {
+            CqlInterval<CqlDateTime> m_ = this.MedicationPeriod(context, M);
+            return m_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Select<object, CqlInterval<CqlDateTime>>(b_, c_);
-        IEnumerable<CqlInterval<CqlDateTime>> e_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(d_);
+        IEnumerable<CqlInterval<CqlDateTime>> c_ = context.Operators.WhereSelect<object, CqlInterval<CqlDateTime>>(Medications, a_, b_);
+        IEnumerable<CqlInterval<CqlDateTime>> d_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(c_);
 
-        bool? f_(object M) {
-            bool p_ = M is MedicationDispense;
-            bool q_ = M is MedicationAdministration;
-            bool? r_ = context.Operators.Or(p_ as bool?, q_ as bool?);
-            return r_;
+        bool? e_(object M) {
+            bool n_ = M is MedicationDispense;
+            bool o_ = M is MedicationAdministration;
+            bool? p_ = context.Operators.Or(n_ as bool?, o_ as bool?);
+            return p_;
         }
 
-        IEnumerable<object> g_ = context.Operators.Where<object>(Medications, f_);
 
-        CqlInterval<CqlDateTime> h_(object M) {
-            CqlInterval<CqlDateTime> s_ = this.MedicationPeriod(context, M);
-            return s_;
+        CqlInterval<CqlDateTime> f_(object M) {
+            CqlInterval<CqlDateTime> q_ = this.MedicationPeriod(context, M);
+            return q_;
         }
 
-        IEnumerable<CqlInterval<CqlDateTime>> i_ = context.Operators.Select<object, CqlInterval<CqlDateTime>>(g_, h_);
-        IEnumerable<CqlInterval<CqlDateTime>> j_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(i_);
-        IEnumerable<CqlInterval<CqlDateTime>> k_ = this.RolloutIntervals(context, j_);
-        IEnumerable<CqlInterval<CqlDateTime>> l_ = context.Operators.Union<CqlInterval<CqlDateTime>>(e_, k_);
-        int? m_ = this.CumulativeDuration(context, l_);
-        return m_;
+        IEnumerable<CqlInterval<CqlDateTime>> g_ = context.Operators.WhereSelect<object, CqlInterval<CqlDateTime>>(Medications, e_, f_);
+        IEnumerable<CqlInterval<CqlDateTime>> h_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(g_);
+        IEnumerable<CqlInterval<CqlDateTime>> i_ = this.RolloutIntervals(context, h_);
+        IEnumerable<CqlInterval<CqlDateTime>> j_ = context.Operators.Union<CqlInterval<CqlDateTime>>(d_, i_);
+        int? k_ = this.CumulativeDuration(context, j_);
+        return k_;
     }
 
 

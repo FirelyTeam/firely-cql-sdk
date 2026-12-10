@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -12,64 +12,59 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
-            { "EquivEqCM1M01", "Mixed unit equivalence is not supported." },
-            { "Multiply1CMBy2CM", "Unit arithmetic is not supported." },
-            { "TruncatedDivide10d1ByNeg3D1Quantity", "Unit arithmetic is not supported." },
+            { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
 
-            { "TestCollapseNull", "Collapse should not be supported for Interval<Any>." },
-            { "TestNullElement1", "This expression is ambiguous between the List and Interval overloads." },
-            { "In1Null", "This expression is ambiguous between the List and Interval overloads." },
 
-            { "EquivalentABCAnd123", "Equivalent is not defined for two disparate list types." },
-            { "Equivalent123AndABC",  "Equivalent is not defined for two disparate list types." },
-            { "Equivalent123AndString123",  "Equivalent is not defined for two disparate list types." },
-            { "NotEqualABCAnd123",  "Equal is not defined for two disparate list types." },
-            { "NotEqual123AndABC",  "Equal is not defined for two disparate list types." },
-            { "NotEqual123AndString123",  "Equal is not defined for two disparate list types." },
+            { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The operand literal 10^27 lies outside the Decimal literal range 0.0 to (10^28-1)/10^8 (Developer's Guide, Literals, Table 3-B) and the expected value exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum); the specification sets 28 digits as a minimum precision, not a maximum. See cqframework/cql-tests#145." },
+            { "DecimalPos10Pow28ToZeroOneStepDecimalMaxValue", "The operand literal 10^27 lies outside the Decimal literal range 0.0 to (10^28-1)/10^8 (Developer's Guide, Literals, Table 3-B) and the expected value exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum); the specification sets 28 digits as a minimum precision, not a maximum. See cqframework/cql-tests#145." },
+            { "DecimalNeg10Pow28ToZeroOneStepDecimalMinValue", "The operand literal 10^27 lies outside the Decimal literal range 0.0 to (10^28-1)/10^8 (Developer's Guide, Literals, Table 3-B) and the expected value lies below the minimum Decimal -99999999999999999999.99999999 (Appendix B, Minimum); the specification sets 28 digits as a minimum precision, not a maximum. See cqframework/cql-tests#145." },
 
-            { "CodeToConcept1", "The expectation requires ListPromotion to be enabled to evaluate properly." },
+            { "ExpandPer0D1", "Throws NotSupportedException: a fractional per over an integer interval would produce Decimal intervals (value-dependent typing). The specification contradicts itself here: the Expand signature yields List<Interval<T>> with T the integer point type, while the section's own example gives Decimal intervals for this expression." },
 
-            { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The spec requires decimals to have no more than 28 total digits; this test has 36." },
-            { "DecimalPos10Pow28ToZeroOneStepDecimalMaxValue", "The spec requires decimals to have no more than 28 total digits; this test has 36." },
-            { "DecimalNeg10Pow28ToZeroOneStepDecimalMinValue", "The spec requires decimals to have no more than 28 total digits; this test has 36." },
+            { "TestMaxIntervalExceptNull", "Except over two Interval<Any> operands is ambiguous with every typed interval overload (#1627)." },
+            { "ExpandListWithNull", "Expand over a List<Any> operand is ambiguous with every typed interval overload (#1627)." },
+            { "ExpandEmptyList", "Expand over a List<Any> operand is ambiguous with every typed interval overload (#1627)." },
+            { "ExpandNull", "Expand over an Any operand is ambiguous with every typed interval overload (#1627)." },
+            { "ExpandPer0D1IntervalOverload", "Throws NotSupportedException: a fractional per over an integer interval would produce Decimal values (value-dependent typing). The Expand signature yields List<T> with T the integer point type; the suite extrapolates the Decimal result from the list overload's example." },
 
-            { "ExpandPer0D1", "Not working" },
-            { "ExpandIntervalPer2", "Not working" },
-
-            { "TestExceptNull", "This is ambiguous with every valid interval overload." },
-
-            { "DescendentsEmptyList", "Not implemented" },
-
-            { "ReplaceMatchesSpaces", "The first argument should have four backslashes instead of 2" }
+            { "ContainsIsAlsoFalse", "An untyped null list argument does not resolve to the list Contains overload (#2039); Appendix B, List Operators, Contains: the result is false." },
+            { "InIsAlsoFalse", "An untyped null list argument does not resolve to the list In overload (#2039); Appendix B, List Operators, In: the result is false." },
         };
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
         {
+            { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
+
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainDiv", "We don't support uncertainty." },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainMultiply", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainSubtract", "We don't support uncertainty" },
             { "DateTimeDurationBetweenYear", "We don't support uncertainty" },
             { "DateTimeUncertain", "We don't support uncertainty" },
-            { "DecimalMaxValue", "Our implementation returns a larger value" },
-            { "DecimalMinValue", "Our implementation returns a smaller value" },
-            { "DecimalNegOneStep", "Power returns integers, not decimals" },
-            { "DecimalNegTenStep", "Power returns integers, not decimals" },
-            { "DecimalNegTwoStep", "Power returns integers, not decimals" },
-            { "DecimalOneStep", "Power returns integers, not decimals" },
-            { "DecimalPosOneStep", "Power returns integers, not decimals" },
-            { "DecimalPosTenStep", "Power returns integers, not decimals" },
-            { "DecimalPosTwoStep", "Power returns integers, not decimals" },
-            { "DecimalTenStep", "Power returns integers, not decimals" },
-            { "DecimalTwoStep", "Power returns integers, not decimals" },
-            { "Power2ToNeg2", "Power returns integers, not decimals" },
-            { "ProperContainsTimeNull", "There is no spec language justifying null instead of false" },
-            { "ProperInTimeNull", "There is no spec language justifying null instead of false" },
-            { "SortDatesAsc", "Sort tests shouldn't contain differing precision" },
-            { "SortDatesDesc", "Sort tests shouldn't contain differing precision" },
+            { "DecimalMaxValue", "Returns System.Decimal.MaxValue (79228162514264337593543950335) where the suite expects the minimum required maximum 99999999999999999999.99999999; Appendix B, Maximum: implementations that support larger values \"will return the maximum representable decimal for the implementation\"." },
+            { "DecimalMinValue", "Returns System.Decimal.MinValue (-79228162514264337593543950335) where the suite expects the minimum required minimum -99999999999999999999.99999999; Appendix B, Minimum: implementations that support larger values \"will return the minimum representable decimal for the implementation\"." },
+            { "DateTimeToString2", "Returns '2000-01-01T15:25:25.300+00:00': a DateTime constructed without an offset carries the offset of the evaluation request (Author's Guide, \"If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used\"), and ToString renders it." },
+            { "ReplaceMatchesSpaces", "Returns 'All\\$that...': .NET keeps backslash escapes in the Regex.Replace substitution literally, unlike Java's Matcher." },
+            { "SortDatesAsc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
+            { "SortDatesDesc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
+
+
+
+            { "TestQuantityYearEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestQuantityYearNotEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestQuantityYearsNotEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestQuantityMonthEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestQuantityMonthNotEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestQuantityMonthsNotEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
+            { "TestYearEquivalentDays", "1 year ~ 365 days returns false because the comparer converts calendar durations through UCUM, where a year is 365.25 days; Appendix B, Equivalent says calendar-time conversions \"shall be performed according to calendar duration semantics\" (1 year ~ 365 days), while the same section also says implementations \"are not required to support unit conversion\"." },
+            { "TestMonthEquivalentDays", "1 month ~ 30 days returns false because the comparer converts calendar durations through UCUM, where a month is 30.4375 days; Appendix B, Equivalent says calendar-time conversions \"shall be performed according to calendar duration semantics\" (1 month ~ 30 days), while the same section also says implementations \"are not required to support unit conversion\"." },
+
+            { "SubstringEmptyAnd0", "Returns null for a startIndex equal to the string's length; the suite expects ''. The specification is ambiguous: Appendix B, Substring leaves \"out of range\" undefined, the Developer's Guide, String Operators says null only when the index is \"greater than the length of the string\", and the suite's own SubstringAB2 expects null for the same situation. See cqframework/cql-tests#149." },
+            { "TimeProperContainsPrecisionFalse", "A point at the boundary of an interval wider than the point is properly included, as the specification's point-interval rule requires (\"the interval is not a unit interval containing only the point\"); the suite expects false, see cqframework/cql-tests#152." },
+            { "TimeProperInPrecisionFalse", "A point at the boundary of an interval wider than the point is properly included, as the specification's point-interval rule requires (\"the interval is not a unit interval containing only the point\"); the suite expects false, see cqframework/cql-tests#152." },
+            { "TestIntersectNull", "The expected result, Interval[5, null), has a null boundary, so comparing it with CQL Equal is null and cannot confirm it; CoreTests.IntervalIntersectNullBoundaryTests checks the boundaries directly." },
         };
     }
 

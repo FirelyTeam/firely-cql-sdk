@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("Exam130FHIR", "0.0.003")]
 public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_003>
 {
@@ -270,7 +270,7 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             bool? j_ = context.Operators.Equal(i_, "finished");
             CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
             Period l_ = TelehealthEncounter?.Period;
-            CqlInterval<CqlDateTime> m_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, l_ as object);
+            CqlInterval<CqlDateTime> m_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, l_);
             bool? n_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, m_, (string)default);
             bool? o_ = context.Operators.And(j_, n_);
             return o_;
@@ -471,95 +471,90 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
         IEnumerable<Observation> b_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
         bool? c_(Observation FecalOccult) {
-            DataType h_ = FecalOccult?.Effective;
-            CqlDateTime i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, h_);
-            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
-            CqlDateTime k_ = context.Operators.Start(j_);
-            CqlQuantity l_ = context.Operators.Quantity(1m, "year");
-            CqlDateTime m_ = context.Operators.Subtract(k_, l_);
-            CqlDateTime o_ = context.Operators.End(j_);
-            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(m_, o_, false, false);
-            bool? q_ = context.Operators.In<CqlDateTime>(i_, p_, (string)default);
-            return q_;
+            DataType g_ = FecalOccult?.Effective;
+            CqlDateTime h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, g_);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            CqlDateTime j_ = context.Operators.Start(i_);
+            CqlQuantity k_ = context.Operators.Quantity(1m, "year");
+            CqlDateTime l_ = context.Operators.Subtract(j_, k_);
+            CqlDateTime m_ = context.Operators.End(i_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(l_, m_, false, false);
+            bool? o_ = context.Operators.In<CqlDateTime>(h_, n_, (string)default);
+            return o_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
 
-        (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? e_(Observation FecalOccult) {
-            DataType r_ = FecalOccult?.Effective;
-            CqlDateTime s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, r_);
-            DataType t_ = FecalOccult?.Value;
-            IEnumerable<Coding> u_ = context.Operators.LateBoundProperty<IEnumerable<Coding>>(t_, "coding");
+        (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? d_(Observation FecalOccult) {
+            DataType p_ = FecalOccult?.Effective;
+            CqlDateTime q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, p_);
+            DataType r_ = FecalOccult?.Value;
+            IEnumerable<Coding> t_ = r_ is CodeableConcept s_ ? s_.Coding : null;
 
-            bool? v_(Coding @this) {
-                FhirString ap_ = @this?.DisplayElement;
-                bool? aq_ = context.Operators.Not((bool?)(ap_ is null));
-                return aq_;
+            bool? u_(Coding @this) {
+                FhirString ak_ = @this?.DisplayElement;
+                bool? al_ = context.Operators.Not((bool?)(ak_ is null));
+                return al_;
             }
 
-            IEnumerable<Coding> w_ = context.Operators.Where<Coding>(u_, v_);
 
-            FhirString x_(Coding @this) {
-                FhirString ar_ = @this?.DisplayElement;
+            FhirString v_(Coding @this) {
+                FhirString am_ = @this?.DisplayElement;
+                return am_;
+            }
+
+            IEnumerable<FhirString> w_ = context.Operators.WhereSelect<Coding, FhirString>(t_, u_, v_);
+            List<CodeableConcept> x_ = FecalOccult?.Category;
+
+            bool? y_(CodeableConcept @this) {
+                List<Coding> an_ = @this?.Coding;
+                bool? ao_ = context.Operators.Not((bool?)(an_ is null));
+                return ao_;
+            }
+
+
+            List<Coding> z_(CodeableConcept @this) {
+                List<Coding> ap_ = @this?.Coding;
+                return ap_;
+            }
+
+            IEnumerable<List<Coding>> aa_ = context.Operators.WhereSelect<CodeableConcept, List<Coding>>((IEnumerable<CodeableConcept>)x_, y_, z_);
+            IEnumerable<Coding> ab_ = context.Operators.Flatten<Coding>((IEnumerable<IEnumerable<Coding>>)aa_);
+
+            bool? ac_(Coding @this) {
+                Code aq_ = @this?.CodeElement;
+                bool? ar_ = context.Operators.Not((bool?)(aq_ is null));
                 return ar_;
             }
 
-            IEnumerable<FhirString> y_ = context.Operators.Select<Coding, FhirString>(w_, x_);
-            List<CodeableConcept> z_ = FecalOccult?.Category;
 
-            bool? aa_(CodeableConcept @this) {
-                List<Coding> as_ = @this?.Coding;
-                bool? at_ = context.Operators.Not((bool?)(as_ is null));
-                return at_;
+            Code ad_(Coding @this) {
+                Code as_ = @this?.CodeElement;
+                return as_;
             }
 
-            IEnumerable<CodeableConcept> ab_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)z_, aa_);
+            IEnumerable<Code> ae_ = context.Operators.WhereSelect<Coding, Code>(ab_, ac_, ad_);
 
-            List<Coding> ac_(CodeableConcept @this) {
-                List<Coding> au_ = @this?.Coding;
+            bool? af_(Code @this) {
+                string at_ = @this?.Value;
+                bool? au_ = context.Operators.Not((bool?)(at_ is null));
                 return au_;
             }
 
-            IEnumerable<List<Coding>> ad_ = context.Operators.Select<CodeableConcept, List<Coding>>(ab_, ac_);
-            IEnumerable<Coding> ae_ = context.Operators.Flatten<Coding>((IEnumerable<IEnumerable<Coding>>)ad_);
 
-            bool? af_(Coding @this) {
-                Code av_ = @this?.CodeElement;
-                bool? aw_ = context.Operators.Not((bool?)(av_ is null));
-                return aw_;
+            string ag_(Code @this) {
+                string av_ = @this?.Value;
+                return av_;
             }
 
-            IEnumerable<Coding> ag_ = context.Operators.Where<Coding>(ae_, af_);
-
-            Code ah_(Coding @this) {
-                Code ax_ = @this?.CodeElement;
-                return ax_;
-            }
-
-            IEnumerable<Code> ai_ = context.Operators.Select<Coding, Code>(ag_, ah_);
-
-            bool? aj_(Code @this) {
-                string ay_ = @this?.Value;
-                bool? az_ = context.Operators.Not((bool?)(ay_ is null));
-                return az_;
-            }
-
-            IEnumerable<Code> ak_ = context.Operators.Where<Code>(ai_, aj_);
-
-            string al_(Code @this) {
-                string ba_ = @this?.Value;
-                return ba_;
-            }
-
-            IEnumerable<string> am_ = context.Operators.Select<Code, string>(ak_, al_);
-            Code<ObservationStatus> an_ = FecalOccult?.StatusElement;
-            (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? ao_ = (CqlTupleMetadata_iQFMKTdMMJMRBOfEdfhTYDJV, s_, y_, am_, an_);
-            return ao_;
+            IEnumerable<string> ah_ = context.Operators.WhereSelect<Code, string>(ae_, af_, ag_);
+            Code<ObservationStatus> ai_ = FecalOccult?.StatusElement;
+            (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? aj_ = (CqlTupleMetadata_iQFMKTdMMJMRBOfEdfhTYDJV, q_, w_, ah_, ai_);
+            return aj_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> f_ = context.Operators.Select<Observation, (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(d_, e_);
-        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> g_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> e_ = context.Operators.WhereSelect<Observation, (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(b_, c_, d_);
+        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(e_);
+        return f_;
     }
 
 
@@ -586,56 +581,53 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> i_ = FecalOccult?.Category;
 
             bool? j_(CodeableConcept FecalOccultCategory) {
-                List<Coding> v_ = FecalOccultCategory?.Coding;
+                List<Coding> u_ = FecalOccultCategory?.Coding;
 
-                bool? w_(Coding @this) {
-                    Code ag_ = @this?.CodeElement;
+                bool? v_(Coding @this) {
+                    Code ad_ = @this?.CodeElement;
+                    bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
+                    return ae_;
+                }
+
+
+                Code w_(Coding @this) {
+                    Code af_ = @this?.CodeElement;
+                    return af_;
+                }
+
+                IEnumerable<Code> x_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)u_, v_, w_);
+
+                bool? y_(Code @this) {
+                    string ag_ = @this?.Value;
                     bool? ah_ = context.Operators.Not((bool?)(ag_ is null));
                     return ah_;
                 }
 
-                IEnumerable<Coding> x_ = context.Operators.Where<Coding>((IEnumerable<Coding>)v_, w_);
 
-                Code y_(Coding @this) {
-                    Code ai_ = @this?.CodeElement;
+                string z_(Code @this) {
+                    string ai_ = @this?.Value;
                     return ai_;
                 }
 
-                IEnumerable<Code> z_ = context.Operators.Select<Coding, Code>(x_, y_);
-
-                bool? aa_(Code @this) {
-                    string aj_ = @this?.Value;
-                    bool? ak_ = context.Operators.Not((bool?)(aj_ is null));
-                    return ak_;
-                }
-
-                IEnumerable<Code> ab_ = context.Operators.Where<Code>(z_, aa_);
-
-                string ac_(Code @this) {
-                    string al_ = @this?.Value;
-                    return al_;
-                }
-
-                IEnumerable<string> ad_ = context.Operators.Select<Code, string>(ab_, ac_);
-                string[] ae_ = [
+                IEnumerable<string> aa_ = context.Operators.WhereSelect<Code, string>(x_, y_, z_);
+                string[] ab_ = [
                     "laboratory",
                 ];
-                bool? af_ = context.Operators.Equivalent<string>(ad_, (IEnumerable<string>)ae_);
-                return af_;
+                bool? ac_ = context.Operators.Equivalent<string>(aa_, (IEnumerable<string>)ab_);
+                return ac_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            DataType n_ = FecalOccult?.Value;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            bool? p_ = context.Operators.And(m_, o_);
-            DataType q_ = FecalOccult?.Effective;
-            CqlDateTime r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
-            CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
-            bool? t_ = context.Operators.In<CqlDateTime>(r_, s_, (string)default);
-            bool? u_ = context.Operators.And(p_, t_);
-            return u_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            DataType m_ = FecalOccult?.Value;
+            bool? n_ = context.Operators.Not((bool?)(m_ is null));
+            bool? o_ = context.Operators.And(l_, n_);
+            DataType p_ = FecalOccult?.Effective;
+            CqlDateTime q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, p_);
+            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
+            bool? s_ = context.Operators.In<CqlDateTime>(q_, r_, (string)default);
+            bool? t_ = context.Operators.And(o_, s_);
+            return t_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -666,56 +658,53 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> i_ = FecalOccult?.Category;
 
             bool? j_(CodeableConcept FecalOccultCategory) {
-                List<Coding> v_ = FecalOccultCategory?.Coding;
+                List<Coding> u_ = FecalOccultCategory?.Coding;
 
-                bool? w_(Coding @this) {
-                    Code ag_ = @this?.CodeElement;
+                bool? v_(Coding @this) {
+                    Code ad_ = @this?.CodeElement;
+                    bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
+                    return ae_;
+                }
+
+
+                Code w_(Coding @this) {
+                    Code af_ = @this?.CodeElement;
+                    return af_;
+                }
+
+                IEnumerable<Code> x_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)u_, v_, w_);
+
+                bool? y_(Code @this) {
+                    string ag_ = @this?.Value;
                     bool? ah_ = context.Operators.Not((bool?)(ag_ is null));
                     return ah_;
                 }
 
-                IEnumerable<Coding> x_ = context.Operators.Where<Coding>((IEnumerable<Coding>)v_, w_);
 
-                Code y_(Coding @this) {
-                    Code ai_ = @this?.CodeElement;
+                string z_(Code @this) {
+                    string ai_ = @this?.Value;
                     return ai_;
                 }
 
-                IEnumerable<Code> z_ = context.Operators.Select<Coding, Code>(x_, y_);
-
-                bool? aa_(Code @this) {
-                    string aj_ = @this?.Value;
-                    bool? ak_ = context.Operators.Not((bool?)(aj_ is null));
-                    return ak_;
-                }
-
-                IEnumerable<Code> ab_ = context.Operators.Where<Code>(z_, aa_);
-
-                string ac_(Code @this) {
-                    string al_ = @this?.Value;
-                    return al_;
-                }
-
-                IEnumerable<string> ad_ = context.Operators.Select<Code, string>(ab_, ac_);
-                string[] ae_ = [
+                IEnumerable<string> aa_ = context.Operators.WhereSelect<Code, string>(x_, y_, z_);
+                string[] ab_ = [
                     "laboratory",
                 ];
-                bool? af_ = context.Operators.Equivalent<string>(ad_, (IEnumerable<string>)ae_);
-                return af_;
+                bool? ac_ = context.Operators.Equivalent<string>(aa_, (IEnumerable<string>)ab_);
+                return ac_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            DataType n_ = FecalOccult?.Value;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            bool? p_ = context.Operators.And(m_, o_);
-            DataType q_ = FecalOccult?.Effective;
-            CqlDateTime r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
-            CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
-            bool? t_ = context.Operators.In<CqlDateTime>(r_, s_, "day");
-            bool? u_ = context.Operators.And(p_, t_);
-            return u_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            DataType m_ = FecalOccult?.Value;
+            bool? n_ = context.Operators.Not((bool?)(m_ is null));
+            bool? o_ = context.Operators.And(l_, n_);
+            DataType p_ = FecalOccult?.Effective;
+            CqlDateTime q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, p_);
+            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
+            bool? s_ = context.Operators.In<CqlDateTime>(q_, r_, "day");
+            bool? t_ = context.Operators.And(o_, s_);
+            return t_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -738,56 +727,53 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> e_ = FecalOccult?.Category;
 
             bool? f_(CodeableConcept FecalOccultCategory) {
-                List<Coding> q_ = FecalOccultCategory?.Coding;
+                List<Coding> p_ = FecalOccultCategory?.Coding;
 
-                bool? r_(Coding @this) {
-                    Code ac_ = @this?.CodeElement;
+                bool? q_(Coding @this) {
+                    Code z_ = @this?.CodeElement;
+                    bool? aa_ = context.Operators.Not((bool?)(z_ is null));
+                    return aa_;
+                }
+
+
+                Code r_(Coding @this) {
+                    Code ab_ = @this?.CodeElement;
+                    return ab_;
+                }
+
+                IEnumerable<Code> s_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)p_, q_, r_);
+
+                bool? t_(Code @this) {
+                    string ac_ = @this?.Value;
                     bool? ad_ = context.Operators.Not((bool?)(ac_ is null));
                     return ad_;
                 }
 
-                IEnumerable<Coding> s_ = context.Operators.Where<Coding>((IEnumerable<Coding>)q_, r_);
 
-                Code t_(Coding @this) {
-                    Code ae_ = @this?.CodeElement;
+                string u_(Code @this) {
+                    string ae_ = @this?.Value;
                     return ae_;
                 }
 
-                IEnumerable<Code> u_ = context.Operators.Select<Coding, Code>(s_, t_);
-
-                bool? v_(Code @this) {
-                    string af_ = @this?.Value;
-                    bool? ag_ = context.Operators.Not((bool?)(af_ is null));
-                    return ag_;
-                }
-
-                IEnumerable<Code> w_ = context.Operators.Where<Code>(u_, v_);
-
-                string x_(Code @this) {
-                    string ah_ = @this?.Value;
-                    return ah_;
-                }
-
-                IEnumerable<string> y_ = context.Operators.Select<Code, string>(w_, x_);
-                string[] z_ = [
+                IEnumerable<string> v_ = context.Operators.WhereSelect<Code, string>(s_, t_, u_);
+                string[] w_ = [
                     "laboratory",
                 ];
-                bool? aa_ = context.Operators.Equivalent<string>(y_, (IEnumerable<string>)z_);
-                bool? ab_ = context.Operators.Not(aa_);
-                return ab_;
+                bool? x_ = context.Operators.Equivalent<string>(v_, (IEnumerable<string>)w_);
+                bool? y_ = context.Operators.Not(x_);
+                return y_;
             }
 
-            IEnumerable<CodeableConcept> g_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)e_, f_);
-            bool? h_ = context.Operators.Exists<CodeableConcept>(g_);
-            DataType i_ = FecalOccult?.Value;
-            bool? j_ = context.Operators.Not((bool?)(i_ is null));
-            bool? k_ = context.Operators.And(h_, j_);
-            DataType l_ = FecalOccult?.Effective;
-            CqlDateTime m_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, l_);
-            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
-            bool? o_ = context.Operators.In<CqlDateTime>(m_, n_, "day");
-            bool? p_ = context.Operators.And(k_, o_);
-            return p_;
+            bool? g_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)e_, f_);
+            DataType h_ = FecalOccult?.Value;
+            bool? i_ = context.Operators.Not((bool?)(h_ is null));
+            bool? j_ = context.Operators.And(g_, i_);
+            DataType k_ = FecalOccult?.Effective;
+            CqlDateTime l_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, k_);
+            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
+            bool? n_ = context.Operators.In<CqlDateTime>(l_, m_, "day");
+            bool? o_ = context.Operators.And(j_, n_);
+            return o_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -844,98 +830,91 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
         IEnumerable<Observation> b_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
         bool? c_(Observation FitDNA) {
-            DataType h_ = FitDNA?.Effective;
-            CqlDateTime i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, h_);
-            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
-            CqlDateTime k_ = context.Operators.End(j_);
-            CqlQuantity l_ = context.Operators.Quantity(4m, "years");
-            CqlDateTime m_ = context.Operators.Subtract(k_, l_);
-            CqlDateTime o_ = context.Operators.End(j_);
-            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(m_, o_, true, true);
-            bool? q_ = context.Operators.In<CqlDateTime>(i_, p_, (string)default);
-            CqlDateTime s_ = context.Operators.End(j_);
-            bool? t_ = context.Operators.Not((bool?)(s_ is null));
-            bool? u_ = context.Operators.And(q_, t_);
-            return u_;
+            DataType g_ = FitDNA?.Effective;
+            CqlDateTime h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, g_);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            CqlDateTime j_ = context.Operators.End(i_);
+            CqlQuantity k_ = context.Operators.Quantity(4m, "years");
+            CqlDateTime l_ = context.Operators.Subtract(j_, k_);
+            CqlInterval<CqlDateTime> m_ = context.Operators.Interval(l_, j_, true, true);
+            bool? n_ = context.Operators.In<CqlDateTime>(h_, m_, (string)default);
+            bool? o_ = context.Operators.Not((bool?)(j_ is null));
+            bool? p_ = context.Operators.And(n_, o_);
+            return p_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
 
-        (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? e_(Observation FitDNA) {
-            DataType v_ = FitDNA?.Effective;
-            CqlDateTime w_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, v_);
-            DataType x_ = FitDNA?.Value;
-            IEnumerable<Coding> y_ = context.Operators.LateBoundProperty<IEnumerable<Coding>>(x_, "coding");
+        (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? d_(Observation FitDNA) {
+            DataType q_ = FitDNA?.Effective;
+            CqlDateTime r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
+            DataType s_ = FitDNA?.Value;
+            IEnumerable<Coding> u_ = s_ is CodeableConcept t_ ? t_.Coding : null;
 
-            bool? z_(Coding @this) {
-                FhirString at_ = @this?.DisplayElement;
-                bool? au_ = context.Operators.Not((bool?)(at_ is null));
-                return au_;
+            bool? v_(Coding @this) {
+                FhirString al_ = @this?.DisplayElement;
+                bool? am_ = context.Operators.Not((bool?)(al_ is null));
+                return am_;
             }
 
-            IEnumerable<Coding> aa_ = context.Operators.Where<Coding>(y_, z_);
 
-            FhirString ab_(Coding @this) {
-                FhirString av_ = @this?.DisplayElement;
+            FhirString w_(Coding @this) {
+                FhirString an_ = @this?.DisplayElement;
+                return an_;
+            }
+
+            IEnumerable<FhirString> x_ = context.Operators.WhereSelect<Coding, FhirString>(u_, v_, w_);
+            List<CodeableConcept> y_ = FitDNA?.Category;
+
+            bool? z_(CodeableConcept @this) {
+                List<Coding> ao_ = @this?.Coding;
+                bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
+                return ap_;
+            }
+
+
+            List<Coding> aa_(CodeableConcept @this) {
+                List<Coding> aq_ = @this?.Coding;
+                return aq_;
+            }
+
+            IEnumerable<List<Coding>> ab_ = context.Operators.WhereSelect<CodeableConcept, List<Coding>>((IEnumerable<CodeableConcept>)y_, z_, aa_);
+            IEnumerable<Coding> ac_ = context.Operators.Flatten<Coding>((IEnumerable<IEnumerable<Coding>>)ab_);
+
+            bool? ad_(Coding @this) {
+                Code ar_ = @this?.CodeElement;
+                bool? as_ = context.Operators.Not((bool?)(ar_ is null));
+                return as_;
+            }
+
+
+            Code ae_(Coding @this) {
+                Code at_ = @this?.CodeElement;
+                return at_;
+            }
+
+            IEnumerable<Code> af_ = context.Operators.WhereSelect<Coding, Code>(ac_, ad_, ae_);
+
+            bool? ag_(Code @this) {
+                string au_ = @this?.Value;
+                bool? av_ = context.Operators.Not((bool?)(au_ is null));
                 return av_;
             }
 
-            IEnumerable<FhirString> ac_ = context.Operators.Select<Coding, FhirString>(aa_, ab_);
-            List<CodeableConcept> ad_ = FitDNA?.Category;
 
-            bool? ae_(CodeableConcept @this) {
-                List<Coding> aw_ = @this?.Coding;
-                bool? ax_ = context.Operators.Not((bool?)(aw_ is null));
-                return ax_;
+            string ah_(Code @this) {
+                string aw_ = @this?.Value;
+                return aw_;
             }
 
-            IEnumerable<CodeableConcept> af_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)ad_, ae_);
-
-            List<Coding> ag_(CodeableConcept @this) {
-                List<Coding> ay_ = @this?.Coding;
-                return ay_;
-            }
-
-            IEnumerable<List<Coding>> ah_ = context.Operators.Select<CodeableConcept, List<Coding>>(af_, ag_);
-            IEnumerable<Coding> ai_ = context.Operators.Flatten<Coding>((IEnumerable<IEnumerable<Coding>>)ah_);
-
-            bool? aj_(Coding @this) {
-                Code az_ = @this?.CodeElement;
-                bool? ba_ = context.Operators.Not((bool?)(az_ is null));
-                return ba_;
-            }
-
-            IEnumerable<Coding> ak_ = context.Operators.Where<Coding>(ai_, aj_);
-
-            Code al_(Coding @this) {
-                Code bb_ = @this?.CodeElement;
-                return bb_;
-            }
-
-            IEnumerable<Code> am_ = context.Operators.Select<Coding, Code>(ak_, al_);
-
-            bool? an_(Code @this) {
-                string bc_ = @this?.Value;
-                bool? bd_ = context.Operators.Not((bool?)(bc_ is null));
-                return bd_;
-            }
-
-            IEnumerable<Code> ao_ = context.Operators.Where<Code>(am_, an_);
-
-            string ap_(Code @this) {
-                string be_ = @this?.Value;
-                return be_;
-            }
-
-            IEnumerable<string> aq_ = context.Operators.Select<Code, string>(ao_, ap_);
-            Code<ObservationStatus> ar_ = FitDNA?.StatusElement;
-            (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? as_ = (CqlTupleMetadata_iQFMKTdMMJMRBOfEdfhTYDJV, w_, ac_, aq_, ar_);
-            return as_;
+            IEnumerable<string> ai_ = context.Operators.WhereSelect<Code, string>(af_, ag_, ah_);
+            Code<ObservationStatus> aj_ = FitDNA?.StatusElement;
+            (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)? ak_ = (CqlTupleMetadata_iQFMKTdMMJMRBOfEdfhTYDJV, r_, x_, ai_, aj_);
+            return ak_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> f_ = context.Operators.Select<Observation, (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(d_, e_);
-        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> g_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(f_);
-        return g_;
+        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> e_ = context.Operators.WhereSelect<Observation, (CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(b_, c_, d_);
+        IEnumerable<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDateTime occultDate, IEnumerable<FhirString> occultResult, IEnumerable<string> occultCategoryCode, Code<ObservationStatus> occultStatus)?>(e_);
+        return f_;
     }
 
 
@@ -962,64 +941,59 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> i_ = FitDNA?.Category;
 
             bool? j_(CodeableConcept FitDNACategory) {
-                List<Coding> af_ = FitDNACategory?.Coding;
+                List<Coding> aa_ = FitDNACategory?.Coding;
 
-                bool? ag_(Coding @this) {
-                    Code aq_ = @this?.CodeElement;
-                    bool? ar_ = context.Operators.Not((bool?)(aq_ is null));
-                    return ar_;
+                bool? ab_(Coding @this) {
+                    Code aj_ = @this?.CodeElement;
+                    bool? ak_ = context.Operators.Not((bool?)(aj_ is null));
+                    return ak_;
                 }
 
-                IEnumerable<Coding> ah_ = context.Operators.Where<Coding>((IEnumerable<Coding>)af_, ag_);
 
-                Code ai_(Coding @this) {
-                    Code as_ = @this?.CodeElement;
-                    return as_;
+                Code ac_(Coding @this) {
+                    Code al_ = @this?.CodeElement;
+                    return al_;
                 }
 
-                IEnumerable<Code> aj_ = context.Operators.Select<Coding, Code>(ah_, ai_);
+                IEnumerable<Code> ad_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)aa_, ab_, ac_);
 
-                bool? ak_(Code @this) {
-                    string at_ = @this?.Value;
-                    bool? au_ = context.Operators.Not((bool?)(at_ is null));
-                    return au_;
+                bool? ae_(Code @this) {
+                    string am_ = @this?.Value;
+                    bool? an_ = context.Operators.Not((bool?)(am_ is null));
+                    return an_;
                 }
 
-                IEnumerable<Code> al_ = context.Operators.Where<Code>(aj_, ak_);
 
-                string am_(Code @this) {
-                    string av_ = @this?.Value;
-                    return av_;
+                string af_(Code @this) {
+                    string ao_ = @this?.Value;
+                    return ao_;
                 }
 
-                IEnumerable<string> an_ = context.Operators.Select<Code, string>(al_, am_);
-                string[] ao_ = [
+                IEnumerable<string> ag_ = context.Operators.WhereSelect<Code, string>(ad_, ae_, af_);
+                string[] ah_ = [
                     "laboratory",
                 ];
-                bool? ap_ = context.Operators.Equivalent<string>(an_, (IEnumerable<string>)ao_);
-                return ap_;
+                bool? ai_ = context.Operators.Equivalent<string>(ag_, (IEnumerable<string>)ah_);
+                return ai_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            DataType n_ = FitDNA?.Value;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            bool? p_ = context.Operators.And(m_, o_);
-            DataType q_ = FitDNA?.Effective;
-            CqlDateTime r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
-            CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
-            CqlDateTime t_ = context.Operators.End(s_);
-            CqlQuantity u_ = context.Operators.Quantity(3m, "years");
-            CqlDateTime v_ = context.Operators.Subtract(t_, u_);
-            CqlDateTime x_ = context.Operators.End(s_);
-            CqlInterval<CqlDateTime> y_ = context.Operators.Interval(v_, x_, true, true);
-            bool? z_ = context.Operators.In<CqlDateTime>(r_, y_, (string)default);
-            CqlDateTime ab_ = context.Operators.End(s_);
-            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
-            bool? ad_ = context.Operators.And(z_, ac_);
-            bool? ae_ = context.Operators.And(p_, ad_);
-            return ae_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            DataType m_ = FitDNA?.Value;
+            bool? n_ = context.Operators.Not((bool?)(m_ is null));
+            bool? o_ = context.Operators.And(l_, n_);
+            DataType p_ = FitDNA?.Effective;
+            CqlDateTime q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, p_);
+            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
+            CqlDateTime s_ = context.Operators.End(r_);
+            CqlQuantity t_ = context.Operators.Quantity(3m, "years");
+            CqlDateTime u_ = context.Operators.Subtract(s_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, s_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(q_, v_, (string)default);
+            bool? x_ = context.Operators.Not((bool?)(s_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(o_, y_);
+            return z_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1050,64 +1024,59 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> i_ = FitDNA?.Category;
 
             bool? j_(CodeableConcept FitDNACategory) {
-                List<Coding> af_ = FitDNACategory?.Coding;
+                List<Coding> aa_ = FitDNACategory?.Coding;
 
-                bool? ag_(Coding @this) {
-                    Code aq_ = @this?.CodeElement;
-                    bool? ar_ = context.Operators.Not((bool?)(aq_ is null));
-                    return ar_;
+                bool? ab_(Coding @this) {
+                    Code aj_ = @this?.CodeElement;
+                    bool? ak_ = context.Operators.Not((bool?)(aj_ is null));
+                    return ak_;
                 }
 
-                IEnumerable<Coding> ah_ = context.Operators.Where<Coding>((IEnumerable<Coding>)af_, ag_);
 
-                Code ai_(Coding @this) {
-                    Code as_ = @this?.CodeElement;
-                    return as_;
+                Code ac_(Coding @this) {
+                    Code al_ = @this?.CodeElement;
+                    return al_;
                 }
 
-                IEnumerable<Code> aj_ = context.Operators.Select<Coding, Code>(ah_, ai_);
+                IEnumerable<Code> ad_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)aa_, ab_, ac_);
 
-                bool? ak_(Code @this) {
-                    string at_ = @this?.Value;
-                    bool? au_ = context.Operators.Not((bool?)(at_ is null));
-                    return au_;
+                bool? ae_(Code @this) {
+                    string am_ = @this?.Value;
+                    bool? an_ = context.Operators.Not((bool?)(am_ is null));
+                    return an_;
                 }
 
-                IEnumerable<Code> al_ = context.Operators.Where<Code>(aj_, ak_);
 
-                string am_(Code @this) {
-                    string av_ = @this?.Value;
-                    return av_;
+                string af_(Code @this) {
+                    string ao_ = @this?.Value;
+                    return ao_;
                 }
 
-                IEnumerable<string> an_ = context.Operators.Select<Code, string>(al_, am_);
-                string[] ao_ = [
+                IEnumerable<string> ag_ = context.Operators.WhereSelect<Code, string>(ad_, ae_, af_);
+                string[] ah_ = [
                     "laboratory",
                 ];
-                bool? ap_ = context.Operators.Equivalent<string>(an_, (IEnumerable<string>)ao_);
-                return ap_;
+                bool? ai_ = context.Operators.Equivalent<string>(ag_, (IEnumerable<string>)ah_);
+                return ai_;
             }
 
-            IEnumerable<CodeableConcept> k_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
-            bool? l_ = context.Operators.Exists<CodeableConcept>(k_);
-            bool? m_ = context.Operators.And(h_, l_);
-            DataType n_ = FitDNA?.Value;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            bool? p_ = context.Operators.And(m_, o_);
-            DataType q_ = FitDNA?.Effective;
-            CqlDateTime r_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, q_);
-            CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
-            CqlDateTime t_ = context.Operators.End(s_);
-            CqlQuantity u_ = context.Operators.Quantity(3m, "years");
-            CqlDateTime v_ = context.Operators.Subtract(t_, u_);
-            CqlDateTime x_ = context.Operators.End(s_);
-            CqlInterval<CqlDateTime> y_ = context.Operators.Interval(v_, x_, true, true);
-            bool? z_ = context.Operators.In<CqlDateTime>(r_, y_, "day");
-            CqlDateTime ab_ = context.Operators.End(s_);
-            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
-            bool? ad_ = context.Operators.And(z_, ac_);
-            bool? ae_ = context.Operators.And(p_, ad_);
-            return ae_;
+            bool? k_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)i_, j_);
+            bool? l_ = context.Operators.And(h_, k_);
+            DataType m_ = FitDNA?.Value;
+            bool? n_ = context.Operators.Not((bool?)(m_ is null));
+            bool? o_ = context.Operators.And(l_, n_);
+            DataType p_ = FitDNA?.Effective;
+            CqlDateTime q_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, p_);
+            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
+            CqlDateTime s_ = context.Operators.End(r_);
+            CqlQuantity t_ = context.Operators.Quantity(3m, "years");
+            CqlDateTime u_ = context.Operators.Subtract(s_, t_);
+            CqlInterval<CqlDateTime> v_ = context.Operators.Interval(u_, s_, true, true);
+            bool? w_ = context.Operators.In<CqlDateTime>(q_, v_, "day");
+            bool? x_ = context.Operators.Not((bool?)(s_ is null));
+            bool? y_ = context.Operators.And(w_, x_);
+            bool? z_ = context.Operators.And(o_, y_);
+            return z_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1130,64 +1099,59 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             List<CodeableConcept> e_ = FitDNA?.Category;
 
             bool? f_(CodeableConcept FitDNACategory) {
-                List<Coding> aa_ = FitDNACategory?.Coding;
+                List<Coding> v_ = FitDNACategory?.Coding;
 
-                bool? ab_(Coding @this) {
-                    Code am_ = @this?.CodeElement;
-                    bool? an_ = context.Operators.Not((bool?)(am_ is null));
-                    return an_;
+                bool? w_(Coding @this) {
+                    Code af_ = @this?.CodeElement;
+                    bool? ag_ = context.Operators.Not((bool?)(af_ is null));
+                    return ag_;
                 }
 
-                IEnumerable<Coding> ac_ = context.Operators.Where<Coding>((IEnumerable<Coding>)aa_, ab_);
 
-                Code ad_(Coding @this) {
-                    Code ao_ = @this?.CodeElement;
-                    return ao_;
+                Code x_(Coding @this) {
+                    Code ah_ = @this?.CodeElement;
+                    return ah_;
                 }
 
-                IEnumerable<Code> ae_ = context.Operators.Select<Coding, Code>(ac_, ad_);
+                IEnumerable<Code> y_ = context.Operators.WhereSelect<Coding, Code>((IEnumerable<Coding>)v_, w_, x_);
 
-                bool? af_(Code @this) {
-                    string ap_ = @this?.Value;
-                    bool? aq_ = context.Operators.Not((bool?)(ap_ is null));
-                    return aq_;
+                bool? z_(Code @this) {
+                    string ai_ = @this?.Value;
+                    bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
+                    return aj_;
                 }
 
-                IEnumerable<Code> ag_ = context.Operators.Where<Code>(ae_, af_);
 
-                string ah_(Code @this) {
-                    string ar_ = @this?.Value;
-                    return ar_;
+                string aa_(Code @this) {
+                    string ak_ = @this?.Value;
+                    return ak_;
                 }
 
-                IEnumerable<string> ai_ = context.Operators.Select<Code, string>(ag_, ah_);
-                string[] aj_ = [
+                IEnumerable<string> ab_ = context.Operators.WhereSelect<Code, string>(y_, z_, aa_);
+                string[] ac_ = [
                     "laboratory",
                 ];
-                bool? ak_ = context.Operators.Equivalent<string>(ai_, (IEnumerable<string>)aj_);
-                bool? al_ = context.Operators.Not(ak_);
-                return al_;
+                bool? ad_ = context.Operators.Equivalent<string>(ab_, (IEnumerable<string>)ac_);
+                bool? ae_ = context.Operators.Not(ad_);
+                return ae_;
             }
 
-            IEnumerable<CodeableConcept> g_ = context.Operators.Where<CodeableConcept>((IEnumerable<CodeableConcept>)e_, f_);
-            bool? h_ = context.Operators.Exists<CodeableConcept>(g_);
-            DataType i_ = FitDNA?.Value;
-            bool? j_ = context.Operators.Not((bool?)(i_ is null));
-            bool? k_ = context.Operators.And(h_, j_);
-            DataType l_ = FitDNA?.Effective;
-            CqlDateTime m_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, l_);
-            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
-            CqlDateTime o_ = context.Operators.End(n_);
-            CqlQuantity p_ = context.Operators.Quantity(3m, "years");
-            CqlDateTime q_ = context.Operators.Subtract(o_, p_);
-            CqlDateTime s_ = context.Operators.End(n_);
-            CqlInterval<CqlDateTime> t_ = context.Operators.Interval(q_, s_, true, true);
-            bool? u_ = context.Operators.In<CqlDateTime>(m_, t_, "day");
-            CqlDateTime w_ = context.Operators.End(n_);
-            bool? x_ = context.Operators.Not((bool?)(w_ is null));
-            bool? y_ = context.Operators.And(u_, x_);
-            bool? z_ = context.Operators.And(k_, y_);
-            return z_;
+            bool? g_ = context.Operators.WhereAny<CodeableConcept>((IEnumerable<CodeableConcept>)e_, f_);
+            DataType h_ = FitDNA?.Value;
+            bool? i_ = context.Operators.Not((bool?)(h_ is null));
+            bool? j_ = context.Operators.And(g_, i_);
+            DataType k_ = FitDNA?.Effective;
+            CqlDateTime l_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, k_);
+            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
+            CqlDateTime n_ = context.Operators.End(m_);
+            CqlQuantity o_ = context.Operators.Quantity(3m, "years");
+            CqlDateTime p_ = context.Operators.Subtract(n_, o_);
+            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(p_, n_, true, true);
+            bool? r_ = context.Operators.In<CqlDateTime>(l_, q_, "day");
+            bool? s_ = context.Operators.Not((bool?)(n_ is null));
+            bool? t_ = context.Operators.And(r_, s_);
+            bool? u_ = context.Operators.And(j_, t_);
+            return u_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1225,14 +1189,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime p_ = context.Operators.End(o_);
             CqlQuantity q_ = context.Operators.Quantity(3m, "years");
             CqlDateTime r_ = context.Operators.Subtract(p_, q_);
-            CqlDateTime t_ = context.Operators.End(o_);
-            CqlInterval<CqlDateTime> u_ = context.Operators.Interval(r_, t_, true, true);
-            bool? v_ = context.Operators.In<CqlDateTime>(n_, u_, "day");
-            CqlDateTime x_ = context.Operators.End(o_);
-            bool? y_ = context.Operators.Not((bool?)(x_ is null));
-            bool? z_ = context.Operators.And(v_, y_);
-            bool? aa_ = context.Operators.And(l_, z_);
-            return aa_;
+            CqlInterval<CqlDateTime> s_ = context.Operators.Interval(r_, p_, true, true);
+            bool? t_ = context.Operators.In<CqlDateTime>(n_, s_, "day");
+            bool? u_ = context.Operators.Not((bool?)(p_ is null));
+            bool? v_ = context.Operators.And(t_, u_);
+            bool? w_ = context.Operators.And(l_, v_);
+            return w_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1252,33 +1214,30 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
         IEnumerable<Observation> b_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
         bool? c_(Observation Colonography) {
-            DataType h_ = Colonography?.Effective;
-            CqlInterval<CqlDateTime> i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, h_);
-            CqlDateTime j_ = context.Operators.End(i_);
-            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
-            CqlDateTime l_ = context.Operators.End(k_);
-            CqlQuantity m_ = context.Operators.Quantity(6m, "years");
-            CqlDateTime n_ = context.Operators.Subtract(l_, m_);
-            CqlDateTime p_ = context.Operators.End(k_);
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
-            bool? r_ = context.Operators.In<CqlDateTime>(j_, q_, (string)default);
-            CqlDateTime t_ = context.Operators.End(k_);
-            bool? u_ = context.Operators.Not((bool?)(t_ is null));
-            bool? v_ = context.Operators.And(r_, u_);
-            return v_;
+            DataType g_ = Colonography?.Effective;
+            CqlInterval<CqlDateTime> h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, g_);
+            CqlDateTime i_ = context.Operators.End(h_);
+            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
+            CqlDateTime k_ = context.Operators.End(j_);
+            CqlQuantity l_ = context.Operators.Quantity(6m, "years");
+            CqlDateTime m_ = context.Operators.Subtract(k_, l_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(m_, k_, true, true);
+            bool? o_ = context.Operators.In<CqlDateTime>(i_, n_, (string)default);
+            bool? p_ = context.Operators.Not((bool?)(k_ is null));
+            bool? q_ = context.Operators.And(o_, p_);
+            return q_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
 
-        CqlDateTime e_(Observation Colonography) {
-            DataType w_ = Colonography?.Effective;
-            CqlDateTime x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, w_);
-            return x_;
+        CqlDateTime d_(Observation Colonography) {
+            DataType r_ = Colonography?.Effective;
+            CqlDateTime s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, r_);
+            return s_;
         }
 
-        IEnumerable<CqlDateTime> f_ = context.Operators.Select<Observation, CqlDateTime>(d_, e_);
-        IEnumerable<CqlDateTime> g_ = context.Operators.Distinct<CqlDateTime>(f_);
-        return g_;
+        IEnumerable<CqlDateTime> e_ = context.Operators.WhereSelect<Observation, CqlDateTime>(b_, c_, d_);
+        IEnumerable<CqlDateTime> f_ = context.Operators.Distinct<CqlDateTime>(e_);
+        return f_;
     }
 
 
@@ -1310,14 +1269,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime m_ = context.Operators.End(l_);
             CqlQuantity n_ = context.Operators.Quantity(5m, "years");
             CqlDateTime o_ = context.Operators.Subtract(m_, n_);
-            CqlDateTime q_ = context.Operators.End(l_);
-            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, true);
-            bool? s_ = context.Operators.In<CqlDateTime>(k_, r_, (string)default);
-            CqlDateTime u_ = context.Operators.End(l_);
-            bool? v_ = context.Operators.Not((bool?)(u_ is null));
-            bool? w_ = context.Operators.And(s_, v_);
-            bool? x_ = context.Operators.And(h_, w_);
-            return x_;
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(o_, m_, true, true);
+            bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
+            bool? r_ = context.Operators.Not((bool?)(m_ is null));
+            bool? s_ = context.Operators.And(q_, r_);
+            bool? t_ = context.Operators.And(h_, s_);
+            return t_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1354,14 +1311,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime n_ = context.Operators.End(m_);
             CqlQuantity o_ = context.Operators.Quantity(5m, "years");
             CqlDateTime p_ = context.Operators.Subtract(n_, o_);
-            CqlDateTime r_ = context.Operators.End(m_);
-            CqlInterval<CqlDateTime> s_ = context.Operators.Interval(p_, r_, true, true);
-            bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-            CqlDateTime v_ = context.Operators.End(m_);
-            bool? w_ = context.Operators.Not((bool?)(v_ is null));
-            bool? x_ = context.Operators.And(t_, w_);
-            bool? y_ = context.Operators.And(i_, x_);
-            return y_;
+            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(p_, n_, true, true);
+            bool? r_ = context.Operators.In<CqlDateTime>(l_, q_, (string)default);
+            bool? s_ = context.Operators.Not((bool?)(n_ is null));
+            bool? t_ = context.Operators.And(r_, s_);
+            bool? u_ = context.Operators.And(i_, t_);
+            return u_;
         }
 
         IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
@@ -1381,33 +1336,30 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
         IEnumerable<Procedure> b_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
 
         bool? c_(Procedure FlexibleSigmoidoscopy) {
-            DataType h_ = FlexibleSigmoidoscopy?.Performed;
-            CqlInterval<CqlDateTime> i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, h_);
-            CqlDateTime j_ = context.Operators.End(i_);
-            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
-            CqlDateTime l_ = context.Operators.End(k_);
-            CqlQuantity m_ = context.Operators.Quantity(6m, "years");
-            CqlDateTime n_ = context.Operators.Subtract(l_, m_);
-            CqlDateTime p_ = context.Operators.End(k_);
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
-            bool? r_ = context.Operators.In<CqlDateTime>(j_, q_, (string)default);
-            CqlDateTime t_ = context.Operators.End(k_);
-            bool? u_ = context.Operators.Not((bool?)(t_ is null));
-            bool? v_ = context.Operators.And(r_, u_);
-            return v_;
+            DataType g_ = FlexibleSigmoidoscopy?.Performed;
+            CqlInterval<CqlDateTime> h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, g_);
+            CqlDateTime i_ = context.Operators.End(h_);
+            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
+            CqlDateTime k_ = context.Operators.End(j_);
+            CqlQuantity l_ = context.Operators.Quantity(6m, "years");
+            CqlDateTime m_ = context.Operators.Subtract(k_, l_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(m_, k_, true, true);
+            bool? o_ = context.Operators.In<CqlDateTime>(i_, n_, (string)default);
+            bool? p_ = context.Operators.Not((bool?)(k_ is null));
+            bool? q_ = context.Operators.And(o_, p_);
+            return q_;
         }
 
-        IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
 
-        CqlDateTime e_(Procedure FlexibleSigmoidoscopy) {
-            DataType w_ = FlexibleSigmoidoscopy?.Performed;
-            CqlDateTime x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, w_);
-            return x_;
+        CqlDateTime d_(Procedure FlexibleSigmoidoscopy) {
+            DataType r_ = FlexibleSigmoidoscopy?.Performed;
+            CqlDateTime s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, r_);
+            return s_;
         }
 
-        IEnumerable<CqlDateTime> f_ = context.Operators.Select<Procedure, CqlDateTime>(d_, e_);
-        IEnumerable<CqlDateTime> g_ = context.Operators.Distinct<CqlDateTime>(f_);
-        return g_;
+        IEnumerable<CqlDateTime> e_ = context.Operators.WhereSelect<Procedure, CqlDateTime>(b_, c_, d_);
+        IEnumerable<CqlDateTime> f_ = context.Operators.Distinct<CqlDateTime>(e_);
+        return f_;
     }
 
 
@@ -1433,14 +1385,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime l_ = context.Operators.End(k_);
             CqlQuantity m_ = context.Operators.Quantity(5m, "years");
             CqlDateTime n_ = context.Operators.Subtract(l_, m_);
-            CqlDateTime p_ = context.Operators.End(k_);
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
-            bool? r_ = context.Operators.In<CqlDateTime>(j_, q_, (string)default);
-            CqlDateTime t_ = context.Operators.End(k_);
-            bool? u_ = context.Operators.Not((bool?)(t_ is null));
-            bool? v_ = context.Operators.And(r_, u_);
-            bool? w_ = context.Operators.And(g_, v_);
-            return w_;
+            CqlInterval<CqlDateTime> o_ = context.Operators.Interval(n_, l_, true, true);
+            bool? p_ = context.Operators.In<CqlDateTime>(j_, o_, (string)default);
+            bool? q_ = context.Operators.Not((bool?)(l_ is null));
+            bool? r_ = context.Operators.And(p_, q_);
+            bool? s_ = context.Operators.And(g_, r_);
+            return s_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
@@ -1471,14 +1421,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime m_ = context.Operators.End(l_);
             CqlQuantity n_ = context.Operators.Quantity(5m, "years");
             CqlDateTime o_ = context.Operators.Subtract(m_, n_);
-            CqlDateTime q_ = context.Operators.End(l_);
-            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, true);
-            bool? s_ = context.Operators.In<CqlDateTime>(k_, r_, (string)default);
-            CqlDateTime u_ = context.Operators.End(l_);
-            bool? v_ = context.Operators.Not((bool?)(u_ is null));
-            bool? w_ = context.Operators.And(s_, v_);
-            bool? x_ = context.Operators.And(h_, w_);
-            return x_;
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(o_, m_, true, true);
+            bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
+            bool? r_ = context.Operators.Not((bool?)(m_ is null));
+            bool? s_ = context.Operators.And(q_, r_);
+            bool? t_ = context.Operators.And(h_, s_);
+            return t_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
@@ -1498,33 +1446,30 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
         IEnumerable<Procedure> b_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
 
         bool? c_(Procedure Colonoscopy) {
-            DataType h_ = Colonoscopy?.Performed;
-            CqlInterval<CqlDateTime> i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, h_);
-            CqlDateTime j_ = context.Operators.End(i_);
-            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
-            CqlDateTime l_ = context.Operators.End(k_);
-            CqlQuantity m_ = context.Operators.Quantity(11m, "years");
-            CqlDateTime n_ = context.Operators.Subtract(l_, m_);
-            CqlDateTime p_ = context.Operators.End(k_);
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
-            bool? r_ = context.Operators.In<CqlDateTime>(j_, q_, (string)default);
-            CqlDateTime t_ = context.Operators.End(k_);
-            bool? u_ = context.Operators.Not((bool?)(t_ is null));
-            bool? v_ = context.Operators.And(r_, u_);
-            return v_;
+            DataType g_ = Colonoscopy?.Performed;
+            CqlInterval<CqlDateTime> h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, g_);
+            CqlDateTime i_ = context.Operators.End(h_);
+            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
+            CqlDateTime k_ = context.Operators.End(j_);
+            CqlQuantity l_ = context.Operators.Quantity(11m, "years");
+            CqlDateTime m_ = context.Operators.Subtract(k_, l_);
+            CqlInterval<CqlDateTime> n_ = context.Operators.Interval(m_, k_, true, true);
+            bool? o_ = context.Operators.In<CqlDateTime>(i_, n_, (string)default);
+            bool? p_ = context.Operators.Not((bool?)(k_ is null));
+            bool? q_ = context.Operators.And(o_, p_);
+            return q_;
         }
 
-        IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
 
-        CqlDateTime e_(Procedure Colonoscopy) {
-            DataType w_ = Colonoscopy?.Performed;
-            CqlDateTime x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, w_);
-            return x_;
+        CqlDateTime d_(Procedure Colonoscopy) {
+            DataType r_ = Colonoscopy?.Performed;
+            CqlDateTime s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Latest(context, r_);
+            return s_;
         }
 
-        IEnumerable<CqlDateTime> f_ = context.Operators.Select<Procedure, CqlDateTime>(d_, e_);
-        IEnumerable<CqlDateTime> g_ = context.Operators.Distinct<CqlDateTime>(f_);
-        return g_;
+        IEnumerable<CqlDateTime> e_ = context.Operators.WhereSelect<Procedure, CqlDateTime>(b_, c_, d_);
+        IEnumerable<CqlDateTime> f_ = context.Operators.Distinct<CqlDateTime>(e_);
+        return f_;
     }
 
 
@@ -1550,14 +1495,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime l_ = context.Operators.End(k_);
             CqlQuantity m_ = context.Operators.Quantity(10m, "years");
             CqlDateTime n_ = context.Operators.Subtract(l_, m_);
-            CqlDateTime p_ = context.Operators.End(k_);
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
-            bool? r_ = context.Operators.In<CqlDateTime>(j_, q_, (string)default);
-            CqlDateTime t_ = context.Operators.End(k_);
-            bool? u_ = context.Operators.Not((bool?)(t_ is null));
-            bool? v_ = context.Operators.And(r_, u_);
-            bool? w_ = context.Operators.And(g_, v_);
-            return w_;
+            CqlInterval<CqlDateTime> o_ = context.Operators.Interval(n_, l_, true, true);
+            bool? p_ = context.Operators.In<CqlDateTime>(j_, o_, (string)default);
+            bool? q_ = context.Operators.Not((bool?)(l_ is null));
+            bool? r_ = context.Operators.And(p_, q_);
+            bool? s_ = context.Operators.And(g_, r_);
+            return s_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
@@ -1588,14 +1531,12 @@ public partial class Exam130FHIR_0_0_003 : ILibrary, ISingleton<Exam130FHIR_0_0_
             CqlDateTime m_ = context.Operators.End(l_);
             CqlQuantity n_ = context.Operators.Quantity(10m, "years");
             CqlDateTime o_ = context.Operators.Subtract(m_, n_);
-            CqlDateTime q_ = context.Operators.End(l_);
-            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, true);
-            bool? s_ = context.Operators.In<CqlDateTime>(k_, r_, (string)default);
-            CqlDateTime u_ = context.Operators.End(l_);
-            bool? v_ = context.Operators.Not((bool?)(u_ is null));
-            bool? w_ = context.Operators.And(s_, v_);
-            bool? x_ = context.Operators.And(h_, w_);
-            return x_;
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(o_, m_, true, true);
+            bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
+            bool? r_ = context.Operators.Not((bool?)(m_ is null));
+            bool? s_ = context.Operators.And(q_, r_);
+            bool? t_ = context.Operators.And(h_, s_);
+            return t_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);

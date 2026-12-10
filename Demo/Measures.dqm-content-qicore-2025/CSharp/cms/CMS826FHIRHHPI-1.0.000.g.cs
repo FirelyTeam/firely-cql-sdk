@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS826FHIRHHPI", "1.0.000")]
 public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHPI_1_0_000>
 {
@@ -176,17 +176,16 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
             CqlDate l_ = context.Operators.DateFrom(k_);
             int? m_ = context.Operators.CalculateAgeAt(h_, l_, "year");
             bool? n_ = context.Operators.GreaterOrEqual(m_, 18);
-            CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-            CqlDateTime q_ = context.Operators.End(p_);
-            CqlInterval<CqlDateTime> r_ = this.Measurement_Period(context);
-            bool? s_ = context.Operators.In<CqlDateTime>(q_, r_, "day");
-            bool? t_ = context.Operators.And(n_, s_);
-            Code<Encounter.EncounterStatus> u_ = InpatientEncounter?.StatusElement;
-            Encounter.EncounterStatus? v_ = u_?.Value;
-            Code<Encounter.EncounterStatus> w_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(v_);
-            bool? x_ = context.Operators.Equal(w_, "finished");
-            bool? y_ = context.Operators.And(t_, x_);
-            return y_;
+            CqlDateTime o_ = context.Operators.End(j_);
+            CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+            bool? q_ = context.Operators.In<CqlDateTime>(o_, p_, "day");
+            bool? r_ = context.Operators.And(n_, q_);
+            Code<Encounter.EncounterStatus> s_ = InpatientEncounter?.StatusElement;
+            Encounter.EncounterStatus? t_ = s_?.Value;
+            Code<Encounter.EncounterStatus> u_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(t_);
+            bool? v_ = context.Operators.Equal(u_, "finished");
+            bool? w_ = context.Operators.And(r_, v_);
+            return w_;
         }
 
         IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
@@ -243,46 +242,36 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
 
 
     [CqlFunctionDefinition("isIn")]
-    public bool? isIn(CqlContext context, object observation, CqlValueSet vset)
+    public bool? isIn(CqlContext context, Observation observation, CqlValueSet vset)
     {
-        object a_ = context.Operators.LateBoundProperty<object>(observation, "status");
-        string b_ = context.Operators.LateBoundProperty<string>(a_, "value");
-        string[] c_ = [
+        Code<ObservationStatus> a_ = observation?.StatusElement;
+        ObservationStatus? b_ = a_?.Value;
+        string c_ = context.Operators.Convert<string>(b_);
+        string[] d_ = [
             "final",
             "amended",
             "corrected",
         ];
-        bool? d_ = context.Operators.In<string>(b_, (IEnumerable<string>)c_);
-        CqlInterval<CqlDateTime> e_ = this.Measurement_Period(context);
-        object f_ = context.Operators.LateBoundProperty<object>(observation, "effective");
-        object g_ = FHIRHelpers_4_4_000.Instance.ToValue(context, f_);
-        CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
-        bool? i_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(e_, h_, (string)default);
-        bool? j_ = context.Operators.And(d_, i_);
-
-        bool? k_() {
-            if (observation is Observation)
-            {
-                DataType m_ = (observation as Observation)?.Value;
-                object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-                bool? o_ = context.Operators.ConceptInValueSet(n_ as CqlConcept, vset);
-                return o_;
-            }
-            else if (observation is Observation)
-            {
-                DataType p_ = (observation as Observation)?.Value;
-                object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
-                bool? r_ = context.Operators.ConceptInValueSet(q_ as CqlConcept, vset);
-                return r_;
-            }
-            else
-            {
-                return default;
-            };
+        bool? e_ = context.Operators.In<string>(c_, (IEnumerable<string>)d_);
+        CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+        DataType g_ = observation?.Effective;
+        object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+        CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+        bool? j_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(f_, i_, (string)default);
+        bool? k_ = context.Operators.And(e_, j_);
+        bool? m_;
+        if (observation is Observation l_)
+        {
+            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_.Value);
+            bool? p_ = context.Operators.ConceptInValueSet(o_ as CqlConcept, vset);
+            m_ = p_;
         }
-
-        bool? l_ = context.Operators.And(j_, k_());
-        return l_;
+        else
+        {
+            m_ = default;
+        }
+        bool? n_ = context.Operators.And(k_, m_);
+        return n_;
     }
 
 
@@ -300,7 +289,7 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
 
         bool? d_(Observation ClinicalSkinExam) {
             CqlValueSet f_ = this.Pressure_Injury_Stage_2__3__4_or_Unstageable(context);
-            bool? g_ = this.isIn(context, ClinicalSkinExam as object, f_);
+            bool? g_ = this.isIn(context, ClinicalSkinExam, f_);
             return g_;
         }
 
@@ -323,7 +312,7 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
 
         bool? d_(Observation ObsSkinExam) {
             CqlValueSet f_ = this.Pressure_Injury_Stage_2__3__4_or_Unstageable(context);
-            bool? g_ = this.isIn(context, ObsSkinExam as object, f_);
+            bool? g_ = this.isIn(context, ObsSkinExam, f_);
             return g_;
         }
 
@@ -333,16 +322,16 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
 
 
     [CqlExpressionDefinition("Skin Exams With Pressure Injury")]
-    public IEnumerable<object> Skin_Exams_With_Pressure_Injury(CqlContext context) =>
+    public IEnumerable<Observation> Skin_Exams_With_Pressure_Injury(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Skin_Exams_With_Pressure_Injury, Skin_Exams_With_Pressure_Injury_Compute);
 
     private const long _cacheIndex_Skin_Exams_With_Pressure_Injury = 8086493818571836473L;
 
-    private IEnumerable<object> Skin_Exams_With_Pressure_Injury_Compute(CqlContext context)
+    private IEnumerable<Observation> Skin_Exams_With_Pressure_Injury_Compute(CqlContext context)
     {
         IEnumerable<Observation> a_ = this.Clinical_Skin_Exams_With_Pressure_Injury(context);
         IEnumerable<Observation> b_ = this.Simple_Skin_Exams_With_Pressure_Injury(context);
-        IEnumerable<object> c_ = context.Operators.Union<object>(a_ as IEnumerable<object>, b_ as IEnumerable<object>);
+        IEnumerable<Observation> c_ = context.Operators.Union<Observation>(a_, b_);
         return c_;
     }
 
@@ -357,31 +346,28 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
     {
         IEnumerable<Encounter> a_ = this.Encounter_With_Age_18_And_Older(context);
 
-        IEnumerable<Encounter> b_(Encounter InpatientHospitalization) {
-            IEnumerable<object> d_ = this.Skin_Exams_With_Pressure_Injury(context);
+        bool? b_(Encounter InpatientHospitalization) {
+            IEnumerable<Observation> d_ = this.Skin_Exams_With_Pressure_Injury(context);
 
-            bool? e_(object SkinExam) {
-                object i_ = context.Operators.LateBoundProperty<object>(SkinExam, "effective");
-                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
-                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+            bool? e_(Observation SkinExam) {
+                DataType g_ = SkinExam?.Effective;
+                object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+                CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+                CqlDateTime j_ = context.Operators.Start(i_);
+                CqlInterval<CqlDateTime> k_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
                 CqlDateTime l_ = context.Operators.Start(k_);
-                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
-                CqlDateTime n_ = context.Operators.Start(m_);
-                CqlDateTime p_ = context.Operators.Start(m_);
-                CqlQuantity q_ = context.Operators.Quantity(72m, "hours");
-                CqlDateTime r_ = context.Operators.Add(p_, q_);
-                CqlInterval<CqlDateTime> s_ = context.Operators.Interval(n_, r_, true, true);
-                bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-                return t_;
+                CqlQuantity m_ = context.Operators.Quantity(72m, "hours");
+                CqlDateTime n_ = context.Operators.Add(l_, m_);
+                CqlInterval<CqlDateTime> o_ = context.Operators.Interval(l_, n_, true, true);
+                bool? p_ = context.Operators.In<CqlDateTime>(j_, o_, (string)default);
+                return p_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object SkinExam) => InpatientHospitalization;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -433,31 +419,28 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
     {
         IEnumerable<Encounter> a_ = this.Encounter_With_Age_18_And_Older(context);
 
-        IEnumerable<Encounter> b_(Encounter InpatientHospitalization) {
-            IEnumerable<object> d_ = this.Skin_Exams_With_Pressure_Injury(context);
+        bool? b_(Encounter InpatientHospitalization) {
+            IEnumerable<Observation> d_ = this.Skin_Exams_With_Pressure_Injury(context);
 
-            bool? e_(object SkinExam) {
-                object i_ = context.Operators.LateBoundProperty<object>(SkinExam, "effective");
-                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
-                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+            bool? e_(Observation SkinExam) {
+                DataType g_ = SkinExam?.Effective;
+                object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+                CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+                CqlDateTime j_ = context.Operators.Start(i_);
+                CqlInterval<CqlDateTime> k_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
                 CqlDateTime l_ = context.Operators.Start(k_);
-                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
-                CqlDateTime n_ = context.Operators.Start(m_);
-                CqlDateTime p_ = context.Operators.Start(m_);
-                CqlQuantity q_ = context.Operators.Quantity(24m, "hours");
-                CqlDateTime r_ = context.Operators.Add(p_, q_);
-                CqlInterval<CqlDateTime> s_ = context.Operators.Interval(n_, r_, true, true);
-                bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-                return t_;
+                CqlQuantity m_ = context.Operators.Quantity(24m, "hours");
+                CqlDateTime n_ = context.Operators.Add(l_, m_);
+                CqlInterval<CqlDateTime> o_ = context.Operators.Interval(l_, n_, true, true);
+                bool? p_ = context.Operators.In<CqlDateTime>(j_, o_, (string)default);
+                return p_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object SkinExam) => InpatientHospitalization;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -524,31 +507,29 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
     {
         IEnumerable<Encounter> a_ = this.Encounter_With_Age_18_And_Older(context);
 
-        IEnumerable<Encounter> b_(Encounter InpatientHospitalization) {
-            IEnumerable<object> d_ = this.Skin_Exams_With_Pressure_Injury(context);
+        bool? b_(Encounter InpatientHospitalization) {
+            IEnumerable<Observation> d_ = this.Skin_Exams_With_Pressure_Injury(context);
 
-            bool? e_(object SkinExam) {
-                object i_ = context.Operators.LateBoundProperty<object>(SkinExam, "effective");
-                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
-                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+            bool? e_(Observation SkinExam) {
+                DataType g_ = SkinExam?.Effective;
+                object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+                CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+                CqlDateTime j_ = context.Operators.Start(i_);
+                CqlInterval<CqlDateTime> k_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
                 CqlDateTime l_ = context.Operators.Start(k_);
-                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
-                CqlDateTime n_ = context.Operators.Start(m_);
-                CqlQuantity o_ = context.Operators.Quantity(72m, "hours");
-                CqlDateTime p_ = context.Operators.Add(n_, o_);
-                CqlDateTime r_ = context.Operators.End(m_);
-                CqlInterval<CqlDateTime> s_ = context.Operators.Interval(p_, r_, true, true);
-                bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-                return t_;
+                CqlQuantity m_ = context.Operators.Quantity(72m, "hours");
+                CqlDateTime n_ = context.Operators.Add(l_, m_);
+                CqlDateTime o_ = context.Operators.End(k_);
+                CqlInterval<CqlDateTime> p_ = context.Operators.Interval(n_, o_, true, true);
+                bool? q_ = context.Operators.In<CqlDateTime>(j_, p_, (string)default);
+                return q_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object SkinExam) => InpatientHospitalization;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -600,31 +581,29 @@ public partial class CMS826FHIRHHPI_1_0_000 : ILibrary, ISingleton<CMS826FHIRHHP
     {
         IEnumerable<Encounter> a_ = this.Encounter_With_Age_18_And_Older(context);
 
-        IEnumerable<Encounter> b_(Encounter InpatientHospitalization) {
-            IEnumerable<object> d_ = this.Skin_Exams_With_Pressure_Injury(context);
+        bool? b_(Encounter InpatientHospitalization) {
+            IEnumerable<Observation> d_ = this.Skin_Exams_With_Pressure_Injury(context);
 
-            bool? e_(object SkinExam) {
-                object i_ = context.Operators.LateBoundProperty<object>(SkinExam, "effective");
-                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
-                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+            bool? e_(Observation SkinExam) {
+                DataType g_ = SkinExam?.Effective;
+                object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+                CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+                CqlDateTime j_ = context.Operators.Start(i_);
+                CqlInterval<CqlDateTime> k_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
                 CqlDateTime l_ = context.Operators.Start(k_);
-                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientHospitalization);
-                CqlDateTime n_ = context.Operators.Start(m_);
-                CqlQuantity o_ = context.Operators.Quantity(24m, "hours");
-                CqlDateTime p_ = context.Operators.Add(n_, o_);
-                CqlDateTime r_ = context.Operators.End(m_);
-                CqlInterval<CqlDateTime> s_ = context.Operators.Interval(p_, r_, true, true);
-                bool? t_ = context.Operators.In<CqlDateTime>(l_, s_, (string)default);
-                return t_;
+                CqlQuantity m_ = context.Operators.Quantity(24m, "hours");
+                CqlDateTime n_ = context.Operators.Add(l_, m_);
+                CqlDateTime o_ = context.Operators.End(k_);
+                CqlInterval<CqlDateTime> p_ = context.Operators.Interval(n_, o_, true, true);
+                bool? q_ = context.Operators.In<CqlDateTime>(j_, p_, (string)default);
+                return q_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object SkinExam) => InpatientHospitalization;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 

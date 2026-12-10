@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS1206FHIRCTOQR", "1.0.000")]
 public partial class CMS1206FHIRCTOQR_1_0_000 : ILibrary, ISingleton<CMS1206FHIRCTOQR_1_0_000>
 {
@@ -116,12 +116,12 @@ public partial class CMS1206FHIRCTOQR_1_0_000 : ILibrary, ISingleton<CMS1206FHIR
             Date s_ = r_?.BirthDateElement;
             string t_ = s_?.Value;
             CqlDate u_ = context.Operators.ConvertStringToDate(t_);
-            CqlDateTime w_ = context.Operators.Start(o_);
-            CqlDate x_ = context.Operators.DateFrom(w_);
-            int? y_ = context.Operators.CalculateAgeAt(u_, x_, "year");
-            bool? z_ = context.Operators.GreaterOrEqual(y_, 18);
-            bool? aa_ = context.Operators.And(q_, z_);
-            return aa_;
+            CqlDateTime v_ = context.Operators.Start(o_);
+            CqlDate w_ = context.Operators.DateFrom(v_);
+            int? x_ = context.Operators.CalculateAgeAt(u_, w_, "year");
+            bool? y_ = context.Operators.GreaterOrEqual(x_, 18);
+            bool? z_ = context.Operators.And(q_, y_);
+            return z_;
         }
 
         IEnumerable<Observation> e_ = context.Operators.Where<Observation>(c_, d_);
@@ -139,40 +139,37 @@ public partial class CMS1206FHIRCTOQR_1_0_000 : ILibrary, ISingleton<CMS1206FHIR
     {
         IEnumerable<Observation> a_ = this.Qualified_Scan(context);
 
-        IEnumerable<Observation> c_(Observation QualifiedCTScan) {
-            CqlValueSet f_ = this.Encounter_Inpatient(context);
-            IEnumerable<Encounter> g_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
+        bool? b_(Observation QualifiedCTScan) {
+            CqlValueSet d_ = this.Encounter_Inpatient(context);
+            IEnumerable<Encounter> e_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
-            bool? h_(Encounter InpatientEncounter) {
-                Code<Encounter.EncounterStatus> l_ = InpatientEncounter?.StatusElement;
-                Encounter.EncounterStatus? m_ = l_?.Value;
-                Code<Encounter.EncounterStatus> n_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(m_);
-                bool? o_ = context.Operators.Equivalent(n_, "finished");
-                Period p_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> q_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, p_);
-                CqlDateTime r_ = context.Operators.End(q_);
-                CqlInterval<CqlDateTime> s_ = this.Measurement_Period(context);
-                bool? t_ = context.Operators.In<CqlDateTime>(r_, s_, "day");
-                bool? u_ = context.Operators.And(o_, t_);
-                DataType v_ = QualifiedCTScan?.Effective;
-                object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-                CqlInterval<CqlDateTime> x_ = QICoreCommon_4_0_000.Instance.toInterval(context, w_);
-                CqlDateTime y_ = context.Operators.Start(x_);
-                CqlInterval<CqlDateTime> aa_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, p_);
-                bool? ab_ = context.Operators.In<CqlDateTime>(y_, aa_, (string)default);
-                bool? ac_ = context.Operators.And(u_, ab_);
-                return ac_;
+            bool? f_(Encounter InpatientEncounter) {
+                Code<Encounter.EncounterStatus> i_ = InpatientEncounter?.StatusElement;
+                Encounter.EncounterStatus? j_ = i_?.Value;
+                Code<Encounter.EncounterStatus> k_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(j_);
+                bool? l_ = context.Operators.Equivalent(k_, "finished");
+                Period m_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> n_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, m_);
+                CqlDateTime o_ = context.Operators.End(n_);
+                CqlInterval<CqlDateTime> p_ = this.Measurement_Period(context);
+                bool? q_ = context.Operators.In<CqlDateTime>(o_, p_, "day");
+                bool? r_ = context.Operators.And(l_, q_);
+                DataType s_ = QualifiedCTScan?.Effective;
+                object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.toInterval(context, t_);
+                CqlDateTime v_ = context.Operators.Start(u_);
+                bool? w_ = context.Operators.In<CqlDateTime>(v_, n_, (string)default);
+                bool? x_ = context.Operators.And(r_, w_);
+                return x_;
             }
 
-            IEnumerable<Encounter> i_ = context.Operators.Where<Encounter>(g_, h_);
-            Observation j_(Encounter InpatientEncounter) => QualifiedCTScan;
-            IEnumerable<Observation> k_ = context.Operators.Select<Encounter, Observation>(i_, j_);
-            return k_;
+            bool? g_ = context.Operators.AnyRelated<Encounter>(e_, f_);
+            bool? h_ = context.Operators.Not(g_);
+            return h_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.SelectMany<Observation, Observation>(a_, c_);
-        IEnumerable<Observation> e_ = context.Operators.Except<Observation>(a_, d_);
-        return e_;
+        IEnumerable<Observation> c_ = context.Operators.Where<Observation>(a_, b_);
+        return c_;
     }
 
 

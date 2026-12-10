@@ -11,13 +11,31 @@ so it is likely at this early stage that there will be deviations from other eng
 
 ## Target Frameworks
 
-The SDK targets **.NET 8 (LTS)** and **.NET 10 (LTS)** to provide optimal performance from .NET 10's enhancements (especially in LINQ which CQL heavily relies upon) while maintaining long-term support. All SDK packages (Hl7.Cql.\*) are multi-targeted and will run on either framework with identical behavior.
+The SDK targets **.NET 10 (LTS)**, for the performance of its runtime and BCL (especially in LINQ, which CQL relies on heavily). All SDK packages (Hl7.Cql.\*) ship a single `net10.0` asset.
+
+Applications running on a later .NET version can consume that asset as usual; applications on .NET 8 or earlier cannot, and must upgrade.
 
 ## Release Notes
 
-This is release version 2.8.1 of the engine.
+This is release version 2.19.0 of the engine.
 
 The release notes at [firely-cql-sdk/releases](https://github.com/FirelyTeam/firely-cql-sdk/releases) for each major version document changes and known issues.
+
+## Versioning
+
+This SDK uses **[EffVer](https://jacobtomlinson.dev/effver/)** (Intended Effort Versioning), not Semantic Versioning. Version numbers tell you how much work an upgrade will cost, not what kind of change it contains:
+
+| `MACRO.MESO.MICRO` | What it means for you |
+| --- | --- |
+| **MACRO** | A new engine generation, or an upgrade needing significant time — the release notes say which. |
+| **MESO** | Some small effort may be required — check the release notes' migration steps. |
+| **MICRO** | Nothing to do; upgrade the package reference. |
+
+Notably, a **MESO** bump can carry a change that SemVer would call a patch — a corrected calculation whose results move, or a code-generator change requiring you to regenerate `*.g.cs`. Conversely, **API additions on their own never raise the digit**, since they cost existing consumers nothing; a release that adds API may still be MESO for some other reason.
+
+Pre-release packages keep standard SemVer 2.0 suffixes — `2.15.0-alpha.1`, `-beta.1`, `-rc.1` — so NuGet orders them below the final release and will not install them unless you ask for them explicitly (`--prerelease`).
+
+Full rules, including where this deviates from EffVer as published: [docs/versioning.md](docs/versioning.md).
 
 1.x releases are maintained with hotfixes only and do not receive new features.
 
@@ -28,7 +46,7 @@ The release notes at [firely-cql-sdk/releases](https://github.com/FirelyTeam/fir
 - There is a great presentation on the engine from [DevDays 2023](https://youtu.be/CkTbgfbttJc).
 - The [CQL Engine Architecture](docs/cql-engine-architecture.md) document with background on the design.
 - The [Toolkit Services Dependency Diagrams](docs/dependency-diagrams.md) showing the internal dependencies of the CQL SDK toolkit services.
-- The [Technical README](docs/technical-readme.md) for maintainers contains implementation details, conditional compilation, and multi-targeting information.
+- The [Technical README](docs/technical-readme.md) for maintainers contains implementation details and target-framework information.
 - The [Demo Projects and CQL Build Pipeline](docs/demo-projects.md) guide covering the build scripts, Java CQL-to-ELM tooling, and PackagerCLI MSBuild targets used by the Demo projects.
 
 ### Quick Start: Invoking CQL
@@ -98,31 +116,13 @@ This SDK consists of the following packages:
 
 ## External Dependencies
 
-The SDK depends on the following key external packages:
+Every external package this SDK depends on, and the exact version it is pinned to, is listed in one
+place: [`Directory.Packages.props`](Directory.Packages.props) in the repository root. Consult that file
+rather than this README — it is what the build actually uses, so it cannot be out of date.
 
-### FHIR Support
-
-- **Hl7.Fhir.Base**: Version 6.2.0 - Base classes and utilities for FHIR support
-- **Hl7.Fhir.R4**: Version 6.2.0 - FHIR R4 POCOs and serialization support
-- **Fhir.Metrics**: Version 1.3.0 - FHIR units and metrics support
-
-### Parsing & Compilation
-
-- **Antlr4.Runtime.Standard**: Version 4.13.1 - ANTLR4 runtime for CQL grammar parsing
-- **Microsoft.CodeAnalysis.CSharp**: Version 4.12.0 - Roslyn C# compiler APIs
-
-### Configuration & Logging
-
-- **Microsoft.Extensions.Configuration**: Version 10.0.3 - Configuration framework
-- **Microsoft.Extensions.DependencyInjection**: Version 10.0.3 - Dependency injection container
-- **Microsoft.Extensions.Logging**: Version 10.0.3 - Logging abstractions
-- **Microsoft.Extensions.Hosting**: Version 10.0.3 - Generic host for .NET applications
-
-### Command-line Tool Dependencies
-
-- **Serilog.Extensions.Logging**: Version 9.0.1 - Serilog integration with Microsoft.Extensions.Logging
-- **Serilog.Sinks.File**: Version 7.0.0 - Serilog file logging sink
-- **System.CommandLine**: Version 2.0.0-beta4.22272.1 - Command-line argument parsing
+The dependency most likely to matter to you is the Firely .NET SDK (`Hl7.Fhir.Base` and `Hl7.Fhir.R4`),
+since a host that references it directly needs a version at or above the one we pin. It is held in the
+`FirelyNetVersion` property at the top of that file.
 
 ## Pre-release NuGet Packages
 
@@ -139,40 +139,27 @@ Further information can be found in [docs/getting-started.md](docs/getting-start
 
 ## Testing
 
-### Multi-Framework Testing
-
-The SDK includes comprehensive tools for testing against both .NET 8 and .NET 10 to verify identical behavior across both LTS frameworks.
+### Running the tests
 
 **Test Categories:**
 
-- **Multi-Target Tests**: CoreTests and CqlToElmTests run on both .NET 8 and .NET 10
-- **.NET 10 Only**: IntegrationRunner and Test.Measures.Demo run only on .NET 10
-- **Excluded**: XsdToCSharpConverterTests
-
-**Local Testing Scripts:**
-
-```powershell
-# Windows - Test all multi-target projects against both frameworks
-.\test-multiframework.ps1
-
-# Windows - Test specific project against both frameworks
-.\test-multiframework.ps1 -TestProject CoreTests
-```
+- **Unit tests**: `CoreTests` and `CqlToElmTests`
+- **Integration tests**: `IntegrationRunner` and `Hedis2025.GoldenTests` (both in the `Firely.Cql.Sdk.Integration.Runner` submodule)
+- **Excluded**: `XsdToCSharpConverterTests` (internal tooling)
 
 ```bash
-# Linux/macOS - Test all multi-target projects against both frameworks
-./test-multiframework.sh
-
-# Linux/macOS - Test specific project against both frameworks
-./test-multiframework.sh CoreTests
+# Unit tests
+dotnet test Cql/CoreTests/CoreTests.csproj -c Debug
+dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
 ```
 
 **CI/CD Testing:**
-Multi-framework testing is fully integrated into the Azure Pipelines CI/CD workflow. The `multiFrameworkTests` stage runs after the main build and tests in parallel:
+Testing is fully integrated into the Azure Pipelines CI/CD workflow. A single Build stage compiles the
+solution once, then the Test stage runs three jobs in parallel against the build artifacts:
 
-- Job 1: Tests CoreTests and CqlToElmTests on .NET 8
-- Job 2: Tests CoreTests, CqlToElmTests, IntegrationRunner, and Test.Measures.Demo on .NET 10
-- Job 3: Compares results and reports any framework-specific differences
+- `TestNet10`: `CoreTests` and `CqlToElmTests`
+- `TestIntegrationNet10`: `IntegrationRunner`
+- `TestHedisNet10`: `Hedis2025.GoldenTests`
 
 See [build/README.md](build/README.md) for complete CI/CD testing documentation and configuration details.
 

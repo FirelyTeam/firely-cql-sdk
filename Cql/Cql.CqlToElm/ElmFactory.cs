@@ -50,6 +50,7 @@ namespace Hl7.Cql.CqlToElm
                 Round round => Populate(round, arguments),
                 Slice slice => Populate(hasSignature, slice, arguments),
                 Split split => Populate(split, arguments),
+                SplitOnMatches som => Populate(som, arguments),
                 Substring sub => Populate(sub, arguments),
                 Time time => Populate(time, arguments),
 
@@ -130,55 +131,40 @@ namespace Hl7.Cql.CqlToElm
                 condition = convertCondition.Result;
             else @if.AddError(Messaging.TypeFoundIsNotExpected(condition.resultTypeSpecifier, SystemTypes.BooleanType));
 
-            var compatible = true;
-            if (then is Null && then.resultTypeSpecifier == SystemTypes.AnyType)
-            {
-                if (@else.resultTypeSpecifier != SystemTypes.AnyType)
-                {
-                    var thenResult = CoercionProvider.Coerce(then, @else.resultTypeSpecifier);
-                    then = thenResult.Result;
-                }
-            }
-            else if (@else is Null && @else.resultTypeSpecifier == SystemTypes.AnyType)
-            {
-                if (then.resultTypeSpecifier != SystemTypes.AnyType)
-                {
-                    var elseResult = CoercionProvider.Coerce(@else, then.resultTypeSpecifier);
-                    @else = elseResult.Result;
-                }
-            }
-            else
-            {
-                var convertThenToElse = CoercionProvider.Coerce(then, @else.resultTypeSpecifier);
-                var convertElseToThen = CoercionProvider.Coerce(@else, then.resultTypeSpecifier);
-                if (convertThenToElse.Cost < convertElseToThen.Cost)
-                {
-                    if (convertThenToElse.Cost == CoercionCost.Incompatible)
-                        compatible = false;
-                    else
-                        then = convertThenToElse.Result;
-                }
-                else
-                {
-                    if (convertElseToThen.Cost == CoercionCost.Incompatible)
-                        compatible = false;
-                    else
-                        @else = convertElseToThen.Result;
-                }
-            }
-            if (!compatible)
-            {
-                var choiceType = new ChoiceTypeSpecifier(then.resultTypeSpecifier, @else.resultTypeSpecifier);
-                then = CoercionProvider.Coerce(then, choiceType).Result; // it will succeed
-                @else = CoercionProvider.Coerce(@else, choiceType).Result; // it will succeed
-            }
+            // Both branches are coerced to the one type they have in common, so the conditional has a
+            // single static type: an implicit conversion where one exists, otherwise a choice of both.
+            var resultType = CoercionProvider.FindCompatibleType(then.resultTypeSpecifier, @else.resultTypeSpecifier);
+            then = CoerceBranch(@if, then, resultType);
+            @else = CoerceBranch(@if, @else, resultType);
 
             @if.condition = condition;
             @if.then = then;
             @if.@else = @else;
             return @if
-                .WithResultType(then.resultTypeSpecifier);
+                .WithResultType(resultType);
         }
+
+        /// <summary>
+        /// Coerces a branch of a conditional to the conditional's result type, reporting on
+        /// <paramref name="conditional"/> when that is not possible.
+        /// </summary>
+        internal Expression CoerceBranch(Element conditional, Expression branch, TypeSpecifier resultType)
+        {
+            var result = CoercionProvider.Coerce(branch, resultType);
+            if (result.Success)
+                return result.Result;
+            conditional.AddError(Messaging.TypeFoundIsNotExpected(branch.resultTypeSpecifier, resultType));
+            return branch;
+        }
+
+        /// <summary>
+        /// The alternatives of <paramref name="type"/>, with nested choices flattened; a type that
+        /// is not a choice is its own single alternative.
+        /// </summary>
+        internal static IEnumerable<TypeSpecifier> FlattenChoice(TypeSpecifier type) =>
+            type is ChoiceTypeSpecifier choice
+                ? (choice.choice ?? []).SelectMany(FlattenChoice)
+                : [type];
 
         internal Expression Case(Expression? comparand, CaseItem[] caseItems, Expression @else)
         {
@@ -379,7 +365,7 @@ namespace Hl7.Cql.CqlToElm
                     throw new ArgumentException($"Expected literal argument at index 3 to be a valid Boolean value.");
                 interval.highClosed = hc;
             }
-            else interval.highClosedExpression = arguments[2];
+            else interval.highClosedExpression = arguments[3];
             
             return interval;
         }
@@ -482,6 +468,12 @@ namespace Hl7.Cql.CqlToElm
             split.stringToSplit = arguments[0];
             split.separator = arguments[1];
             return split;
+        }
+        internal SplitOnMatches Populate(SplitOnMatches splitOnMatches, Expression[] arguments)
+        {
+            splitOnMatches.stringToSplit = arguments[0];
+            splitOnMatches.separatorPattern = arguments[1];
+            return splitOnMatches;
         }
         internal Substring Populate(Substring substring, Expression[] arguments)
         {

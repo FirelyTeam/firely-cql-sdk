@@ -1,13 +1,14 @@
-﻿using System.Diagnostics;
-using Hl7.Cql.Abstractions;
+using System.Diagnostics;
 using Hl7.Cql.Compiler;
-using Hl7.Cql.Compiler.Expressions;
+using Hl7.Cql.Compiler.CodeModel;
 using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CodeGeneration.NET;
 
 partial class LibrarySetCSharpCodeGenerator
 {
+    // Writes the generated class scaffolding for one library, delegating definition bodies to
+    // CSharpEmitter.
     private class LibraryWriter
     {
         public LibraryWriter(
@@ -18,25 +19,6 @@ partial class LibrarySetCSharpCodeGenerator
 
         internal CqlVersionedLibraryIdentifier LibraryName => _library?.VersionedLibraryIdentifier ?? throw new InvalidOperationException("Library not initialized.");
         private string _className = string.Empty;
-        private readonly Dictionary<string, int> _cacheFieldNameCount = new();
-
-        public string GetUniqueCacheFieldName(string baseName)
-        {
-            if (string.IsNullOrEmpty(baseName))
-                throw new ArgumentException("Base name cannot be null or empty.", nameof(baseName));
-
-            var count = _cacheFieldNameCount.GetValueOrDefault(baseName, 0);
-            string fieldName;
-            do
-            {
-                fieldName = count == 0 ? baseName : $"{baseName}_{count}";
-                count++;
-            } while (_cacheFieldNameCount.ContainsKey(fieldName));
-
-            _cacheFieldNameCount[baseName] = count;
-            _cacheFieldNameCount[fieldName] = 0; // Mark this specific name as used
-            return fieldName;
-        }
 
         public void AppendLibraryFile(ElmLibrary library, IndentedStringBuilder isb)
         {
@@ -51,6 +33,15 @@ partial class LibrarySetCSharpCodeGenerator
             CodeDefinitions = _definitions
                                .OfType<CqlCodeDefinition>()
                                .ToArray();
+
+            // The emitter prints the lambda bodies; its naming conventions must agree with the
+            // class scaffolding this writer produces (see ICSharpNamingConventions).
+            _emitter = new CSharpEmitter(
+                LibrarySetWriter.TypeToCSharpConverter,
+                new CSharpNamingConventions(
+                    LibrarySetWriter.TypeToCSharpConverter,
+                    LibrarySetWriter.TupleMetadataBuilder,
+                    LibraryName));
 
             AppendUsings();
             AppendNamespaceFileScope();
@@ -97,8 +88,17 @@ partial class LibrarySetCSharpCodeGenerator
                  #region ILibrary Implementation
 
                  public string Name => {LibraryName!.Identifier.ToString().QuoteString()};
-                 public string Version => {LibraryName!.Version?.ToString().QuoteOrNullString()};
                  """);
+            // ILibrary.Version is nullable. A library without a version declares it so in an annotations context of its
+            // own, which compiles without a warning whether the project the file is built in has nullable on or off.
+            ISB.AppendLine(
+                LibraryName!.Version is { } version
+                    ? $"public string Version => {version.ToString().QuoteString()};"
+                    : """
+                      #nullable enable annotations
+                      public string? Version => null;
+                      #nullable restore
+                      """);
             var dependencies =
                 LibrarySetWriter.LibrarySet
                                 .GetLibraryDependencies(LibraryName, throwError: true)
@@ -142,7 +142,12 @@ partial class LibrarySetCSharpCodeGenerator
 
         public LibrarySetWriter LibrarySetWriter { get; }
         private ElmLibrary? _library;
+        private CSharpEmitter? _emitter;
         public IndentedStringBuilder ISB { get; private set; } = new();
+
+        /// <summary>The body emitter for the library being written, created per library in
+        /// <see cref="AppendLibraryFile"/> (its naming conventions carry the library name).</summary>
+        public CSharpEmitter Emitter => _emitter ?? throw new InvalidOperationException("Library not initialized.");
 
         private static string GetDefinitionRegion(CqlDefinition definition) =>
             definition switch
@@ -212,9 +217,7 @@ partial class LibrarySetCSharpCodeGenerator
                 $"[System.CodeDom.Compiler.GeneratedCode({GeneratorToolName.QuoteString()}, {GeneratorToolVersion.QuoteString()})]");
 
             ISB.AppendLine(
-                LibraryName!.Version is { } version && Version.TryParse(version, out _)
-                    ? $"[CqlLibrary({LibraryName!.Identifier.ToString().QuoteString()}, {version.ToString().QuoteString()})]"
-                    : $"[CqlLibrary({LibraryName!.Identifier.ToString().QuoteString()})]");
+                $"[CqlLibrary({LibraryName!.Identifier.ToString().QuoteString()}, {(LibraryName!.Version?.ToString()).QuoteOrNullString()})]");
 
             ISB.AppendLine(
                 $$"""

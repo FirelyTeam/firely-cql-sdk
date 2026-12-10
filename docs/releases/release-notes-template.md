@@ -23,6 +23,13 @@ Use this template when preparing a new Firely CQL SDK release note document or G
 
 ---
 
+### Generated Code Compatibility
+
+- `LibrarySetCSharpCodeGenerator.GeneratorToolVersion`: **<X.Y.Z.B>** _(unchanged from `<previous version>`, or `<old>` → `<new>`)_.
+- Accepted by `LibraryInstanceInvoker_<major>_<minor>`, whose supported range is `[<min>, <first unsupported>)`.
+
+---
+
 ### CQL SDK
 
 #### New Public API
@@ -86,7 +93,9 @@ Use this template when preparing a new Firely CQL SDK release note document or G
 
 ## Guidance
 
-- The `tl;dr` section must be the very first section after the version heading. Always include exactly three bullet points: breaking changes, required migrations, and a single highlights line. If there are no breaking changes, required migrations, or highlights, say "None" for that bullet rather than omitting it.
+- The `tl;dr` section must be the first section after the version heading. Always include exactly three bullet points: breaking changes, required migrations, and a single highlights line. If there are no breaking changes, required migrations, or highlights, say "None" for that bullet rather than omitting it.
+- **The release notes do not discuss the version level at all.** The level and the trigger that forced it are recorded in the version-bump PR description; [versioning.md](../versioning.md) explains what the digits mean. Repeating either in every release document is verbose and drifts.
+- The `### Generated Code Compatibility` section is required **every release, even when nothing moved**. Consumers who check in `*.g.cs`, or who ship packaged FHIR `Library` resources with embedded assemblies, need to know which generator produced their artifacts and whether those artifacts are still inside the invoker's accepted range — and they cannot reconstruct it from earlier notes, since `2.10.0` and `2.12.0` never stated it at all. State the two facts in exactly this one place; the `Common Items To Check` list points here rather than repeating them.
 - Keep the document concise, but allow more detail for breaking changes and migration steps.
 - For public API changes, always mention the exact API names.
 - For dependency version changes, mention both the property name and the old/new version when known.
@@ -97,10 +106,11 @@ Use this template when preparing a new Firely CQL SDK release note document or G
 
 ## Common Items To Check
 
+- Version level decided and recorded in the version-bump PR description (not in this document).
 - PublicAPI shipped/unshipped promotions.
 - New or changed exception types.
 - Public runtime/operator API changes.
-- Code generation version changes.
+- Generator version and invoker range stated in `### Generated Code Compatibility` (state them every release, not only when they move).
 - `FirelyNetVersion` updates.
 - Packager CLI argument changes.
 - MSBuild property, target, or script-flag renames.

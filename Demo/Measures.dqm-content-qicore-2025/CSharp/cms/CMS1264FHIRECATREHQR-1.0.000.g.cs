@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS1264FHIRECATREHQR", "1.0.000")]
 public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264FHIRECATREHQR_1_0_000>
 {
@@ -196,41 +196,30 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
             IEnumerable<Encounter> d_ = this.ED_Evaluation_and_Management(context);
 
             bool? e_(Encounter EDEvalManagementinMP) {
-                Period i_ = EDTriageinMP?.Period;
-                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                Period k_ = EDEvalManagementinMP?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.OverlapsBefore(j_, l_, (string)default);
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlInterval<CqlDateTime> q_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                bool? r_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(o_, q_, (string)default);
-                bool? s_ = context.Operators.Or(m_, r_);
-                CqlInterval<CqlDateTime> u_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? x_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(u_, w_, (string)default);
-                bool? y_ = context.Operators.Or(s_, x_);
-                CqlInterval<CqlDateTime> aa_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                CqlDateTime ab_ = context.Operators.End(aa_);
-                CqlInterval<CqlDateTime> ad_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime ae_ = context.Operators.Start(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(120m, "minutes");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlInterval<CqlDateTime> ai_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime aj_ = context.Operators.Start(ai_);
-                CqlInterval<CqlDateTime> ak_ = context.Operators.Interval(ag_, aj_, true, false);
-                bool? al_ = context.Operators.In<CqlDateTime>(ab_, ak_, (string)default);
-                CqlInterval<CqlDateTime> an_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime ao_ = context.Operators.Start(an_);
-                bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
-                bool? aq_ = context.Operators.And(al_, ap_);
-                bool? ar_ = context.Operators.Or(y_, aq_);
-                return ar_;
+                Period h_ = EDTriageinMP?.Period;
+                CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
+                Period j_ = EDEvalManagementinMP?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                bool? l_ = context.Operators.OverlapsBefore(i_, k_, (string)default);
+                bool? m_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, i_, (string)default);
+                bool? n_ = context.Operators.Or(l_, m_);
+                bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(i_, k_, (string)default);
+                bool? p_ = context.Operators.Or(n_, o_);
+                CqlDateTime q_ = context.Operators.End(i_);
+                CqlDateTime r_ = context.Operators.Start(k_);
+                CqlQuantity s_ = context.Operators.Quantity(120m, "minutes");
+                CqlDateTime t_ = context.Operators.Subtract(r_, s_);
+                CqlInterval<CqlDateTime> u_ = context.Operators.Interval(t_, r_, true, false);
+                bool? v_ = context.Operators.In<CqlDateTime>(q_, u_, (string)default);
+                bool? w_ = context.Operators.Not((bool?)(r_ is null));
+                bool? x_ = context.Operators.And(v_, w_);
+                bool? y_ = context.Operators.Or(p_, x_);
+                return y_;
             }
 
-            IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-            bool? g_ = context.Operators.Exists<Encounter>(f_);
-            bool? h_ = context.Operators.Not(g_);
-            return h_;
+            bool? f_ = context.Operators.WhereAny<Encounter>(d_, e_);
+            bool? g_ = context.Operators.Not(f_);
+            return g_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -272,101 +261,85 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
         IEnumerable<Encounter> a_ = this.ED_Triage_and_Evaluation_Management(context);
 
         bool? b_(Encounter @this) {
+            List<Encounter.LocationComponent> l_ = @this?.Location;
+            bool? m_ = context.Operators.Not((bool?)(l_ is null));
+            return m_;
+        }
+
+
+        List<Encounter.LocationComponent> c_(Encounter @this) {
             List<Encounter.LocationComponent> n_ = @this?.Location;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            return o_;
+            return n_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
+        IEnumerable<List<Encounter.LocationComponent>> d_ = context.Operators.WhereSelect<Encounter, List<Encounter.LocationComponent>>(a_, b_, c_);
+        IEnumerable<Encounter.LocationComponent> e_ = context.Operators.Flatten<Encounter.LocationComponent>((IEnumerable<IEnumerable<Encounter.LocationComponent>>)d_);
 
-        List<Encounter.LocationComponent> d_(Encounter @this) {
-            List<Encounter.LocationComponent> p_ = @this?.Location;
-            return p_;
-        }
+        bool? f_(Encounter.LocationComponent Location) {
+            ResourceReference o_ = Location?.Location;
+            Location p_ = CQMCommon_4_1_000.Instance.getLocation(context, o_);
+            List<CodeableConcept> q_ = p_?.Type;
 
-        IEnumerable<List<Encounter.LocationComponent>> e_ = context.Operators.Select<Encounter, List<Encounter.LocationComponent>>(c_, d_);
-        IEnumerable<Encounter.LocationComponent> f_ = context.Operators.Flatten<Encounter.LocationComponent>((IEnumerable<IEnumerable<Encounter.LocationComponent>>)e_);
-
-        bool? g_(Encounter.LocationComponent Location) {
-            ResourceReference q_ = Location?.Location;
-            Location r_ = CQMCommon_4_1_000.Instance.getLocation(context, q_);
-            List<CodeableConcept> s_ = r_?.Type;
-
-            CqlConcept t_(CodeableConcept @this) {
-                CqlConcept bq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return bq_;
+            CqlConcept r_(CodeableConcept @this) {
+                CqlConcept ar_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return ar_;
             }
 
-            IEnumerable<CqlConcept> u_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)s_, t_);
 
-            bool? v_(CqlConcept LocationType) {
-                CqlValueSet br_ = this.Emergency_Department_Location(context);
-                bool? bs_ = context.Operators.ConceptInValueSet(LocationType, br_);
-                CqlCode bt_ = this.Emergency_room(context);
-                CqlConcept bu_ = context.Operators.ConvertCodeToConcept(bt_);
-                bool? bv_ = context.Operators.Equivalent(LocationType, bu_);
-                bool? bw_ = context.Operators.Or(bs_, bv_);
-                CqlCode bx_ = this.Emergency_trauma_unit(context);
-                CqlConcept by_ = context.Operators.ConvertCodeToConcept(bx_);
-                bool? bz_ = context.Operators.Equivalent(LocationType, by_);
-                bool? ca_ = context.Operators.Or(bw_, bz_);
-                return ca_;
+            bool? s_(CqlConcept LocationType) {
+                CqlValueSet as_ = this.Emergency_Department_Location(context);
+                bool? at_ = context.Operators.ConceptInValueSet(LocationType, as_);
+                CqlCode au_ = this.Emergency_room(context);
+                CqlConcept av_ = context.Operators.ConvertCodeToConcept(au_);
+                bool? aw_ = context.Operators.Equivalent(LocationType, av_);
+                bool? ax_ = context.Operators.Or(at_, aw_);
+                CqlCode ay_ = this.Emergency_trauma_unit(context);
+                CqlConcept az_ = context.Operators.ConvertCodeToConcept(ay_);
+                bool? ba_ = context.Operators.Equivalent(LocationType, az_);
+                bool? bb_ = context.Operators.Or(ax_, ba_);
+                return bb_;
             }
 
-            IEnumerable<CqlConcept> w_ = context.Operators.Where<CqlConcept>(u_, v_);
-            bool? x_ = context.Operators.Exists<CqlConcept>(w_);
-            Period y_ = Location?.Period;
-            CqlInterval<CqlDateTime> z_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime aa_ = context.Operators.Start(z_);
-            bool? ab_ = context.Operators.Not((bool?)(aa_ is null));
-            bool? ac_ = context.Operators.And(x_, ab_);
-            CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime af_ = context.Operators.End(ae_);
-            Period ag_ = EDEncounter?.Period;
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime ai_ = context.Operators.Start(ah_);
-            CqlQuantity aj_ = context.Operators.Quantity(120m, "minutes");
-            CqlDateTime ak_ = context.Operators.Subtract(ai_, aj_);
-            CqlInterval<CqlDateTime> am_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlInterval<CqlDateTime> ao_ = context.Operators.Interval(ak_, an_, true, false);
-            bool? ap_ = context.Operators.In<CqlDateTime>(af_, ao_, (string)default);
-            CqlInterval<CqlDateTime> ar_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime as_ = context.Operators.Start(ar_);
-            bool? at_ = context.Operators.Not((bool?)(as_ is null));
-            bool? au_ = context.Operators.And(ap_, at_);
-            CqlInterval<CqlDateTime> aw_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlInterval<CqlDateTime> ay_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            bool? az_ = context.Operators.OverlapsBefore(aw_, ay_, (string)default);
-            bool? ba_ = context.Operators.Or(au_, az_);
-            CqlInterval<CqlDateTime> bc_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlInterval<CqlDateTime> be_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            bool? bf_ = context.Operators.OverlapsBefore(bc_, be_, (string)default);
-            bool? bg_ = context.Operators.Or(ba_, bf_);
-            CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime bj_ = context.Operators.Start(bi_);
-            CqlInterval<CqlDateTime> bl_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime bm_ = context.Operators.Start(bl_);
-            bool? bn_ = context.Operators.SameAs(bj_, bm_, (string)default);
-            bool? bo_ = context.Operators.Or(bg_, bn_);
-            bool? bp_ = context.Operators.And(ac_, bo_);
-            return bp_;
+            IEnumerable<CqlConcept> t_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)q_, r_, s_);
+            bool? u_ = context.Operators.Exists<CqlConcept>(t_);
+            Period v_ = Location?.Period;
+            CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            bool? y_ = context.Operators.Not((bool?)(x_ is null));
+            bool? z_ = context.Operators.And(u_, y_);
+            CqlDateTime aa_ = context.Operators.End(w_);
+            Period ab_ = EDEncounter?.Period;
+            CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ab_);
+            CqlDateTime ad_ = context.Operators.Start(ac_);
+            CqlQuantity ae_ = context.Operators.Quantity(120m, "minutes");
+            CqlDateTime af_ = context.Operators.Subtract(ad_, ae_);
+            CqlInterval<CqlDateTime> ag_ = context.Operators.Interval(af_, ad_, true, false);
+            bool? ah_ = context.Operators.In<CqlDateTime>(aa_, ag_, (string)default);
+            bool? ai_ = context.Operators.Not((bool?)(ad_ is null));
+            bool? aj_ = context.Operators.And(ah_, ai_);
+            bool? ak_ = context.Operators.OverlapsBefore(w_, ac_, (string)default);
+            bool? al_ = context.Operators.Or(aj_, ak_);
+            bool? am_ = context.Operators.OverlapsBefore(ac_, w_, (string)default);
+            bool? an_ = context.Operators.Or(al_, am_);
+            bool? ao_ = context.Operators.SameAs(x_, ad_, (string)default);
+            bool? ap_ = context.Operators.Or(an_, ao_);
+            bool? aq_ = context.Operators.And(z_, ap_);
+            return aq_;
         }
 
-        IEnumerable<Encounter.LocationComponent> h_ = context.Operators.Where<Encounter.LocationComponent>(f_, g_);
 
-        CqlDateTime i_(Encounter.LocationComponent Location) {
-            Period cb_ = Location?.Period;
-            CqlInterval<CqlDateTime> cc_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cb_);
-            CqlDateTime cd_ = context.Operators.Start(cc_);
-            return cd_;
+        CqlDateTime g_(Encounter.LocationComponent Location) {
+            Period bc_ = Location?.Period;
+            CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
+            CqlDateTime be_ = context.Operators.Start(bd_);
+            return be_;
         }
 
-        IEnumerable<CqlDateTime> j_ = context.Operators.Select<Encounter.LocationComponent, CqlDateTime>(h_, i_);
-        IEnumerable<CqlDateTime> k_ = context.Operators.Distinct<CqlDateTime>(j_);
-        IEnumerable<CqlDateTime> l_ = context.Operators.ListSort<CqlDateTime>(k_, System.ComponentModel.ListSortDirection.Ascending);
-        CqlDateTime m_ = context.Operators.Last<CqlDateTime>(l_);
-        return m_;
+        IEnumerable<CqlDateTime> h_ = context.Operators.WhereSelect<Encounter.LocationComponent, CqlDateTime>(e_, f_, g_);
+        IEnumerable<CqlDateTime> i_ = context.Operators.Distinct<CqlDateTime>(h_);
+        IEnumerable<CqlDateTime> j_ = context.Operators.ListSort<CqlDateTime>(i_, System.ComponentModel.ListSortDirection.Ascending);
+        CqlDateTime k_ = context.Operators.Last<CqlDateTime>(j_);
+        return k_;
     }
 
 
@@ -380,48 +353,36 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
     {
         IEnumerable<Encounter> a_ = this.ED_Triage(context);
 
-        IEnumerable<Encounter> b_(Encounter EDTriageinMP) {
+        bool? b_(Encounter EDTriageinMP) {
             IEnumerable<Encounter> d_ = this.Denominator(context);
 
             bool? e_(Encounter EDEncounter) {
-                Period i_ = EDTriageinMP?.Period;
+                Period g_ = EDTriageinMP?.Period;
+                CqlInterval<CqlDateTime> h_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, g_);
+                Period i_ = EDEncounter?.Period;
                 CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                Period k_ = EDEncounter?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.OverlapsBefore(j_, l_, (string)default);
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlInterval<CqlDateTime> q_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                bool? r_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(o_, q_, (string)default);
-                bool? s_ = context.Operators.Or(m_, r_);
-                CqlInterval<CqlDateTime> u_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? x_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(u_, w_, (string)default);
-                bool? y_ = context.Operators.Or(s_, x_);
-                CqlInterval<CqlDateTime> aa_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                CqlDateTime ab_ = context.Operators.End(aa_);
-                CqlInterval<CqlDateTime> ad_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime ae_ = context.Operators.Start(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(120m, "minutes");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlInterval<CqlDateTime> ai_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime aj_ = context.Operators.Start(ai_);
-                CqlInterval<CqlDateTime> ak_ = context.Operators.Interval(ag_, aj_, true, false);
-                bool? al_ = context.Operators.In<CqlDateTime>(ab_, ak_, (string)default);
-                CqlInterval<CqlDateTime> an_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                CqlDateTime ao_ = context.Operators.Start(an_);
-                bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
-                bool? aq_ = context.Operators.And(al_, ap_);
-                bool? ar_ = context.Operators.Or(y_, aq_);
-                return ar_;
+                bool? k_ = context.Operators.OverlapsBefore(h_, j_, (string)default);
+                bool? l_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, h_, (string)default);
+                bool? m_ = context.Operators.Or(k_, l_);
+                bool? n_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(h_, j_, (string)default);
+                bool? o_ = context.Operators.Or(m_, n_);
+                CqlDateTime p_ = context.Operators.End(h_);
+                CqlDateTime q_ = context.Operators.Start(j_);
+                CqlQuantity r_ = context.Operators.Quantity(120m, "minutes");
+                CqlDateTime s_ = context.Operators.Subtract(q_, r_);
+                CqlInterval<CqlDateTime> t_ = context.Operators.Interval(s_, q_, true, false);
+                bool? u_ = context.Operators.In<CqlDateTime>(p_, t_, (string)default);
+                bool? v_ = context.Operators.Not((bool?)(q_ is null));
+                bool? w_ = context.Operators.And(u_, v_);
+                bool? x_ = context.Operators.Or(o_, w_);
+                return x_;
             }
 
-            IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-            Encounter g_(Encounter EDEncounter) => EDTriageinMP;
-            IEnumerable<Encounter> h_ = context.Operators.Select<Encounter, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Encounter>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -447,40 +408,39 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
         List<Encounter.LocationComponent> a_ = EDEncounter?.Location;
 
         bool? b_(Encounter.LocationComponent Location) {
-            ResourceReference i_ = Location?.Location;
-            Location j_ = CQMCommon_4_1_000.Instance.getLocation(context, i_);
-            List<CodeableConcept> k_ = j_?.Type;
+            ResourceReference h_ = Location?.Location;
+            Location i_ = CQMCommon_4_1_000.Instance.getLocation(context, h_);
+            List<CodeableConcept> j_ = i_?.Type;
 
-            CqlConcept l_(CodeableConcept @this) {
-                CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return u_;
+            CqlConcept k_(CodeableConcept @this) {
+                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return t_;
             }
 
-            IEnumerable<CqlConcept> m_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, l_);
-            CqlValueSet n_ = this.Emergency_Department_Treatment_Location(context);
-            bool? o_ = context.Operators.ConceptsInValueSet(m_, n_);
-            Period p_ = Location?.Period;
-            CqlInterval<CqlDateTime> q_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, p_);
-            CqlDateTime r_ = context.Operators.Start(q_);
-            bool? s_ = context.Operators.Not((bool?)(r_ is null));
-            bool? t_ = context.Operators.And(o_, s_);
-            return t_;
+            IEnumerable<CqlConcept> l_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)j_, k_);
+            CqlValueSet m_ = this.Emergency_Department_Treatment_Location(context);
+            bool? n_ = context.Operators.ConceptsInValueSet(l_, m_);
+            Period o_ = Location?.Period;
+            CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
+            CqlDateTime q_ = context.Operators.Start(p_);
+            bool? r_ = context.Operators.Not((bool?)(q_ is null));
+            bool? s_ = context.Operators.And(n_, r_);
+            return s_;
         }
 
-        IEnumerable<Encounter.LocationComponent> c_ = context.Operators.Where<Encounter.LocationComponent>((IEnumerable<Encounter.LocationComponent>)a_, b_);
 
-        CqlDateTime d_(Encounter.LocationComponent Location) {
-            Period v_ = Location?.Period;
-            CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, v_);
-            CqlDateTime x_ = context.Operators.Start(w_);
-            return x_;
+        CqlDateTime c_(Encounter.LocationComponent Location) {
+            Period u_ = Location?.Period;
+            CqlInterval<CqlDateTime> v_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, u_);
+            CqlDateTime w_ = context.Operators.Start(v_);
+            return w_;
         }
 
-        IEnumerable<CqlDateTime> e_ = context.Operators.Select<Encounter.LocationComponent, CqlDateTime>(c_, d_);
-        IEnumerable<CqlDateTime> f_ = context.Operators.Distinct<CqlDateTime>(e_);
-        IEnumerable<CqlDateTime> g_ = context.Operators.ListSort<CqlDateTime>(f_, System.ComponentModel.ListSortDirection.Ascending);
-        CqlDateTime h_ = context.Operators.First<CqlDateTime>(g_);
-        return h_;
+        IEnumerable<CqlDateTime> d_ = context.Operators.WhereSelect<Encounter.LocationComponent, CqlDateTime>((IEnumerable<Encounter.LocationComponent>)a_, b_, c_);
+        IEnumerable<CqlDateTime> e_ = context.Operators.Distinct<CqlDateTime>(d_);
+        IEnumerable<CqlDateTime> f_ = context.Operators.ListSort<CqlDateTime>(e_, System.ComponentModel.ListSortDirection.Ascending);
+        CqlDateTime g_ = context.Operators.First<CqlDateTime>(f_);
+        return g_;
     }
 
 
@@ -540,42 +500,41 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
         IEnumerable<ServiceRequest> b_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-servicerequest"));
 
         bool? c_(ServiceRequest TransferOrder) {
-            FhirDateTime j_ = TransferOrder?.AuthoredOnElement;
-            CqlDateTime k_ = context.Operators.Convert<CqlDateTime>(j_);
-            Period l_ = EDEncounter?.Period;
-            CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-            bool? n_ = context.Operators.In<CqlDateTime>(k_, m_, (string)default);
-            Code<RequestIntent> o_ = TransferOrder?.IntentElement;
-            RequestIntent? p_ = o_?.Value;
-            Code<RequestIntent> q_ = context.Operators.Convert<Code<RequestIntent>>(p_);
-            bool? r_ = context.Operators.Equal(q_, "order");
-            bool? s_ = context.Operators.And(n_, r_);
-            Code<RequestStatus> t_ = TransferOrder?.StatusElement;
-            RequestStatus? u_ = t_?.Value;
-            Code<RequestStatus> v_ = context.Operators.Convert<Code<RequestStatus>>(u_);
-            string w_ = context.Operators.Convert<string>(v_);
-            string[] x_ = [
+            FhirDateTime i_ = TransferOrder?.AuthoredOnElement;
+            CqlDateTime j_ = context.Operators.Convert<CqlDateTime>(i_);
+            Period k_ = EDEncounter?.Period;
+            CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+            bool? m_ = context.Operators.In<CqlDateTime>(j_, l_, (string)default);
+            Code<RequestIntent> n_ = TransferOrder?.IntentElement;
+            RequestIntent? o_ = n_?.Value;
+            Code<RequestIntent> p_ = context.Operators.Convert<Code<RequestIntent>>(o_);
+            bool? q_ = context.Operators.Equal(p_, "order");
+            bool? r_ = context.Operators.And(m_, q_);
+            Code<RequestStatus> s_ = TransferOrder?.StatusElement;
+            RequestStatus? t_ = s_?.Value;
+            Code<RequestStatus> u_ = context.Operators.Convert<Code<RequestStatus>>(t_);
+            string v_ = context.Operators.Convert<string>(u_);
+            string[] w_ = [
                 "active",
                 "completed",
             ];
-            bool? y_ = context.Operators.In<string>(w_, (IEnumerable<string>)x_);
-            bool? z_ = context.Operators.And(s_, y_);
-            return z_;
+            bool? x_ = context.Operators.In<string>(v_, (IEnumerable<string>)w_);
+            bool? y_ = context.Operators.And(r_, x_);
+            return y_;
         }
 
-        IEnumerable<ServiceRequest> d_ = context.Operators.Where<ServiceRequest>(b_, c_);
 
-        CqlDateTime e_(ServiceRequest TransferOrder) {
-            FhirDateTime aa_ = TransferOrder?.AuthoredOnElement;
-            CqlDateTime ab_ = context.Operators.Convert<CqlDateTime>(aa_);
-            return ab_;
+        CqlDateTime d_(ServiceRequest TransferOrder) {
+            FhirDateTime z_ = TransferOrder?.AuthoredOnElement;
+            CqlDateTime aa_ = context.Operators.Convert<CqlDateTime>(z_);
+            return aa_;
         }
 
-        IEnumerable<CqlDateTime> f_ = context.Operators.Select<ServiceRequest, CqlDateTime>(d_, e_);
-        IEnumerable<CqlDateTime> g_ = context.Operators.Distinct<CqlDateTime>(f_);
-        IEnumerable<CqlDateTime> h_ = context.Operators.ListSort<CqlDateTime>(g_, System.ComponentModel.ListSortDirection.Ascending);
-        CqlDateTime i_ = context.Operators.Last<CqlDateTime>(h_);
-        return i_;
+        IEnumerable<CqlDateTime> e_ = context.Operators.WhereSelect<ServiceRequest, CqlDateTime>(b_, c_, d_);
+        IEnumerable<CqlDateTime> f_ = context.Operators.Distinct<CqlDateTime>(e_);
+        IEnumerable<CqlDateTime> g_ = context.Operators.ListSort<CqlDateTime>(f_, System.ComponentModel.ListSortDirection.Ascending);
+        CqlDateTime h_ = context.Operators.Last<CqlDateTime>(g_);
+        return h_;
     }
 
 
@@ -585,101 +544,85 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
         IEnumerable<Encounter> a_ = this.ED_Triage_and_Evaluation_Management(context);
 
         bool? b_(Encounter @this) {
+            List<Encounter.LocationComponent> l_ = @this?.Location;
+            bool? m_ = context.Operators.Not((bool?)(l_ is null));
+            return m_;
+        }
+
+
+        List<Encounter.LocationComponent> c_(Encounter @this) {
             List<Encounter.LocationComponent> n_ = @this?.Location;
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            return o_;
+            return n_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
+        IEnumerable<List<Encounter.LocationComponent>> d_ = context.Operators.WhereSelect<Encounter, List<Encounter.LocationComponent>>(a_, b_, c_);
+        IEnumerable<Encounter.LocationComponent> e_ = context.Operators.Flatten<Encounter.LocationComponent>((IEnumerable<IEnumerable<Encounter.LocationComponent>>)d_);
 
-        List<Encounter.LocationComponent> d_(Encounter @this) {
-            List<Encounter.LocationComponent> p_ = @this?.Location;
-            return p_;
-        }
+        bool? f_(Encounter.LocationComponent Location) {
+            ResourceReference o_ = Location?.Location;
+            Location p_ = CQMCommon_4_1_000.Instance.getLocation(context, o_);
+            List<CodeableConcept> q_ = p_?.Type;
 
-        IEnumerable<List<Encounter.LocationComponent>> e_ = context.Operators.Select<Encounter, List<Encounter.LocationComponent>>(c_, d_);
-        IEnumerable<Encounter.LocationComponent> f_ = context.Operators.Flatten<Encounter.LocationComponent>((IEnumerable<IEnumerable<Encounter.LocationComponent>>)e_);
-
-        bool? g_(Encounter.LocationComponent Location) {
-            ResourceReference q_ = Location?.Location;
-            Location r_ = CQMCommon_4_1_000.Instance.getLocation(context, q_);
-            List<CodeableConcept> s_ = r_?.Type;
-
-            CqlConcept t_(CodeableConcept @this) {
-                CqlConcept bq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return bq_;
+            CqlConcept r_(CodeableConcept @this) {
+                CqlConcept ar_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return ar_;
             }
 
-            IEnumerable<CqlConcept> u_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)s_, t_);
 
-            bool? v_(CqlConcept LocationType) {
-                CqlValueSet br_ = this.Emergency_Department_Location(context);
-                bool? bs_ = context.Operators.ConceptInValueSet(LocationType, br_);
-                CqlCode bt_ = this.Emergency_room(context);
-                CqlConcept bu_ = context.Operators.ConvertCodeToConcept(bt_);
-                bool? bv_ = context.Operators.Equivalent(LocationType, bu_);
-                bool? bw_ = context.Operators.Or(bs_, bv_);
-                CqlCode bx_ = this.Emergency_trauma_unit(context);
-                CqlConcept by_ = context.Operators.ConvertCodeToConcept(bx_);
-                bool? bz_ = context.Operators.Equivalent(LocationType, by_);
-                bool? ca_ = context.Operators.Or(bw_, bz_);
-                return ca_;
+            bool? s_(CqlConcept LocationType) {
+                CqlValueSet as_ = this.Emergency_Department_Location(context);
+                bool? at_ = context.Operators.ConceptInValueSet(LocationType, as_);
+                CqlCode au_ = this.Emergency_room(context);
+                CqlConcept av_ = context.Operators.ConvertCodeToConcept(au_);
+                bool? aw_ = context.Operators.Equivalent(LocationType, av_);
+                bool? ax_ = context.Operators.Or(at_, aw_);
+                CqlCode ay_ = this.Emergency_trauma_unit(context);
+                CqlConcept az_ = context.Operators.ConvertCodeToConcept(ay_);
+                bool? ba_ = context.Operators.Equivalent(LocationType, az_);
+                bool? bb_ = context.Operators.Or(ax_, ba_);
+                return bb_;
             }
 
-            IEnumerable<CqlConcept> w_ = context.Operators.Where<CqlConcept>(u_, v_);
-            bool? x_ = context.Operators.Exists<CqlConcept>(w_);
-            Period y_ = Location?.Period;
-            CqlInterval<CqlDateTime> z_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime aa_ = context.Operators.End(z_);
-            bool? ab_ = context.Operators.Not((bool?)(aa_ is null));
-            bool? ac_ = context.Operators.And(x_, ab_);
-            CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime af_ = context.Operators.End(ae_);
-            Period ag_ = EDEncounter?.Period;
-            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime ai_ = context.Operators.Start(ah_);
-            CqlQuantity aj_ = context.Operators.Quantity(120m, "minutes");
-            CqlDateTime ak_ = context.Operators.Subtract(ai_, aj_);
-            CqlInterval<CqlDateTime> am_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime an_ = context.Operators.Start(am_);
-            CqlInterval<CqlDateTime> ao_ = context.Operators.Interval(ak_, an_, true, false);
-            bool? ap_ = context.Operators.In<CqlDateTime>(af_, ao_, (string)default);
-            CqlInterval<CqlDateTime> ar_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime as_ = context.Operators.Start(ar_);
-            bool? at_ = context.Operators.Not((bool?)(as_ is null));
-            bool? au_ = context.Operators.And(ap_, at_);
-            CqlInterval<CqlDateTime> aw_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlInterval<CqlDateTime> ay_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            bool? az_ = context.Operators.OverlapsBefore(aw_, ay_, (string)default);
-            bool? ba_ = context.Operators.Or(au_, az_);
-            CqlInterval<CqlDateTime> bc_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlInterval<CqlDateTime> be_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            bool? bf_ = context.Operators.OverlapsBefore(bc_, be_, (string)default);
-            bool? bg_ = context.Operators.Or(ba_, bf_);
-            CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-            CqlDateTime bj_ = context.Operators.Start(bi_);
-            CqlInterval<CqlDateTime> bl_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
-            CqlDateTime bm_ = context.Operators.Start(bl_);
-            bool? bn_ = context.Operators.SameAs(bj_, bm_, (string)default);
-            bool? bo_ = context.Operators.Or(bg_, bn_);
-            bool? bp_ = context.Operators.And(ac_, bo_);
-            return bp_;
+            IEnumerable<CqlConcept> t_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)q_, r_, s_);
+            bool? u_ = context.Operators.Exists<CqlConcept>(t_);
+            Period v_ = Location?.Period;
+            CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, v_);
+            CqlDateTime x_ = context.Operators.End(w_);
+            bool? y_ = context.Operators.Not((bool?)(x_ is null));
+            bool? z_ = context.Operators.And(u_, y_);
+            Period aa_ = EDEncounter?.Period;
+            CqlInterval<CqlDateTime> ab_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, aa_);
+            CqlDateTime ac_ = context.Operators.Start(ab_);
+            CqlQuantity ad_ = context.Operators.Quantity(120m, "minutes");
+            CqlDateTime ae_ = context.Operators.Subtract(ac_, ad_);
+            CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ae_, ac_, true, false);
+            bool? ag_ = context.Operators.In<CqlDateTime>(x_, af_, (string)default);
+            bool? ah_ = context.Operators.Not((bool?)(ac_ is null));
+            bool? ai_ = context.Operators.And(ag_, ah_);
+            bool? aj_ = context.Operators.OverlapsBefore(w_, ab_, (string)default);
+            bool? ak_ = context.Operators.Or(ai_, aj_);
+            bool? al_ = context.Operators.OverlapsBefore(ab_, w_, (string)default);
+            bool? am_ = context.Operators.Or(ak_, al_);
+            CqlDateTime an_ = context.Operators.Start(w_);
+            bool? ao_ = context.Operators.SameAs(an_, ac_, (string)default);
+            bool? ap_ = context.Operators.Or(am_, ao_);
+            bool? aq_ = context.Operators.And(z_, ap_);
+            return aq_;
         }
 
-        IEnumerable<Encounter.LocationComponent> h_ = context.Operators.Where<Encounter.LocationComponent>(f_, g_);
 
-        CqlDateTime i_(Encounter.LocationComponent Location) {
-            Period cb_ = Location?.Period;
-            CqlInterval<CqlDateTime> cc_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cb_);
-            CqlDateTime cd_ = context.Operators.End(cc_);
-            return cd_;
+        CqlDateTime g_(Encounter.LocationComponent Location) {
+            Period bc_ = Location?.Period;
+            CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
+            CqlDateTime be_ = context.Operators.End(bd_);
+            return be_;
         }
 
-        IEnumerable<CqlDateTime> j_ = context.Operators.Select<Encounter.LocationComponent, CqlDateTime>(h_, i_);
-        IEnumerable<CqlDateTime> k_ = context.Operators.Distinct<CqlDateTime>(j_);
-        IEnumerable<CqlDateTime> l_ = context.Operators.ListSort<CqlDateTime>(k_, System.ComponentModel.ListSortDirection.Ascending);
-        CqlDateTime m_ = context.Operators.Last<CqlDateTime>(l_);
-        return m_;
+        IEnumerable<CqlDateTime> h_ = context.Operators.WhereSelect<Encounter.LocationComponent, CqlDateTime>(e_, f_, g_);
+        IEnumerable<CqlDateTime> i_ = context.Operators.Distinct<CqlDateTime>(h_);
+        IEnumerable<CqlDateTime> j_ = context.Operators.ListSort<CqlDateTime>(i_, System.ComponentModel.ListSortDirection.Ascending);
+        CqlDateTime k_ = context.Operators.Last<CqlDateTime>(j_);
+        return k_;
     }
 
 
@@ -718,30 +661,28 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
         CqlValueSet a_ = this.Observation_Services(context);
         IEnumerable<Encounter> b_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
-        IEnumerable<Encounter> c_(Encounter EDObsEncounter) {
+        bool? c_(Encounter EDObsEncounter) {
             IEnumerable<Encounter> e_ = this.Denominator(context);
 
             bool? f_(Encounter EDStay) {
-                Period j_ = EDStay?.Period;
+                Period h_ = EDStay?.Period;
+                CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
+                Period j_ = EDObsEncounter?.Period;
                 CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
-                Period l_ = EDObsEncounter?.Period;
-                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                bool? n_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, m_, (string)default);
-                Code<Encounter.EncounterStatus> o_ = EDObsEncounter?.StatusElement;
-                Encounter.EncounterStatus? p_ = o_?.Value;
-                Code<Encounter.EncounterStatus> q_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(p_);
-                bool? r_ = context.Operators.Equal(q_, "finished");
-                bool? s_ = context.Operators.And(n_, r_);
-                return s_;
+                bool? l_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(i_, k_, (string)default);
+                Code<Encounter.EncounterStatus> m_ = EDObsEncounter?.StatusElement;
+                Encounter.EncounterStatus? n_ = m_?.Value;
+                Code<Encounter.EncounterStatus> o_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(n_);
+                bool? p_ = context.Operators.Equal(o_, "finished");
+                bool? q_ = context.Operators.And(l_, p_);
+                return q_;
             }
 
-            IEnumerable<Encounter> g_ = context.Operators.Where<Encounter>(e_, f_);
-            Encounter h_(Encounter EDStay) => EDObsEncounter;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Encounter, Encounter>(g_, h_);
-            return i_;
+            bool? g_ = context.Operators.AnyRelated<Encounter>(e_, f_);
+            return g_;
         }
 
-        IEnumerable<Encounter> d_ = context.Operators.SelectMany<Encounter, Encounter>(b_, c_);
+        IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
         return d_;
     }
 
@@ -760,18 +701,17 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
             IEnumerable<Encounter> d_ = this.ED_Observation_Status(context);
 
             bool? e_(Encounter EDObs) {
-                Period i_ = Boarding?.Period;
-                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                Period k_ = EDObs?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, l_, (string)default);
-                return m_;
+                Period h_ = Boarding?.Period;
+                CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
+                Period j_ = EDObs?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                bool? l_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(i_, k_, (string)default);
+                return l_;
             }
 
-            IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-            bool? g_ = context.Operators.Exists<Encounter>(f_);
-            bool? h_ = context.Operators.Not(g_);
-            return h_;
+            bool? f_ = context.Operators.WhereAny<Encounter>(d_, e_);
+            bool? g_ = context.Operators.Not(f_);
+            return g_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -817,18 +757,17 @@ public partial class CMS1264FHIRECATREHQR_1_0_000 : ILibrary, ISingleton<CMS1264
             IEnumerable<Encounter> d_ = this.ED_Observation_Status(context);
 
             bool? e_(Encounter EDObs) {
-                Period i_ = EDStay?.Period;
-                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                Period k_ = EDObs?.Period;
-                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
-                bool? m_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, l_, (string)default);
-                return m_;
+                Period h_ = EDStay?.Period;
+                CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
+                Period j_ = EDObs?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                bool? l_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(i_, k_, (string)default);
+                return l_;
             }
 
-            IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
-            bool? g_ = context.Operators.Exists<Encounter>(f_);
-            bool? h_ = context.Operators.Not(g_);
-            return h_;
+            bool? f_ = context.Operators.WhereAny<Encounter>(d_, e_);
+            bool? g_ = context.Operators.Not(f_);
+            return g_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);

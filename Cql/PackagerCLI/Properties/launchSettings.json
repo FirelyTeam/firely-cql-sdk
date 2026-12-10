@@ -107,7 +107,7 @@
     },
     "PackageCLI elm (Measures.Authoring)": {
       "commandName": "Project",
-      "commandLineArgs": "elm --cql \"$(MeasuresAuthoringDemoDir)/input/cql\" --elm \"$(MeasuresAuthoringDemoDir)/Elm\" --fhir \"$(MeasuresAuthoringDemoDir)/Resources\" --cs \"$(MeasuresAuthoringDemoDir)/CSharp\" --log-file packager.log",
+      "commandLineArgs": "elm --cql \"$(MeasuresAuthoringDemoDir)/Input/cql\" --elm \"$(MeasuresAuthoringDemoDir)/Elm\" --fhir \"$(MeasuresAuthoringDemoDir)/Resources\" --cs \"$(MeasuresAuthoringDemoDir)/CSharp\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
@@ -131,6 +131,13 @@
       "commandLineArgs": "elm --cql \"$(DqmContentQiCoreLibrarySetDir)/Cql\" --elm \"$(DqmContentQiCoreLibrarySetDir)/Elm\" --fhir \"$(DqmContentQiCoreLibrarySetDir)/Resources\" --dll \"$(DqmContentQiCoreLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDqmContentQiCoreDemoDir)/CSharp\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "dqm-content-qicore-2025"
+      }
+    },
+    "PackageCLI elm (Ticket 1305 HEDIS 2025 ELM->FHIR)": {
+      "commandName": "Project",
+      "commandLineArgs": "elm --elm \"$(Hedis2025StagingDir)/elm\" --cql \"$(Hedis2025StagingDir)/cql\" --libraries \"$(Hedis2025StagingDir)/resources/libraries\" --measures \"$(Hedis2025StagingDir)/resources/measures\" --cs \"$(Hedis2025StagingDir)/csharp\" --dll \"$(Hedis2025StagingDir)/dll\" --debug-symbols Embedded --json-pretty --log-file packager.log",
+      "environmentVariables": {
+        "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI extract-library-attachments (dqm-content-qicore-2025 | All Attachments for CMS56FHIRFuncStatHipReplacement)": {

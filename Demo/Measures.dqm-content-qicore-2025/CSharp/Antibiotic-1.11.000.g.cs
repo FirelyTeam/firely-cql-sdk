@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("Antibiotic", "1.11.000")]
 public partial class Antibiotic_1_11_000 : ILibrary, ISingleton<Antibiotic_1_11_000>
 {
@@ -53,37 +53,31 @@ public partial class Antibiotic_1_11_000 : ILibrary, ISingleton<Antibiotic_1_11_
     public IEnumerable<Encounter> Encounter_with_Comorbid_Condition_History(CqlContext context, IEnumerable<Encounter> episodes, IEnumerable<Condition> comorbidConditions)
     {
 
-        IEnumerable<Encounter> a_(Encounter episode) {
+        bool? a_(Encounter episode) {
 
-            bool? f_(Condition comcondition) {
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, comcondition as object);
-                CqlDateTime k_ = context.Operators.Start(j_);
-                CqlDate l_ = context.Operators.DateFrom(k_);
-                Period m_ = episode?.Period;
-                CqlInterval<CqlDateTime> n_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, m_);
-                CqlDateTime o_ = context.Operators.Start(n_);
-                CqlDate p_ = context.Operators.DateFrom(o_);
-                CqlQuantity q_ = context.Operators.Quantity(1m, "year");
-                CqlDate r_ = context.Operators.Subtract(p_, q_);
-                CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, m_);
-                CqlDateTime u_ = context.Operators.Start(t_);
-                CqlDate v_ = context.Operators.DateFrom(u_);
-                CqlInterval<CqlDate> w_ = context.Operators.Interval(r_, v_, true, true);
-                bool? x_ = context.Operators.In<CqlDate>(l_, w_, (string)default);
-                return x_;
+            bool? e_(Condition comcondition) {
+                CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, comcondition);
+                CqlDateTime h_ = context.Operators.Start(g_);
+                CqlDate i_ = context.Operators.DateFrom(h_);
+                Period j_ = episode?.Period;
+                CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
+                CqlDateTime l_ = context.Operators.Start(k_);
+                CqlDate m_ = context.Operators.DateFrom(l_);
+                CqlQuantity n_ = context.Operators.Quantity(1m, "year");
+                CqlDate o_ = context.Operators.Subtract(m_, n_);
+                CqlInterval<CqlDate> p_ = context.Operators.Interval(o_, m_, true, true);
+                bool? q_ = context.Operators.In<CqlDate>(i_, p_, (string)default);
+                return q_;
             }
 
-            IEnumerable<Condition> g_ = context.Operators.Where<Condition>(comorbidConditions, f_);
-            Encounter h_(Condition comcondition) => episode;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Condition, Encounter>(g_, h_);
-            return i_;
+            bool? f_ = context.Operators.AnyRelated<Condition>(comorbidConditions, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> b_ = context.Operators.SelectMany<Encounter, Encounter>(episodes, a_);
-        Encounter c_(Encounter episode) => episode;
-        IEnumerable<Encounter> d_ = context.Operators.Select<Encounter, Encounter>(b_, c_);
-        IEnumerable<Encounter> e_ = context.Operators.Distinct<Encounter>(d_);
-        return e_;
+        Encounter b_(Encounter episode) => episode;
+        IEnumerable<Encounter> c_ = context.Operators.WhereSelect<Encounter, Encounter>(episodes, a_, b_);
+        IEnumerable<Encounter> d_ = context.Operators.Distinct<Encounter>(c_);
+        return d_;
     }
 
 
@@ -91,38 +85,31 @@ public partial class Antibiotic_1_11_000 : ILibrary, ISingleton<Antibiotic_1_11_
     public IEnumerable<Encounter> Encounter_with_Competing_Diagnosis_History(CqlContext context, IEnumerable<Encounter> episodes, IEnumerable<Condition> competingConditions)
     {
 
-        IEnumerable<Encounter> a_(Encounter episode) {
+        bool? a_(Encounter episode) {
 
-            bool? f_(Condition competcondition) {
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, competcondition as object);
+            bool? e_(Condition competcondition) {
+                CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, competcondition);
+                CqlDateTime h_ = context.Operators.Start(g_);
+                Period i_ = episode?.Period;
+                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
                 CqlDateTime k_ = context.Operators.Start(j_);
-                Period l_ = episode?.Period;
-                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                CqlDateTime n_ = context.Operators.Start(m_);
-                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                CqlDateTime q_ = context.Operators.Start(p_);
-                CqlQuantity r_ = context.Operators.Quantity(3m, "days");
-                CqlDateTime s_ = context.Operators.Add(q_, r_);
-                CqlInterval<CqlDateTime> t_ = context.Operators.Interval(n_, s_, true, true);
-                bool? u_ = context.Operators.In<CqlDateTime>(k_, t_, "day");
-                CqlInterval<CqlDateTime> w_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                CqlDateTime x_ = context.Operators.Start(w_);
-                bool? y_ = context.Operators.Not((bool?)(x_ is null));
-                bool? z_ = context.Operators.And(u_, y_);
-                return z_;
+                CqlQuantity l_ = context.Operators.Quantity(3m, "days");
+                CqlDateTime m_ = context.Operators.Add(k_, l_);
+                CqlInterval<CqlDateTime> n_ = context.Operators.Interval(k_, m_, true, true);
+                bool? o_ = context.Operators.In<CqlDateTime>(h_, n_, "day");
+                bool? p_ = context.Operators.Not((bool?)(k_ is null));
+                bool? q_ = context.Operators.And(o_, p_);
+                return q_;
             }
 
-            IEnumerable<Condition> g_ = context.Operators.Where<Condition>(competingConditions, f_);
-            Encounter h_(Condition competcondition) => episode;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Condition, Encounter>(g_, h_);
-            return i_;
+            bool? f_ = context.Operators.AnyRelated<Condition>(competingConditions, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> b_ = context.Operators.SelectMany<Encounter, Encounter>(episodes, a_);
-        Encounter c_(Encounter episode) => episode;
-        IEnumerable<Encounter> d_ = context.Operators.Select<Encounter, Encounter>(b_, c_);
-        IEnumerable<Encounter> e_ = context.Operators.Distinct<Encounter>(d_);
-        return e_;
+        Encounter b_(Encounter episode) => episode;
+        IEnumerable<Encounter> c_ = context.Operators.WhereSelect<Encounter, Encounter>(episodes, a_, b_);
+        IEnumerable<Encounter> d_ = context.Operators.Distinct<Encounter>(c_);
+        return d_;
     }
 
 
@@ -130,33 +117,28 @@ public partial class Antibiotic_1_11_000 : ILibrary, ISingleton<Antibiotic_1_11_
     public IEnumerable<Encounter> Encounter_with_Antibiotic_Medication_History(CqlContext context, IEnumerable<Encounter> episodes, IEnumerable<MedicationRequest> antibioticMedications)
     {
 
-        IEnumerable<Encounter> a_(Encounter episode) {
+        bool? a_(Encounter episode) {
 
             bool? c_(MedicationRequest ActiveMedication) {
-                CqlInterval<CqlDate> g_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveMedication);
-                Period h_ = episode?.Period;
-                CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
-                CqlDateTime j_ = context.Operators.Start(i_);
-                CqlDate k_ = context.Operators.DateFrom(j_);
-                CqlQuantity l_ = context.Operators.Quantity(30m, "days");
-                CqlDate m_ = context.Operators.Subtract(k_, l_);
-                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
-                CqlDateTime p_ = context.Operators.Start(o_);
-                CqlDate q_ = context.Operators.DateFrom(p_);
-                CqlQuantity r_ = context.Operators.Quantity(1m, "day");
-                CqlDate s_ = context.Operators.Subtract(q_, r_);
-                CqlInterval<CqlDate> t_ = context.Operators.Interval(m_, s_, true, true);
-                bool? u_ = context.Operators.Overlaps(g_, t_, "day");
-                return u_;
+                CqlInterval<CqlDate> e_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveMedication);
+                Period f_ = episode?.Period;
+                CqlInterval<CqlDateTime> g_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, f_);
+                CqlDateTime h_ = context.Operators.Start(g_);
+                CqlDate i_ = context.Operators.DateFrom(h_);
+                CqlQuantity j_ = context.Operators.Quantity(30m, "days");
+                CqlDate k_ = context.Operators.Subtract(i_, j_);
+                CqlQuantity l_ = context.Operators.Quantity(1m, "day");
+                CqlDate m_ = context.Operators.Subtract(i_, l_);
+                CqlInterval<CqlDate> n_ = context.Operators.Interval(k_, m_, true, true);
+                bool? o_ = context.Operators.Overlaps(e_, n_, "day");
+                return o_;
             }
 
-            IEnumerable<MedicationRequest> d_ = context.Operators.Where<MedicationRequest>(antibioticMedications, c_);
-            Encounter e_(MedicationRequest ActiveMedication) => episode;
-            IEnumerable<Encounter> f_ = context.Operators.Select<MedicationRequest, Encounter>(d_, e_);
-            return f_;
+            bool? d_ = context.Operators.AnyRelated<MedicationRequest>(antibioticMedications, c_);
+            return d_;
         }
 
-        IEnumerable<Encounter> b_ = context.Operators.SelectMany<Encounter, Encounter>(episodes, a_);
+        IEnumerable<Encounter> b_ = context.Operators.Where<Encounter>(episodes, a_);
         return b_;
     }
 

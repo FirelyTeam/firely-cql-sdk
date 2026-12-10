@@ -24,7 +24,7 @@ internal enum CqlComparerEqualsImplementation
 internal abstract class CqlComparer<T>(
     CqlComparerEqualsImplementation equalsImplementation = CqlComparerEqualsImplementation.Equals,
     CqlComparerEquivalentImplementation equivalentImplementation = CqlComparerEquivalentImplementation.Equivalent)
-    : ICqlComparer<T>, ICqlComparer
+    : ICqlComparer<T>, ICqlComparer, ITypedCqlComparer
 {
     public CqlComparerEqualsImplementation EqualsImplementation { get; } = equalsImplementation;
 
@@ -68,13 +68,22 @@ internal abstract class CqlComparer<T>(
             ? EqualsValuesShared(tx, ty, precision)
             : false;
 
+    /// <summary>
+    /// Whether two values that the type's own equality considers equal are equal, and compare as
+    /// 0, without consulting <see cref="CompareValues"/> or <see cref="EqualsValues"/>. A comparer
+    /// whose values can be equal in representation yet indeterminate in CQL equality, such as an
+    /// interval with an unknown boundary, turns this off.
+    /// </summary>
+    protected virtual bool DefaultEqualityImpliesEquality => true;
+
     private bool? EqualsValuesShared(
         [DisallowNull] T x,
         [DisallowNull] T y,
         string? precision)
     {
-        // Do a quick check for equality
-        if (Equals(x, y))
+        // Do a quick check for equality. A comparison to a precision has to look at the components: two equal values
+        // that lack a component up to that precision have an unknown result.
+        if (precision is null && DefaultEqualityImpliesEquality && EqualityComparer<T>.Default.Equals(x, y))
            return true;
 
         switch (EqualsImplementation)
@@ -136,13 +145,21 @@ internal abstract class CqlComparer<T>(
             ? EquivalentValuesShared(tx, ty, precision)
             : false;
 
+    /// <summary>
+    /// Whether two values that the type's own equality considers equal are equivalent, without
+    /// consulting <see cref="CompareValues"/>, <see cref="EqualsValues"/> or <see cref="EquivalentValues"/>.
+    /// A comparer whose values can be equal in representation yet not equivalent in CQL, such as a
+    /// ratio that represents no ratio because its denominator is zero, turns this off.
+    /// </summary>
+    protected virtual bool DefaultEqualityImpliesEquivalence => true;
+
     private bool EquivalentValuesShared(
         T x,
         T y,
         string? precision)
     {
         // Do a quick check for equality
-        if (Equals(x, y))
+        if (DefaultEqualityImpliesEquivalence && EqualityComparer<T>.Default.Equals(x, y))
             return true;
 
         switch (EquivalentImplementation)
@@ -189,6 +206,8 @@ internal abstract class CqlComparer<T>(
         string? precision) =>
         throw new NotImplementedException();
 
+    // A value that is not a T has no order against the values this comparer compares, so a
+    // comparison involving one gives null whichever side it is on.
     int? ICqlComparer.Compare(
         object? x,
         object? y,
@@ -201,7 +220,7 @@ internal abstract class CqlComparer<T>(
                 ? -1
                 : x is T tx && y is T ty
                     ? Compare(tx, ty, precision)
-                    : 1;
+                    : null;
 
     int? ICqlComparer.CompareValues(
         object x,
@@ -209,15 +228,34 @@ internal abstract class CqlComparer<T>(
         string? precision) =>
         x is T tx && y is T ty
             ? CompareValuesShared(tx, ty, precision)
-            : 1;
+            : null;
+
+    /// <summary>
+    /// Whether this comparer compares <paramref name="x"/> with <paramref name="y"/>: whether both
+    /// are a <typeparamref name="T"/>. A comparer of <see cref="object"/> values that compares only
+    /// some pairs of them narrows this to those pairs.
+    /// </summary>
+    /// <remarks>
+    /// A pair this comparer does not compare has no order, and its two values are not equal.
+    /// </remarks>
+    protected virtual bool CanCompare(
+        object x,
+        object y) =>
+        x is T && y is T;
+
+    bool ITypedCqlComparer.CanCompare(
+        object x,
+        object y) =>
+        CanCompare(x, y);
 
     private int? CompareValuesShared(
         T x,
         T y,
         string? precision)
     {
-        // Do a quick check for equality
-        if (Equals(x, y))
+        // Do a quick check for equality. A comparison to a precision has to look at the components: two equal values
+        // that lack a component up to that precision have an unknown result.
+        if (precision is null && DefaultEqualityImpliesEquality && EqualityComparer<T>.Default.Equals(x, y))
             return 0;
 
         return CompareValues(x!, y!, precision);

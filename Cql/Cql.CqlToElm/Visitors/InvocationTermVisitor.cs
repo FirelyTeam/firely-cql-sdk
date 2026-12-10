@@ -15,65 +15,78 @@ namespace Hl7.Cql.CqlToElm.Visitors
     internal partial class ExpressionVisitor
     {
         // (qualifierExpression '.')* referentialIdentifier
+        // Used where the grammar takes an identifier rather than an expression: a query source, the
+        // terminology of a retrieve and the context of a retrieve. It resolves like the same identifier
+        // in an expression, so a first qualifier that names an included library selects a definition
+        // of that library.
         public override Expression VisitQualifiedIdentifierExpression([NotNull] cqlParser.QualifiedIdentifierExpressionContext context)
         {
             var qualifiers = context.qualifierExpression();
-            Expression? expression = null;
             if (qualifiers.Length > 0)
             {
                 var term = qualifiers[0].referentialIdentifier().Parse();
-                if (LibraryBuilder.CurrentScope.TryResolveSymbol(term, out var symbol))
-                    expression = symbol.ToRef(null);
-                else return new IdentifierRef
-                {
-                    name = term,
-                }.AddError(MessagingProvider.CouldNotResolveInCurrent(term));
+                if (!LibraryBuilder.CurrentScope.TryResolveSymbol(term, out _))
+                    return new IdentifierRef
+                    {
+                        name = term,
+                    }.AddError(MessagingProvider.CouldNotResolveInCurrent(term))
+                     .WithLocator(qualifiers[0].Locator());
 
-                for(int i = 1; i < qualifiers.Length; i++)
-                {
-                    term = qualifiers[i].referentialIdentifier().Parse();
-                    expression = navigateIntoType(expression, term);
-                }
-                var refId = context.referentialIdentifier().Parse();
-                expression = navigateIntoType(expression, refId);
+                var expression = LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, term);
+                if (expression is UsingRef ur)
+                    return SymbolScopeExtensions.MakeErrorReference(null, ur.UsingDef.localIdentifier,
+                        MessagingProvider.UnexpectedTypeReference()).WithLocator(context.Locator());
+
+                var members = qualifiers
+                    .Skip(1)
+                    .Select(qualifier => qualifier.referentialIdentifier())
+                    .Append(context.referentialIdentifier());
+                foreach (var member in members)
+                    expression = accessMember(expression, member.Parse());
                 return expression;
             }
             else
             {
                 var term = context.referentialIdentifier().Parse();
-                if (LibraryBuilder.CurrentScope.TryResolveSymbol(term, out var symbol))
-                    return symbol.ToRef(null);
+                if (LibraryBuilder.CurrentScope.TryResolveSymbol(term, out _))
+                    return rejectLibraryReference(LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, term), context.Locator());
                 else return new IdentifierRef
                 {
                     name = term,
-                }.AddError(MessagingProvider.CouldNotResolveInCurrent(term));
+                }.AddError(MessagingProvider.CouldNotResolveInCurrent(term))
+                 .WithLocator(context.Locator());
             }
         }
 
-        public override Expression VisitTermExpression([NotNull] cqlParser.TermExpressionContext context)
-        {
-            var term = base.VisitTermExpression(context);
+        public override Expression VisitTermExpression([NotNull] cqlParser.TermExpressionContext context) =>
+            rejectLibraryReference(base.VisitTermExpression(context), context.Locator());
 
+        public override Expression VisitTermExpressionTerm([NotNull] cqlParser.TermExpressionTermContext context) =>
+            rejectLibraryReference(base.VisitTermExpressionTerm(context), context.Locator());
+
+        // The left side of a '.' is the one place a model or an included library may stand: it qualifies a member.
+        private Expression visitQualifier(cqlParser.ExpressionTermContext context) =>
+            context is cqlParser.TermExpressionTermContext term
+                ? base.VisitTermExpressionTerm(term)
+                : Visit(context);
+
+        // A model or an included library is not a value: it can only qualify the name of one of its members.
+        private Expression rejectLibraryReference(Expression term, string locator)
+        {
             if (term is UsingRef ur)
                 return SymbolScopeExtensions.MakeErrorReference(null, ur.UsingDef.localIdentifier,
-                    "A reference to a model library is unexpected at this point.").WithLocator(context.Locator());
+                    MessagingProvider.UnexpectedLibraryReference()).WithLocator(locator);
             else if (term is IncludeRef ir)
-                return ir.AddError(MessagingProvider.ExpressionCannotBeLibraryRef(ir.IncludeDef.localIdentifier))
-                    .WithLocator(context.Locator());
-            else if (term is null)
-            {
-                var message = $"Type {context.expressionTerm().GetType()} is not implemented";
-                return new Message()
-                {
-                    source = new Null().WithResultType(SystemTypes.AnyType),
-                    message = ElmFactory.Literal(message),
-                }
-                .AddError(message)
-                .WithLocator(context.Locator())
-                .WithResultType(SystemTypes.AnyType);
-            }
+                return SymbolScopeExtensions.MakeErrorReference(null, ir.IncludeDef.localIdentifier,
+                    MessagingProvider.ExpressionCannotBeLibraryRef(ir.IncludeDef.localIdentifier)).WithLocator(locator);
             else return term;
         }
+
+        // A member of an included library is one of its definitions; a member of any other value is one of its properties.
+        private Expression accessMember(Expression source, string memberName) =>
+            source is IncludeRef ir
+                ? LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName)
+                : navigateIntoType(source, memberName);
 
         public override Expression VisitInstanceSelector([NotNull] cqlParser.InstanceSelectorContext context)
         {
@@ -111,6 +124,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                             .AddError($"The named type '{classElement.type}' for element {elementName} could not be resolved to any model type.")
                                             .WithLocator(context.Locator())
                                             .WithResultType(type);
+                                }
+                                else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { elementTypeSpecifier: not null } nestedListTypeSpecifier)
+                                {
+                                    // The model declares the list's element type as a nested type specifier rather than by name.
+                                    elementType = nestedListTypeSpecifier.ToElm(ModelProvider);
                                 }
                                 else if (classElement.elementTypeSpecifier is Model.ListTypeSpecifier { } listTypeSpecifier)
                                 {
@@ -157,7 +175,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 }
                                 else
                                 {
-                                    throw new NotImplementedException();
+                                    // CoercionResult only carries a cost, so the diagnostic is composed here.
+                                    return new Instance()
+                                        .AddError($"The value for element {elementName} of type '{elementExpression.resultTypeSpecifier}' cannot be converted to the declared type '{elementType}'.")
+                                        .WithLocator(context.Locator())
+                                        .WithResultType(type);
                                 }
                             }
                         }
@@ -194,10 +216,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
 
             }
-            var left = Visit(context.expressionTerm());
+            var left = visitQualifier(context.expressionTerm());
             if (left is UsingRef ur)
                 return SymbolScopeExtensions.MakeErrorReference(null, ur.UsingDef.localIdentifier,
-                    "A reference to a type is unexpected at this point.").WithLocator(context.Locator());
+                    MessagingProvider.UnexpectedTypeReference()).WithLocator(context.Locator());
 
             var invocation = context.GetChild(2) switch
             {
@@ -207,22 +229,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             };
             return invocation;
 
-            Expression memberInvocation(cqlParser.QualifiedMemberInvocationContext memberCtx)
-            {
-                var memberName = memberCtx.referentialIdentifier().Parse();
-                if (left is IncludeRef ir)
-                {
-                    var libraryName = ir.IncludeDef.localIdentifier;
-                    return LibraryBuilder.CurrentScope
-                                         .Ref(MessagingProvider, libraryName, memberName)
-                                         .WithLocator(context.Locator());
-                }
-                else
-                {
-                    return navigateIntoType(left, memberName)
-                        .WithLocator(context.Locator());
-                }
-            }
+            Expression memberInvocation(cqlParser.QualifiedMemberInvocationContext memberCtx) =>
+                accessMember(left, memberCtx.referentialIdentifier().Parse())
+                    .WithLocator(context.Locator());
             Expression functionInvocation(cqlParser.QualifiedFunctionContext functionCtx)
             {
                 var locator = functionCtx.Locator();
@@ -246,7 +255,58 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 Elm.TupleTypeSpecifier tts => navigateIntoTuple(source, tts, memberName),
                 Elm.IntervalTypeSpecifier ivs => navigateIntoInterval(source, ivs, memberName),
                 Elm.ListTypeSpecifier lts => navigateIntoList(source, lts, memberName),
+                Elm.ChoiceTypeSpecifier cts => navigateIntoChoice(source, cts, memberName),
                 _ => makeProp(source, memberName).AddError($"Type {source.resultTypeSpecifier} has no members.")
+            };
+        }
+
+        // https://cql.hl7.org/03-developersguide.html#choice-types
+        // Any element of any alternative of a choice can be accessed. The alternatives that do not
+        // have the element are dropped; when the remaining ones disagree on the element's type, the
+        // result is a choice of those types.
+        private Property navigateIntoChoice(Expression source, Elm.ChoiceTypeSpecifier cts, string memberName)
+        {
+            // A nested choice is flattened first, so that every alternative is judged on its own.
+            var alternatives = ElmFactory.FlattenChoice(cts).ToArray();
+            var prop = makeProp(source, memberName);
+
+            // Only a Property result can be merged into one: navigating into a list alternative
+            // builds a query over its elements instead, which a single property access on the
+            // choice cannot express.
+            var listAlternative = alternatives.OfType<Elm.ListTypeSpecifier>().FirstOrDefault(hasMember);
+            if (listAlternative is not null)
+                return prop.AddError($"Member '{memberName}' of type {cts} is on its list alternative {listAlternative}, " +
+                    $"which member access on a choice cannot navigate into. Cast the value to {listAlternative} with 'as' first.");
+
+            var memberTypes = alternatives
+                .Where(alternative => alternative is not Elm.ListTypeSpecifier)
+                .Select(probe)
+                .Where(member => member.GetErrors().Length == 0)
+                .SelectMany(member => ElmFactory.FlattenChoice(member.resultTypeSpecifier))
+                .Distinct()
+                .ToArray();
+
+            return memberTypes switch
+            {
+                [] => prop.AddError($"Type {cts} has no members."),
+                [var single] => prop.WithResultType(single),
+                _ => prop.WithResultType(new Elm.ChoiceTypeSpecifier(memberTypes)),
+            };
+
+            // Navigates into an alternative on a stand-in reference, so that the "member not found"
+            // errors of the alternatives that lack the member stay off the resulting Property. Only
+            // an alternative that is neither a list nor a choice is probed, so an error here means
+            // the member is absent - never an unsupported navigation nested inside it.
+            Expression probe(Elm.TypeSpecifier alternative) =>
+                navigateIntoType(new AliasRef { name = "$this" }.WithResultType(alternative), memberName);
+
+            // Whether the member can be reached from the type at all, looking through lists and
+            // choices to the types that are probed.
+            bool hasMember(Elm.TypeSpecifier type) => type switch
+            {
+                Elm.ListTypeSpecifier list => hasMember(list.elementType),
+                Elm.ChoiceTypeSpecifier choice => ElmFactory.FlattenChoice(choice).Any(hasMember),
+                _ => probe(type).GetErrors().Length == 0,
             };
         }
 

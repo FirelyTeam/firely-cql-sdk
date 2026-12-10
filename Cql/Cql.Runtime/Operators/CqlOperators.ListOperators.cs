@@ -8,6 +8,9 @@
  */
 
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Exceptions;
+using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.ValueSets;
 
@@ -15,6 +18,53 @@ namespace Hl7.Cql.Operators
 {
     internal partial class CqlOperators
     {
+        #region AnyRelated
+
+        /// <summary>
+        /// Evaluates the <c>such that</c> condition of a query relationship clause against its
+        /// related list: returns <see langword="true"/> when <paramref name="suchThat"/> is
+        /// <see langword="true"/> for at least one element of <paramref name="related"/>, and
+        /// <see langword="false"/> otherwise. A <c>with</c> clause keeps a source element exactly
+        /// when this is <see langword="true"/>, a <c>without</c> clause exactly when it is
+        /// <see langword="false"/>. Never returns <see langword="null"/>.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// A null element of <paramref name="related"/> is an element like any other: it is passed
+        /// to <paramref name="suchThat"/> and satisfies the clause whenever that returns
+        /// <see langword="true"/>. ELM logical specification, "With": <i>"The With clause restricts
+        /// the elements of a given source to only those elements that have elements in the related
+        /// source that satisfy the suchThat condition."</i> This is where the operator differs from
+        /// <c>Exists(Where(related, suchThat))</c> and its fused form <see cref="WhereAny{T}"/>,
+        /// which implement <c>exists (X where c)</c> and therefore ignore null elements.
+        /// </para>
+        /// <para>
+        /// A null <paramref name="related"/> list has no elements, so nothing satisfies the clause
+        /// and the result is <see langword="false"/>.
+        /// </para>
+        /// <para>
+        /// <paramref name="suchThat"/> is evaluated for every element, with no early exit after the
+        /// first match, so its <see cref="ICqlOperators.Message{T}"/> side effects are those of
+        /// <c>Where</c> over the whole related list.
+        /// </para>
+        /// </remarks>
+        public bool? AnyRelated<T>(IEnumerable<T>? related, Func<T, bool?> suchThat)
+        {
+            if (related == null)
+                return false;
+
+            var any = false;
+            foreach (var element in related)
+            {
+                // No early exit: the predicate runs for every element, as Where would run it.
+                if (suchThat(element) == true)
+                    any = true;
+            }
+            return any;
+        }
+
+        #endregion
+
         #region Contains
         public bool? Contains<T>(IEnumerable<T?>? list, T? item)
         {
@@ -43,6 +93,7 @@ namespace Hl7.Cql.Operators
             if (source == null)
                 return null;
             var result = new List<object?>();
+            var seen = new HashSet<object>(EqualityComparer);
             var nullAdded = false;
             foreach (object? item in source)
             {
@@ -54,15 +105,12 @@ namespace Hl7.Cql.Operators
                         nullAdded = true;
                     }
                 }
-                else if (!result!.Contains(item!, EqualityComparer!))
+                else if (seen.Add(item))
                 {
-                    result.Add(item!);
+                    result.Add(item);
                 }
             }
-            var asT = result
-                .Cast<T>()
-                .ToArray();
-            return asT;
+            return result.CastToArray<object?, T>();
         }
 
         #endregion
@@ -83,18 +131,16 @@ namespace Hl7.Cql.Operators
         public IEnumerable<T>? Except<T>(IEnumerable<T>? left, IEnumerable<T>? right)
         {
             if (left == null)
-                return right;
-            else if (right == null)
-                return left;
-            else
-            {
-                var except = left
-                    .Cast<object>()
-                    .Except(right.Cast<object>(), EqualityComparer)
-                    .Cast<T>()
-                    .ToList();
-                return except;
-            }
+                return null;
+
+            // A null second list is treated as an empty one; Except still removes duplicates from the first.
+            right ??= [];
+            var except = left
+                .Cast<object>()
+                .Except(right.Cast<object>(), EqualityComparer)
+                .Cast<T>()
+                .ToList();
+            return except;
         }
 
         #endregion
@@ -132,7 +178,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument!, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlDate?>>();
             foreach (var item in collapsed)
@@ -148,122 +199,59 @@ namespace Hl7.Cql.Operators
                         continue;
 
                     var interval = ToClosed(item)!;
-                    var setLowPrecisionToPer = false;
-                    var setHighPrecisionToPer = false;
 
                     // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
                     if (per?.unit == null)
-                    {
-                        if (interval.low!.Precision == interval.high!.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-                        }
-                        else if (interval.low.Precision < interval.high.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setHighPrecisionToPer = true;
-                        }
-                        else
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setLowPrecisionToPer = true;
-                        }
-                    }
-                    else
-                    {
-                        switch (per.unit)
-                        {
-                            case "month":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Month
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Month)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Month)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Month)
-                                    setHighPrecisionToPer = true;
-
-
-                                break;
-                            case "day":
-                            case "week":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Day
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Day)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Day)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Day)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            // parsed as a time unit when it's a date so default to the coarsest
-                            // ex: Interval[2023-01-01, 2023-12-31] per minute
-                            case "hour":
-                            case "minute":
-                            case "second":
-                            case "millisecond":
-                                return expanded!;
-                        }
-                    }
+                        per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
                     var listItem = interval.low;
                     var highInterval = interval.high;
+                    var perPrecision = PerUnitPrecision(per.unit);
 
-                    if (setLowPrecisionToPer)
+                    if (perPrecision is { } precision)
                     {
-                        var lowValue = interval.low!.Value;
-                        switch (interval.high!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Year:
-                                listItem = new CqlDate(lowValue.Year, null, null);
-                                break;
-                            case Iso8601.DateTimePrecision.Month:
-                                listItem = new CqlDate(lowValue.Year, lowValue.Month ?? 1, null);
-                                break;
-                            case Iso8601.DateTimePrecision.Day:
-                                listItem = new CqlDate(lowValue.Year, lowValue.Month, lowValue.Day ?? 1);
-                                break;
-                        }
+                        // A Date has no time-of-day component, so a time-based per contributes nothing.
+                        // ex: Interval[@2023-01-01, @2023-12-31] per minute
+                        if (precision > Iso8601.DateTimePrecision.Day)
+                            continue;
+
+                        // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                        if (interval.low!.Precision < precision)
+                            continue;
+
+                        listItem = TruncateToPrecision(interval.low!, precision);
+                        highInterval = TruncateToPrecision(interval.high!, precision);
                     }
 
-                    if (setHighPrecisionToPer)
-                    {
-                        var highValue = interval.high!.Value;
-                        switch (interval.low!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Year:
-                                highInterval = new CqlDate(highValue.Year, null, null);
-                                break;
-                            case Iso8601.DateTimePrecision.Month:
-                                highInterval = new CqlDate(highValue.Year, highValue.Month ?? 1, null);
-                                break;
-                            case Iso8601.DateTimePrecision.Day:
-                                highInterval = new CqlDate(highValue.Year, highValue.Month, highValue.Day ?? 1);
-                                break;
-                        }
-                    }
-
-                    do
+                    while (true)
                     {
                         Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
                         // high is one less than next grouping using the smallest precision of the interval
-                        // expand { Interval[@2022-01-01, @2024-03-01] } per 2 years returns { [2022-01-01, 2023-12-31], [2024-01-01, 2025-12-31] }
+                        // expand { Interval[@2022-01-01, @2024-03-01] } per 2 years returns { [2022-01-01, 2023-12-31] }
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next!.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+
+                        // Only intervals of size per that end on or before the upper boundary are contributed.
+                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
+                        if (!endsOnOrBeforeHigh)
+                            break;
+
                         var listInterval = new CqlInterval<CqlDate?>(listItem, high, true, true);
                         expanded.Add(listInterval);
+                        if (next is null)
+                            break;
                         listItem = next;
                     }
-                    while (Comparer.Compare(listItem!, highInterval!, null) <= 0);
                 }
             }
             return expanded;
@@ -273,7 +261,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlDateTime?>>();
             foreach (var item in collapsed)
@@ -289,158 +282,26 @@ namespace Hl7.Cql.Operators
                         continue;
 
                     var interval = ToClosed(item)!;
-                    var setLowPrecisionToPer = false;
-                    var setHighPrecisionToPer = false;
 
                     // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
                     if (per?.unit == null)
-                    {
-                        if (interval.low!.Precision == interval.high!.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-                        }
-                        else if (interval.low.Precision < interval.high.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setHighPrecisionToPer = true;
-                        }
-                        else
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setLowPrecisionToPer = true;
-                        }
-                    }
-                    else
-                    {
-                        switch (per.unit)
-                        {
-                            case "month":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Month
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Month)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Month)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Month)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            case "day":
-                            case "week":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Day
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Day)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Day)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Day)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            // per has a coarser precision than the interval so nothing is added
-                            case "hour":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Hour
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Hour)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Hour)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Hour)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            case "minute":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Minute
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Minute)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Minute)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Minute)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            case "second":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Second
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Second)
-                                    return expanded;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Second)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Second)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                        }
-                    }
+                        per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
                     var listItem = interval.low!;
                     var highInterval = interval.high!;
+                    var perPrecision = PerUnitPrecision(per.unit);
 
-                    if (setLowPrecisionToPer)
+                    if (perPrecision is { } precision)
                     {
-                        var lowValue = interval.low!.Value;
-                        switch (interval.high!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Year:
-                                listItem = new CqlDateTime(lowValue.Year, null, null, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Month:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month ?? 1, null, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Day:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day ?? 1, null, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Hour:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, 0, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Minute:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Second:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, 0, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Millisecond:
-                                listItem = new CqlDateTime(lowValue.Year, lowValue.Month, lowValue.Day, lowValue.Hour, 0, 0, 0, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                        }
+                        // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                        if (interval.low!.Precision < precision)
+                            continue;
+
+                        listItem = TruncateToPrecision(interval.low!, precision);
+                        highInterval = TruncateToPrecision(interval.high!, precision);
                     }
 
-                    if (setHighPrecisionToPer)
-                    {
-                        var highValue = interval.high!.Value;
-                        switch (interval.low!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Year:
-                                highInterval = new CqlDateTime(highValue.Year, null, null, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Month:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month ?? 1, null, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Day:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day ?? 1, null, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Hour:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, 0, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Minute:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Second:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, 0, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Millisecond:
-                                highInterval = new CqlDateTime(highValue.Year, highValue.Month, highValue.Day, highValue.Hour, 0, 0, 0, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                        }
-                    }
-
-                    do
+                    while (true)
                     {
                         Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
@@ -448,12 +309,26 @@ namespace Hl7.Cql.Operators
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next!.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+
+                        // Only intervals of size per that end on or before the upper boundary are contributed.
+                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval, null) <= 0;
+                        if (!endsOnOrBeforeHigh)
+                            break;
+
                         var listInterval = new CqlInterval<CqlDateTime?>(listItem, high, true, true);
                         expanded.Add(listInterval);
+                        if (next is null)
+                            break;
                         listItem = next;
                     }
-                    while (Comparer.Compare(listItem!, highInterval, null) <= 0);
                 }
             }
 
@@ -464,7 +339,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument!, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlTime?>>();
             foreach (var item in collapsed)
@@ -480,161 +360,31 @@ namespace Hl7.Cql.Operators
                         continue;
 
                     var interval = ToClosed(item)!;
-                    var setLowPrecisionToPer = false;
-                    var setHighPrecisionToPer = false;
+
                     // If the per argument is null, a per value will be constructed based on the coarsest precision of the boundaries of the intervals in the input set.
                     if (per?.unit == null)
-                    {
-                        if (interval.low!.Precision == interval.high!.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-                        }
-                        else if (interval.low.Precision < interval.high.Precision)
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.low.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setHighPrecisionToPer = true;
-                        }
-                        else
-                        {
-                            Units.DatePrecisionToCqlUnits.TryGetValue(interval.high.Precision.ToString(), out var cqlunits);
-                            per = new CqlQuantity(1, cqlunits);
-
-                            setLowPrecisionToPer = true;
-                        }
-                    }
-                    else
-                    {
-                        switch (per.unit)
-                        {
-                            // per has a coarser precision than the interval so nothing is added
-                            case "hour":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Hour
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Hour)
-                                    continue;
-
-                                if (interval.low!.Precision > Iso8601.DateTimePrecision.Hour)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Hour)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            case "minute":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Minute
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Minute)
-                                    continue;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Minute)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Minute)
-                                    setHighPrecisionToPer = true;
-
-                                break;
-                            case "second":
-                                if (interval.low!.Precision < Iso8601.DateTimePrecision.Second
-                                    && interval.high!.Precision < Iso8601.DateTimePrecision.Second)
-                                    continue;
-
-                                if (interval.low.Precision > Iso8601.DateTimePrecision.Millisecond)
-                                    setLowPrecisionToPer = true;
-                                else if (interval.high!.Precision > Iso8601.DateTimePrecision.Millisecond)
-                                    setHighPrecisionToPer = true;
-
-
-                                break;
-                            // parsed as a date unit when it's a time so return empty list
-                            // ex: Interval[@T10, @T10] per month
-                            case "year":
-                            case "month":
-                            case "day":
-                            case "week":
-                                continue;
-                        }
-                    }
+                        per = CoarsestPer(interval.low!.Precision, interval.high!.Precision);
 
                     var listItem = interval.low;
                     var highInterval = interval.high;
-                    if (setLowPrecisionToPer)
+                    var perPrecision = PerUnitPrecision(per.unit);
+
+                    if (perPrecision is { } precision)
                     {
-                        var lowValue = interval.low!.Value;
-                        switch (interval.high!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Hour:
-                                listItem = new CqlTime(lowValue.Hour, null, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Minute:
-                                listItem = new CqlTime(lowValue.Hour, 0, null, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Second:
-                                listItem = new CqlTime(lowValue.Hour, 0, 0, null, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Millisecond:
-                                listItem = new CqlTime(lowValue.Hour, 0, 0, 0, lowValue.OffsetHour, lowValue.OffsetMinute);
-                                break;
-                        }
+                        // A Time has no date component, so a date-based per contributes nothing.
+                        // ex: Interval[@T10, @T10] per month
+                        if (precision < Iso8601.DateTimePrecision.Hour)
+                            continue;
+
+                        // Adding a per finer than the lower boundary's precision is null, so the interval contributes nothing.
+                        if (interval.low!.Precision < precision)
+                            continue;
+
+                        listItem = TruncateToPrecision(interval.low!, precision);
+                        highInterval = TruncateToPrecision(interval.high!, precision);
                     }
 
-                    if (setHighPrecisionToPer)
-                    {
-                        var highValue = interval.high!.Value;
-                        switch (interval.low!.Precision)
-                        {
-                            case Iso8601.DateTimePrecision.Hour:
-                                highInterval = new CqlTime(highValue.Hour, null, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Minute:
-                                highInterval = new CqlTime(highValue.Hour, 0, null, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Second:
-                                highInterval = new CqlTime(highValue.Hour, 0, 0, null, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                            case Iso8601.DateTimePrecision.Millisecond:
-                                highInterval = new CqlTime(highValue.Hour, 0, 0, 0, highValue.OffsetHour, highValue.OffsetMinute);
-                                break;
-                        }
-                    }
-
-                    if (per?.unit is "hour" or "minute" or "second")
-                    {
-                        var shouldTruncate = hasSubUnitComponent(listItem!, per.unit!)
-                            || hasSubUnitComponent(highInterval!, per.unit!);
-                        if (shouldTruncate)
-                        {
-                            listItem = truncateToPerUnit(listItem!, per.unit!);
-                            highInterval = truncateToPerUnit(highInterval!, per.unit!);
-                        }
-                    }
-
-                    static CqlTime truncateToPerUnit(CqlTime value, string unit)
-                    {
-                        var time = value.Value;
-                        return unit switch
-                        {
-                            "hour" when value.Precision > Iso8601.DateTimePrecision.Hour =>
-                                new CqlTime(time.Hour, null, null, null, time.OffsetHour, time.OffsetMinute),
-                            "minute" when value.Precision > Iso8601.DateTimePrecision.Minute =>
-                                new CqlTime(time.Hour, time.Minute, null, null, time.OffsetHour, time.OffsetMinute),
-                            "second" when value.Precision > Iso8601.DateTimePrecision.Second =>
-                                new CqlTime(time.Hour, time.Minute, time.Second, null, time.OffsetHour, time.OffsetMinute),
-                            _ => value
-                        };
-                    }
-
-                    static bool hasSubUnitComponent(CqlTime value, string unit)
-                    {
-                        var time = value.Value;
-                        return unit switch
-                        {
-                            "hour" => (time.Minute ?? 0) != 0 || (time.Second ?? 0) != 0 || (time.Millisecond ?? 0) != 0,
-                            "minute" => (time.Second ?? 0) != 0 || (time.Millisecond ?? 0) != 0,
-                            "second" => (time.Millisecond ?? 0) != 0,
-                            _ => false
-                        };
-                    }
-
-                    do
+                    while (true)
                     {
                         Units.DatePrecisionToCqlUnits.TryGetValue(listItem!.Precision.ToString(), out var cqlunits);
 
@@ -642,12 +392,26 @@ namespace Hl7.Cql.Operators
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next!.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
+
+                        // Only intervals of size per that end on or before the upper boundary are contributed.
+                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
+                        if (!endsOnOrBeforeHigh)
+                            break;
+
                         var listInterval = new CqlInterval<CqlTime?>(listItem, high, true, true);
                         expanded.Add(listInterval);
+                        if (next is null)
+                            break;
                         listItem = next;
                     }
-                    while (Comparer.Compare(listItem!, highInterval!, null) <= 0);
                 }
             }
 
@@ -658,7 +422,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<decimal?>>();
             foreach (var item in collapsed)
@@ -688,30 +457,43 @@ namespace Hl7.Cql.Operators
                     var listItem = interval.low!.Value;
                     var highBoundary = interval.high!.Value;
                     var perValue = per.value ?? 1m;
-                    var usesDefaultDecimalUnit = string.IsNullOrEmpty(per.unit) || per.unit == "1";
-                    var needsIntegerTruncation = usesDefaultDecimalUnit
-                        && getDecimalPrecision(perValue) == 0
-                        && (getDecimalPrecision(listItem) > 0 || getDecimalPrecision(highBoundary) > 0);
+                    var usesDefaultDecimalUnit = string.IsNullOrEmpty(per.unit) || per.unit == UCUMUnits.Unary;
+                    var perScale = perValue.Scale;
 
-                    static int getDecimalPrecision(decimal value) =>
-                        BitConverter.GetBytes(decimal.GetBits(value)[3])[2];
+                    // Boundaries more precise than per are truncated to per's scale, which may broaden the input range.
+                    var needsTruncation = usesDefaultDecimalUnit
+                        && (listItem.Scale > perScale || highBoundary.Scale > perScale);
 
-                    if (needsIntegerTruncation)
+                    if (needsTruncation)
                     {
-                        listItem = decimal.Truncate(listItem);
-                        highBoundary = decimal.Truncate(highBoundary);
+                        listItem = TruncateToScale(listItem, perScale);
+                        highBoundary = TruncateToScale(highBoundary, perScale);
                     }
 
-                    do
+                    while (true)
                     {
-                        var next = decimal.Add(listItem, perValue);
-                        // Integer-per truncation uses integer predecessor semantics (N -> N-1), not decimal epsilon predecessor.
-                        var high = needsIntegerTruncation ? decimal.Subtract(next, 1m) : Predecessor(next);
+                        // A next start beyond the range of Decimal lies beyond the upper boundary as well.
+                        if (OverflowGuard.Add(listItem, perValue) is not { } next)
+                            break;
+
+                        // Adding a per too small for the magnitude of the start rounds it away, so the partitions never advance
+                        // and, as for a per of zero, no expansion can be computed.
+                        if (next <= listItem)
+                            return null;
+
+                        // Truncation expands at per's scale, so the interval ends one unit of that scale below the next
+                        // start (N -> N-1 for an integer per), not at the decimal epsilon predecessor.
+                        var high = needsTruncation ? decimal.Subtract(next, UnitAtScale(perScale)) : Predecessor(next);
+
+                        // Only intervals of size per that end on or before the upper boundary are contributed.
+                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highBoundary, null) <= 0;
+                        if (!endsOnOrBeforeHigh)
+                            break;
+
                         var listInterval = new CqlInterval<decimal?>(listItem, high, true, true);
                         expanded.Add(listInterval);
                         listItem = next;
                     }
-                    while (Comparer.Compare(listItem, highBoundary, null) <= 0);
                 }
             }
 
@@ -722,7 +504,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<int?>>();
             foreach (var item in collapsed)
@@ -749,17 +536,28 @@ namespace Hl7.Cql.Operators
                             continue;
                     }
 
+                    var perValue = per.value ?? 1;
+
+                    // A fractional per makes the spec produce intervals of Decimal, which this Integer overload cannot represent.
+                    if (decimal.Truncate(perValue) != perValue)
+                        throw new CqlExpandFractionalPerError(perValue, per.unit, "Integer").ToException();
+
                     var listItem = interval.low!.Value;
-                    do
+                    while (true)
                     {
-                        var intQuantity = decimal.ToInt32(per.value ?? 1);
-                        var high = listItem + intQuantity;
-                        var listInterval = new CqlInterval<int?>(listItem, Predecessor(high), true, true);
+                        // Only a partition of size per that ends on or before the upper boundary is contributed. The end
+                        // is computed in a wider type so a partition reaching the type's maximum is still emitted,
+                        // after which there is no next start; an end beyond even that type lies beyond the upper boundary.
+                        if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
+                            break;
+
+                        var listInterval = new CqlInterval<int?>(listItem, (int)end, true, true);
                         expanded.Add(listInterval);
 
-                        listItem = high;
+                        if (end == int.MaxValue)
+                            break;
+                        listItem = (int)(end + 1);
                     }
-                    while (Comparer.Compare(listItem, interval.high!, null) <= 0);
                 }
             }
 
@@ -770,7 +568,12 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // A per of zero or less never advances towards the high boundary, so no expansion can be computed.
+            if (per?.value is <= 0)
+                return null;
+
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<long?>>();
             foreach (var item in collapsed)
@@ -797,22 +600,147 @@ namespace Hl7.Cql.Operators
                             continue;
                     }
 
+                    var perValue = per.value ?? 1;
+
+                    // A fractional per makes the spec produce intervals of Decimal, which this Long overload cannot represent.
+                    if (decimal.Truncate(perValue) != perValue)
+                        throw new CqlExpandFractionalPerError(perValue, per.unit, "Long").ToException();
+
                     var listItem = interval.low!.Value;
-                    do
+                    while (true)
                     {
-                        var intQuantity = decimal.ToInt64(per.value ?? 1);
-                        var high = listItem + intQuantity;
-                        var listInterval = new CqlInterval<long?>(listItem, Predecessor(high), true, true);
+                        // Only a partition of size per that ends on or before the upper boundary is contributed. The end
+                        // is computed in a wider type so a partition reaching the type's maximum is still emitted,
+                        // after which there is no next start; an end beyond even that type lies beyond the upper boundary.
+                        if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
+                            break;
+
+                        var listInterval = new CqlInterval<long?>(listItem, (long)end, true, true);
                         expanded.Add(listInterval);
 
-                        listItem = high;
+                        if (end == long.MaxValue)
+                            break;
+                        listItem = (long)(end + 1);
                     }
-                    while (Comparer.Compare(listItem, interval.high!, null) <= 0);
                 }
             }
 
             return expanded;
         }
+
+        // Expand helpers, shared with the single interval overloads in CqlOperators.IntervalOperators.cs.
+
+        /// <summary>
+        /// A per of one unit of the coarser of the two boundary precisions, used when no per is supplied.
+        /// </summary>
+        private static CqlQuantity CoarsestPer(Iso8601.DateTimePrecision low, Iso8601.DateTimePrecision high)
+        {
+            var coarsest = low < high ? low : high;
+            Units.DatePrecisionToCqlUnits.TryGetValue(coarsest.ToString(), out var cqlUnits);
+            return new CqlQuantity(1, cqlUnits);
+        }
+
+        /// <summary>
+        /// The per quantity shortened by one step of the boundary unit and expressed in that unit. A weekly per is
+        /// the only case where per and the boundary step differ in unit, since weeks align to day precision.
+        /// </summary>
+        private static CqlQuantity? PerLessOneStep(CqlQuantity per, string? stepUnit)
+        {
+            var value = per.value ?? 1;
+            if (per.unit is "week" or "weeks" or UCUMUnits.Week)
+            {
+                // A per whose number of days lies beyond the range of Decimal cannot be represented, and neither can
+                // the end of a partition that long.
+                if (OverflowGuard.Multiply(value, CqlDateTimeMath.DaysPerWeek) is not { } days)
+                    return null;
+                value = days;
+            }
+            return new CqlQuantity(value - 1, stepUnit);
+        }
+
+        /// <summary>
+        /// The precision an expansion of the given per unit aligns to, or <see langword="null" /> when the unit is not
+        /// a temporal one. A per of weeks aligns to days, because there is no week precision.
+        /// </summary>
+        private static Iso8601.DateTimePrecision? PerUnitPrecision(string? unit) =>
+            unit switch
+            {
+                "year" or "years" or UCUMUnits.Year => Iso8601.DateTimePrecision.Year,
+                "month" or "months" or UCUMUnits.Month => Iso8601.DateTimePrecision.Month,
+                "week" or "weeks" or UCUMUnits.Week
+                    or "day" or "days" or UCUMUnits.Day => Iso8601.DateTimePrecision.Day,
+                "hour" or "hours" or UCUMUnits.Hour => Iso8601.DateTimePrecision.Hour,
+                "minute" or "minutes" or UCUMUnits.Minute => Iso8601.DateTimePrecision.Minute,
+                "second" or "seconds" or UCUMUnits.Second => Iso8601.DateTimePrecision.Second,
+                "millisecond" or "milliseconds" or UCUMUnits.Millisecond => Iso8601.DateTimePrecision.Millisecond,
+                _ => null
+            };
+
+        // The CQL specification (§9.B, expand) truncates boundaries more precise than per to per's precision before
+        // laying down the per-sized intervals, which is why the result may be broader than the input range. Boundaries
+        // less precise than per are left alone: broadening them is uncertain, not truncation.
+
+        private static CqlDate TruncateToPrecision(CqlDate value, Iso8601.DateTimePrecision precision)
+        {
+            if (value.Precision <= precision)
+                return value;
+
+            var date = value.Value;
+            return precision switch
+            {
+                Iso8601.DateTimePrecision.Year => new CqlDate(date.Year, null, null),
+                Iso8601.DateTimePrecision.Month => new CqlDate(date.Year, date.Month, null),
+                _ => new CqlDate(date.Year, date.Month, date.Day)
+            };
+        }
+
+        private static CqlDateTime TruncateToPrecision(CqlDateTime value, Iso8601.DateTimePrecision precision)
+        {
+            if (value.Precision <= precision)
+                return value;
+
+            var dateTime = value.Value;
+            var offsetHour = dateTime.OffsetHour;
+            var offsetMinute = dateTime.OffsetMinute;
+
+            // An offset only has meaning from the hour precision onwards, and Iso8601 rejects a coarser value carrying one.
+            return precision switch
+            {
+                Iso8601.DateTimePrecision.Year =>
+                    new CqlDateTime(dateTime.Year, null, null, null, null, null, null, null, null),
+                Iso8601.DateTimePrecision.Month =>
+                    new CqlDateTime(dateTime.Year, dateTime.Month, null, null, null, null, null, null, null),
+                Iso8601.DateTimePrecision.Day =>
+                    new CqlDateTime(dateTime.Year, dateTime.Month, dateTime.Day, null, null, null, null, null, null),
+                Iso8601.DateTimePrecision.Hour =>
+                    new CqlDateTime(dateTime.Year, dateTime.Month, dateTime.Day, dateTime.Hour, null, null, null, offsetHour, offsetMinute),
+                Iso8601.DateTimePrecision.Minute =>
+                    new CqlDateTime(dateTime.Year, dateTime.Month, dateTime.Day, dateTime.Hour, dateTime.Minute, null, null, offsetHour, offsetMinute),
+                _ =>
+                    new CqlDateTime(dateTime.Year, dateTime.Month, dateTime.Day, dateTime.Hour, dateTime.Minute, dateTime.Second, null, offsetHour, offsetMinute)
+            };
+        }
+
+        private static CqlTime TruncateToPrecision(CqlTime value, Iso8601.DateTimePrecision precision)
+        {
+            if (value.Precision <= precision)
+                return value;
+
+            var time = value.Value;
+            return precision switch
+            {
+                Iso8601.DateTimePrecision.Hour =>
+                    new CqlTime(time.Hour, null, null, null, time.OffsetHour, time.OffsetMinute),
+                Iso8601.DateTimePrecision.Minute =>
+                    new CqlTime(time.Hour, time.Minute, null, null, time.OffsetHour, time.OffsetMinute),
+                _ =>
+                    new CqlTime(time.Hour, time.Minute, time.Second, null, time.OffsetHour, time.OffsetMinute)
+            };
+        }
+
+        private static decimal TruncateToScale(decimal value, int scale) =>
+            Math.Round(value, scale, MidpointRounding.ToZero);
+
         #endregion
 
         #region Flatten
@@ -990,7 +918,7 @@ namespace Hl7.Cql.Operators
             {
                 var result = left
                     .Cast<object>()
-                    .Intersect(right.Cast<object>())
+                    .Intersect(right.Cast<object>(), EqualityComparer)
                     .Cast<T>()
                     .ToList();
                 return result;
@@ -1046,21 +974,17 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
-        #region Not Equal
-
-        // public bool? ListNotEqual<T>(IEnumerable<T>? left, IEnumerable<T>? right) moved to CqlOperators.ListOperators.cs
-
-        #endregion
-
-        #region Not Equivalent
-
-        // public bool? ListNotEquivalent<T>(IEnumerable<T>? left, IEnumerable<T>? right) moved to CqlOperators.ListOperators.cs
-
-        #endregion
-
         #region Properly Includes
 
-        public bool? ListProperlyIncludesElement<T>(IEnumerable<T>? left, T right) => ListProperlyIncludesList(left, new T[] { right });
+        /// <summary>
+        /// "For the singleton-list overload, this operator returns true if the list contains (i.e. includes) the
+        /// element, and it is not the only element in the list." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
+        /// List Operators, section "Properly Includes"). A null list contains nothing, as for <c>contains</c>: "If the
+        /// second argument is null, the result is false." (section "In"); only the list-list overload is null for a
+        /// null argument.
+        /// </summary>
+        public bool? ListProperlyIncludesElement<T>(IEnumerable<T>? left, T right) =>
+            left is null ? false : ListProperlyIncludesList(left, new T[] { right });
 
         public bool? ListProperlyIncludesList<T>(IEnumerable<T>? left, IEnumerable<T>? right)
         {
@@ -1091,8 +1015,22 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return (T?)(object?)null;
-            else
-                return source.SingleOrDefault();
+
+            using var enumerator = source.GetEnumerator();
+            if (!enumerator.MoveNext())
+                return default;
+
+            var element = enumerator.Current;
+            if (!enumerator.MoveNext())
+                return element;
+
+            if (!source.TryGetNonEnumeratedCount(out var elementCount))
+            {
+                elementCount = 2;
+                while (enumerator.MoveNext())
+                    elementCount++;
+            }
+            throw new CqlException<CqlSingletonFromMultipleElementsError>(new(elementCount, typeof(T)));
         }
 
 
@@ -1189,53 +1127,120 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return null;
+            if (order is not (ListSortDirection.Ascending or ListSortDirection.Descending))
+                throw new NotSupportedException($"Unknown sort order {order}");
 
-            var nullRecords = source.Where(w => w == null);
-            var nonNullRecords = source.Where(w => w != null);
-
-            if (order == ListSortDirection.Ascending)
-            {
-                var ordered = nonNullRecords
-                    .Cast<object>()
-                    .OrderBy(t => t, DataComparer)
-                    .Cast<T>()
-                    .ToList();
-                return nullRecords.Concat(ordered);
-            }
-            else if (order == ListSortDirection.Descending)
-            {
-                var ordered = nonNullRecords
-                    .Cast<object>()
-                    .OrderBy(t => t, DataComparer)
-                    .Reverse()
-                    .Cast<T>()
-                    .ToList();
-                return ordered.Concat(nullRecords);
-            }
-            else throw new NotSupportedException($"Unknown sort order {order}");
+            return new SortedSequence<T>(() => SortElements(source, order));
         }
 
         public IEnumerable<T>? SortBy<T>(IEnumerable<T>? source, Func<T, object> sortByExpr, ListSortDirection order)
         {
             if (source == null)
                 return null;
+            if (order is not (ListSortDirection.Ascending or ListSortDirection.Descending))
+                throw new NotSupportedException($"Unknown sort order {order}");
+
+            return new SortedSequence<T>(() => SortByKey(source, sortByExpr, order));
+        }
+
+        /// <summary>
+        /// Reads <paramref name="source"/> once and returns its elements in the order of their values. A null
+        /// element comes first in ascending order and last in descending order. Descending order is the reverse of
+        /// ascending order, so equal elements come out in the reverse of their order in the source.
+        /// </summary>
+        private List<T> SortElements<T>(IEnumerable<T> source, ListSortDirection order)
+        {
+            var nulls = new List<T>();
+            var values = source.TryGetNonEnumeratedCount(out var count) ? new List<object>(count) : new List<object>();
+            foreach (var item in source)
+            {
+                if (item == null)
+                    nulls.Add(item);
+                else
+                    values.Add(item);
+            }
+
+            var ascending = values.OrderBy(value => value, DataComparer).Cast<T>();
+            var sorted = new List<T>(nulls.Count + values.Count);
             if (order == ListSortDirection.Ascending)
             {
-                var nullRecords = source.Where(s => sortByExpr(s) == null);
-                var nonNullRecords = source.Where(s => sortByExpr(s) != null);
-                var ordered = nonNullRecords.OrderBy(source => sortByExpr(source), DataComparer);
-                var result = nullRecords.Concat(ordered);
-                return result;
+                sorted.AddRange(nulls);
+                sorted.AddRange(ascending);
             }
-            else if (order == ListSortDirection.Descending)
+            else
             {
-                var nullRecords = source.Where(s => sortByExpr(s) == null);
-                var nonNullRecords = source.Where(s => sortByExpr(s) != null);
-                var ordered = nonNullRecords.OrderByDescending(source => sortByExpr(source), DataComparer);
-                var result = ordered.Concat(nullRecords);
-                return result;
+                sorted.AddRange(ascending.Reverse());
+                sorted.AddRange(nulls);
             }
-            else throw new NotSupportedException($"Unknown sort order {order}");
+
+            return sorted;
+        }
+
+        /// <summary>
+        /// Reads <paramref name="source"/> once, calls <paramref name="sortByExpr"/> once per element, and returns the
+        /// elements in the order of their keys. An element without a key comes first in ascending order and last in
+        /// descending order. Elements with equal keys keep their order in the source.
+        /// </summary>
+        private List<T> SortByKey<T>(IEnumerable<T> source, Func<T, object> sortByExpr, ListSortDirection order)
+        {
+            var withoutKey = new List<T>();
+            var withKey = source.TryGetNonEnumeratedCount(out var count)
+                ? new List<(T Item, object Key)>(count)
+                : new List<(T Item, object Key)>();
+            foreach (var item in source)
+            {
+                var key = sortByExpr(item);
+                if (key == null)
+                    withoutKey.Add(item);
+                else
+                    withKey.Add((item, key));
+            }
+
+            var sorted = new List<T>(withoutKey.Count + withKey.Count);
+            if (order == ListSortDirection.Ascending)
+            {
+                sorted.AddRange(withoutKey);
+                sorted.AddRange(withKey.OrderBy(pair => pair.Key, DataComparer).Select(pair => pair.Item));
+            }
+            else
+            {
+                sorted.AddRange(withKey.OrderByDescending(pair => pair.Key, DataComparer).Select(pair => pair.Item));
+                sorted.AddRange(withoutKey);
+            }
+
+            return sorted;
+        }
+
+        /// <summary>
+        /// The result of a sort. Nothing is read or compared until the sequence is enumerated. The first enumeration
+        /// sorts, and every later enumeration returns the same list. Once sorted, the sequence holds only that list:
+        /// it lets go of the source and of the sort key.
+        /// </summary>
+        /// <remarks>
+        /// Two threads that enumerate for the first time together may each sort; the list of the first to finish is
+        /// the one both get, then and later.
+        /// </remarks>
+        private sealed class SortedSequence<T>(Func<List<T>> sort) : IEnumerable<T>
+        {
+            // Holds the source and the sort key until the sort has run; null afterwards, so that they can be collected.
+            private Func<List<T>>? _sort = sort;
+            private List<T>? _sorted;
+
+            public IEnumerator<T> GetEnumerator() => (Volatile.Read(ref _sorted) ?? Sort()).GetEnumerator();
+
+            private List<T> Sort()
+            {
+                // _sorted is written before _sort is cleared, so a thread that finds _sort cleared finds the list.
+                if (Volatile.Read(ref _sort) is not { } sort)
+                    return Volatile.Read(ref _sorted)!;
+
+                var sorted = sort();
+                sorted = Interlocked.CompareExchange(ref _sorted, sorted, null) ?? sorted;
+                Volatile.Write(ref _sort, null);
+                return sorted;
+            }
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
         #endregion

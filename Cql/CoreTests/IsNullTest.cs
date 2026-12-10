@@ -1,10 +1,12 @@
-/*
+﻿/*
  * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
  * This file is licensed under the BSD 3-Clause license
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
+
+#nullable disable
 
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
@@ -17,7 +19,6 @@ using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
 using Hl7.Cql.Invocation.Toolkit.Extensions;
-using Hl7.Cql.Runtime;
 using Hl7.Cql.Runtime.Hosting;
 using Library = Hl7.Cql.Elm.Library;
 
@@ -44,9 +45,9 @@ public class IsNullTest
         var elmLibrary = CreateElmLibrary(libraryString);
 
         // Act
-        var libraryExpressionBuilder = servicesScope.ServiceProvider
-                                                    .GetRequiredService<LibraryExpressionBuilder>();
-        var definitions = libraryExpressionBuilder.ProcessLibrary(elmLibrary);
+        var libraryCodeBuilder = servicesScope.ServiceProvider
+                                                    .GetRequiredService<LibraryCodeBuilder>();
+        var definitions = libraryCodeBuilder.ProcessLibrary(elmLibrary);
 
         // Assert
         Assert.IsNotNull(definitions);
@@ -74,7 +75,7 @@ public class IsNullTest
 
         // Act
         var definitions = servicesScope.ServiceProvider
-                                       .GetRequiredService<LibraryExpressionBuilder>()
+                                       .GetRequiredService<LibraryCodeBuilder>()
                                        .ProcessLibrary(elmLibrary);
 
         // Assert
@@ -103,7 +104,7 @@ public class IsNullTest
 
         // Act
         var definitions = servicesScope.ServiceProvider
-                                       .GetRequiredService<LibraryExpressionBuilder>()
+                                       .GetRequiredService<LibraryCodeBuilder>()
                                        .ProcessLibrary(elmLibrary);
 
         // Assert
@@ -132,7 +133,7 @@ public class IsNullTest
 
         // Act
         var definitions = servicesScope.ServiceProvider
-                                       .GetRequiredService<LibraryExpressionBuilder>()
+                                       .GetRequiredService<LibraryCodeBuilder>()
                                        .ProcessLibrary(elmLibrary);
 
         // Assert
@@ -161,7 +162,7 @@ public class IsNullTest
 
         // Act
         var definitions = servicesScope.ServiceProvider
-                                       .GetRequiredService<LibraryExpressionBuilder>()
+                                       .GetRequiredService<LibraryCodeBuilder>()
                                        .ProcessLibrary(elmLibrary);
 
         // Assert

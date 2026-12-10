@@ -67,7 +67,7 @@ Reads pre-built ELM JSON files and converts them to one or more outputs.
 | Option | Required | Description |
 |--------|----------|-------------|
 | `--elm <dir>` | ✅ | Input directory containing `*.json` ELM files (searched recursively) |
-| `--cql <dir>` | ✅ with `--fhir` | CQL source directory; files are matched by versioned identifier and embedded in FHIR Library resources |
+| `--cql <dir>` | ✅ with `--fhir` | CQL source directory; files are matched by versioned identifier and embedded in FHIR Library resources. An ELM library without a matching CQL file is not packaged itself, but it resolves the includes of the libraries that are packaged |
 | `--cs <dir>` | | Output directory for generated `*.g.cs` C# source files |
 | `--dll <dir>` | | Output directory for compiled `*.dll` .NET assemblies |
 | `--pdb <dir>` | | Output directory for `*.pdb` portable debug symbol files (requires `--debug-symbols PortablePdb` and `--dll`) |
@@ -75,6 +75,7 @@ Reads pre-built ELM JSON files and converts them to one or more outputs.
 | `--libraries <dir>` | | FHIR Libraries-only output (use with `--measures`; mutually exclusive with `--fhir`) |
 | `--measures <dir>` | | FHIR Measures-only output (use with `--libraries`; mutually exclusive with `--fhir`) |
 | `--canonical-root-url <url>` | | Root canonical URL embedded in generated FHIR resources |
+| `--measure-group-code-system <url>` | | Code system URL for `Measure.group.code`; when set, each group's id is also emitted as a coding with this system and the group id as its code |
 | `--override-utc-date-time <dt>` | | Override the timestamp written into FHIR resources (e.g. `1970-01-01T00:00:00Z` for reproducible builds) |
 | `--json-pretty` | | Emit pretty-printed JSON for FHIR output |
 | `--cs-namespace <ns>` | | C# namespace for generated code (e.g. `MyCompany.MyCqlLibraries`) |
@@ -113,6 +114,7 @@ Reads CQL source files, compiles them to ELM in-process, then continues the same
 | `--libraries <dir>` | | FHIR Libraries-only output (use with `--measures`; mutually exclusive with `--fhir`) |
 | `--measures <dir>` | | FHIR Measures-only output (use with `--libraries`; mutually exclusive with `--fhir`) |
 | `--canonical-root-url <url>` | | Root canonical URL embedded in generated FHIR resources |
+| `--measure-group-code-system <url>` | | Code system URL for `Measure.group.code`; when set, each group's id is also emitted as a coding with this system and the group id as its code |
 | `--override-utc-date-time <dt>` | | Override the timestamp in generated FHIR resources |
 | `--json-pretty` | | Emit pretty-printed JSON for FHIR and ELM output |
 | `--cs-namespace <ns>` | | C# namespace for generated code |
@@ -194,6 +196,57 @@ cql-package replace-library-attachments \
 
 ---
 
+## Measure Annotations
+
+A FHIR `Measure-*.json` resource is generated for a library when its CQL carries measure
+annotations — `@name: value` tags in comment blocks that the CQL-to-ELM translator copies into the
+ELM `annotation` element. See `LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
+
+| Tag | On | Effect |
+|-----|----|--------|
+| `@measure` | any definition | Enables Measure generation; the value becomes `Measure.title` |
+| `@year` | any definition | Measurement year; sets `Measure.effectivePeriod` (required together with `@measure`) |
+| `@group` | population/stratifier definitions | Names a measure group (rate) the definition belongs to; repeatable |
+| `@population` | population definitions | Population kind (e.g. `initial-population`, `denominator`, `numerator`); combined with each `@group` tag into `Measure.group.population` |
+| `@productline` | population definitions | Optional suffix applied to population ids and codes |
+| `@stratifier` | stratifier definitions | Adds one stratification dimension per `@group` tag; repeatable |
+| `@description` | stratifier definitions | Optional description for the stratifier component |
+
+### Stratifiers
+
+All stratifier-tagged definitions of a group collapse into a single container stratifier
+(`<group>-Stratifier`) whose dimensions are `stratifier.component` entries — including when a group
+has only one dimension. The container carries only its element id — no `code`, `description`, or
+`criteria` — because the FHIR invariant on `Measure.group.stratifier`
+(`(code | description | criteria).exists() xor component.exists()`) forbids combining them with
+components. The human-readable labels therefore live on the components: each component gets id
+`<group>-StratifierComponent-<value>`, a text-only code with the `@stratifier` value (and the
+`@description` value as its description), and a `text/cql-identifier` criteria referencing the
+definition — display or key on `stratifier.component.code`/`.description`, not on the container.
+The definition's return value is the stratum value for the subject; any CQL type is allowed.
+
+Because the dimensions are modelled as components of one stratifier, they form a single
+**composite** stratification: a `MeasureReport` stratum is the combination of all the group's
+dimension values (one `stratum.component` per dimension), not one independent stratification per
+`@stratifier` tag. This is how FHIR defines multi-component stratifiers ("Stratifiers are defined
+either as a single criteria, or as a set of component criteria") — see the
+[Measure resource definitions](https://hl7.org/fhir/R4/measure-definitions.html) and the
+[CQF Measures IG measure conformance page](https://hl7.org/fhir/us/cqfmeasures/measure-conformance.html)
+(both mirrored under [/spec/fhir/condensed/](../spec/fhir/README.md)).
+
+```cql
+/*
+* @group: RateA
+* @group: RateB
+* @stratifier: Region
+*/
+define "Region Stratifier":
+    Common."Reported region"(Patient)
+```
+
+A `@stratifier` tag with an empty value, without any `@group` tag, or duplicated within a group is
+an error.
+
 ## Common Options
 
 All commands share the following logging options:
@@ -206,6 +259,93 @@ All commands share the following logging options:
 | `--file-log-level <level>` | Minimum log level for file output |
 
 Log levels: `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical`, `None`
+
+## CQL Models
+
+The models the `cql` command translates against are set in the `Cql` section of the settings file (there
+is no command-line flag):
+
+```jsonc
+"Cql": {
+  "Models": [ "ElmR1", "Fhir401" ]
+}
+```
+
+| Value | Model |
+|-------|-------|
+| `ElmR1` | System (ELM R1) — required by every other model |
+| `Fhir401` | FHIR 4.0.1 |
+| `USCore311` | US Core 3.1.1 |
+| `QICore411` | QICore 4.1.1 |
+| `USCore610` | US Core 6.1.0 |
+| `QICore600` | QICore 6.0.0 |
+
+A library's `using` declaration only resolves when its model is selected here, so a set of libraries
+written against QICore 6.0.0 needs `QICore600`, and `USCore610` as well when the set also contains libraries that use US Core 6.1.0.
+
+Select at most one version of each model: `USCore311` and `USCore610` are two versions of the same model, as are
+`QICore411` and `QICore600`, and a configuration that selects both is refused before any library is translated.
+Libraries written against QICore 4.1.1 and libraries written against QICore 6.0.0 are translated in separate runs.
+
+A model that is not bundled, such as a later US Core version or an organization's own model, is loaded from its
+model info XML file with `ModelInfoFiles`, a list of file paths:
+
+```jsonc
+"Cql": {
+  "Models": [ "ElmR1", "Fhir401" ],
+  "ModelInfoFiles": [ "models/uscore-modelinfo-7.0.0.xml", "models/qicore-modelinfo-7.0.0.xml" ]
+}
+```
+
+Relative paths are resolved against the current directory, not against the settings file that lists them; a
+settings file kept next to the Packager executable therefore needs absolute paths. Only the commands that translate
+CQL, `cql` and `elm` with FHIR output, read the files.
+
+Each file's model is added to the models selected in `Models`, which must still include `ElmR1`. The models a file
+builds on (its `requiredModelInfo`) must be selected too, through `Models` or another file; the order of the list
+does not matter. Each model may be selected once: listing a file for a model that `Models` already selects in the
+same version is refused, and as for bundled models, at most one version of each model can be selected. A file that
+cannot be read, is not a model info, declares no `url` or `version`, or contains a document type declaration stops
+the command before any library is translated or any output is written, with a message naming the file.
+
+A model loaded this way is available for translating CQL to ELM. Generating C# (`--cs`, `--dll`, `--fhir`) needs
+.NET types for the model's classes; for a model whose types the SDK does not map to .NET types, the C# step fails
+with "Cannot resolve type for typeSpecifier".
+
+## ELM Attachment Formatting
+
+Every packaged FHIR `Library` embeds its ELM as an `application/elm+json` attachment. How that JSON is
+formatted is set in the `Packaging` section of the settings file (there is no command-line flag):
+
+```jsonc
+"Packaging": {
+  "ElmAttachmentFormatting": "Passthrough"
+}
+```
+
+| Value | Effect |
+|-------|--------|
+| `Passthrough` (default) | Embed the ELM as it was read, without reformatting it |
+| `Indented` | Format the ELM JSON with indentation and line breaks |
+| `Compact` | Format the ELM JSON without indentation, for a smaller attachment |
+
+All three change formatting only, never content. Where a library was read from a file its JSON is reused —
+rewritten only where that is needed — so none of them rebuilds the ELM from the object graph. That rebuild
+walks every ELM node through the polymorphic type resolver and dominated packaging time on large library
+sets. A library built in memory has no source JSON and is serialized with the requested indentation.
+
+All three normalize line endings to LF, so the attachment does not depend on how the ELM file was checked
+out. Beyond that, only `Passthrough` leaves the text alone; `Indented` and `Compact` rewrite it, so their
+whitespace and string escaping may differ from the source.
+
+Reused JSON is not identical to what serializing the graph produces: it keeps empty collections such as
+`annotation` and `signature` that serialization omits, and it lacks what serialization adds —
+`accessLevel` written out explicitly, and `resultTypeSpecifier` derived from a legacy `type`
+discriminator. Parsing either form through this SDK yields an equivalent library, since those corrections
+are applied on load.
+
+Note that `--json-pretty` is a separate setting: it controls indentation of the FHIR resource JSON that
+is written out, not of this embedded attachment.
 
 ## Debug Symbols
 

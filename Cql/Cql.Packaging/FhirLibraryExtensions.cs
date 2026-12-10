@@ -1,7 +1,9 @@
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Elm;
+using Hl7.Cql.Elm.Serialization;
 using Hl7.Cql.Fhir.Serialization.Extensions;
 using Hl7.Cql.Iso8601;
+using Hl7.Cql.Packaging.Toolkit;
 using Hl7.Cql.Primitives;
 using Hl7.Fhir.Model;
 
@@ -71,17 +73,35 @@ internal static class FhirLibraryExtensions
             IEnumerable<KeyValuePair<string, string>>? cSharpSourceCodeById,
             ElmLibrarySet elmLibrarySet,
             ResourceCanonicalBuilder resourceCanonicalBuilder,
-            SysDateTime? elmFileLastWriteTimeUtc = null)
+            SysDateTime? elmFileLastWriteTimeUtc = null,
+            ElmAttachmentFormatting elmAttachmentFormatting = ElmAttachmentFormatting.Passthrough)
         {
             switch (elmLibrary, elmBytes)
             {
                 case (null, null):
                     throw new ArgumentException("Either elmLibrary or elmBytes must be provided.", nameof(elmLibrary));
                 case (null, not null):
-                    elmLibrary = ElmLibrary.ParseFromJson(Encoding.UTF8.GetString(elmBytes));
+                    using (var elmStream = new MemoryStream(elmBytes, writable: false))
+                        elmLibrary = ElmLibrary.LoadFromJson(elmStream);
                     break;
                 case (not null, null):
-                    elmBytes = Encoding.UTF8.GetBytes(elmLibrary.SerializeToJson(true));
+                    // Rebuilding the JSON from the object graph walks every ELM node through the
+                    // polymorphic resolver and its modifiers, which dominates packaging time. Passthrough
+                    // reuses the bytes the library was read from and skips that entirely.
+                    elmBytes = elmAttachmentFormatting switch
+                    {
+                        // Copied, not aliased: this array becomes Attachment.Data on a resource handed to
+                        // the caller, while the library keeps its copy for any later packaging of it.
+                        ElmAttachmentFormatting.Passthrough when elmLibrary.SourceJsonUtf8 is { } sourceJson => sourceJson.ToArray(),
+
+                        // Passthrough falls through to here when the library has no source JSON to pass on.
+                        ElmAttachmentFormatting.Passthrough or ElmAttachmentFormatting.Indented => elmLibrary.ToJsonUtf8(writeIndented: true),
+                        ElmAttachmentFormatting.Compact => elmLibrary.ToJsonUtf8(writeIndented: false),
+                        _ => throw new ArgumentOutOfRangeException(
+                                 nameof(elmAttachmentFormatting),
+                                 elmAttachmentFormatting,
+                                 $"Unknown {nameof(ElmAttachmentFormatting)} value."),
+                    };
                     break;
             }
 
@@ -235,6 +255,8 @@ internal static class FhirLibraryExtensions
             byte[] data)
         {
             var attachmentId = $"{libraryIdentifier}{elementIdSuffix}";
+            if (elementIdSuffix == Constants.ElementIdSuffixes.Elm)
+                data = LibraryJsonSerializer.WithoutUtf8Bom(data);
             var contentType = GetContentTypeForSuffix(elementIdSuffix);
 
             // Ensure Content collection is initialized
@@ -497,7 +519,8 @@ internal static class FhirLibraryExtensions
         {
             ElementId = $"{libraryIdentifier}{Constants.ElementIdSuffixes.Elm}",
             ContentType = ElmLibrary.JsonMimeType,
-            Data = elmBytes,
+            // A JSON reader that takes the attachment as bytes rejects a leading byte order mark.
+            Data = LibraryJsonSerializer.WithoutUtf8Bom(elmBytes),
         };
 
     /// <summary>

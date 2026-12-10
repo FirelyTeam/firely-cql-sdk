@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS1028FHIRPCSevereOBComps", "1.0.000")]
 public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<CMS1028FHIRPCSevereOBComps_1_0_000>
 {
@@ -470,35 +470,34 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
             List<CodeableConcept> g_ = DeliveryEncounter?.ReasonCode;
 
             CqlConcept h_(CodeableConcept @this) {
-                CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return u_;
+                CqlConcept s_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return s_;
             }
 
             IEnumerable<CqlConcept> i_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)g_, h_);
             CqlValueSet j_ = this._20_to_42_Plus_Weeks_Gestation(context);
             bool? k_ = context.Operators.ConceptsInValueSet(i_, j_);
-            IEnumerable<object> l_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, DeliveryEncounter);
+            IEnumerable<Condition> l_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, DeliveryEncounter);
 
-            bool? m_(object @this) {
-                object v_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_ as CodeableConcept);
-                bool? x_ = context.Operators.Not((bool?)(w_ is null));
+            bool? m_(Condition @this) {
+                CodeableConcept t_ = @this?.Code;
+                CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
+                bool? v_ = context.Operators.Not((bool?)(u_ is null));
+                return v_;
+            }
+
+
+            CqlConcept n_(Condition @this) {
+                CodeableConcept w_ = @this?.Code;
+                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
                 return x_;
             }
 
-            IEnumerable<object> n_ = context.Operators.Where<object>(l_, m_);
-
-            CqlConcept o_(object @this) {
-                object y_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept z_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, y_ as CodeableConcept);
-                return z_;
-            }
-
-            IEnumerable<CqlConcept> p_ = context.Operators.Select<object, CqlConcept>(n_, o_);
-            bool? r_ = context.Operators.ConceptsInValueSet(p_, j_);
-            bool? s_ = context.Operators.Or(k_, r_);
-            bool? t_ = context.Operators.And(f_, s_);
-            return t_;
+            IEnumerable<CqlConcept> o_ = context.Operators.WhereSelect<Condition, CqlConcept>(l_, m_, n_);
+            bool? p_ = context.Operators.ConceptsInValueSet(o_, j_);
+            bool? q_ = context.Operators.Or(k_, p_);
+            bool? r_ = context.Operators.And(f_, q_);
+            return r_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -541,86 +540,71 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
             IEnumerable<Procedure> h_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
             bool? i_(Procedure SMMProcedures) {
-                Code<EventStatus> m_ = SMMProcedures?.StatusElement;
-                EventStatus? n_ = m_?.Value;
-                string o_ = context.Operators.Convert<string>(n_);
-                bool? p_ = context.Operators.Equal(o_, "completed");
-
-                object q_() {
-
-                    bool w_() {
-                        DataType aa_ = SMMProcedures?.Performed;
-                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                        bool ac_ = ab_ is CqlDateTime;
-                        return ac_;
-                    }
-
-
-                    bool x_() {
+                Code<EventStatus> l_ = SMMProcedures?.StatusElement;
+                EventStatus? m_ = l_?.Value;
+                string n_ = context.Operators.Convert<string>(m_);
+                bool? o_ = context.Operators.Equal(n_, "completed");
+                object p_;
+                DataType v_ = SMMProcedures?.Performed;
+                object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                bool x_ = w_ is CqlDateTime;
+                if (x_)
+                {
+                    DataType y_ = SMMProcedures?.Performed;
+                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                    p_ = z_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType aa_ = SMMProcedures?.Performed;
+                    object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                    bool ac_ = ab_ is CqlQuantity;
+                    if (ac_)
+                    {
                         DataType ad_ = SMMProcedures?.Performed;
                         object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                        bool af_ = ae_ is CqlInterval<CqlDateTime>;
-                        return af_;
-                    }
-
-
-                    bool y_() {
-                        DataType ag_ = SMMProcedures?.Performed;
-                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                        bool ai_ = ah_ is CqlQuantity;
-                        return ai_;
-                    }
-
-
-                    bool z_() {
-                        DataType aj_ = SMMProcedures?.Performed;
-                        object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                        bool al_ = ak_ is CqlInterval<CqlQuantity>;
-                        return al_;
-                    }
-
-                    if (w_())
-                    {
-                        DataType am_ = SMMProcedures?.Performed;
-                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                        return (an_ as CqlDateTime) as object;
-                    }
-                    else if (x_())
-                    {
-                        DataType ao_ = SMMProcedures?.Performed;
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        return (ap_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (y_())
-                    {
-                        DataType aq_ = SMMProcedures?.Performed;
-                        object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                        return (ar_ as CqlQuantity) as object;
-                    }
-                    else if (z_())
-                    {
-                        DataType as_ = SMMProcedures?.Performed;
-                        object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
-                        return (at_ as CqlInterval<CqlQuantity>) as object;
+                        p_ = ae_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType af_ = SMMProcedures?.Performed;
+                        object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                        bool ah_ = ag_ is CqlInterval<CqlDateTime>;
+                        if (ah_)
+                        {
+                            DataType ai_ = SMMProcedures?.Performed;
+                            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                            p_ = aj_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ak_ = SMMProcedures?.Performed;
+                            object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                            bool am_ = al_ is CqlInterval<CqlQuantity>;
+                            if (am_)
+                            {
+                                DataType an_ = SMMProcedures?.Performed;
+                                object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                                p_ = ao_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                p_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_());
-                CqlDateTime s_ = context.Operators.Start(r_);
-                CqlInterval<CqlDateTime> t_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                bool? u_ = context.Operators.In<CqlDateTime>(s_, t_, (string)default);
-                bool? v_ = context.Operators.And(p_, u_);
-                return v_;
+                CqlInterval<CqlDateTime> q_ = QICoreCommon_4_0_000.Instance.toInterval(context, p_);
+                CqlDateTime r_ = context.Operators.Start(q_);
+                CqlInterval<CqlDateTime> s_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                bool? t_ = context.Operators.In<CqlDateTime>(r_, s_, (string)default);
+                bool? u_ = context.Operators.And(o_, t_);
+                return u_;
             }
 
-            IEnumerable<Procedure> j_ = context.Operators.Where<Procedure>(h_, i_);
-            bool? k_ = context.Operators.Exists<Procedure>(j_);
-            bool? l_ = context.Operators.Or(f_, k_);
-            return l_;
+            bool? j_ = context.Operators.WhereAny<Procedure>(h_, i_);
+            bool? k_ = context.Operators.Or(f_, j_);
+            return k_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -662,94 +646,78 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
     {
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
-        IEnumerable<Encounter> b_(Encounter TwentyWeeksPlusEncounter) {
+        bool? b_(Encounter TwentyWeeksPlusEncounter) {
             CqlValueSet d_ = this.Blood_Transfusion(context);
             IEnumerable<Procedure> e_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
             bool? f_(Procedure BloodTransfusion) {
-                Code<EventStatus> j_ = BloodTransfusion?.StatusElement;
-                EventStatus? k_ = j_?.Value;
-                string l_ = context.Operators.Convert<string>(k_);
-                bool? m_ = context.Operators.Equal(l_, "completed");
-
-                object n_() {
-
-                    bool t_() {
-                        DataType x_ = BloodTransfusion?.Performed;
-                        object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                        bool z_ = y_ is CqlDateTime;
-                        return z_;
-                    }
-
-
-                    bool u_() {
-                        DataType aa_ = BloodTransfusion?.Performed;
-                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                        bool ac_ = ab_ is CqlInterval<CqlDateTime>;
-                        return ac_;
-                    }
-
-
-                    bool v_() {
-                        DataType ad_ = BloodTransfusion?.Performed;
-                        object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                        bool af_ = ae_ is CqlQuantity;
-                        return af_;
-                    }
-
-
-                    bool w_() {
-                        DataType ag_ = BloodTransfusion?.Performed;
-                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                        bool ai_ = ah_ is CqlInterval<CqlQuantity>;
-                        return ai_;
-                    }
-
-                    if (t_())
+                Code<EventStatus> h_ = BloodTransfusion?.StatusElement;
+                EventStatus? i_ = h_?.Value;
+                string j_ = context.Operators.Convert<string>(i_);
+                bool? k_ = context.Operators.Equal(j_, "completed");
+                object l_;
+                DataType r_ = BloodTransfusion?.Performed;
+                object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
+                bool t_ = s_ is CqlDateTime;
+                if (t_)
+                {
+                    DataType u_ = BloodTransfusion?.Performed;
+                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+                    l_ = v_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType w_ = BloodTransfusion?.Performed;
+                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                    bool y_ = x_ is CqlQuantity;
+                    if (y_)
                     {
-                        DataType aj_ = BloodTransfusion?.Performed;
-                        object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                        return (ak_ as CqlDateTime) as object;
-                    }
-                    else if (u_())
-                    {
-                        DataType al_ = BloodTransfusion?.Performed;
-                        object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                        return (am_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (v_())
-                    {
-                        DataType an_ = BloodTransfusion?.Performed;
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        return (ao_ as CqlQuantity) as object;
-                    }
-                    else if (w_())
-                    {
-                        DataType ap_ = BloodTransfusion?.Performed;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        return (aq_ as CqlInterval<CqlQuantity>) as object;
+                        DataType z_ = BloodTransfusion?.Performed;
+                        object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
+                        l_ = aa_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ab_ = BloodTransfusion?.Performed;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        bool ad_ = ac_ is CqlInterval<CqlDateTime>;
+                        if (ad_)
+                        {
+                            DataType ae_ = BloodTransfusion?.Performed;
+                            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+                            l_ = af_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ag_ = BloodTransfusion?.Performed;
+                            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                            bool ai_ = ah_ is CqlInterval<CqlQuantity>;
+                            if (ai_)
+                            {
+                                DataType aj_ = BloodTransfusion?.Performed;
+                                object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                                l_ = ak_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                l_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_());
-                CqlDateTime p_ = context.Operators.Start(o_);
-                CqlInterval<CqlDateTime> q_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                bool? r_ = context.Operators.In<CqlDateTime>(p_, q_, (string)default);
-                bool? s_ = context.Operators.And(m_, r_);
-                return s_;
+                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                CqlInterval<CqlDateTime> o_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
+                bool? q_ = context.Operators.And(k_, p_);
+                return q_;
             }
 
-            IEnumerable<Procedure> g_ = context.Operators.Where<Procedure>(e_, f_);
-            Encounter h_(Procedure BloodTransfusion) => TwentyWeeksPlusEncounter;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Procedure, Encounter>(g_, h_);
-            return i_;
+            bool? g_ = context.Operators.AnyRelated<Procedure>(e_, f_);
+            return g_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -781,94 +749,78 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
     {
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
-        IEnumerable<Encounter> b_(Encounter TwentyWeeksPlusEncounter) {
+        bool? b_(Encounter TwentyWeeksPlusEncounter) {
             CqlValueSet d_ = this.Hysterectomy(context);
             IEnumerable<Procedure> e_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
             bool? f_(Procedure Hysterectomy) {
-                Code<EventStatus> j_ = Hysterectomy?.StatusElement;
-                EventStatus? k_ = j_?.Value;
-                string l_ = context.Operators.Convert<string>(k_);
-                bool? m_ = context.Operators.Equal(l_, "completed");
-
-                object n_() {
-
-                    bool t_() {
-                        DataType x_ = Hysterectomy?.Performed;
-                        object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                        bool z_ = y_ is CqlDateTime;
-                        return z_;
-                    }
-
-
-                    bool u_() {
-                        DataType aa_ = Hysterectomy?.Performed;
-                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
-                        bool ac_ = ab_ is CqlInterval<CqlDateTime>;
-                        return ac_;
-                    }
-
-
-                    bool v_() {
-                        DataType ad_ = Hysterectomy?.Performed;
-                        object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                        bool af_ = ae_ is CqlQuantity;
-                        return af_;
-                    }
-
-
-                    bool w_() {
-                        DataType ag_ = Hysterectomy?.Performed;
-                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
-                        bool ai_ = ah_ is CqlInterval<CqlQuantity>;
-                        return ai_;
-                    }
-
-                    if (t_())
+                Code<EventStatus> h_ = Hysterectomy?.StatusElement;
+                EventStatus? i_ = h_?.Value;
+                string j_ = context.Operators.Convert<string>(i_);
+                bool? k_ = context.Operators.Equal(j_, "completed");
+                object l_;
+                DataType r_ = Hysterectomy?.Performed;
+                object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
+                bool t_ = s_ is CqlDateTime;
+                if (t_)
+                {
+                    DataType u_ = Hysterectomy?.Performed;
+                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+                    l_ = v_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType w_ = Hysterectomy?.Performed;
+                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                    bool y_ = x_ is CqlQuantity;
+                    if (y_)
                     {
-                        DataType aj_ = Hysterectomy?.Performed;
-                        object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                        return (ak_ as CqlDateTime) as object;
-                    }
-                    else if (u_())
-                    {
-                        DataType al_ = Hysterectomy?.Performed;
-                        object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                        return (am_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (v_())
-                    {
-                        DataType an_ = Hysterectomy?.Performed;
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        return (ao_ as CqlQuantity) as object;
-                    }
-                    else if (w_())
-                    {
-                        DataType ap_ = Hysterectomy?.Performed;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        return (aq_ as CqlInterval<CqlQuantity>) as object;
+                        DataType z_ = Hysterectomy?.Performed;
+                        object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
+                        l_ = aa_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ab_ = Hysterectomy?.Performed;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        bool ad_ = ac_ is CqlInterval<CqlDateTime>;
+                        if (ad_)
+                        {
+                            DataType ae_ = Hysterectomy?.Performed;
+                            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+                            l_ = af_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ag_ = Hysterectomy?.Performed;
+                            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                            bool ai_ = ah_ is CqlInterval<CqlQuantity>;
+                            if (ai_)
+                            {
+                                DataType aj_ = Hysterectomy?.Performed;
+                                object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                                l_ = ak_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                l_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_());
-                CqlDateTime p_ = context.Operators.Start(o_);
-                CqlInterval<CqlDateTime> q_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                bool? r_ = context.Operators.In<CqlDateTime>(p_, q_, (string)default);
-                bool? s_ = context.Operators.And(m_, r_);
-                return s_;
+                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                CqlInterval<CqlDateTime> o_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
+                bool? q_ = context.Operators.And(k_, p_);
+                return q_;
             }
 
-            IEnumerable<Procedure> g_ = context.Operators.Where<Procedure>(e_, f_);
-            Encounter h_(Procedure Hysterectomy) => TwentyWeeksPlusEncounter;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Procedure, Encounter>(g_, h_);
-            return i_;
+            bool? g_ = context.Operators.AnyRelated<Procedure>(e_, f_);
+            return g_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -903,93 +855,77 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
     {
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
-        IEnumerable<Encounter> b_(Encounter TwentyWeeksPlusEncounter) {
+        bool? b_(Encounter TwentyWeeksPlusEncounter) {
             IEnumerable<Procedure> d_ = this.Cardiac_Conversion__Tracheostomy_Or_Ventilation_Procedures(context);
 
             bool? e_(Procedure ConvTrachVentProcedures) {
-                Code<EventStatus> i_ = ConvTrachVentProcedures?.StatusElement;
-                EventStatus? j_ = i_?.Value;
-                string k_ = context.Operators.Convert<string>(j_);
-                bool? l_ = context.Operators.Equal(k_, "completed");
-
-                object m_() {
-
-                    bool s_() {
-                        DataType w_ = ConvTrachVentProcedures?.Performed;
-                        object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-                        bool y_ = x_ is CqlDateTime;
-                        return y_;
-                    }
-
-
-                    bool t_() {
-                        DataType z_ = ConvTrachVentProcedures?.Performed;
-                        object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                        bool ab_ = aa_ is CqlInterval<CqlDateTime>;
-                        return ab_;
-                    }
-
-
-                    bool u_() {
-                        DataType ac_ = ConvTrachVentProcedures?.Performed;
-                        object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                        bool ae_ = ad_ is CqlQuantity;
-                        return ae_;
-                    }
-
-
-                    bool v_() {
-                        DataType af_ = ConvTrachVentProcedures?.Performed;
-                        object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                        bool ah_ = ag_ is CqlInterval<CqlQuantity>;
-                        return ah_;
-                    }
-
-                    if (s_())
+                Code<EventStatus> g_ = ConvTrachVentProcedures?.StatusElement;
+                EventStatus? h_ = g_?.Value;
+                string i_ = context.Operators.Convert<string>(h_);
+                bool? j_ = context.Operators.Equal(i_, "completed");
+                object k_;
+                DataType q_ = ConvTrachVentProcedures?.Performed;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                bool s_ = r_ is CqlDateTime;
+                if (s_)
+                {
+                    DataType t_ = ConvTrachVentProcedures?.Performed;
+                    object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                    k_ = u_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType v_ = ConvTrachVentProcedures?.Performed;
+                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                    bool x_ = w_ is CqlQuantity;
+                    if (x_)
                     {
-                        DataType ai_ = ConvTrachVentProcedures?.Performed;
-                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                        return (aj_ as CqlDateTime) as object;
-                    }
-                    else if (t_())
-                    {
-                        DataType ak_ = ConvTrachVentProcedures?.Performed;
-                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                        return (al_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (u_())
-                    {
-                        DataType am_ = ConvTrachVentProcedures?.Performed;
-                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                        return (an_ as CqlQuantity) as object;
-                    }
-                    else if (v_())
-                    {
-                        DataType ao_ = ConvTrachVentProcedures?.Performed;
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        return (ap_ as CqlInterval<CqlQuantity>) as object;
+                        DataType y_ = ConvTrachVentProcedures?.Performed;
+                        object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                        k_ = z_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType aa_ = ConvTrachVentProcedures?.Performed;
+                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                        bool ac_ = ab_ is CqlInterval<CqlDateTime>;
+                        if (ac_)
+                        {
+                            DataType ad_ = ConvTrachVentProcedures?.Performed;
+                            object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+                            k_ = ae_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType af_ = ConvTrachVentProcedures?.Performed;
+                            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                            bool ah_ = ag_ is CqlInterval<CqlQuantity>;
+                            if (ah_)
+                            {
+                                DataType ai_ = ConvTrachVentProcedures?.Performed;
+                                object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                                k_ = aj_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                k_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_());
-                CqlDateTime o_ = context.Operators.Start(n_);
-                CqlInterval<CqlDateTime> p_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                bool? q_ = context.Operators.In<CqlDateTime>(o_, p_, (string)default);
-                bool? r_ = context.Operators.And(l_, q_);
-                return r_;
+                CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_);
+                CqlDateTime m_ = context.Operators.Start(l_);
+                CqlInterval<CqlDateTime> n_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                bool? o_ = context.Operators.In<CqlDateTime>(m_, n_, (string)default);
+                bool? p_ = context.Operators.And(j_, o_);
+                return p_;
             }
 
-            IEnumerable<Procedure> f_ = context.Operators.Where<Procedure>(d_, e_);
-            Encounter g_(Procedure ConvTrachVentProcedures) => TwentyWeeksPlusEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<Procedure, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Procedure>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -1005,61 +941,60 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_With_Severe_Obstetric_Complications(context);
 
         bool? b_(Encounter SOCEncounter) {
-            List<CodeableConcept> l_ = SOCEncounter?.ReasonCode;
+            List<CodeableConcept> k_ = SOCEncounter?.ReasonCode;
 
-            CqlConcept m_(CodeableConcept @this) {
-                CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+            CqlConcept l_(CodeableConcept @this) {
+                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return ab_;
+            }
+
+            IEnumerable<CqlConcept> m_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, l_);
+            CqlValueSet n_ = this.Placenta_Increta_or_Percreta(context);
+            bool? o_ = context.Operators.ConceptsInValueSet(m_, n_);
+            IEnumerable<Condition> p_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, SOCEncounter);
+
+            bool? q_(Condition @this) {
+                CodeableConcept ac_ = @this?.Code;
+                CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_);
+                bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
                 return ae_;
             }
 
-            IEnumerable<CqlConcept> n_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)l_, m_);
-            CqlValueSet o_ = this.Placenta_Increta_or_Percreta(context);
-            bool? p_ = context.Operators.ConceptsInValueSet(n_, o_);
-            IEnumerable<object> q_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, SOCEncounter);
 
-            bool? r_(object @this) {
-                object af_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_ as CodeableConcept);
-                bool? ah_ = context.Operators.Not((bool?)(ag_ is null));
-                return ah_;
+            CqlConcept r_(Condition @this) {
+                CodeableConcept af_ = @this?.Code;
+                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_);
+                return ag_;
             }
 
-            IEnumerable<object> s_ = context.Operators.Where<object>(q_, r_);
-
-            CqlConcept t_(object @this) {
-                object ai_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept aj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ai_ as CodeableConcept);
-                return aj_;
-            }
-
-            IEnumerable<CqlConcept> u_ = context.Operators.Select<object, CqlConcept>(s_, t_);
-            bool? w_ = context.Operators.ConceptsInValueSet(u_, o_);
-            bool? x_ = context.Operators.Or(p_, w_);
-            IEnumerable<Encounter> y_ = this.Delivery_Encounters_With_Blood_Transfusion(context);
-            bool? z_ = context.Operators.Exists<Encounter>(y_);
-            IEnumerable<Encounter> aa_ = this.Delivery_Encounters_With_Hysterectomy(context);
-            bool? ab_ = context.Operators.Exists<Encounter>(aa_);
-            bool? ac_ = context.Operators.Or(z_, ab_);
-            bool? ad_ = context.Operators.And(x_, ac_);
-            return ad_;
+            IEnumerable<CqlConcept> s_ = context.Operators.WhereSelect<Condition, CqlConcept>(p_, q_, r_);
+            bool? t_ = context.Operators.ConceptsInValueSet(s_, n_);
+            bool? u_ = context.Operators.Or(o_, t_);
+            IEnumerable<Encounter> v_ = this.Delivery_Encounters_With_Blood_Transfusion(context);
+            bool? w_ = context.Operators.Exists<Encounter>(v_);
+            IEnumerable<Encounter> x_ = this.Delivery_Encounters_With_Hysterectomy(context);
+            bool? y_ = context.Operators.Exists<Encounter>(x_);
+            bool? z_ = context.Operators.Or(w_, y_);
+            bool? aa_ = context.Operators.And(u_, z_);
+            return aa_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
 
-        bool? e_(Encounter SOCEncounter) {
-            CqlValueSet ak_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
-            CqlValueSet al_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
-            bool? am_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, SOCEncounter, ak_, al_);
-            return am_;
+        bool? d_(Encounter SOCEncounter) {
+            CqlValueSet ah_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
+            CqlValueSet ai_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
+            bool? aj_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, SOCEncounter, ah_, ai_);
+            return aj_;
         }
 
-        IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(a_, e_);
-        IEnumerable<Encounter> g_ = this.Delivery_Encounters_With_Cardiac_Conversion__Tracheostomy_Or_Ventilation_Procedures(context);
-        IEnumerable<Encounter> h_ = context.Operators.Union<Encounter>(f_, g_);
-        IEnumerable<Encounter> i_ = this.Delivery_Encounters_With_Expiration(context);
-        IEnumerable<Encounter> j_ = context.Operators.Union<Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Except<Encounter>(c_, j_);
-        return k_;
+        IEnumerable<Encounter> e_ = context.Operators.Where<Encounter>(a_, d_);
+        IEnumerable<Encounter> f_ = this.Delivery_Encounters_With_Cardiac_Conversion__Tracheostomy_Or_Ventilation_Procedures(context);
+        IEnumerable<Encounter> g_ = context.Operators.Union<Encounter>(e_, f_);
+        IEnumerable<Encounter> h_ = this.Delivery_Encounters_With_Expiration(context);
+        IEnumerable<Encounter> i_ = context.Operators.Union<Encounter>(g_, h_);
+        IEnumerable<Encounter> j_ = context.Operators.Except<Encounter>(c_, i_);
+        return j_;
     }
 
 
@@ -1107,85 +1042,70 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
             IEnumerable<Procedure> j_ = context.Operators.Union<Procedure>(g_, i_);
 
             bool? k_(Procedure SMMProcedures) {
-                Code<EventStatus> n_ = SMMProcedures?.StatusElement;
-                EventStatus? o_ = n_?.Value;
-                string p_ = context.Operators.Convert<string>(o_);
-                bool? q_ = context.Operators.Equal(p_, "completed");
-
-                object r_() {
-
-                    bool x_() {
-                        DataType ab_ = SMMProcedures?.Performed;
-                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                        bool ad_ = ac_ is CqlDateTime;
-                        return ad_;
-                    }
-
-
-                    bool y_() {
+                Code<EventStatus> m_ = SMMProcedures?.StatusElement;
+                EventStatus? n_ = m_?.Value;
+                string o_ = context.Operators.Convert<string>(n_);
+                bool? p_ = context.Operators.Equal(o_, "completed");
+                object q_;
+                DataType w_ = SMMProcedures?.Performed;
+                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                bool y_ = x_ is CqlDateTime;
+                if (y_)
+                {
+                    DataType z_ = SMMProcedures?.Performed;
+                    object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
+                    q_ = aa_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ab_ = SMMProcedures?.Performed;
+                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                    bool ad_ = ac_ is CqlQuantity;
+                    if (ad_)
+                    {
                         DataType ae_ = SMMProcedures?.Performed;
                         object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                        bool ag_ = af_ is CqlInterval<CqlDateTime>;
-                        return ag_;
-                    }
-
-
-                    bool z_() {
-                        DataType ah_ = SMMProcedures?.Performed;
-                        object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                        bool aj_ = ai_ is CqlQuantity;
-                        return aj_;
-                    }
-
-
-                    bool aa_() {
-                        DataType ak_ = SMMProcedures?.Performed;
-                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                        bool am_ = al_ is CqlInterval<CqlQuantity>;
-                        return am_;
-                    }
-
-                    if (x_())
-                    {
-                        DataType an_ = SMMProcedures?.Performed;
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        return (ao_ as CqlDateTime) as object;
-                    }
-                    else if (y_())
-                    {
-                        DataType ap_ = SMMProcedures?.Performed;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        return (aq_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (z_())
-                    {
-                        DataType ar_ = SMMProcedures?.Performed;
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        return (as_ as CqlQuantity) as object;
-                    }
-                    else if (aa_())
-                    {
-                        DataType at_ = SMMProcedures?.Performed;
-                        object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
-                        return (au_ as CqlInterval<CqlQuantity>) as object;
+                        q_ = af_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ag_ = SMMProcedures?.Performed;
+                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                        bool ai_ = ah_ is CqlInterval<CqlDateTime>;
+                        if (ai_)
+                        {
+                            DataType aj_ = SMMProcedures?.Performed;
+                            object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                            q_ = ak_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType al_ = SMMProcedures?.Performed;
+                            object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                            bool an_ = am_ is CqlInterval<CqlQuantity>;
+                            if (an_)
+                            {
+                                DataType ao_ = SMMProcedures?.Performed;
+                                object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+                                q_ = ap_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                q_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> s_ = QICoreCommon_4_0_000.Instance.toInterval(context, r_());
-                CqlDateTime t_ = context.Operators.Start(s_);
-                CqlInterval<CqlDateTime> u_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, Encounter);
-                bool? v_ = context.Operators.In<CqlDateTime>(t_, u_, (string)default);
-                bool? w_ = context.Operators.And(q_, v_);
-                return w_;
+                CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+                CqlDateTime s_ = context.Operators.Start(r_);
+                CqlInterval<CqlDateTime> t_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, Encounter);
+                bool? u_ = context.Operators.In<CqlDateTime>(s_, t_, (string)default);
+                bool? v_ = context.Operators.And(p_, u_);
+                return v_;
             }
 
-            IEnumerable<Procedure> l_ = context.Operators.Where<Procedure>(j_, k_);
-            bool? m_ = context.Operators.Exists<Procedure>(l_);
-            return m_;
+            bool? l_ = context.Operators.WhereAny<Procedure>(j_, k_);
+            return l_;
         }
 
         IEnumerable<Encounter> e_ = context.Operators.Where<Encounter>(c_, d_);
@@ -1199,226 +1119,183 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Claim.DiagnosisComponent> a_ = CQMCommon_4_1_000.Instance.claimDiagnosis(context, TheEncounter);
 
         bool? b_(Claim.DiagnosisComponent CDiagnoses) {
-            CodeableConcept g_ = CDiagnoses?.OnAdmission;
-            CqlConcept h_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, g_);
-            CqlValueSet i_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
-            bool? j_ = context.Operators.ConceptInValueSet(h_, i_);
-            return j_;
+            CodeableConcept f_ = CDiagnoses?.OnAdmission;
+            CqlConcept g_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, f_);
+            CqlValueSet h_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
+            bool? i_ = context.Operators.ConceptInValueSet(g_, h_);
+            return i_;
         }
 
-        IEnumerable<Claim.DiagnosisComponent> c_ = context.Operators.Where<Claim.DiagnosisComponent>(a_, b_);
 
-        object d_(Claim.DiagnosisComponent CDiagnoses) {
-            DataType k_ = CDiagnoses?.Diagnosis;
-            object l_ = FHIRHelpers_4_4_000.Instance.ToValue(context, k_);
-            return l_;
+        object c_(Claim.DiagnosisComponent CDiagnoses) {
+            DataType j_ = CDiagnoses?.Diagnosis;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            return k_;
         }
 
-        IEnumerable<object> e_ = context.Operators.Select<Claim.DiagnosisComponent, object>(c_, d_);
-        IEnumerable<object> f_ = context.Operators.Distinct<object>(e_);
-        return f_;
+        IEnumerable<object> d_ = context.Operators.WhereSelect<Claim.DiagnosisComponent, object>(a_, b_, c_);
+        IEnumerable<object> e_ = context.Operators.Distinct<object>(d_);
+        return e_;
     }
 
 
     [CqlFunctionDefinition("sOCDxCategory")]
     public string sOCDxCategory(CqlContext context, CqlConcept Dx)
     {
-
-        string a_() {
-
-            bool b_() {
-                CqlValueSet s_ = this.Acute_Heart_Failure(context);
-                bool? t_ = context.Operators.ConceptInValueSet(Dx, s_);
-                return t_ ?? false;
-            }
-
-
-            bool c_() {
-                CqlValueSet u_ = this.Acute_Myocardial_Infarction(context);
-                bool? v_ = context.Operators.ConceptInValueSet(Dx, u_);
-                return v_ ?? false;
-            }
-
-
-            bool d_() {
-                CqlValueSet w_ = this.Acute_Renal_Failure(context);
-                bool? x_ = context.Operators.ConceptInValueSet(Dx, w_);
-                return x_ ?? false;
-            }
-
-
-            bool e_() {
-                CqlValueSet y_ = this.Acute_Respiratory_Distress_Syndrome(context);
-                bool? z_ = context.Operators.ConceptInValueSet(Dx, y_);
-                return z_ ?? false;
-            }
-
-
-            bool f_() {
-                CqlValueSet aa_ = this.Air_and_Thrombotic_Embolism(context);
-                bool? ab_ = context.Operators.ConceptInValueSet(Dx, aa_);
-                return ab_ ?? false;
-            }
-
-
-            bool g_() {
-                CqlValueSet ac_ = this.Amniotic_Fluid_Embolism(context);
-                bool? ad_ = context.Operators.ConceptInValueSet(Dx, ac_);
-                return ad_ ?? false;
-            }
-
-
-            bool h_() {
-                CqlValueSet ae_ = this.Aortic_Aneurysm(context);
-                bool? af_ = context.Operators.ConceptInValueSet(Dx, ae_);
-                return af_ ?? false;
-            }
-
-
-            bool i_() {
-                CqlValueSet ag_ = this.Cardiac_Arrest_Ventricular_Fibrillation(context);
-                bool? ah_ = context.Operators.ConceptInValueSet(Dx, ag_);
-                return ah_ ?? false;
-            }
-
-
-            bool j_() {
-                CqlValueSet ai_ = this.Disseminated_Intravascular_Coagulation(context);
-                bool? aj_ = context.Operators.ConceptInValueSet(Dx, ai_);
-                return aj_ ?? false;
-            }
-
-
-            bool k_() {
-                CqlValueSet ak_ = this.Eclampsia(context);
-                bool? al_ = context.Operators.ConceptInValueSet(Dx, ak_);
-                return al_ ?? false;
-            }
-
-
-            bool l_() {
-                CqlValueSet am_ = this.Heart_Failure_Cardiac_Arrest_Related_to_Procedure_or_Surgery(context);
-                bool? an_ = context.Operators.ConceptInValueSet(Dx, am_);
-                return an_ ?? false;
-            }
-
-
-            bool m_() {
-                CqlValueSet ao_ = this.Puerperal_Cerebrovascular_Disorder(context);
-                bool? ap_ = context.Operators.ConceptInValueSet(Dx, ao_);
-                return ap_ ?? false;
-            }
-
-
-            bool n_() {
-                CqlValueSet aq_ = this.Pulmonary_Edema(context);
-                bool? ar_ = context.Operators.ConceptInValueSet(Dx, aq_);
-                return ar_ ?? false;
-            }
-
-
-            bool o_() {
-                CqlValueSet as_ = this.Sepsis(context);
-                bool? at_ = context.Operators.ConceptInValueSet(Dx, as_);
-                return at_ ?? false;
-            }
-
-
-            bool p_() {
-                CqlValueSet au_ = this.Severe_Anesthesia_Complications(context);
-                bool? av_ = context.Operators.ConceptInValueSet(Dx, au_);
-                return av_ ?? false;
-            }
-
-
-            bool q_() {
-                CqlValueSet aw_ = this.Shock(context);
-                bool? ax_ = context.Operators.ConceptInValueSet(Dx, aw_);
-                return ax_ ?? false;
-            }
-
-
-            bool r_() {
-                CqlValueSet ay_ = this.Sickle_Cell_Disease_with_Crisis(context);
-                bool? az_ = context.Operators.ConceptInValueSet(Dx, ay_);
-                return az_ ?? false;
-            }
-
-            if (b_())
-            {
-                return "Acute Heart Failure";
-            }
-            else if (c_())
+        CqlValueSet a_ = this.Acute_Heart_Failure(context);
+        bool? b_ = context.Operators.ConceptInValueSet(Dx, a_);
+        if (b_ ?? false)
+        {
+            return "Acute Heart Failure";
+        }
+        else
+        {
+            CqlValueSet c_ = this.Acute_Myocardial_Infarction(context);
+            bool? d_ = context.Operators.ConceptInValueSet(Dx, c_);
+            if (d_ ?? false)
             {
                 return "Acute Myocardial Infarction";
             }
-            else if (d_())
-            {
-                return "Acute Renal Failure";
-            }
-            else if (e_())
-            {
-                return "Acute Respiratory Distress Syndrome";
-            }
-            else if (f_())
-            {
-                return "Air and Thrombotic Embolism";
-            }
-            else if (g_())
-            {
-                return "Amniotic Fluid Embolism";
-            }
-            else if (h_())
-            {
-                return "Aortic Aneurysm";
-            }
-            else if (i_())
-            {
-                return "Cardiac Arrest Ventricular Fibrillation";
-            }
-            else if (j_())
-            {
-                return "Disseminated Intravascular Coagulation";
-            }
-            else if (k_())
-            {
-                return "Eclampsia";
-            }
-            else if (l_())
-            {
-                return "Heart Failure Cardiac Arrest Related to Procedure or Surgery";
-            }
-            else if (m_())
-            {
-                return "Puerperal Cerebrovascular Disorder";
-            }
-            else if (n_())
-            {
-                return "Pulmonary Edema";
-            }
-            else if (o_())
-            {
-                return "Sepsis";
-            }
-            else if (p_())
-            {
-                return "Severe Anesthesia Complications";
-            }
-            else if (q_())
-            {
-                return "Shock";
-            }
-            else if (r_())
-            {
-                return "Sickle Cell Disease with Crisis";
-            }
             else
             {
-                return default;
-            };
+                CqlValueSet e_ = this.Acute_Renal_Failure(context);
+                bool? f_ = context.Operators.ConceptInValueSet(Dx, e_);
+                if (f_ ?? false)
+                {
+                    return "Acute Renal Failure";
+                }
+                else
+                {
+                    CqlValueSet g_ = this.Acute_Respiratory_Distress_Syndrome(context);
+                    bool? h_ = context.Operators.ConceptInValueSet(Dx, g_);
+                    if (h_ ?? false)
+                    {
+                        return "Acute Respiratory Distress Syndrome";
+                    }
+                    else
+                    {
+                        CqlValueSet i_ = this.Air_and_Thrombotic_Embolism(context);
+                        bool? j_ = context.Operators.ConceptInValueSet(Dx, i_);
+                        if (j_ ?? false)
+                        {
+                            return "Air and Thrombotic Embolism";
+                        }
+                        else
+                        {
+                            CqlValueSet k_ = this.Amniotic_Fluid_Embolism(context);
+                            bool? l_ = context.Operators.ConceptInValueSet(Dx, k_);
+                            if (l_ ?? false)
+                            {
+                                return "Amniotic Fluid Embolism";
+                            }
+                            else
+                            {
+                                CqlValueSet m_ = this.Aortic_Aneurysm(context);
+                                bool? n_ = context.Operators.ConceptInValueSet(Dx, m_);
+                                if (n_ ?? false)
+                                {
+                                    return "Aortic Aneurysm";
+                                }
+                                else
+                                {
+                                    CqlValueSet o_ = this.Cardiac_Arrest_Ventricular_Fibrillation(context);
+                                    bool? p_ = context.Operators.ConceptInValueSet(Dx, o_);
+                                    if (p_ ?? false)
+                                    {
+                                        return "Cardiac Arrest Ventricular Fibrillation";
+                                    }
+                                    else
+                                    {
+                                        CqlValueSet q_ = this.Disseminated_Intravascular_Coagulation(context);
+                                        bool? r_ = context.Operators.ConceptInValueSet(Dx, q_);
+                                        if (r_ ?? false)
+                                        {
+                                            return "Disseminated Intravascular Coagulation";
+                                        }
+                                        else
+                                        {
+                                            CqlValueSet s_ = this.Eclampsia(context);
+                                            bool? t_ = context.Operators.ConceptInValueSet(Dx, s_);
+                                            if (t_ ?? false)
+                                            {
+                                                return "Eclampsia";
+                                            }
+                                            else
+                                            {
+                                                CqlValueSet u_ = this.Heart_Failure_Cardiac_Arrest_Related_to_Procedure_or_Surgery(context);
+                                                bool? v_ = context.Operators.ConceptInValueSet(Dx, u_);
+                                                if (v_ ?? false)
+                                                {
+                                                    return "Heart Failure Cardiac Arrest Related to Procedure or Surgery";
+                                                }
+                                                else
+                                                {
+                                                    CqlValueSet w_ = this.Puerperal_Cerebrovascular_Disorder(context);
+                                                    bool? x_ = context.Operators.ConceptInValueSet(Dx, w_);
+                                                    if (x_ ?? false)
+                                                    {
+                                                        return "Puerperal Cerebrovascular Disorder";
+                                                    }
+                                                    else
+                                                    {
+                                                        CqlValueSet y_ = this.Pulmonary_Edema(context);
+                                                        bool? z_ = context.Operators.ConceptInValueSet(Dx, y_);
+                                                        if (z_ ?? false)
+                                                        {
+                                                            return "Pulmonary Edema";
+                                                        }
+                                                        else
+                                                        {
+                                                            CqlValueSet aa_ = this.Sepsis(context);
+                                                            bool? ab_ = context.Operators.ConceptInValueSet(Dx, aa_);
+                                                            if (ab_ ?? false)
+                                                            {
+                                                                return "Sepsis";
+                                                            }
+                                                            else
+                                                            {
+                                                                CqlValueSet ac_ = this.Severe_Anesthesia_Complications(context);
+                                                                bool? ad_ = context.Operators.ConceptInValueSet(Dx, ac_);
+                                                                if (ad_ ?? false)
+                                                                {
+                                                                    return "Severe Anesthesia Complications";
+                                                                }
+                                                                else
+                                                                {
+                                                                    CqlValueSet ae_ = this.Shock(context);
+                                                                    bool? af_ = context.Operators.ConceptInValueSet(Dx, ae_);
+                                                                    if (af_ ?? false)
+                                                                    {
+                                                                        return "Shock";
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        CqlValueSet ag_ = this.Sickle_Cell_Disease_with_Crisis(context);
+                                                                        bool? ah_ = context.Operators.ConceptInValueSet(Dx, ag_);
+                                                                        if (ah_ ?? false)
+                                                                        {
+                                                                            return "Sickle Cell Disease with Crisis";
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            return default;
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-
-        return a_();
     }
 
 
@@ -1433,46 +1310,44 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.SDE_Delivery_Encounters_With_Severe_Obstetric_Complication_Diagnosis(context);
 
         (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)? b_(Encounter Encounter) {
-            Id e_ = Encounter?.IdElement;
-            string f_ = e_?.Value;
-            List<CodeableConcept> g_ = Encounter?.Type;
+            Id d_ = Encounter?.IdElement;
+            string e_ = d_?.Value;
+            List<CodeableConcept> f_ = Encounter?.Type;
 
-            CqlConcept h_(CodeableConcept @this) {
-                CqlConcept q_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return q_;
+            CqlConcept g_(CodeableConcept @this) {
+                CqlConcept o_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return o_;
             }
 
-            IEnumerable<CqlConcept> i_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)g_, h_);
-            IEnumerable<object> j_ = this.pOAIsNoOrUTD(context, Encounter);
+            IEnumerable<CqlConcept> h_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)f_, g_);
+            IEnumerable<object> i_ = this.pOAIsNoOrUTD(context, Encounter);
 
-            bool? k_(object Complication) {
-                CqlValueSet r_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
-                bool? s_ = context.Operators.ConceptInValueSet(Complication as CqlConcept, r_);
-                object t_ = CQMCommon_4_1_000.Instance.getCondition(context, Complication as ResourceReference);
-                object u_ = context.Operators.LateBoundProperty<object>(t_, "code");
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_ as CodeableConcept);
-                bool? x_ = context.Operators.ConceptInValueSet(v_, r_);
-                bool? y_ = context.Operators.Or(s_, x_);
-                return y_;
+            bool? j_(object Complication) {
+                CqlValueSet p_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
+                bool? q_ = context.Operators.ConceptInValueSet(Complication as CqlConcept, p_);
+                Condition r_ = CQMCommon_4_1_000.Instance.getCondition(context, Complication as ResourceReference);
+                CodeableConcept s_ = r_?.Code;
+                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, s_);
+                bool? u_ = context.Operators.ConceptInValueSet(t_, p_);
+                bool? v_ = context.Operators.Or(q_, u_);
+                return v_;
             }
 
-            IEnumerable<object> l_ = context.Operators.Where<object>(j_, k_);
 
-            (CqlTupleMetadata, object code, string SOCDxCategory)? m_(object Complication) {
-                string z_ = this.sOCDxCategory(context, Complication as CqlConcept);
-                (CqlTupleMetadata, object code, string SOCDxCategory)? aa_ = (CqlTupleMetadata_FiRiQVZbDYjPPThNBPPBDcKQI, Complication, z_);
-                return aa_;
+            (CqlTupleMetadata, object code, string SOCDxCategory)? k_(object Complication) {
+                string w_ = this.sOCDxCategory(context, Complication as CqlConcept);
+                (CqlTupleMetadata, object code, string SOCDxCategory)? x_ = (CqlTupleMetadata_FiRiQVZbDYjPPThNBPPBDcKQI, Complication, w_);
+                return x_;
             }
 
-            IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> n_ = context.Operators.Select<object, (CqlTupleMetadata, object code, string SOCDxCategory)?>(l_, m_);
-            IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> o_ = context.Operators.Distinct<(CqlTupleMetadata, object code, string SOCDxCategory)?>(n_);
-            (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)? p_ = (CqlTupleMetadata_eabGHhAeORbEDBIGhPYhcaaC, f_, i_, o_);
-            return p_;
+            IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> l_ = context.Operators.WhereSelect<object, (CqlTupleMetadata, object code, string SOCDxCategory)?>(i_, j_, k_);
+            IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> m_ = context.Operators.Distinct<(CqlTupleMetadata, object code, string SOCDxCategory)?>(l_);
+            (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)? n_ = (CqlTupleMetadata_eabGHhAeORbEDBIGhPYhcaaC, e_, h_, m_);
+            return n_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, object code, string SOCDxCategory)?> complications)?>(a_, b_);
+        return c_;
     }
 
 
@@ -1490,71 +1365,57 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
             EventStatus? i_ = h_?.Value;
             string j_ = context.Operators.Convert<string>(i_);
             bool? k_ = context.Operators.Equal(j_, "completed");
-
-            object l_() {
-
-                bool r_() {
-                    DataType v_ = SMMProcedures?.Performed;
-                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-                    bool x_ = w_ is CqlDateTime;
-                    return x_;
-                }
-
-
-                bool s_() {
-                    DataType y_ = SMMProcedures?.Performed;
-                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                    bool aa_ = z_ is CqlInterval<CqlDateTime>;
-                    return aa_;
-                }
-
-
-                bool t_() {
-                    DataType ab_ = SMMProcedures?.Performed;
-                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                    bool ad_ = ac_ is CqlQuantity;
-                    return ad_;
-                }
-
-
-                bool u_() {
-                    DataType ae_ = SMMProcedures?.Performed;
-                    object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                    bool ag_ = af_ is CqlInterval<CqlQuantity>;
-                    return ag_;
-                }
-
-                if (r_())
+            object l_;
+            DataType r_ = SMMProcedures?.Performed;
+            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
+            bool t_ = s_ is CqlDateTime;
+            if (t_)
+            {
+                DataType u_ = SMMProcedures?.Performed;
+                object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
+                l_ = v_ as CqlDateTime;
+            }
+            else
+            {
+                DataType w_ = SMMProcedures?.Performed;
+                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                bool y_ = x_ is CqlQuantity;
+                if (y_)
                 {
-                    DataType ah_ = SMMProcedures?.Performed;
-                    object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                    return (ai_ as CqlDateTime) as object;
-                }
-                else if (s_())
-                {
-                    DataType aj_ = SMMProcedures?.Performed;
-                    object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                    return (ak_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (t_())
-                {
-                    DataType al_ = SMMProcedures?.Performed;
-                    object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                    return (am_ as CqlQuantity) as object;
-                }
-                else if (u_())
-                {
-                    DataType an_ = SMMProcedures?.Performed;
-                    object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                    return (ao_ as CqlInterval<CqlQuantity>) as object;
+                    DataType z_ = SMMProcedures?.Performed;
+                    object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
+                    l_ = aa_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ab_ = SMMProcedures?.Performed;
+                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                    bool ad_ = ac_ is CqlInterval<CqlDateTime>;
+                    if (ad_)
+                    {
+                        DataType ae_ = SMMProcedures?.Performed;
+                        object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+                        l_ = af_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType ag_ = SMMProcedures?.Performed;
+                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                        bool ai_ = ah_ is CqlInterval<CqlQuantity>;
+                        if (ai_)
+                        {
+                            DataType aj_ = SMMProcedures?.Performed;
+                            object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                            l_ = ak_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            l_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_());
+            CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_);
             CqlDateTime n_ = context.Operators.Start(m_);
             CqlInterval<CqlDateTime> o_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TheEncounter);
             bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
@@ -1570,80 +1431,62 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
     [CqlFunctionDefinition("sOCProcedureCategory")]
     public string sOCProcedureCategory(CqlContext context, Procedure TheProcedure)
     {
-
-        string a_() {
-
-            bool b_() {
-                CodeableConcept g_ = TheProcedure?.Code;
-                CqlConcept h_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, g_);
-                CqlValueSet i_ = this.Blood_Transfusion(context);
-                bool? j_ = context.Operators.ConceptInValueSet(h_, i_);
-                return j_ ?? false;
-            }
-
-
-            bool c_() {
-                CodeableConcept k_ = TheProcedure?.Code;
-                CqlConcept l_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, k_);
-                CqlValueSet m_ = this.Conversion_of_Cardiac_Rhythm(context);
-                bool? n_ = context.Operators.ConceptInValueSet(l_, m_);
-                return n_ ?? false;
-            }
-
-
-            bool d_() {
-                CodeableConcept o_ = TheProcedure?.Code;
-                CqlConcept p_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, o_);
-                CqlValueSet q_ = this.Hysterectomy(context);
-                bool? r_ = context.Operators.ConceptInValueSet(p_, q_);
-                return r_ ?? false;
-            }
-
-
-            bool e_() {
-                CodeableConcept s_ = TheProcedure?.Code;
-                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, s_);
-                CqlValueSet u_ = this.Tracheostomy(context);
-                bool? v_ = context.Operators.ConceptInValueSet(t_, u_);
-                return v_ ?? false;
-            }
-
-
-            bool f_() {
-                CodeableConcept w_ = TheProcedure?.Code;
-                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
-                CqlValueSet y_ = this.Ventilation(context);
-                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
-                return z_ ?? false;
-            }
-
-            if (b_())
-            {
-                return "Blood Transfusion";
-            }
-            else if (c_())
+        CodeableConcept a_ = TheProcedure?.Code;
+        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_);
+        CqlValueSet c_ = this.Blood_Transfusion(context);
+        bool? d_ = context.Operators.ConceptInValueSet(b_, c_);
+        if (d_ ?? false)
+        {
+            return "Blood Transfusion";
+        }
+        else
+        {
+            CodeableConcept e_ = TheProcedure?.Code;
+            CqlConcept f_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, e_);
+            CqlValueSet g_ = this.Conversion_of_Cardiac_Rhythm(context);
+            bool? h_ = context.Operators.ConceptInValueSet(f_, g_);
+            if (h_ ?? false)
             {
                 return "Conversion of cardiac rhythm";
             }
-            else if (d_())
-            {
-                return "Hysterectomy";
-            }
-            else if (e_())
-            {
-                return "Tracheostomy";
-            }
-            else if (f_())
-            {
-                return "Ventilation";
-            }
             else
             {
-                return default;
-            };
+                CodeableConcept i_ = TheProcedure?.Code;
+                CqlConcept j_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, i_);
+                CqlValueSet k_ = this.Hysterectomy(context);
+                bool? l_ = context.Operators.ConceptInValueSet(j_, k_);
+                if (l_ ?? false)
+                {
+                    return "Hysterectomy";
+                }
+                else
+                {
+                    CodeableConcept m_ = TheProcedure?.Code;
+                    CqlConcept n_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, m_);
+                    CqlValueSet o_ = this.Tracheostomy(context);
+                    bool? p_ = context.Operators.ConceptInValueSet(n_, o_);
+                    if (p_ ?? false)
+                    {
+                        return "Tracheostomy";
+                    }
+                    else
+                    {
+                        CodeableConcept q_ = TheProcedure?.Code;
+                        CqlConcept r_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
+                        CqlValueSet s_ = this.Ventilation(context);
+                        bool? t_ = context.Operators.ConceptInValueSet(r_, s_);
+                        if (t_ ?? false)
+                        {
+                            return "Ventilation";
+                        }
+                        else
+                        {
+                            return default;
+                        }
+                    }
+                }
+            }
         }
-
-        return a_();
     }
 
 
@@ -1658,33 +1501,31 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.SDE_Delivery_Encounters_With_Severe_Obstetric_Complication_Procedures(context);
 
         (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)? b_(Encounter Encounter) {
-            Id e_ = Encounter?.IdElement;
-            string f_ = e_?.Value;
-            List<CodeableConcept> g_ = Encounter?.Type;
+            Id d_ = Encounter?.IdElement;
+            string e_ = d_?.Value;
+            List<CodeableConcept> f_ = Encounter?.Type;
 
-            CqlConcept h_(CodeableConcept @this) {
-                CqlConcept o_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+            CqlConcept g_(CodeableConcept @this) {
+                CqlConcept m_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return m_;
+            }
+
+            IEnumerable<CqlConcept> h_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)f_, g_);
+            IEnumerable<Procedure> i_ = this.sOCProcedures(context, Encounter);
+
+            (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)? j_(Procedure P) {
+                string n_ = this.sOCProcedureCategory(context, P);
+                (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)? o_ = (CqlTupleMetadata_FNaSKPNeFZXSNMfSCYPJLLGSR, P, n_);
                 return o_;
             }
 
-            IEnumerable<CqlConcept> i_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)g_, h_);
-            IEnumerable<Procedure> j_ = this.sOCProcedures(context, Encounter);
-
-            (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)? k_(Procedure P) {
-                string p_ = this.sOCProcedureCategory(context, P);
-                (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)? q_ = (CqlTupleMetadata_FNaSKPNeFZXSNMfSCYPJLLGSR, P, p_);
-                return q_;
-            }
-
-            IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> l_ = context.Operators.Select<Procedure, (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?>(j_, k_);
-            IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> m_ = context.Operators.Distinct<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?>(l_);
-            (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)? n_ = (CqlTupleMetadata_DSCMXeIPAPIAQMOTjIfgGISOj, f_, i_, m_);
-            return n_;
+            IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> k_ = context.Operators.SelectDistinct<Procedure, (CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?>(i_, j_);
+            (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)? l_ = (CqlTupleMetadata_DSCMXeIPAPIAQMOTjIfgGISOj, e_, h_, k_);
+            return l_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string id, IEnumerable<CqlConcept> code, IEnumerable<(CqlTupleMetadata, Procedure code, string SOCProcedureCategory)?> procedures)?>(a_, b_);
+        return c_;
     }
 
 
@@ -1794,61 +1635,60 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_With_Severe_Obstetric_Complications_Excluding_Blood_Transfusions_Only(context);
 
         bool? b_(Encounter SOCExcludingTransfusion) {
-            List<CodeableConcept> l_ = SOCExcludingTransfusion?.ReasonCode;
+            List<CodeableConcept> k_ = SOCExcludingTransfusion?.ReasonCode;
 
-            CqlConcept m_(CodeableConcept @this) {
-                CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+            CqlConcept l_(CodeableConcept @this) {
+                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return ab_;
+            }
+
+            IEnumerable<CqlConcept> m_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, l_);
+            CqlValueSet n_ = this.Placenta_Increta_or_Percreta(context);
+            bool? o_ = context.Operators.ConceptsInValueSet(m_, n_);
+            IEnumerable<Condition> p_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, SOCExcludingTransfusion);
+
+            bool? q_(Condition @this) {
+                CodeableConcept ac_ = @this?.Code;
+                CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_);
+                bool? ae_ = context.Operators.Not((bool?)(ad_ is null));
                 return ae_;
             }
 
-            IEnumerable<CqlConcept> n_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)l_, m_);
-            CqlValueSet o_ = this.Placenta_Increta_or_Percreta(context);
-            bool? p_ = context.Operators.ConceptsInValueSet(n_, o_);
-            IEnumerable<object> q_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, SOCExcludingTransfusion);
 
-            bool? r_(object @this) {
-                object af_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_ as CodeableConcept);
-                bool? ah_ = context.Operators.Not((bool?)(ag_ is null));
-                return ah_;
+            CqlConcept r_(Condition @this) {
+                CodeableConcept af_ = @this?.Code;
+                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_);
+                return ag_;
             }
 
-            IEnumerable<object> s_ = context.Operators.Where<object>(q_, r_);
-
-            CqlConcept t_(object @this) {
-                object ai_ = context.Operators.LateBoundProperty<object>(@this, "code");
-                CqlConcept aj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ai_ as CodeableConcept);
-                return aj_;
-            }
-
-            IEnumerable<CqlConcept> u_ = context.Operators.Select<object, CqlConcept>(s_, t_);
-            bool? w_ = context.Operators.ConceptsInValueSet(u_, o_);
-            bool? x_ = context.Operators.Or(p_, w_);
-            IEnumerable<Encounter> y_ = this.Delivery_Encounters_With_Blood_Transfusion(context);
-            bool? z_ = context.Operators.Exists<Encounter>(y_);
-            IEnumerable<Encounter> aa_ = this.Delivery_Encounters_With_Hysterectomy(context);
-            bool? ab_ = context.Operators.Exists<Encounter>(aa_);
-            bool? ac_ = context.Operators.Or(z_, ab_);
-            bool? ad_ = context.Operators.And(x_, ac_);
-            return ad_;
+            IEnumerable<CqlConcept> s_ = context.Operators.WhereSelect<Condition, CqlConcept>(p_, q_, r_);
+            bool? t_ = context.Operators.ConceptsInValueSet(s_, n_);
+            bool? u_ = context.Operators.Or(o_, t_);
+            IEnumerable<Encounter> v_ = this.Delivery_Encounters_With_Blood_Transfusion(context);
+            bool? w_ = context.Operators.Exists<Encounter>(v_);
+            IEnumerable<Encounter> x_ = this.Delivery_Encounters_With_Hysterectomy(context);
+            bool? y_ = context.Operators.Exists<Encounter>(x_);
+            bool? z_ = context.Operators.Or(w_, y_);
+            bool? aa_ = context.Operators.And(u_, z_);
+            return aa_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
 
-        bool? e_(Encounter SOCExcludingTransfusion) {
-            CqlValueSet ak_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
-            CqlValueSet al_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
-            bool? am_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, SOCExcludingTransfusion, ak_, al_);
-            return am_;
+        bool? d_(Encounter SOCExcludingTransfusion) {
+            CqlValueSet ah_ = this.Severe_Maternal_Morbidity_Diagnoses(context);
+            CqlValueSet ai_ = this.Present_on_Admission_is_No_or_Unable_To_Determine(context);
+            bool? aj_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, SOCExcludingTransfusion, ah_, ai_);
+            return aj_;
         }
 
-        IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(a_, e_);
-        IEnumerable<Encounter> g_ = this.Delivery_Encounters_With_Cardiac_Conversion__Tracheostomy_Or_Ventilation_Procedures(context);
-        IEnumerable<Encounter> h_ = context.Operators.Union<Encounter>(f_, g_);
-        IEnumerable<Encounter> i_ = this.Delivery_Encounters_With_Expiration(context);
-        IEnumerable<Encounter> j_ = context.Operators.Union<Encounter>(h_, i_);
-        IEnumerable<Encounter> k_ = context.Operators.Except<Encounter>(c_, j_);
-        return k_;
+        IEnumerable<Encounter> e_ = context.Operators.Where<Encounter>(a_, d_);
+        IEnumerable<Encounter> f_ = this.Delivery_Encounters_With_Cardiac_Conversion__Tracheostomy_Or_Ventilation_Procedures(context);
+        IEnumerable<Encounter> g_ = context.Operators.Union<Encounter>(e_, f_);
+        IEnumerable<Encounter> h_ = this.Delivery_Encounters_With_Expiration(context);
+        IEnumerable<Encounter> i_ = context.Operators.Union<Encounter>(g_, h_);
+        IEnumerable<Encounter> j_ = context.Operators.Except<Encounter>(c_, i_);
+        return j_;
     }
 
 
@@ -2140,25 +1980,24 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
         IEnumerable<object> b_(Encounter TwentyWeeksPlusEncounter) {
-            Patient e_ = this.Patient(context);
-            Date f_ = e_?.BirthDateElement;
-            string g_ = f_?.Value;
-            CqlDate h_ = context.Operators.ConvertStringToDate(g_);
-            Period i_ = TwentyWeeksPlusEncounter?.Period;
-            CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-            CqlDateTime k_ = context.Operators.Start(j_);
-            CqlDate l_ = context.Operators.DateFrom(k_);
-            int? m_ = context.Operators.CalculateAgeAt(h_, l_, "year");
-            object[] n_ = [
+            Patient d_ = this.Patient(context);
+            Date e_ = d_?.BirthDateElement;
+            string f_ = e_?.Value;
+            CqlDate g_ = context.Operators.ConvertStringToDate(f_);
+            Period h_ = TwentyWeeksPlusEncounter?.Period;
+            CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, h_);
+            CqlDateTime j_ = context.Operators.Start(i_);
+            CqlDate k_ = context.Operators.DateFrom(j_);
+            int? l_ = context.Operators.CalculateAgeAt(g_, k_, "year");
+            object[] m_ = [
                 TwentyWeeksPlusEncounter,
-                m_ ?? default(int),
+                l_ ?? default(int),
             ];
-            return (IEnumerable<object>)n_;
+            return (IEnumerable<object>)m_;
         }
 
-        IEnumerable<IEnumerable<object>> c_ = context.Operators.Select<Encounter, IEnumerable<object>>(a_, b_);
-        IEnumerable<IEnumerable<object>> d_ = context.Operators.Distinct<IEnumerable<object>>(c_);
-        return d_;
+        IEnumerable<IEnumerable<object>> c_ = context.Operators.SelectDistinct<Encounter, IEnumerable<object>>(a_, b_);
+        return c_;
     }
 
 
@@ -2353,9 +2192,9 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
             CqlValueSet e_ = this.Present_On_Admission_is_Yes_or_Exempt(context);
             bool? f_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, TwentyWeeksPlusEncounter, d_, e_);
             CqlValueSet g_ = this.Placenta_Increta_or_Percreta(context);
-            bool? i_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, TwentyWeeksPlusEncounter, g_, e_);
-            bool? j_ = context.Operators.Or(f_, i_);
-            return j_;
+            bool? h_ = CQMCommon_4_1_000.Instance.isDiagnosisPresentOnAdmission(context, TwentyWeeksPlusEncounter, g_, e_);
+            bool? i_ = context.Operators.Or(f_, h_);
+            return i_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -2528,46 +2367,45 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = PCMaternal_5_25_000.Instance.Delivery_Encounter_With_Age_Range(context);
 
         bool? b_(Encounter DeliveryEncounter) {
-            int? h_ = PCMaternal_5_25_000.Instance.calculatedGestationalAge(context, DeliveryEncounter);
-            CqlInterval<int?> i_ = context.Operators.Interval(20, 36, true, true);
-            bool? j_ = context.Operators.In<int?>(h_, i_, (string)default);
-            CqlQuantity l_ = PCMaternal_5_25_000.Instance.lastEstimatedGestationalAge(context, DeliveryEncounter);
-            CqlQuantity m_ = context.Operators.Quantity(20m, "weeks");
-            bool? n_ = context.Operators.GreaterOrEqual(l_, m_);
-            CqlQuantity p_ = context.Operators.Quantity(36m, "weeks");
-            bool? q_ = context.Operators.LessOrEqual(l_, p_);
-            bool? r_ = context.Operators.And(n_, q_);
-            bool? s_ = context.Operators.And((bool?)(h_ is null), r_);
-            bool? t_ = context.Operators.Or(j_, s_);
-            return t_;
+            int? g_ = PCMaternal_5_25_000.Instance.calculatedGestationalAge(context, DeliveryEncounter);
+            CqlInterval<int?> h_ = context.Operators.Interval(20, 36, true, true);
+            bool? i_ = context.Operators.In<int?>(g_, h_, (string)default);
+            CqlQuantity j_ = PCMaternal_5_25_000.Instance.lastEstimatedGestationalAge(context, DeliveryEncounter);
+            CqlQuantity k_ = context.Operators.Quantity(20m, "weeks");
+            bool? l_ = context.Operators.GreaterOrEqual(j_, k_);
+            CqlQuantity m_ = context.Operators.Quantity(36m, "weeks");
+            bool? n_ = context.Operators.LessOrEqual(j_, m_);
+            bool? o_ = context.Operators.And(l_, n_);
+            bool? p_ = context.Operators.And((bool?)(g_ is null), o_);
+            bool? q_ = context.Operators.Or(i_, p_);
+            return q_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
 
-        bool? e_(Encounter DeliveryEncounter) {
-            int? u_ = PCMaternal_5_25_000.Instance.calculatedGestationalAge(context, DeliveryEncounter);
-            CqlQuantity v_ = PCMaternal_5_25_000.Instance.lastEstimatedGestationalAge(context, DeliveryEncounter);
-            bool? w_ = context.Operators.And((bool?)(u_ is null), (bool?)(v_ is null));
-            IEnumerable<Claim.DiagnosisComponent> x_ = CQMCommon_4_1_000.Instance.claimDiagnosis(context, DeliveryEncounter);
+        bool? d_(Encounter DeliveryEncounter) {
+            int? r_ = PCMaternal_5_25_000.Instance.calculatedGestationalAge(context, DeliveryEncounter);
+            CqlQuantity s_ = PCMaternal_5_25_000.Instance.lastEstimatedGestationalAge(context, DeliveryEncounter);
+            bool? t_ = context.Operators.And((bool?)(r_ is null), (bool?)(s_ is null));
+            IEnumerable<Claim.DiagnosisComponent> u_ = CQMCommon_4_1_000.Instance.claimDiagnosis(context, DeliveryEncounter);
 
-            bool? y_(Claim.DiagnosisComponent CDiagnosis) {
-                CodeableConcept ac_ = CDiagnosis?.OnAdmission;
-                CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_);
-                CqlCode ae_ = this.POA_Y(context);
-                CqlConcept af_ = context.Operators.ConvertCodeToConcept(ae_);
-                bool? ag_ = context.Operators.Equivalent(ad_, af_);
-                return ag_;
+            bool? v_(Claim.DiagnosisComponent CDiagnosis) {
+                CodeableConcept y_ = CDiagnosis?.OnAdmission;
+                CqlConcept z_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, y_);
+                CqlCode aa_ = this.POA_Y(context);
+                CqlConcept ab_ = context.Operators.ConvertCodeToConcept(aa_);
+                bool? ac_ = context.Operators.Equivalent(z_, ab_);
+                return ac_;
             }
 
-            IEnumerable<Claim.DiagnosisComponent> z_ = context.Operators.Where<Claim.DiagnosisComponent>(x_, y_);
-            bool? aa_ = context.Operators.Exists<Claim.DiagnosisComponent>(z_);
-            bool? ab_ = context.Operators.And(w_, aa_);
-            return ab_;
+            bool? w_ = context.Operators.WhereAny<Claim.DiagnosisComponent>(u_, v_);
+            bool? x_ = context.Operators.And(t_, w_);
+            return x_;
         }
 
-        IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(a_, e_);
-        IEnumerable<Encounter> g_ = context.Operators.Union<Encounter>(c_, f_);
-        return g_;
+        IEnumerable<Encounter> e_ = context.Operators.Where<Encounter>(a_, d_);
+        IEnumerable<Encounter> f_ = context.Operators.Union<Encounter>(c_, e_);
+        return f_;
     }
 
 
@@ -2582,105 +2420,103 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
         (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)? b_(Encounter TwentyWeeksPlusEncounter) {
-            Id e_ = TwentyWeeksPlusEncounter?.IdElement;
-            string f_ = e_?.Value;
-            CqlValueSet g_ = this.Hematocrit_Lab_Test(context);
-            IEnumerable<Observation> h_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+            Id d_ = TwentyWeeksPlusEncounter?.IdElement;
+            string e_ = d_?.Value;
+            CqlValueSet f_ = this.Hematocrit_Lab_Test(context);
+            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
 
-            bool? i_(Observation Hematocrit) {
-                Instant aa_ = Hematocrit?.IssuedElement;
-                DateTimeOffset? ab_ = aa_?.Value;
-                CqlDateTime ac_ = context.Operators.Convert<CqlDateTime>(ab_);
-                CqlInterval<CqlDateTime> ad_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime ae_ = context.Operators.Start(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlDateTime ah_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> ai_ = context.Operators.Interval(ag_, ah_, true, true);
-                bool? aj_ = context.Operators.In<CqlDateTime>(ac_, ai_, (string)default);
-                Code<ObservationStatus> ak_ = Hematocrit?.StatusElement;
-                ObservationStatus? al_ = ak_?.Value;
-                string am_ = context.Operators.Convert<string>(al_);
-                string[] an_ = [
+            bool? h_(Observation Hematocrit) {
+                Instant x_ = Hematocrit?.IssuedElement;
+                DateTimeOffset? y_ = x_?.Value;
+                CqlDateTime z_ = context.Operators.Convert<CqlDateTime>(y_);
+                CqlInterval<CqlDateTime> aa_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime ab_ = context.Operators.Start(aa_);
+                CqlQuantity ac_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime ad_ = context.Operators.Subtract(ab_, ac_);
+                CqlDateTime ae_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ad_, ae_, true, true);
+                bool? ag_ = context.Operators.In<CqlDateTime>(z_, af_, (string)default);
+                Code<ObservationStatus> ah_ = Hematocrit?.StatusElement;
+                ObservationStatus? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                string[] ak_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? ao_ = context.Operators.In<string>(am_, (IEnumerable<string>)an_);
-                bool? ap_ = context.Operators.And(aj_, ao_);
-                DataType aq_ = Hematocrit?.Value;
-                object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                bool? as_ = context.Operators.Not((bool?)(ar_ is null));
-                bool? at_ = context.Operators.And(ap_, as_);
-                return at_;
+                bool? al_ = context.Operators.In<string>(aj_, (IEnumerable<string>)ak_);
+                bool? am_ = context.Operators.And(ag_, al_);
+                DataType an_ = Hematocrit?.Value;
+                object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
+                bool? aq_ = context.Operators.And(am_, ap_);
+                return aq_;
             }
 
-            IEnumerable<Observation> j_ = context.Operators.Where<Observation>(h_, i_);
+            IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
 
-            object k_(Observation @this) {
-                Instant au_ = @this?.IssuedElement;
-                DateTimeOffset? av_ = au_?.Value;
-                CqlDateTime aw_ = context.Operators.Convert<CqlDateTime>(av_);
-                CqlDateTime ax_ = QICoreCommon_4_0_000.Instance.earliest(context, aw_ as object);
-                return ax_;
+            object j_(Observation @this) {
+                Instant ar_ = @this?.IssuedElement;
+                DateTimeOffset? as_ = ar_?.Value;
+                CqlDateTime at_ = context.Operators.Convert<CqlDateTime>(as_);
+                CqlDateTime au_ = QICoreCommon_4_0_000.Instance.earliest(context, at_);
+                return au_;
             }
 
-            IEnumerable<Observation> l_ = context.Operators.SortBy<Observation>(j_, k_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation m_ = context.Operators.First<Observation>(l_);
-            DataType n_ = m_?.Value;
-            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
-            IEnumerable<Observation> q_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+            IEnumerable<Observation> k_ = context.Operators.SortBy<Observation>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation l_ = context.Operators.First<Observation>(k_);
+            DataType m_ = l_?.Value;
+            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
 
-            bool? r_(Observation Hematocrit) {
-                Instant ay_ = Hematocrit?.IssuedElement;
-                DateTimeOffset? az_ = ay_?.Value;
-                CqlDateTime ba_ = context.Operators.Convert<CqlDateTime>(az_);
-                CqlInterval<CqlDateTime> bb_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime bc_ = context.Operators.Start(bb_);
-                CqlQuantity bd_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime be_ = context.Operators.Subtract(bc_, bd_);
-                CqlDateTime bf_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(be_, bf_, true, true);
-                bool? bh_ = context.Operators.In<CqlDateTime>(ba_, bg_, (string)default);
-                Code<ObservationStatus> bi_ = Hematocrit?.StatusElement;
-                ObservationStatus? bj_ = bi_?.Value;
-                string bk_ = context.Operators.Convert<string>(bj_);
-                string[] bl_ = [
+            bool? o_(Observation Hematocrit) {
+                Instant av_ = Hematocrit?.IssuedElement;
+                DateTimeOffset? aw_ = av_?.Value;
+                CqlDateTime ax_ = context.Operators.Convert<CqlDateTime>(aw_);
+                CqlInterval<CqlDateTime> ay_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime az_ = context.Operators.Start(ay_);
+                CqlQuantity ba_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime bb_ = context.Operators.Subtract(az_, ba_);
+                CqlDateTime bc_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(bb_, bc_, true, true);
+                bool? be_ = context.Operators.In<CqlDateTime>(ax_, bd_, (string)default);
+                Code<ObservationStatus> bf_ = Hematocrit?.StatusElement;
+                ObservationStatus? bg_ = bf_?.Value;
+                string bh_ = context.Operators.Convert<string>(bg_);
+                string[] bi_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? bm_ = context.Operators.In<string>(bk_, (IEnumerable<string>)bl_);
-                bool? bn_ = context.Operators.And(bh_, bm_);
-                DataType bo_ = Hematocrit?.Value;
-                object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
-                bool? bq_ = context.Operators.Not((bool?)(bp_ is null));
-                bool? br_ = context.Operators.And(bn_, bq_);
-                return br_;
+                bool? bj_ = context.Operators.In<string>(bh_, (IEnumerable<string>)bi_);
+                bool? bk_ = context.Operators.And(be_, bj_);
+                DataType bl_ = Hematocrit?.Value;
+                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                bool? bn_ = context.Operators.Not((bool?)(bm_ is null));
+                bool? bo_ = context.Operators.And(bk_, bn_);
+                return bo_;
             }
 
-            IEnumerable<Observation> s_ = context.Operators.Where<Observation>(q_, r_);
+            IEnumerable<Observation> p_ = context.Operators.Where<Observation>(g_, o_);
 
-            object t_(Observation @this) {
-                Instant bs_ = @this?.IssuedElement;
-                DateTimeOffset? bt_ = bs_?.Value;
-                CqlDateTime bu_ = context.Operators.Convert<CqlDateTime>(bt_);
-                CqlDateTime bv_ = QICoreCommon_4_0_000.Instance.earliest(context, bu_ as object);
-                return bv_;
+            object q_(Observation @this) {
+                Instant bp_ = @this?.IssuedElement;
+                DateTimeOffset? bq_ = bp_?.Value;
+                CqlDateTime br_ = context.Operators.Convert<CqlDateTime>(bq_);
+                CqlDateTime bs_ = QICoreCommon_4_0_000.Instance.earliest(context, br_);
+                return bs_;
             }
 
-            IEnumerable<Observation> u_ = context.Operators.SortBy<Observation>(s_, t_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation v_ = context.Operators.First<Observation>(u_);
-            Instant w_ = v_?.IssuedElement;
-            DateTimeOffset? x_ = w_?.Value;
-            CqlDateTime y_ = context.Operators.Convert<CqlDateTime>(x_);
-            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)? z_ = (CqlTupleMetadata_DIHdhbAJeJTdiAVUAELUHRNdS, f_, o_ as CqlQuantity, y_);
-            return z_;
+            IEnumerable<Observation> r_ = context.Operators.SortBy<Observation>(p_, q_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation s_ = context.Operators.First<Observation>(r_);
+            Instant t_ = s_?.IssuedElement;
+            DateTimeOffset? u_ = t_?.Value;
+            CqlDateTime v_ = context.Operators.Convert<CqlDateTime>(u_);
+            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)? w_ = (CqlTupleMetadata_DIHdhbAJeJTdiAVUAELUHRNdS, e_, n_ as CqlQuantity, v_);
+            return w_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHematocritResult, CqlDateTime Timing)?>(a_, b_);
+        return c_;
     }
 
 
@@ -2695,105 +2531,103 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
         (CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)? b_(Encounter TwentyWeeksPlusEncounter) {
-            Id e_ = TwentyWeeksPlusEncounter?.IdElement;
-            string f_ = e_?.Value;
-            CqlValueSet g_ = this.White_Blood_Cells_Count_Lab_Test(context);
-            IEnumerable<Observation> h_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+            Id d_ = TwentyWeeksPlusEncounter?.IdElement;
+            string e_ = d_?.Value;
+            CqlValueSet f_ = this.White_Blood_Cells_Count_Lab_Test(context);
+            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
 
-            bool? i_(Observation WBC) {
-                Instant aa_ = WBC?.IssuedElement;
-                DateTimeOffset? ab_ = aa_?.Value;
-                CqlDateTime ac_ = context.Operators.Convert<CqlDateTime>(ab_);
-                CqlInterval<CqlDateTime> ad_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime ae_ = context.Operators.Start(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlDateTime ah_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> ai_ = context.Operators.Interval(ag_, ah_, true, true);
-                bool? aj_ = context.Operators.In<CqlDateTime>(ac_, ai_, (string)default);
-                Code<ObservationStatus> ak_ = WBC?.StatusElement;
-                ObservationStatus? al_ = ak_?.Value;
-                string am_ = context.Operators.Convert<string>(al_);
-                string[] an_ = [
+            bool? h_(Observation WBC) {
+                Instant x_ = WBC?.IssuedElement;
+                DateTimeOffset? y_ = x_?.Value;
+                CqlDateTime z_ = context.Operators.Convert<CqlDateTime>(y_);
+                CqlInterval<CqlDateTime> aa_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime ab_ = context.Operators.Start(aa_);
+                CqlQuantity ac_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime ad_ = context.Operators.Subtract(ab_, ac_);
+                CqlDateTime ae_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ad_, ae_, true, true);
+                bool? ag_ = context.Operators.In<CqlDateTime>(z_, af_, (string)default);
+                Code<ObservationStatus> ah_ = WBC?.StatusElement;
+                ObservationStatus? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                string[] ak_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? ao_ = context.Operators.In<string>(am_, (IEnumerable<string>)an_);
-                bool? ap_ = context.Operators.And(aj_, ao_);
-                DataType aq_ = WBC?.Value;
-                object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                bool? as_ = context.Operators.Not((bool?)(ar_ is null));
-                bool? at_ = context.Operators.And(ap_, as_);
-                return at_;
+                bool? al_ = context.Operators.In<string>(aj_, (IEnumerable<string>)ak_);
+                bool? am_ = context.Operators.And(ag_, al_);
+                DataType an_ = WBC?.Value;
+                object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
+                bool? aq_ = context.Operators.And(am_, ap_);
+                return aq_;
             }
 
-            IEnumerable<Observation> j_ = context.Operators.Where<Observation>(h_, i_);
+            IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
 
-            object k_(Observation @this) {
-                Instant au_ = @this?.IssuedElement;
-                DateTimeOffset? av_ = au_?.Value;
-                CqlDateTime aw_ = context.Operators.Convert<CqlDateTime>(av_);
-                CqlDateTime ax_ = QICoreCommon_4_0_000.Instance.earliest(context, aw_ as object);
-                return ax_;
+            object j_(Observation @this) {
+                Instant ar_ = @this?.IssuedElement;
+                DateTimeOffset? as_ = ar_?.Value;
+                CqlDateTime at_ = context.Operators.Convert<CqlDateTime>(as_);
+                CqlDateTime au_ = QICoreCommon_4_0_000.Instance.earliest(context, at_);
+                return au_;
             }
 
-            IEnumerable<Observation> l_ = context.Operators.SortBy<Observation>(j_, k_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation m_ = context.Operators.First<Observation>(l_);
-            DataType n_ = m_?.Value;
-            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
-            IEnumerable<Observation> q_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
+            IEnumerable<Observation> k_ = context.Operators.SortBy<Observation>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation l_ = context.Operators.First<Observation>(k_);
+            DataType m_ = l_?.Value;
+            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
 
-            bool? r_(Observation WBC) {
-                Instant ay_ = WBC?.IssuedElement;
-                DateTimeOffset? az_ = ay_?.Value;
-                CqlDateTime ba_ = context.Operators.Convert<CqlDateTime>(az_);
-                CqlInterval<CqlDateTime> bb_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime bc_ = context.Operators.Start(bb_);
-                CqlQuantity bd_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime be_ = context.Operators.Subtract(bc_, bd_);
-                CqlDateTime bf_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(be_, bf_, true, true);
-                bool? bh_ = context.Operators.In<CqlDateTime>(ba_, bg_, (string)default);
-                Code<ObservationStatus> bi_ = WBC?.StatusElement;
-                ObservationStatus? bj_ = bi_?.Value;
-                string bk_ = context.Operators.Convert<string>(bj_);
-                string[] bl_ = [
+            bool? o_(Observation WBC) {
+                Instant av_ = WBC?.IssuedElement;
+                DateTimeOffset? aw_ = av_?.Value;
+                CqlDateTime ax_ = context.Operators.Convert<CqlDateTime>(aw_);
+                CqlInterval<CqlDateTime> ay_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime az_ = context.Operators.Start(ay_);
+                CqlQuantity ba_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime bb_ = context.Operators.Subtract(az_, ba_);
+                CqlDateTime bc_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(bb_, bc_, true, true);
+                bool? be_ = context.Operators.In<CqlDateTime>(ax_, bd_, (string)default);
+                Code<ObservationStatus> bf_ = WBC?.StatusElement;
+                ObservationStatus? bg_ = bf_?.Value;
+                string bh_ = context.Operators.Convert<string>(bg_);
+                string[] bi_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? bm_ = context.Operators.In<string>(bk_, (IEnumerable<string>)bl_);
-                bool? bn_ = context.Operators.And(bh_, bm_);
-                DataType bo_ = WBC?.Value;
-                object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
-                bool? bq_ = context.Operators.Not((bool?)(bp_ is null));
-                bool? br_ = context.Operators.And(bn_, bq_);
-                return br_;
+                bool? bj_ = context.Operators.In<string>(bh_, (IEnumerable<string>)bi_);
+                bool? bk_ = context.Operators.And(be_, bj_);
+                DataType bl_ = WBC?.Value;
+                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                bool? bn_ = context.Operators.Not((bool?)(bm_ is null));
+                bool? bo_ = context.Operators.And(bk_, bn_);
+                return bo_;
             }
 
-            IEnumerable<Observation> s_ = context.Operators.Where<Observation>(q_, r_);
+            IEnumerable<Observation> p_ = context.Operators.Where<Observation>(g_, o_);
 
-            object t_(Observation @this) {
-                Instant bs_ = @this?.IssuedElement;
-                DateTimeOffset? bt_ = bs_?.Value;
-                CqlDateTime bu_ = context.Operators.Convert<CqlDateTime>(bt_);
-                CqlDateTime bv_ = QICoreCommon_4_0_000.Instance.earliest(context, bu_ as object);
-                return bv_;
+            object q_(Observation @this) {
+                Instant bp_ = @this?.IssuedElement;
+                DateTimeOffset? bq_ = bp_?.Value;
+                CqlDateTime br_ = context.Operators.Convert<CqlDateTime>(bq_);
+                CqlDateTime bs_ = QICoreCommon_4_0_000.Instance.earliest(context, br_);
+                return bs_;
             }
 
-            IEnumerable<Observation> u_ = context.Operators.SortBy<Observation>(s_, t_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation v_ = context.Operators.First<Observation>(u_);
-            Instant w_ = v_?.IssuedElement;
-            DateTimeOffset? x_ = w_?.Value;
-            CqlDateTime y_ = context.Operators.Convert<CqlDateTime>(x_);
-            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)? z_ = (CqlTupleMetadata_ESFBYaBAeYMhOBFMjVCbeLhQA, f_, o_ as CqlQuantity, y_);
-            return z_;
+            IEnumerable<Observation> r_ = context.Operators.SortBy<Observation>(p_, q_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation s_ = context.Operators.First<Observation>(r_);
+            Instant t_ = s_?.IssuedElement;
+            DateTimeOffset? u_ = t_?.Value;
+            CqlDateTime v_ = context.Operators.Convert<CqlDateTime>(u_);
+            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)? w_ = (CqlTupleMetadata_ESFBYaBAeYMhOBFMjVCbeLhQA, e_, n_ as CqlQuantity, v_);
+            return w_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstWBCResult, CqlDateTime Timing)?>(a_, b_);
+        return c_;
     }
 
 
@@ -2808,93 +2642,92 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
         (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)? b_(Encounter TwentyWeeksPlusEncounter) {
-            Id e_ = TwentyWeeksPlusEncounter?.IdElement;
-            string f_ = e_?.Value;
-            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-heart-rate"));
+            Id d_ = TwentyWeeksPlusEncounter?.IdElement;
+            string e_ = d_?.Value;
+            IEnumerable<Observation> f_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-heart-rate"));
 
-            bool? h_(Observation HeartRate) {
-                DataType y_ = HeartRate?.Effective;
-                object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                CqlDateTime aa_ = QICoreCommon_4_0_000.Instance.earliest(context, z_);
-                CqlInterval<CqlDateTime> ab_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime ac_ = context.Operators.Start(ab_);
-                CqlQuantity ad_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime ae_ = context.Operators.Subtract(ac_, ad_);
-                CqlDateTime af_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> ag_ = context.Operators.Interval(ae_, af_, true, true);
-                bool? ah_ = context.Operators.In<CqlDateTime>(aa_, ag_, (string)default);
-                Code<ObservationStatus> ai_ = HeartRate?.StatusElement;
-                ObservationStatus? aj_ = ai_?.Value;
-                string ak_ = context.Operators.Convert<string>(aj_);
-                string[] al_ = [
+            bool? g_(Observation HeartRate) {
+                DataType w_ = HeartRate?.Effective;
+                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                CqlDateTime y_ = QICoreCommon_4_0_000.Instance.earliest(context, x_);
+                CqlInterval<CqlDateTime> z_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime aa_ = context.Operators.Start(z_);
+                CqlQuantity ab_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime ac_ = context.Operators.Subtract(aa_, ab_);
+                CqlDateTime ad_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(ac_, ad_, true, true);
+                bool? af_ = context.Operators.In<CqlDateTime>(y_, ae_, (string)default);
+                Code<ObservationStatus> ag_ = HeartRate?.StatusElement;
+                ObservationStatus? ah_ = ag_?.Value;
+                string ai_ = context.Operators.Convert<string>(ah_);
+                string[] aj_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? am_ = context.Operators.In<string>(ak_, (IEnumerable<string>)al_);
-                bool? an_ = context.Operators.And(ah_, am_);
-                return an_;
+                bool? ak_ = context.Operators.In<string>(ai_, (IEnumerable<string>)aj_);
+                bool? al_ = context.Operators.And(af_, ak_);
+                return al_;
             }
 
-            IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
+            IEnumerable<Observation> h_ = context.Operators.Where<Observation>(f_, g_);
 
-            object j_(Observation @this) {
-                DataType ao_ = @this?.Effective;
-                object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                CqlDateTime aq_ = QICoreCommon_4_0_000.Instance.earliest(context, ap_);
-                return aq_;
+            object i_(Observation @this) {
+                DataType am_ = @this?.Effective;
+                object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+                CqlDateTime ao_ = QICoreCommon_4_0_000.Instance.earliest(context, an_);
+                return ao_;
             }
 
-            IEnumerable<Observation> k_ = context.Operators.SortBy<Observation>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation l_ = context.Operators.First<Observation>(k_);
-            DataType m_ = l_?.Value;
-            CqlQuantity n_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, m_ as Quantity);
+            IEnumerable<Observation> j_ = context.Operators.SortBy<Observation>(h_, i_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation k_ = context.Operators.First<Observation>(j_);
+            DataType l_ = k_?.Value;
+            CqlQuantity m_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, l_ as Quantity);
 
-            bool? p_(Observation HeartRate) {
-                DataType ar_ = HeartRate?.Effective;
-                object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                CqlDateTime at_ = QICoreCommon_4_0_000.Instance.earliest(context, as_);
-                CqlInterval<CqlDateTime> au_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime av_ = context.Operators.Start(au_);
-                CqlQuantity aw_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime ax_ = context.Operators.Subtract(av_, aw_);
-                CqlDateTime ay_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> az_ = context.Operators.Interval(ax_, ay_, true, true);
-                bool? ba_ = context.Operators.In<CqlDateTime>(at_, az_, (string)default);
-                Code<ObservationStatus> bb_ = HeartRate?.StatusElement;
-                ObservationStatus? bc_ = bb_?.Value;
-                string bd_ = context.Operators.Convert<string>(bc_);
-                string[] be_ = [
+            bool? n_(Observation HeartRate) {
+                DataType ap_ = HeartRate?.Effective;
+                object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                CqlDateTime ar_ = QICoreCommon_4_0_000.Instance.earliest(context, aq_);
+                CqlInterval<CqlDateTime> as_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime at_ = context.Operators.Start(as_);
+                CqlQuantity au_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime av_ = context.Operators.Subtract(at_, au_);
+                CqlDateTime aw_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> ax_ = context.Operators.Interval(av_, aw_, true, true);
+                bool? ay_ = context.Operators.In<CqlDateTime>(ar_, ax_, (string)default);
+                Code<ObservationStatus> az_ = HeartRate?.StatusElement;
+                ObservationStatus? ba_ = az_?.Value;
+                string bb_ = context.Operators.Convert<string>(ba_);
+                string[] bc_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? bf_ = context.Operators.In<string>(bd_, (IEnumerable<string>)be_);
-                bool? bg_ = context.Operators.And(ba_, bf_);
-                return bg_;
+                bool? bd_ = context.Operators.In<string>(bb_, (IEnumerable<string>)bc_);
+                bool? be_ = context.Operators.And(ay_, bd_);
+                return be_;
             }
 
-            IEnumerable<Observation> q_ = context.Operators.Where<Observation>(g_, p_);
+            IEnumerable<Observation> o_ = context.Operators.Where<Observation>(f_, n_);
 
-            object r_(Observation @this) {
-                DataType bh_ = @this?.Effective;
-                object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                CqlDateTime bj_ = QICoreCommon_4_0_000.Instance.earliest(context, bi_);
-                return bj_;
+            object p_(Observation @this) {
+                DataType bf_ = @this?.Effective;
+                object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
+                CqlDateTime bh_ = QICoreCommon_4_0_000.Instance.earliest(context, bg_);
+                return bh_;
             }
 
-            IEnumerable<Observation> s_ = context.Operators.SortBy<Observation>(q_, r_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation t_ = context.Operators.First<Observation>(s_);
-            DataType u_ = t_?.Effective;
-            object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-            CqlDateTime w_ = QICoreCommon_4_0_000.Instance.earliest(context, v_);
-            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)? x_ = (CqlTupleMetadata_HOiMaDjifIOTXXFShNKiWLBLV, f_, n_ as CqlQuantity, w_);
-            return x_;
+            IEnumerable<Observation> q_ = context.Operators.SortBy<Observation>(o_, p_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation r_ = context.Operators.First<Observation>(q_);
+            DataType s_ = r_?.Effective;
+            object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+            CqlDateTime u_ = QICoreCommon_4_0_000.Instance.earliest(context, t_);
+            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)? v_ = (CqlTupleMetadata_HOiMaDjifIOTXXFShNKiWLBLV, e_, m_, u_);
+            return v_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstHRResult, CqlDateTime Timing)?>(a_, b_);
+        return c_;
     }
 
 
@@ -2909,153 +2742,149 @@ public partial class CMS1028FHIRPCSevereOBComps_1_0_000 : ILibrary, ISingleton<C
         IEnumerable<Encounter> a_ = this.Delivery_Encounters_At_Greater_Than_Or_Equal_To_20_Weeks_Gestation(context);
 
         (CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)? b_(Encounter TwentyWeeksPlusEncounter) {
-            Id e_ = TwentyWeeksPlusEncounter?.IdElement;
-            string f_ = e_?.Value;
-            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-blood-pressure"));
+            Id d_ = TwentyWeeksPlusEncounter?.IdElement;
+            string e_ = d_?.Value;
+            IEnumerable<Observation> f_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-blood-pressure"));
 
-            bool? h_(Observation BP) {
-                DataType ad_ = BP?.Effective;
-                object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                CqlDateTime af_ = QICoreCommon_4_0_000.Instance.earliest(context, ae_);
-                CqlInterval<CqlDateTime> ag_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime ah_ = context.Operators.Start(ag_);
-                CqlQuantity ai_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime aj_ = context.Operators.Subtract(ah_, ai_);
-                CqlDateTime ak_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> al_ = context.Operators.Interval(aj_, ak_, true, true);
-                bool? am_ = context.Operators.In<CqlDateTime>(af_, al_, (string)default);
-                Code<ObservationStatus> an_ = BP?.StatusElement;
-                ObservationStatus? ao_ = an_?.Value;
-                string ap_ = context.Operators.Convert<string>(ao_);
-                string[] aq_ = [
+            bool? g_(Observation BP) {
+                DataType aa_ = BP?.Effective;
+                object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                CqlDateTime ac_ = QICoreCommon_4_0_000.Instance.earliest(context, ab_);
+                CqlInterval<CqlDateTime> ad_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime ae_ = context.Operators.Start(ad_);
+                CqlQuantity af_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
+                CqlDateTime ah_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> ai_ = context.Operators.Interval(ag_, ah_, true, true);
+                bool? aj_ = context.Operators.In<CqlDateTime>(ac_, ai_, (string)default);
+                Code<ObservationStatus> ak_ = BP?.StatusElement;
+                ObservationStatus? al_ = ak_?.Value;
+                string am_ = context.Operators.Convert<string>(al_);
+                string[] an_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? ar_ = context.Operators.In<string>(ap_, (IEnumerable<string>)aq_);
-                bool? as_ = context.Operators.And(am_, ar_);
-                List<Observation.ComponentComponent> at_ = BP?.Component;
+                bool? ao_ = context.Operators.In<string>(am_, (IEnumerable<string>)an_);
+                bool? ap_ = context.Operators.And(aj_, ao_);
+                List<Observation.ComponentComponent> aq_ = BP?.Component;
 
-                bool? au_(Observation.ComponentComponent @this) {
-                    DataType ba_ = @this?.Value;
-                    object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
-                    bool? bc_ = context.Operators.Not((bool?)(bb_ is null));
-                    return bc_;
+                bool? ar_(Observation.ComponentComponent @this) {
+                    DataType aw_ = @this?.Value;
+                    object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
+                    bool? ay_ = context.Operators.Not((bool?)(ax_ is null));
+                    return ay_;
                 }
 
-                IEnumerable<Observation.ComponentComponent> av_ = context.Operators.Where<Observation.ComponentComponent>((IEnumerable<Observation.ComponentComponent>)at_, au_);
 
-                object aw_(Observation.ComponentComponent @this) {
-                    DataType bd_ = @this?.Value;
-                    object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
-                    return be_;
+                object as_(Observation.ComponentComponent @this) {
+                    DataType az_ = @this?.Value;
+                    object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                    return ba_;
                 }
 
-                IEnumerable<object> ax_ = context.Operators.Select<Observation.ComponentComponent, object>(av_, aw_);
-                bool? ay_ = context.Operators.Not((bool?)(ax_ is null));
-                bool? az_ = context.Operators.And(as_, ay_);
-                return az_;
+                IEnumerable<object> at_ = context.Operators.WhereSelect<Observation.ComponentComponent, object>((IEnumerable<Observation.ComponentComponent>)aq_, ar_, as_);
+                bool? au_ = context.Operators.Not((bool?)(at_ is null));
+                bool? av_ = context.Operators.And(ap_, au_);
+                return av_;
             }
 
-            IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
+            IEnumerable<Observation> h_ = context.Operators.Where<Observation>(f_, g_);
 
-            object j_(Observation @this) {
-                DataType bf_ = @this?.Effective;
-                object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-                CqlDateTime bh_ = QICoreCommon_4_0_000.Instance.earliest(context, bg_);
-                return bh_;
+            object i_(Observation @this) {
+                DataType bb_ = @this?.Effective;
+                object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
+                CqlDateTime bd_ = QICoreCommon_4_0_000.Instance.earliest(context, bc_);
+                return bd_;
             }
 
-            IEnumerable<Observation> k_ = context.Operators.SortBy<Observation>(i_, j_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation l_ = context.Operators.First<Observation>(k_);
-            List<Observation.ComponentComponent> m_ = l_?.Component;
+            IEnumerable<Observation> j_ = context.Operators.SortBy<Observation>(h_, i_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation k_ = context.Operators.First<Observation>(j_);
+            List<Observation.ComponentComponent> l_ = k_?.Component;
 
-            bool? n_(Observation.ComponentComponent C) {
-                CodeableConcept bi_ = C?.Code;
-                CqlConcept bj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bi_);
-                CqlCode bk_ = this.Systolic_blood_pressure(context);
-                CqlConcept bl_ = context.Operators.ConvertCodeToConcept(bk_);
-                bool? bm_ = context.Operators.Equivalent(bj_, bl_);
-                return bm_;
+            bool? m_(Observation.ComponentComponent C) {
+                CodeableConcept be_ = C?.Code;
+                CqlConcept bf_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, be_);
+                CqlCode bg_ = this.Systolic_blood_pressure(context);
+                CqlConcept bh_ = context.Operators.ConvertCodeToConcept(bg_);
+                bool? bi_ = context.Operators.Equivalent(bf_, bh_);
+                return bi_;
             }
 
-            IEnumerable<Observation.ComponentComponent> o_ = context.Operators.Where<Observation.ComponentComponent>((IEnumerable<Observation.ComponentComponent>)m_, n_);
 
-            CqlQuantity p_(Observation.ComponentComponent C) {
-                DataType bn_ = C?.Value;
-                object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                return bo_ as CqlQuantity;
+            CqlQuantity n_(Observation.ComponentComponent C) {
+                DataType bj_ = C?.Value;
+                object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                return bk_ as CqlQuantity;
             }
 
-            IEnumerable<CqlQuantity> q_ = context.Operators.Select<Observation.ComponentComponent, CqlQuantity>(o_, p_);
-            IEnumerable<CqlQuantity> r_ = context.Operators.Distinct<CqlQuantity>(q_);
-            CqlQuantity s_ = context.Operators.SingletonFrom<CqlQuantity>(r_);
+            IEnumerable<CqlQuantity> o_ = context.Operators.WhereSelect<Observation.ComponentComponent, CqlQuantity>((IEnumerable<Observation.ComponentComponent>)l_, m_, n_);
+            IEnumerable<CqlQuantity> p_ = context.Operators.Distinct<CqlQuantity>(o_);
+            CqlQuantity q_ = context.Operators.SingletonFrom<CqlQuantity>(p_);
 
-            bool? u_(Observation BP) {
-                DataType bp_ = BP?.Effective;
-                object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                CqlDateTime br_ = QICoreCommon_4_0_000.Instance.earliest(context, bq_);
-                CqlInterval<CqlDateTime> bs_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
-                CqlDateTime bt_ = context.Operators.Start(bs_);
-                CqlQuantity bu_ = context.Operators.Quantity(1440m, "minutes");
-                CqlDateTime bv_ = context.Operators.Subtract(bt_, bu_);
-                CqlDateTime bw_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
-                CqlInterval<CqlDateTime> bx_ = context.Operators.Interval(bv_, bw_, true, true);
-                bool? by_ = context.Operators.In<CqlDateTime>(br_, bx_, (string)default);
-                Code<ObservationStatus> bz_ = BP?.StatusElement;
-                ObservationStatus? ca_ = bz_?.Value;
-                string cb_ = context.Operators.Convert<string>(ca_);
-                string[] cc_ = [
+            bool? r_(Observation BP) {
+                DataType bl_ = BP?.Effective;
+                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                CqlDateTime bn_ = QICoreCommon_4_0_000.Instance.earliest(context, bm_);
+                CqlInterval<CqlDateTime> bo_ = PCMaternal_5_25_000.Instance.hospitalizationWithEDOBTriageObservation(context, TwentyWeeksPlusEncounter);
+                CqlDateTime bp_ = context.Operators.Start(bo_);
+                CqlQuantity bq_ = context.Operators.Quantity(1440m, "minutes");
+                CqlDateTime br_ = context.Operators.Subtract(bp_, bq_);
+                CqlDateTime bs_ = PCMaternal_5_25_000.Instance.lastTimeOfDelivery(context, TwentyWeeksPlusEncounter);
+                CqlInterval<CqlDateTime> bt_ = context.Operators.Interval(br_, bs_, true, true);
+                bool? bu_ = context.Operators.In<CqlDateTime>(bn_, bt_, (string)default);
+                Code<ObservationStatus> bv_ = BP?.StatusElement;
+                ObservationStatus? bw_ = bv_?.Value;
+                string bx_ = context.Operators.Convert<string>(bw_);
+                string[] by_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? cd_ = context.Operators.In<string>(cb_, (IEnumerable<string>)cc_);
-                bool? ce_ = context.Operators.And(by_, cd_);
-                List<Observation.ComponentComponent> cf_ = BP?.Component;
+                bool? bz_ = context.Operators.In<string>(bx_, (IEnumerable<string>)by_);
+                bool? ca_ = context.Operators.And(bu_, bz_);
+                List<Observation.ComponentComponent> cb_ = BP?.Component;
 
-                bool? cg_(Observation.ComponentComponent @this) {
-                    DataType cm_ = @this?.Value;
-                    object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
-                    bool? co_ = context.Operators.Not((bool?)(cn_ is null));
-                    return co_;
+                bool? cc_(Observation.ComponentComponent @this) {
+                    DataType ch_ = @this?.Value;
+                    object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
+                    bool? cj_ = context.Operators.Not((bool?)(ci_ is null));
+                    return cj_;
                 }
 
-                IEnumerable<Observation.ComponentComponent> ch_ = context.Operators.Where<Observation.ComponentComponent>((IEnumerable<Observation.ComponentComponent>)cf_, cg_);
 
-                object ci_(Observation.ComponentComponent @this) {
-                    DataType cp_ = @this?.Value;
-                    object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                    return cq_;
+                object cd_(Observation.ComponentComponent @this) {
+                    DataType ck_ = @this?.Value;
+                    object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                    return cl_;
                 }
 
-                IEnumerable<object> cj_ = context.Operators.Select<Observation.ComponentComponent, object>(ch_, ci_);
-                bool? ck_ = context.Operators.Not((bool?)(cj_ is null));
-                bool? cl_ = context.Operators.And(ce_, ck_);
-                return cl_;
+                IEnumerable<object> ce_ = context.Operators.WhereSelect<Observation.ComponentComponent, object>((IEnumerable<Observation.ComponentComponent>)cb_, cc_, cd_);
+                bool? cf_ = context.Operators.Not((bool?)(ce_ is null));
+                bool? cg_ = context.Operators.And(ca_, cf_);
+                return cg_;
             }
 
-            IEnumerable<Observation> v_ = context.Operators.Where<Observation>(g_, u_);
+            IEnumerable<Observation> s_ = context.Operators.Where<Observation>(f_, r_);
 
-            object w_(Observation @this) {
-                DataType cr_ = @this?.Effective;
-                object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
-                CqlDateTime ct_ = QICoreCommon_4_0_000.Instance.earliest(context, cs_);
-                return ct_;
+            object t_(Observation @this) {
+                DataType cm_ = @this?.Effective;
+                object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+                CqlDateTime co_ = QICoreCommon_4_0_000.Instance.earliest(context, cn_);
+                return co_;
             }
 
-            IEnumerable<Observation> x_ = context.Operators.SortBy<Observation>(v_, w_, System.ComponentModel.ListSortDirection.Ascending);
-            Observation y_ = context.Operators.First<Observation>(x_);
-            DataType z_ = y_?.Effective;
-            object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-            CqlDateTime ab_ = QICoreCommon_4_0_000.Instance.earliest(context, aa_);
-            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)? ac_ = (CqlTupleMetadata_FJEchIHcbcHRUXZAJNSdfScQb, f_, s_, ab_);
-            return ac_;
+            IEnumerable<Observation> u_ = context.Operators.SortBy<Observation>(s_, t_, System.ComponentModel.ListSortDirection.Ascending);
+            Observation v_ = context.Operators.First<Observation>(u_);
+            DataType w_ = v_?.Effective;
+            object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+            CqlDateTime y_ = QICoreCommon_4_0_000.Instance.earliest(context, x_);
+            (CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)? z_ = (CqlTupleMetadata_FJEchIHcbcHRUXZAJNSdfScQb, e_, q_, y_);
+            return z_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?> c_ = context.Operators.Select<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?>(a_, b_);
-        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?> d_ = context.Operators.Distinct<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?>(c_);
-        return d_;
+        IEnumerable<(CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?> c_ = context.Operators.SelectDistinct<Encounter, (CqlTupleMetadata, string EncounterId, CqlQuantity FirstSBPResult, CqlDateTime Timing)?>(a_, b_);
+        return c_;
     }
 
 

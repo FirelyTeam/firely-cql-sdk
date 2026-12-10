@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("DocumentationofCurrentMedicationsFHIR", "0.2.000")]
 public partial class DocumentationofCurrentMedicationsFHIR_0_2_000 : ILibrary, ISingleton<DocumentationofCurrentMedicationsFHIR_0_2_000>
 {
@@ -199,34 +199,32 @@ public partial class DocumentationofCurrentMedicationsFHIR_0_2_000 : ILibrary, I
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounter_during_day_of_Measurement_Period(context);
 
-        IEnumerable<Encounter> b_(Encounter QualifyingEncounter) {
+        bool? b_(Encounter QualifyingEncounter) {
             CqlCode d_ = this.Documentation_of_current_medications__procedure_(context);
             IEnumerable<CqlCode> e_ = context.Operators.ToList<CqlCode>(d_);
             IEnumerable<Procedure> f_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
             bool? g_(Procedure MedicationsDocumented) {
-                DataType k_ = MedicationsDocumented?.Performed;
-                object l_ = FHIRHelpers_4_3_000.Instance.ToValue(context, k_);
-                CqlInterval<CqlDateTime> m_ = QICoreCommon_2_0_000.Instance.toInterval(context, l_);
-                CqlDateTime n_ = context.Operators.End(m_);
-                Period o_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, o_);
-                bool? q_ = context.Operators.In<CqlDateTime>(n_, p_, (string)default);
-                Code<EventStatus> r_ = MedicationsDocumented?.StatusElement;
-                EventStatus? s_ = r_?.Value;
-                string t_ = context.Operators.Convert<string>(s_);
-                bool? u_ = context.Operators.Equal(t_, "completed");
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                DataType i_ = MedicationsDocumented?.Performed;
+                object j_ = FHIRHelpers_4_3_000.Instance.ToValue(context, i_);
+                CqlInterval<CqlDateTime> k_ = QICoreCommon_2_0_000.Instance.toInterval(context, j_);
+                CqlDateTime l_ = context.Operators.End(k_);
+                Period m_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> n_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, m_);
+                bool? o_ = context.Operators.In<CqlDateTime>(l_, n_, (string)default);
+                Code<EventStatus> p_ = MedicationsDocumented?.StatusElement;
+                EventStatus? q_ = p_?.Value;
+                string r_ = context.Operators.Convert<string>(q_);
+                bool? s_ = context.Operators.Equal(r_, "completed");
+                bool? t_ = context.Operators.And(o_, s_);
+                return t_;
             }
 
-            IEnumerable<Procedure> h_ = context.Operators.Where<Procedure>(f_, g_);
-            Encounter i_(Procedure MedicationsDocumented) => QualifyingEncounter;
-            IEnumerable<Encounter> j_ = context.Operators.Select<Procedure, Encounter>(h_, i_);
-            return j_;
+            bool? h_ = context.Operators.AnyRelated<Procedure>(f_, g_);
+            return h_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -241,62 +239,73 @@ public partial class DocumentationofCurrentMedicationsFHIR_0_2_000 : ILibrary, I
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounter_during_day_of_Measurement_Period(context);
 
-        IEnumerable<Encounter> b_(Encounter QualifyingEncounter) {
+        bool? b_(Encounter QualifyingEncounter) {
             CqlCode d_ = this.Documentation_of_current_medications__procedure_(context);
             IEnumerable<CqlCode> e_ = context.Operators.ToList<CqlCode>(d_);
             IEnumerable<Procedure> f_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedurenotdone"));
 
             bool? g_(Procedure MedicationsNotDocumented) {
+                List<Extension> i_ = MedicationsNotDocumented?.Extension;
 
-                bool? k_(Extension @this) {
-                    FhirUri af_ = @this?.UrlElement;
-                    string ag_ = FHIRHelpers_4_3_000.Instance.ToString(context, af_);
-                    bool? ah_ = context.Operators.Equal(ag_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return ah_;
+                bool? j_(Extension @this) {
+                    FhirUri ab_ = @this?.UrlElement;
+                    string ac_ = FHIRHelpers_4_3_000.Instance.ToString(context, ab_);
+                    bool? ad_ = context.Operators.Equal(ac_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return ad_;
                 }
 
-                IEnumerable<Extension> l_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(MedicationsNotDocumented is DomainResource
-                    ? (MedicationsNotDocumented as DomainResource).Extension
-                    : default), k_);
 
-                DataType m_(Extension @this) {
-                    DataType ai_ = @this?.Value;
-                    return ai_;
+                object k_(Extension @this) {
+                    DataType ae_ = @this?.Value;
+                    return ae_ switch
+                    {
+                        Base64Binary af_ => context.Operators.Convert<string>(af_.Value),
+                        FhirBoolean ag_ => ag_.Value,
+                        ContactPoint ah_ => ah_.ValueElement,
+                        Date ai_ => context.Operators.ConvertStringToDate(ai_.Value),
+                        FhirDateTime aj_ => context.Operators.Convert<CqlDateTime>(aj_),
+                        FhirDecimal ak_ => ak_.Value,
+                        Identifier al_ => al_.ValueElement,
+                        Instant am_ => context.Operators.Convert<CqlDateTime>(am_.Value),
+                        Money an_ => an_.ValueElement,
+                        Quantity ao_ => ao_.ValueElement,
+                        Time ap_ => context.Operators.ConvertStringToTime(ap_.Value),
+                        IValue<int?> aq_ => aq_.Value,
+                        UsageContext ar_ => ar_.Value,
+                        IValue<string> as_ => as_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> n_ = context.Operators.Select<Extension, DataType>(l_, m_);
-                DataType o_ = context.Operators.SingletonFrom<DataType>(n_);
-                FhirDateTime p_ = context.Operators.Convert<FhirDateTime>(o_);
-                CqlDateTime q_ = context.Operators.Convert<CqlDateTime>(p_);
-                Period r_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> s_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, r_);
-                bool? t_ = context.Operators.In<CqlDateTime>(q_, s_, (string)default);
-                Code<EventStatus> u_ = MedicationsNotDocumented?.StatusElement;
-                EventStatus? v_ = u_?.Value;
-                string w_ = context.Operators.Convert<string>(v_);
-                bool? x_ = context.Operators.Equal(w_, "not-done");
-                bool? y_ = context.Operators.And(t_, x_);
-                List<CodeableConcept> z_ = MedicationsNotDocumented?.ReasonCode;
+                IEnumerable<object> l_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)i_, j_, k_);
+                object m_ = context.Operators.SingletonFrom<object>(l_);
+                Period n_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, n_);
+                bool? p_ = context.Operators.In<CqlDateTime>((CqlDateTime)m_, o_, (string)default);
+                Code<EventStatus> q_ = MedicationsNotDocumented?.StatusElement;
+                EventStatus? r_ = q_?.Value;
+                string s_ = context.Operators.Convert<string>(r_);
+                bool? t_ = context.Operators.Equal(s_, "not-done");
+                bool? u_ = context.Operators.And(p_, t_);
+                List<CodeableConcept> v_ = MedicationsNotDocumented?.ReasonCode;
 
-                CqlConcept aa_(CodeableConcept @this) {
-                    CqlConcept aj_ = FHIRHelpers_4_3_000.Instance.ToConcept(context, @this);
-                    return aj_;
+                CqlConcept w_(CodeableConcept @this) {
+                    CqlConcept at_ = FHIRHelpers_4_3_000.Instance.ToConcept(context, @this);
+                    return at_;
                 }
 
-                IEnumerable<CqlConcept> ab_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)z_, aa_);
-                CqlValueSet ac_ = this.Medical_Reason(context);
-                bool? ad_ = context.Operators.ConceptsInValueSet(ab_, ac_);
-                bool? ae_ = context.Operators.And(y_, ad_);
-                return ae_;
+                IEnumerable<CqlConcept> x_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)v_, w_);
+                CqlValueSet y_ = this.Medical_Reason(context);
+                bool? z_ = context.Operators.ConceptsInValueSet(x_, y_);
+                bool? aa_ = context.Operators.And(u_, z_);
+                return aa_;
             }
 
-            IEnumerable<Procedure> h_ = context.Operators.Where<Procedure>(f_, g_);
-            Encounter i_(Procedure MedicationsNotDocumented) => QualifyingEncounter;
-            IEnumerable<Encounter> j_ = context.Operators.Select<Procedure, Encounter>(h_, i_);
-            return j_;
+            bool? h_ = context.Operators.AnyRelated<Procedure>(f_, g_);
+            return h_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 

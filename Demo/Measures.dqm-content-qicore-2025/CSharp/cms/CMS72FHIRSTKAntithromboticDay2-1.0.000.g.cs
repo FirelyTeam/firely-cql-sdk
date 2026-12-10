@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS72FHIRSTKAntithromboticDay2", "1.0.000")]
 public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISingleton<CMS72FHIRSTKAntithromboticDay2_1_0_000>
 {
@@ -146,130 +146,109 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             IEnumerable<object> d_ = TJCOverall_8_25_000.Instance.Intervention_Comfort_Measures(context);
 
             bool? e_(object ComfortMeasure) {
-
-                object i_() {
-
-                    bool ah_() {
-                        object al_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                        bool an_ = am_ is CqlDateTime;
-                        return an_;
-                    }
-
-
-                    bool ai_() {
-                        object ao_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        bool aq_ = ap_ is CqlInterval<CqlDateTime>;
-                        return aq_;
-                    }
-
-
-                    bool aj_() {
-                        object ar_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        bool at_ = as_ is CqlQuantity;
-                        return at_;
-                    }
-
-
-                    bool ak_() {
-                        object au_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                        bool aw_ = av_ is CqlInterval<CqlQuantity>;
-                        return aw_;
-                    }
-
-                    if (ah_())
+                object g_;
+                object y_ = ComfortMeasure is Procedure x_ ? x_.Performed : null;
+                object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                bool aa_ = z_ is CqlDateTime;
+                if (aa_)
+                {
+                    object ac_ = ComfortMeasure is Procedure ab_ ? ab_.Performed : null;
+                    object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                    g_ = ad_ as CqlDateTime;
+                }
+                else
+                {
+                    object af_ = ComfortMeasure is Procedure ae_ ? ae_.Performed : null;
+                    object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                    bool ah_ = ag_ is CqlQuantity;
+                    if (ah_)
                     {
-                        object ax_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                        return (ay_ as CqlDateTime) as object;
-                    }
-                    else if (ai_())
-                    {
-                        object az_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-                        return (ba_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (aj_())
-                    {
-                        object bb_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
-                        return (bc_ as CqlQuantity) as object;
-                    }
-                    else if (ak_())
-                    {
-                        object bd_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "performed");
-                        object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
-                        return (be_ as CqlInterval<CqlQuantity>) as object;
+                        object aj_ = ComfortMeasure is Procedure ai_ ? ai_.Performed : null;
+                        object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
+                        g_ = ak_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        object am_ = ComfortMeasure is Procedure al_ ? al_.Performed : null;
+                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+                        bool ao_ = an_ is CqlInterval<CqlDateTime>;
+                        if (ao_)
+                        {
+                            object aq_ = ComfortMeasure is Procedure ap_ ? ap_.Performed : null;
+                            object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
+                            g_ = ar_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            object at_ = ComfortMeasure is Procedure as_ ? as_.Performed : null;
+                            object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
+                            bool av_ = au_ is CqlInterval<CqlQuantity>;
+                            if (av_)
+                            {
+                                object ax_ = ComfortMeasure is Procedure aw_ ? aw_.Performed : null;
+                                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
+                                g_ = ay_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                g_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.toInterval(context, i_());
-                CqlDateTime k_ = context.Operators.Start(j_);
-                object l_ = context.Operators.LateBoundProperty<object>(ComfortMeasure, "authoredOn");
-                CqlDateTime m_ = context.Operators.LateBoundProperty<CqlDateTime>(l_, "value");
-                CqlInterval<CqlDateTime> n_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
-                CqlDateTime o_ = context.Operators.Start(n_);
-                CqlInterval<CqlDate> p_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, o_);
-                CqlDate q_ = p_?.low;
-                CqlDateTime r_ = context.Operators.ConvertDateToDateTime(q_);
-                CqlDateTime t_ = context.Operators.Start(n_);
-                CqlInterval<CqlDate> u_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, t_);
-                CqlDate v_ = u_?.high;
-                CqlDateTime w_ = context.Operators.ConvertDateToDateTime(v_);
-                CqlDateTime y_ = context.Operators.Start(n_);
-                CqlInterval<CqlDate> z_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, y_);
-                bool? aa_ = z_?.lowClosed;
-                CqlDateTime ac_ = context.Operators.Start(n_);
-                CqlInterval<CqlDate> ad_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ac_);
-                bool? ae_ = ad_?.highClosed;
-                CqlInterval<CqlDateTime> af_ = context.Operators.Interval(r_, w_, aa_, ae_);
-                bool? ag_ = context.Operators.In<CqlDateTime>(k_ ?? m_, af_, "day");
-                return ag_;
+                CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+                CqlDateTime i_ = context.Operators.Start(h_);
+                FhirDateTime k_ = ComfortMeasure is ServiceRequest j_ ? j_.AuthoredOnElement : null;
+                CqlDateTime l_ = context.Operators.Convert<CqlDateTime>(k_);
+                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
+                CqlDateTime n_ = context.Operators.Start(m_);
+                CqlInterval<CqlDate> o_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, n_);
+                CqlDate p_ = o_?.low;
+                CqlDateTime q_ = context.Operators.ConvertDateToDateTime(p_);
+                CqlDate r_ = o_?.high;
+                CqlDateTime s_ = context.Operators.ConvertDateToDateTime(r_);
+                bool? t_ = o_?.lowClosed;
+                bool? u_ = o_?.highClosed;
+                CqlInterval<CqlDateTime> v_ = context.Operators.Interval(q_, s_, t_, u_);
+                bool? w_ = context.Operators.In<CqlDateTime>(i_ ?? l_, v_, "day");
+                return w_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object ComfortMeasure) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<object>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
 
     [CqlExpressionDefinition("Thrombolytic Therapy Medication Or Procedures")]
-    public IEnumerable<object> Thrombolytic_Therapy_Medication_Or_Procedures(CqlContext context) =>
+    public IEnumerable<(CqlTupleMetadata, string id, object effective)?> Thrombolytic_Therapy_Medication_Or_Procedures(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Thrombolytic_Therapy_Medication_Or_Procedures, Thrombolytic_Therapy_Medication_Or_Procedures_Compute);
 
     private const long _cacheIndex_Thrombolytic_Therapy_Medication_Or_Procedures = 4283455175184797914L;
 
-    private IEnumerable<object> Thrombolytic_Therapy_Medication_Or_Procedures_Compute(CqlContext context)
+    private IEnumerable<(CqlTupleMetadata, string id, object effective)?> Thrombolytic_Therapy_Medication_Or_Procedures_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Thrombolytic_tPA_Therapy(context);
-        IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
-        IEnumerable<MedicationAdministration> c_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> a_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
 
-        IEnumerable<MedicationAdministration> d_(MedicationAdministration MR) {
-            IEnumerable<Medication> t_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationAdministration MR) {
+            IEnumerable<Medication> r_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? u_(Medication M) {
-                object y_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object z_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> aa_ = context.Operators.Split((string)z_, "/");
+            bool? s_(Medication M) {
+                Id u_ = M?.IdElement;
+                string v_ = u_?.Value;
+                DataType w_ = MR?.Medication;
+                FhirString y_ = w_ is ResourceReference x_ ? x_.ReferenceElement : null;
+                string z_ = y_?.Value;
+                IEnumerable<string> aa_ = context.Operators.Split(z_, "/");
                 string ab_ = context.Operators.Last<string>(aa_);
-                bool? ac_ = context.Operators.Equal(y_, ab_);
+                bool? ac_ = context.Operators.Equal(v_, ab_);
                 CodeableConcept ad_ = M?.Code;
                 CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ad_);
                 CqlValueSet af_ = this.Thrombolytic_tPA_Therapy(context);
@@ -278,14 +257,14 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
                 return ah_;
             }
 
-            IEnumerable<Medication> v_ = context.Operators.Where<Medication>(t_, u_);
-            MedicationAdministration w_(Medication M) => MR;
-            IEnumerable<MedicationAdministration> x_ = context.Operators.Select<Medication, MedicationAdministration>(v_, w_);
-            return x_;
+            bool? t_ = context.Operators.AnyRelated<Medication>(r_, s_);
+            return t_;
         }
 
-        IEnumerable<MedicationAdministration> e_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(c_, d_);
-        IEnumerable<MedicationAdministration> f_ = context.Operators.Union<MedicationAdministration>(b_, e_);
+        IEnumerable<MedicationAdministration> c_ = context.Operators.Where<MedicationAdministration>(a_, b_);
+        CqlValueSet d_ = this.Thrombolytic_tPA_Therapy(context);
+        IEnumerable<MedicationAdministration> e_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> f_ = context.Operators.Union<MedicationAdministration>(c_, e_);
 
         bool? g_(MedicationAdministration ThrombolyticMedication) {
             Code<MedicationAdministration.MedicationAdministrationStatusCodes> ai_ = ThrombolyticMedication?.StatusElement;
@@ -299,9 +278,8 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
             return am_;
         }
 
-        IEnumerable<MedicationAdministration> h_ = context.Operators.Where<MedicationAdministration>(f_, g_);
 
-        (CqlTupleMetadata, string id, object effective)? i_(MedicationAdministration ThrombolyticMedication) {
+        (CqlTupleMetadata, string id, object effective)? h_(MedicationAdministration ThrombolyticMedication) {
             Id an_ = ThrombolyticMedication?.IdElement;
             string ao_ = an_?.Value;
             DataType ap_ = ThrombolyticMedication?.Effective;
@@ -310,12 +288,12 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
             return ar_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, object effective)?> j_ = context.Operators.Select<MedicationAdministration, (CqlTupleMetadata, string id, object effective)?>(h_, i_);
-        IEnumerable<(CqlTupleMetadata, string id, object effective)?> k_ = context.Operators.Distinct<(CqlTupleMetadata, string id, object effective)?>(j_);
-        CqlValueSet l_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy(context);
-        IEnumerable<Procedure> m_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
+        IEnumerable<(CqlTupleMetadata, string id, object effective)?> i_ = context.Operators.WhereSelect<MedicationAdministration, (CqlTupleMetadata, string id, object effective)?>(f_, g_, h_);
+        IEnumerable<(CqlTupleMetadata, string id, object effective)?> j_ = context.Operators.Distinct<(CqlTupleMetadata, string id, object effective)?>(i_);
+        CqlValueSet k_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy(context);
+        IEnumerable<Procedure> l_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, k_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
-        bool? n_(Procedure ThrombolyticProcedure) {
+        bool? m_(Procedure ThrombolyticProcedure) {
             Code<EventStatus> as_ = ThrombolyticProcedure?.StatusElement;
             EventStatus? at_ = as_?.Value;
             string au_ = context.Operators.Convert<string>(at_);
@@ -323,9 +301,8 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
             return av_;
         }
 
-        IEnumerable<Procedure> o_ = context.Operators.Where<Procedure>(m_, n_);
 
-        (CqlTupleMetadata, string id, object effective)? p_(Procedure ThrombolyticProcedure) {
+        (CqlTupleMetadata, string id, object effective)? n_(Procedure ThrombolyticProcedure) {
             Id aw_ = ThrombolyticProcedure?.IdElement;
             string ax_ = aw_?.Value;
             DataType ay_ = ThrombolyticProcedure?.Performed;
@@ -334,10 +311,10 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
             return ba_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, object effective)?> q_ = context.Operators.Select<Procedure, (CqlTupleMetadata, string id, object effective)?>(o_, p_);
-        IEnumerable<(CqlTupleMetadata, string id, object effective)?> r_ = context.Operators.Distinct<(CqlTupleMetadata, string id, object effective)?>(q_);
-        IEnumerable<object> s_ = context.Operators.Union<object>(k_ as IEnumerable<object>, r_ as IEnumerable<object>);
-        return s_;
+        IEnumerable<(CqlTupleMetadata, string id, object effective)?> o_ = context.Operators.WhereSelect<Procedure, (CqlTupleMetadata, string id, object effective)?>(l_, m_, n_);
+        IEnumerable<(CqlTupleMetadata, string id, object effective)?> p_ = context.Operators.Distinct<(CqlTupleMetadata, string id, object effective)?>(o_);
+        IEnumerable<(CqlTupleMetadata, string id, object effective)?> q_ = context.Operators.Union<(CqlTupleMetadata, string id, object effective)?>(j_, p_);
+        return q_;
     }
 
 
@@ -351,109 +328,89 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
-            IEnumerable<object> d_ = this.Thrombolytic_Therapy_Medication_Or_Procedures(context);
+        bool? b_(Encounter IschemicStrokeEncounter) {
+            IEnumerable<(CqlTupleMetadata, string id, object effective)?> d_ = this.Thrombolytic_Therapy_Medication_Or_Procedures(context);
 
-            bool? e_(object ThrombolyticTherapy) {
-
-                object i_() {
-
-                    bool t_() {
-                        object z_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool aa_ = z_ is CqlDateTime;
-                        return aa_;
-                    }
-
-
-                    bool u_() {
-                        object ab_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool ac_ = ab_ is CqlInterval<CqlDateTime>;
-                        return ac_;
-                    }
-
-
-                    bool v_() {
-                        object ad_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool ae_ = ad_ is CqlQuantity;
-                        return ae_;
-                    }
-
-
-                    bool w_() {
-                        object af_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool ag_ = af_ is CqlInterval<CqlQuantity>;
-                        return ag_;
-                    }
-
-
-                    bool x_() {
-                        object ah_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool ai_ = ah_ is CqlDateTime;
-                        return ai_;
-                    }
-
-
-                    bool y_() {
-                        object aj_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        bool ak_ = aj_ is CqlInterval<CqlDateTime>;
-                        return ak_;
-                    }
-
-                    if (t_())
+            bool? e_((CqlTupleMetadata, string id, object effective)? ThrombolyticTherapy) {
+                object g_;
+                object q_ = ThrombolyticTherapy?.effective;
+                bool r_ = q_ is CqlDateTime;
+                if (r_)
+                {
+                    object s_ = ThrombolyticTherapy?.effective;
+                    g_ = s_ as CqlDateTime;
+                }
+                else
+                {
+                    object t_ = ThrombolyticTherapy?.effective;
+                    bool u_ = t_ is CqlDateTime;
+                    if (u_)
                     {
-                        object al_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (al_ as CqlDateTime) as object;
-                    }
-                    else if (u_())
-                    {
-                        object am_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (am_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (v_())
-                    {
-                        object an_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (an_ as CqlQuantity) as object;
-                    }
-                    else if (w_())
-                    {
-                        object ao_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (ao_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else if (x_())
-                    {
-                        object ap_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (ap_ as CqlDateTime) as object;
-                    }
-                    else if (y_())
-                    {
-                        object aq_ = context.Operators.LateBoundProperty<object>(ThrombolyticTherapy, "effective");
-                        return (aq_ as CqlInterval<CqlDateTime>) as object;
+                        object v_ = ThrombolyticTherapy?.effective;
+                        g_ = v_ as CqlDateTime;
                     }
                     else
                     {
-                        return null;
-                    };
+                        object w_ = ThrombolyticTherapy?.effective;
+                        bool x_ = w_ is CqlQuantity;
+                        if (x_)
+                        {
+                            object y_ = ThrombolyticTherapy?.effective;
+                            g_ = y_ as CqlQuantity;
+                        }
+                        else
+                        {
+                            object z_ = ThrombolyticTherapy?.effective;
+                            bool aa_ = z_ is CqlInterval<CqlDateTime>;
+                            if (aa_)
+                            {
+                                object ab_ = ThrombolyticTherapy?.effective;
+                                g_ = ab_ as CqlInterval<CqlDateTime>;
+                            }
+                            else
+                            {
+                                object ac_ = ThrombolyticTherapy?.effective;
+                                bool ad_ = ac_ is CqlInterval<CqlDateTime>;
+                                if (ad_)
+                                {
+                                    object ae_ = ThrombolyticTherapy?.effective;
+                                    g_ = ae_ as CqlInterval<CqlDateTime>;
+                                }
+                                else
+                                {
+                                    object af_ = ThrombolyticTherapy?.effective;
+                                    bool ag_ = af_ is CqlInterval<CqlQuantity>;
+                                    if (ag_)
+                                    {
+                                        object ah_ = ThrombolyticTherapy?.effective;
+                                        g_ = ah_ as CqlInterval<CqlQuantity>;
+                                    }
+                                    else
+                                    {
+                                        g_ = null;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.toInterval(context, i_());
+                CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+                CqlDateTime i_ = context.Operators.Start(h_);
+                CqlInterval<CqlDateTime> j_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
                 CqlDateTime k_ = context.Operators.Start(j_);
-                CqlInterval<CqlDateTime> l_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
-                CqlDateTime m_ = context.Operators.Start(l_);
-                CqlQuantity n_ = context.Operators.Quantity(24m, "hours");
-                CqlDateTime o_ = context.Operators.Subtract(m_, n_);
-                CqlDateTime q_ = context.Operators.End(l_);
-                CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, false);
-                bool? s_ = context.Operators.In<CqlDateTime>(k_, r_, (string)default);
-                return s_;
+                CqlQuantity l_ = context.Operators.Quantity(24m, "hours");
+                CqlDateTime m_ = context.Operators.Subtract(k_, l_);
+                CqlDateTime n_ = context.Operators.End(j_);
+                CqlInterval<CqlDateTime> o_ = context.Operators.Interval(m_, n_, true, false);
+                bool? p_ = context.Operators.In<CqlDateTime>(i_, o_, (string)default);
+                return p_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            Encounter g_(object ThrombolyticTherapy) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<object, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<(CqlTupleMetadata, string id, object effective)?>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -469,19 +426,18 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
         bool? b_(Encounter IschemicStrokeEncounter) {
-            IEnumerable<object> d_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, IschemicStrokeEncounter);
+            IEnumerable<Condition> d_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, IschemicStrokeEncounter);
 
-            bool? e_(object EncounterDiagnosis) {
-                object h_ = context.Operators.LateBoundProperty<object>(EncounterDiagnosis, "code");
-                CqlConcept i_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, h_ as CodeableConcept);
-                CqlValueSet j_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
-                bool? k_ = context.Operators.ConceptInValueSet(i_, j_);
-                return k_;
+            bool? e_(Condition EncounterDiagnosis) {
+                CodeableConcept g_ = EncounterDiagnosis?.Code;
+                CqlConcept h_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, g_);
+                CqlValueSet i_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
+                bool? j_ = context.Operators.ConceptInValueSet(h_, i_);
+                return j_;
             }
 
-            IEnumerable<object> f_ = context.Operators.Where<object>(d_, e_);
-            bool? g_ = context.Operators.Exists<object>(f_);
-            return g_;
+            bool? f_ = context.Operators.WhereAny<Condition>(d_, e_);
+            return f_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -500,59 +456,55 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
         bool? b_(Encounter IschemicStrokeEncounter) {
-            CqlValueSet h_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
-            IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+            CqlValueSet g_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
+            IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
-            bool? j_(Condition PriorTPA) {
-                FhirDateTime m_ = PriorTPA?.RecordedDateElement;
-                CqlDateTime n_ = context.Operators.Convert<CqlDateTime>(m_);
-                CqlInterval<CqlDateTime> o_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
-                bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
-                CodeableConcept q_ = PriorTPA?.VerificationStatus;
-                CqlConcept r_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
-                bool? s_ = context.Operators.Not((bool?)(r_ is null));
-                bool? t_ = context.Operators.And(p_, s_);
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
-                CqlCode w_ = QICoreCommon_4_0_000.Instance.refuted(context);
+            bool? i_(Condition PriorTPA) {
+                FhirDateTime k_ = PriorTPA?.RecordedDateElement;
+                CqlDateTime l_ = context.Operators.Convert<CqlDateTime>(k_);
+                CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
+                bool? n_ = context.Operators.In<CqlDateTime>(l_, m_, (string)default);
+                CodeableConcept o_ = PriorTPA?.VerificationStatus;
+                CqlConcept p_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, o_);
+                bool? q_ = context.Operators.Not((bool?)(p_ is null));
+                bool? r_ = context.Operators.And(n_, q_);
+                CqlCode s_ = QICoreCommon_4_0_000.Instance.refuted(context);
+                CqlConcept t_ = context.Operators.ConvertCodeToConcept(s_);
+                bool? u_ = context.Operators.Equivalent(p_, t_);
+                bool? v_ = context.Operators.Not(u_);
+                CqlCode w_ = QICoreCommon_4_0_000.Instance.entered_in_error(context);
                 CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
-                bool? y_ = context.Operators.Equivalent(v_, x_);
+                bool? y_ = context.Operators.Equivalent(p_, x_);
                 bool? z_ = context.Operators.Not(y_);
-                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
-                CqlCode ac_ = QICoreCommon_4_0_000.Instance.entered_in_error(context);
-                CqlConcept ad_ = context.Operators.ConvertCodeToConcept(ac_);
-                bool? ae_ = context.Operators.Equivalent(ab_, ad_);
-                bool? af_ = context.Operators.Not(ae_);
-                bool? ag_ = context.Operators.And(z_, af_);
-                bool? ah_ = context.Operators.Implies(t_, ag_);
-                return ah_;
+                bool? aa_ = context.Operators.And(v_, z_);
+                bool? ab_ = context.Operators.Implies(r_, aa_);
+                return ab_;
             }
 
-            IEnumerable<Condition> k_ = context.Operators.Where<Condition>(i_, j_);
-            bool? l_ = context.Operators.Exists<Condition>(k_);
-            return l_;
+            bool? j_ = context.Operators.WhereAny<Condition>(h_, i_);
+            return j_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
 
-        bool? e_(Encounter IschemicStrokeEncounter) {
-            IEnumerable<object> ai_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, IschemicStrokeEncounter);
+        bool? d_(Encounter IschemicStrokeEncounter) {
+            IEnumerable<Condition> ac_ = CQMCommon_4_1_000.Instance.encounterDiagnosis(context, IschemicStrokeEncounter);
 
-            bool? aj_(object EncounterDiagnosis) {
-                object am_ = context.Operators.LateBoundProperty<object>(EncounterDiagnosis, "code");
-                CqlConcept an_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, am_ as CodeableConcept);
-                CqlValueSet ao_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
-                bool? ap_ = context.Operators.ConceptInValueSet(an_, ao_);
-                return ap_;
+            bool? ad_(Condition EncounterDiagnosis) {
+                CodeableConcept af_ = EncounterDiagnosis?.Code;
+                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_);
+                CqlValueSet ah_ = this.Intravenous_or_Intraarterial_Thrombolytic_tPA_Therapy_Prior_to_Arrival(context);
+                bool? ai_ = context.Operators.ConceptInValueSet(ag_, ah_);
+                return ai_;
             }
 
-            IEnumerable<object> ak_ = context.Operators.Where<object>(ai_, aj_);
-            bool? al_ = context.Operators.Exists<object>(ak_);
-            return al_;
+            bool? ae_ = context.Operators.WhereAny<Condition>(ac_, ad_);
+            return ae_;
         }
 
-        IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(a_, e_);
-        IEnumerable<Encounter> g_ = context.Operators.Union<Encounter>(c_, f_);
-        return g_;
+        IEnumerable<Encounter> e_ = context.Operators.Where<Encounter>(a_, d_);
+        IEnumerable<Encounter> f_ = context.Operators.Union<Encounter>(c_, e_);
+        return f_;
     }
 
 
@@ -600,20 +552,21 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
-            CqlValueSet d_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
-            IEnumerable<MedicationAdministration> e_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
-            IEnumerable<MedicationAdministration> f_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        bool? b_(Encounter IschemicStrokeEncounter) {
+            IEnumerable<MedicationAdministration> d_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
 
-            IEnumerable<MedicationAdministration> g_(MedicationAdministration MR) {
-                IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            bool? e_(MedicationAdministration MR) {
+                IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-                bool? o_(Medication M) {
-                    object s_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object t_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> u_ = context.Operators.Split((string)t_, "/");
+                bool? m_(Medication M) {
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
                     string v_ = context.Operators.Last<string>(u_);
-                    bool? w_ = context.Operators.Equal(s_, v_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
                     CodeableConcept x_ = M?.Code;
                     CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
                     CqlValueSet z_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
@@ -622,14 +575,14 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
                     return ab_;
                 }
 
-                IEnumerable<Medication> p_ = context.Operators.Where<Medication>(n_, o_);
-                MedicationAdministration q_(Medication M) => MR;
-                IEnumerable<MedicationAdministration> r_ = context.Operators.Select<Medication, MedicationAdministration>(p_, q_);
-                return r_;
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
+                return n_;
             }
 
-            IEnumerable<MedicationAdministration> h_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(f_, g_);
-            IEnumerable<MedicationAdministration> i_ = context.Operators.Union<MedicationAdministration>(e_, h_);
+            IEnumerable<MedicationAdministration> f_ = context.Operators.Where<MedicationAdministration>(d_, e_);
+            CqlValueSet g_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
+            IEnumerable<MedicationAdministration> h_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+            IEnumerable<MedicationAdministration> i_ = context.Operators.Union<MedicationAdministration>(f_, h_);
 
             bool? j_(MedicationAdministration Antithrombotic) {
                 Code<MedicationAdministration.MedicationAdministrationStatusCodes> ac_ = Antithrombotic?.StatusElement;
@@ -649,29 +602,21 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
                 CqlInterval<CqlDate> an_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, am_);
                 CqlDate ao_ = an_?.low;
                 CqlDateTime ap_ = context.Operators.ConvertDateToDateTime(ao_);
-                CqlDateTime ar_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> as_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ar_);
-                CqlDate at_ = as_?.high;
-                CqlDateTime au_ = context.Operators.ConvertDateToDateTime(at_);
-                CqlDateTime aw_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> ax_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, aw_);
-                bool? ay_ = ax_?.lowClosed;
-                CqlDateTime ba_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> bb_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ba_);
-                bool? bc_ = bb_?.highClosed;
-                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(ap_, au_, ay_, bc_);
-                bool? be_ = context.Operators.In<CqlDateTime>(ak_, bd_, "day");
-                bool? bf_ = context.Operators.And(ag_, be_);
-                return bf_;
+                CqlDate aq_ = an_?.high;
+                CqlDateTime ar_ = context.Operators.ConvertDateToDateTime(aq_);
+                bool? as_ = an_?.lowClosed;
+                bool? at_ = an_?.highClosed;
+                CqlInterval<CqlDateTime> au_ = context.Operators.Interval(ap_, ar_, as_, at_);
+                bool? av_ = context.Operators.In<CqlDateTime>(ak_, au_, "day");
+                bool? aw_ = context.Operators.And(ag_, av_);
+                return aw_;
             }
 
-            IEnumerable<MedicationAdministration> k_ = context.Operators.Where<MedicationAdministration>(i_, j_);
-            Encounter l_(MedicationAdministration Antithrombotic) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> m_ = context.Operators.Select<MedicationAdministration, Encounter>(k_, l_);
-            return m_;
+            bool? k_ = context.Operators.AnyRelated<MedicationAdministration>(i_, j_);
+            return k_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -699,222 +644,229 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         CqlValueSet a_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
         IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> d_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationnotrequested"));
-        IEnumerable<MedicationRequest> e_ = context.Operators.Union<MedicationRequest>(b_, d_);
+        IEnumerable<MedicationRequest> c_ = context.Operators.Union<MedicationRequest>(b_, b_);
 
-        bool? f_(MedicationRequest NoAntithromboticOrder) {
-            List<CodeableConcept> w_ = NoAntithromboticOrder?.ReasonCode;
+        bool? d_(MedicationRequest NoAntithromboticOrder) {
+            List<CodeableConcept> r_ = NoAntithromboticOrder?.ReasonCode;
 
-            CqlConcept x_(CodeableConcept @this) {
-                CqlConcept at_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return at_;
+            CqlConcept s_(CodeableConcept @this) {
+                CqlConcept an_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return an_;
             }
 
-            IEnumerable<CqlConcept> y_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)w_, x_);
-            CqlValueSet z_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
-            bool? aa_ = context.Operators.ConceptsInValueSet(y_, z_);
+            IEnumerable<CqlConcept> t_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)r_, s_);
+            CqlValueSet u_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
+            bool? v_ = context.Operators.ConceptsInValueSet(t_, u_);
 
-            CqlConcept ac_(CodeableConcept @this) {
-                CqlConcept au_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return au_;
+            CqlConcept w_(CodeableConcept @this) {
+                CqlConcept ao_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return ao_;
             }
 
-            IEnumerable<CqlConcept> ad_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)w_, ac_);
-            CqlValueSet ae_ = this.Patient_Refusal(context);
-            bool? af_ = context.Operators.ConceptsInValueSet(ad_, ae_);
-            bool? ag_ = context.Operators.Or(aa_, af_);
-            Code<MedicationRequest.MedicationrequestStatus> ah_ = NoAntithromboticOrder?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? ai_ = ah_?.Value;
-            string aj_ = context.Operators.Convert<string>(ai_);
-            string[] ak_ = [
+            IEnumerable<CqlConcept> x_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)r_, w_);
+            CqlValueSet y_ = this.Patient_Refusal(context);
+            bool? z_ = context.Operators.ConceptsInValueSet(x_, y_);
+            bool? aa_ = context.Operators.Or(v_, z_);
+            Code<MedicationRequest.MedicationrequestStatus> ab_ = NoAntithromboticOrder?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? ac_ = ab_?.Value;
+            string ad_ = context.Operators.Convert<string>(ac_);
+            string[] ae_ = [
                 "active",
                 "completed",
             ];
-            bool? al_ = context.Operators.In<string>(aj_, (IEnumerable<string>)ak_);
-            bool? am_ = context.Operators.And(ag_, al_);
-            Code<MedicationRequest.MedicationRequestIntent> an_ = NoAntithromboticOrder?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? ao_ = an_?.Value;
-            string ap_ = context.Operators.Convert<string>(ao_);
-            string[] aq_ = [
+            bool? af_ = context.Operators.In<string>(ad_, (IEnumerable<string>)ae_);
+            bool? ag_ = context.Operators.And(aa_, af_);
+            Code<MedicationRequest.MedicationRequestIntent> ah_ = NoAntithromboticOrder?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+            string aj_ = context.Operators.Convert<string>(ai_);
+            string[] ak_ = [
                 "order",
                 "original-order",
                 "reflex-order",
                 "filler-order",
                 "instance-order",
             ];
-            bool? ar_ = context.Operators.In<string>(ap_, (IEnumerable<string>)aq_);
-            bool? as_ = context.Operators.And(am_, ar_);
-            return as_;
+            bool? al_ = context.Operators.In<string>(aj_, (IEnumerable<string>)ak_);
+            bool? am_ = context.Operators.And(ag_, al_);
+            return am_;
         }
 
-        IEnumerable<MedicationRequest> g_ = context.Operators.Where<MedicationRequest>(e_, f_);
 
-        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? h_(MedicationRequest NoAntithromboticOrder) {
-            Id av_ = NoAntithromboticOrder?.IdElement;
-            string aw_ = av_?.Value;
-            FhirDateTime ax_ = NoAntithromboticOrder?.AuthoredOnElement;
-            CqlDateTime ay_ = context.Operators.Convert<CqlDateTime>(ax_);
-            (CqlTupleMetadata, string id, CqlDateTime authoredOn)? az_ = (CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR, aw_, ay_);
-            return az_;
+        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? e_(MedicationRequest NoAntithromboticOrder) {
+            Id ap_ = NoAntithromboticOrder?.IdElement;
+            string aq_ = ap_?.Value;
+            FhirDateTime ar_ = NoAntithromboticOrder?.AuthoredOnElement;
+            CqlDateTime as_ = context.Operators.Convert<CqlDateTime>(ar_);
+            (CqlTupleMetadata, string id, CqlDateTime authoredOn)? at_ = (CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR, aq_, as_);
+            return at_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> i_ = context.Operators.Select<MedicationRequest, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(g_, h_);
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> j_ = context.Operators.Distinct<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(i_);
-        IEnumerable<MedicationRequest> l_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> m_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> f_ = context.Operators.WhereSelect<MedicationRequest, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(c_, d_, e_);
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> g_ = context.Operators.Distinct<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(f_);
+        IEnumerable<MedicationRequest> h_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> n_(MedicationRequest MR) {
-            IEnumerable<Medication> ba_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? i_(MedicationRequest MR) {
+            IEnumerable<Medication> au_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? bb_(Medication M) {
-                object bf_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object bg_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> bh_ = context.Operators.Split((string)bg_, "/");
-                string bi_ = context.Operators.Last<string>(bh_);
-                bool? bj_ = context.Operators.Equal(bf_, bi_);
-                CodeableConcept bk_ = M?.Code;
-                CqlConcept bl_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bk_);
-                CqlValueSet bm_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
-                bool? bn_ = context.Operators.ConceptInValueSet(bl_, bm_);
-                bool? bo_ = context.Operators.And(bj_, bn_);
-                return bo_;
+            bool? av_(Medication M) {
+                Id ax_ = M?.IdElement;
+                string ay_ = ax_?.Value;
+                DataType az_ = MR?.Medication;
+                FhirString bb_ = az_ is ResourceReference ba_ ? ba_.ReferenceElement : null;
+                string bc_ = bb_?.Value;
+                IEnumerable<string> bd_ = context.Operators.Split(bc_, "/");
+                string be_ = context.Operators.Last<string>(bd_);
+                bool? bf_ = context.Operators.Equal(ay_, be_);
+                CodeableConcept bg_ = M?.Code;
+                CqlConcept bh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bg_);
+                CqlValueSet bi_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
+                bool? bj_ = context.Operators.ConceptInValueSet(bh_, bi_);
+                bool? bk_ = context.Operators.And(bf_, bj_);
+                return bk_;
             }
 
-            IEnumerable<Medication> bc_ = context.Operators.Where<Medication>(ba_, bb_);
-            MedicationRequest bd_(Medication M) => MR;
-            IEnumerable<MedicationRequest> be_ = context.Operators.Select<Medication, MedicationRequest>(bc_, bd_);
-            return be_;
+            bool? aw_ = context.Operators.AnyRelated<Medication>(au_, av_);
+            return aw_;
         }
 
-        IEnumerable<MedicationRequest> o_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(m_, n_);
-        IEnumerable<MedicationRequest> p_ = context.Operators.Union<MedicationRequest>(l_, o_);
+        IEnumerable<MedicationRequest> j_ = context.Operators.Where<MedicationRequest>(h_, i_);
+        IEnumerable<MedicationRequest> k_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> l_ = context.Operators.Union<MedicationRequest>(j_, k_);
 
-        IEnumerable<MedicationRequest> q_(MedicationRequest MedReqAntithrombotic) {
-            IEnumerable<Task> bp_ = context.Operators.Retrieve<Task>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-taskrejected"));
+        bool? m_(MedicationRequest MedReqAntithrombotic) {
+            IEnumerable<Task> bl_ = context.Operators.Retrieve<Task>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-taskrejected"));
 
-            bool? bq_(Task TaskReject) {
-                ResourceReference bu_ = TaskReject?.Focus;
-                bool? bv_ = QICoreCommon_4_0_000.Instance.references(context, bu_, MedReqAntithrombotic);
-                CodeableConcept bw_ = TaskReject?.StatusReason;
-                CqlConcept bx_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bw_);
-                CqlValueSet by_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
-                bool? bz_ = context.Operators.ConceptInValueSet(bx_, by_);
-                CqlConcept cb_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bw_);
-                CqlValueSet cc_ = this.Patient_Refusal(context);
-                bool? cd_ = context.Operators.ConceptInValueSet(cb_, cc_);
-                bool? ce_ = context.Operators.Or(bz_, cd_);
-                bool? cf_ = context.Operators.And(bv_, ce_);
-                Code<MedicationRequest.MedicationrequestStatus> cg_ = MedReqAntithrombotic?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? ch_ = cg_?.Value;
-                string ci_ = context.Operators.Convert<string>(ch_);
-                string[] cj_ = [
+            bool? bm_(Task TaskReject) {
+                ResourceReference bo_ = TaskReject?.Focus;
+                bool? bp_ = QICoreCommon_4_0_000.Instance.references(context, bo_, MedReqAntithrombotic);
+                CodeableConcept bq_ = TaskReject?.StatusReason;
+                CqlConcept br_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bq_);
+                CqlValueSet bs_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
+                bool? bt_ = context.Operators.ConceptInValueSet(br_, bs_);
+                CqlValueSet bu_ = this.Patient_Refusal(context);
+                bool? bv_ = context.Operators.ConceptInValueSet(br_, bu_);
+                bool? bw_ = context.Operators.Or(bt_, bv_);
+                bool? bx_ = context.Operators.And(bp_, bw_);
+                Code<MedicationRequest.MedicationrequestStatus> by_ = MedReqAntithrombotic?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? bz_ = by_?.Value;
+                string ca_ = context.Operators.Convert<string>(bz_);
+                string[] cb_ = [
                     "active",
                     "completed",
                 ];
-                bool? ck_ = context.Operators.In<string>(ci_, (IEnumerable<string>)cj_);
-                CodeableConcept cl_ = TaskReject?.Code;
-                CqlConcept cm_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, cl_);
-                CqlCode cn_ = QICoreCommon_4_0_000.Instance.Fulfill(context);
-                CqlConcept co_ = context.Operators.ConvertCodeToConcept(cn_);
-                bool? cp_ = context.Operators.Equivalent(cm_, co_);
-                bool? cq_ = context.Operators.And(ck_, cp_);
-                bool? cr_ = context.Operators.And(cf_, cq_);
-                return cr_;
+                bool? cc_ = context.Operators.In<string>(ca_, (IEnumerable<string>)cb_);
+                CodeableConcept cd_ = TaskReject?.Code;
+                CqlConcept ce_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, cd_);
+                CqlCode cf_ = QICoreCommon_4_0_000.Instance.Fulfill(context);
+                CqlConcept cg_ = context.Operators.ConvertCodeToConcept(cf_);
+                bool? ch_ = context.Operators.Equivalent(ce_, cg_);
+                bool? ci_ = context.Operators.And(cc_, ch_);
+                bool? cj_ = context.Operators.And(bx_, ci_);
+                return cj_;
             }
 
-            IEnumerable<Task> br_ = context.Operators.Where<Task>(bp_, bq_);
-            MedicationRequest bs_(Task TaskReject) => MedReqAntithrombotic;
-            IEnumerable<MedicationRequest> bt_ = context.Operators.Select<Task, MedicationRequest>(br_, bs_);
-            return bt_;
+            bool? bn_ = context.Operators.AnyRelated<Task>(bl_, bm_);
+            return bn_;
         }
 
-        IEnumerable<MedicationRequest> r_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(p_, q_);
 
-        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? s_(MedicationRequest MedReqAntithrombotic) {
-            Id cs_ = MedReqAntithrombotic?.IdElement;
-            string ct_ = cs_?.Value;
-            FhirDateTime cu_ = MedReqAntithrombotic?.AuthoredOnElement;
-            CqlDateTime cv_ = context.Operators.Convert<CqlDateTime>(cu_);
-            (CqlTupleMetadata, string id, CqlDateTime authoredOn)? cw_ = (CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR, ct_, cv_);
-            return cw_;
+        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? n_(MedicationRequest MedReqAntithrombotic) {
+            Id ck_ = MedReqAntithrombotic?.IdElement;
+            string cl_ = ck_?.Value;
+            FhirDateTime cm_ = MedReqAntithrombotic?.AuthoredOnElement;
+            CqlDateTime cn_ = context.Operators.Convert<CqlDateTime>(cm_);
+            (CqlTupleMetadata, string id, CqlDateTime authoredOn)? co_ = (CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR, cl_, cn_);
+            return co_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> t_ = context.Operators.Select<MedicationRequest, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(r_, s_);
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> u_ = context.Operators.Distinct<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(t_);
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> v_ = context.Operators.Union<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(j_, u_);
-        return v_;
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> o_ = context.Operators.WhereSelect<MedicationRequest, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(l_, m_, n_);
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> p_ = context.Operators.Distinct<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(o_);
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> q_ = context.Operators.Union<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(g_, p_);
+        return q_;
     }
 
 
     [CqlExpressionDefinition("Reason For Not Administering Antithrombotic")]
-    public IEnumerable<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?> Reason_For_Not_Administering_Antithrombotic(CqlContext context) =>
+    public IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> Reason_For_Not_Administering_Antithrombotic(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Reason_For_Not_Administering_Antithrombotic, Reason_For_Not_Administering_Antithrombotic_Compute);
 
     private const long _cacheIndex_Reason_For_Not_Administering_Antithrombotic = 4621061554767489361L;
 
-    private IEnumerable<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?> Reason_For_Not_Administering_Antithrombotic_Compute(CqlContext context)
+    private IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> Reason_For_Not_Administering_Antithrombotic_Compute(CqlContext context)
     {
         CqlValueSet a_ = this.Antithrombotic_Therapy_for_Ischemic_Stroke(context);
         IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministrationnotdone"));
-        IEnumerable<MedicationAdministration> d_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministrationnotdone"));
-        IEnumerable<MedicationAdministration> e_ = context.Operators.Union<MedicationAdministration>(b_, d_);
+        IEnumerable<MedicationAdministration> c_ = context.Operators.Union<MedicationAdministration>(b_, b_);
 
-        bool? f_(MedicationAdministration MedicationAdm) {
-            List<CodeableConcept> k_ = MedicationAdm?.StatusReason;
+        bool? d_(MedicationAdministration MedicationAdm) {
+            List<CodeableConcept> h_ = MedicationAdm?.StatusReason;
 
-            CqlConcept l_(CodeableConcept @this) {
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return v_;
+            CqlConcept i_(CodeableConcept @this) {
+                CqlConcept r_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return r_;
             }
 
-            IEnumerable<CqlConcept> m_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, l_);
-            CqlValueSet n_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
-            bool? o_ = context.Operators.ConceptsInValueSet(m_, n_);
+            IEnumerable<CqlConcept> j_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)h_, i_);
+            CqlValueSet k_ = this.Medical_Reason_for_Not_Providing_Treatment(context);
+            bool? l_ = context.Operators.ConceptsInValueSet(j_, k_);
 
-            CqlConcept q_(CodeableConcept @this) {
-                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return w_;
+            CqlConcept m_(CodeableConcept @this) {
+                CqlConcept s_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return s_;
             }
 
-            IEnumerable<CqlConcept> r_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, q_);
-            CqlValueSet s_ = this.Patient_Refusal(context);
-            bool? t_ = context.Operators.ConceptsInValueSet(r_, s_);
-            bool? u_ = context.Operators.Or(o_, t_);
-            return u_;
+            IEnumerable<CqlConcept> n_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)h_, m_);
+            CqlValueSet o_ = this.Patient_Refusal(context);
+            bool? p_ = context.Operators.ConceptsInValueSet(n_, o_);
+            bool? q_ = context.Operators.Or(l_, p_);
+            return q_;
         }
 
-        IEnumerable<MedicationAdministration> g_ = context.Operators.Where<MedicationAdministration>(e_, f_);
 
-        (CqlTupleMetadata, string id, FhirDateTime authoredOn)? h_(MedicationAdministration MedicationAdm) {
-            Id x_ = MedicationAdm?.IdElement;
-            string y_ = x_?.Value;
+        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? e_(MedicationAdministration MedicationAdm) {
+            Id t_ = MedicationAdm?.IdElement;
+            string u_ = t_?.Value;
+            List<Extension> v_ = MedicationAdm?.Extension;
 
-            bool? z_(Extension @this) {
-                FhirUri ag_ = @this?.UrlElement;
-                string ah_ = FHIRHelpers_4_4_000.Instance.ToString(context, ag_);
-                bool? ai_ = context.Operators.Equal(ah_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                return ai_;
+            bool? w_(Extension @this) {
+                FhirUri ab_ = @this?.UrlElement;
+                string ac_ = FHIRHelpers_4_4_000.Instance.ToString(context, ab_);
+                bool? ad_ = context.Operators.Equal(ac_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                return ad_;
             }
 
-            IEnumerable<Extension> aa_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(MedicationAdm is DomainResource
-                ? (MedicationAdm as DomainResource).Extension
-                : default), z_);
 
-            DataType ab_(Extension @this) {
-                DataType aj_ = @this?.Value;
-                return aj_;
+            object x_(Extension @this) {
+                DataType ae_ = @this?.Value;
+                return ae_ switch
+                {
+                    Base64Binary af_ => context.Operators.Convert<string>(af_.Value),
+                    FhirBoolean ag_ => ag_.Value,
+                    ContactPoint ah_ => ah_.ValueElement,
+                    Date ai_ => context.Operators.ConvertStringToDate(ai_.Value),
+                    FhirDateTime aj_ => context.Operators.Convert<CqlDateTime>(aj_),
+                    FhirDecimal ak_ => ak_.Value,
+                    Identifier al_ => al_.ValueElement,
+                    Instant am_ => context.Operators.Convert<CqlDateTime>(am_.Value),
+                    Money an_ => an_.ValueElement,
+                    Quantity ao_ => ao_.ValueElement,
+                    Time ap_ => context.Operators.ConvertStringToTime(ap_.Value),
+                    IValue<int?> aq_ => aq_.Value,
+                    UsageContext ar_ => ar_.Value,
+                    IValue<string> as_ => as_.Value,
+                    _ => null,
+                };
             }
 
-            IEnumerable<DataType> ac_ = context.Operators.Select<Extension, DataType>(aa_, ab_);
-            DataType ad_ = context.Operators.SingletonFrom<DataType>(ac_);
-            FhirDateTime ae_ = context.Operators.Convert<FhirDateTime>(ad_);
-            (CqlTupleMetadata, string id, FhirDateTime authoredOn)? af_ = (CqlTupleMetadata_EOIGQCcgaQBFZACEUUODRVWXI, y_, ae_);
-            return af_;
+            IEnumerable<object> y_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)v_, w_, x_);
+            object z_ = context.Operators.SingletonFrom<object>(y_);
+            (CqlTupleMetadata, string id, CqlDateTime authoredOn)? aa_ = (CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR, u_, (CqlDateTime)z_);
+            return aa_;
         }
 
-        IEnumerable<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?> i_ = context.Operators.Select<MedicationAdministration, (CqlTupleMetadata, string id, FhirDateTime authoredOn)?>(g_, h_);
-        IEnumerable<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?> j_ = context.Operators.Distinct<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?>(i_);
-        return j_;
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> f_ = context.Operators.WhereSelect<MedicationAdministration, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(c_, d_, e_);
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> g_ = context.Operators.Distinct<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(f_);
+        return g_;
     }
 
 
@@ -927,11 +879,9 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     private IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> Documented_Reason_For_No_Antithrombotic_Ordered_Or_Administered_Compute(CqlContext context)
     {
         IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> a_ = this.Reason_For_Not_Ordering_Antithrombotic(context);
-        IEnumerable<(CqlTupleMetadata, string id, FhirDateTime authoredOn)?> b_ = this.Reason_For_Not_Administering_Antithrombotic(context);
-        IEnumerable<object> c_ = context.Operators.Union<object>(a_ as IEnumerable<object>, b_ as IEnumerable<object>);
-        (CqlTupleMetadata, string id, CqlDateTime authoredOn)? d_(object @object) => ((CqlTupleMetadata, string id, CqlDateTime authoredOn)?)@object;
-        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> e_ = context.Operators.Select<object, (CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(c_, d_);
-        return e_;
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> b_ = this.Reason_For_Not_Administering_Antithrombotic(context);
+        IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> c_ = context.Operators.Union<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(a_, b_);
+        return c_;
     }
 
 
@@ -945,38 +895,30 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> d_ = this.Documented_Reason_For_No_Antithrombotic_Ordered_Or_Administered(context);
 
             bool? e_((CqlTupleMetadata, string id, CqlDateTime authoredOn)? NoAntithrombotic) {
-                CqlDateTime i_ = NoAntithrombotic?.authoredOn;
-                CqlInterval<CqlDateTime> j_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
-                CqlDateTime k_ = context.Operators.Start(j_);
-                CqlInterval<CqlDate> l_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, k_);
-                CqlDate m_ = l_?.low;
+                CqlDateTime g_ = NoAntithrombotic?.authoredOn;
+                CqlInterval<CqlDateTime> h_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
+                CqlDateTime i_ = context.Operators.Start(h_);
+                CqlInterval<CqlDate> j_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, i_);
+                CqlDate k_ = j_?.low;
+                CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
+                CqlDate m_ = j_?.high;
                 CqlDateTime n_ = context.Operators.ConvertDateToDateTime(m_);
-                CqlDateTime p_ = context.Operators.Start(j_);
-                CqlInterval<CqlDate> q_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, p_);
-                CqlDate r_ = q_?.high;
-                CqlDateTime s_ = context.Operators.ConvertDateToDateTime(r_);
-                CqlDateTime u_ = context.Operators.Start(j_);
-                CqlInterval<CqlDate> v_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, u_);
-                bool? w_ = v_?.lowClosed;
-                CqlDateTime y_ = context.Operators.Start(j_);
-                CqlInterval<CqlDate> z_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, y_);
-                bool? aa_ = z_?.highClosed;
-                CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(n_, s_, w_, aa_);
-                bool? ac_ = context.Operators.In<CqlDateTime>(i_, ab_, "day");
-                return ac_;
+                bool? o_ = j_?.lowClosed;
+                bool? p_ = j_?.highClosed;
+                CqlInterval<CqlDateTime> q_ = context.Operators.Interval(l_, n_, o_, p_);
+                bool? r_ = context.Operators.In<CqlDateTime>(g_, q_, "day");
+                return r_;
             }
 
-            IEnumerable<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?> f_ = context.Operators.Where<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(d_, e_);
-            Encounter g_((CqlTupleMetadata, string id, CqlDateTime authoredOn)? NoAntithrombotic) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<(CqlTupleMetadata, string id, CqlDateTime authoredOn)?>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -991,20 +933,21 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
-            CqlValueSet d_ = this.Pharmacological_Contraindications_For_Antithrombotic_Therapy(context);
-            IEnumerable<MedicationAdministration> e_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
-            IEnumerable<MedicationAdministration> f_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        bool? b_(Encounter IschemicStrokeEncounter) {
+            IEnumerable<MedicationAdministration> d_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
 
-            IEnumerable<MedicationAdministration> g_(MedicationAdministration MR) {
-                IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            bool? e_(MedicationAdministration MR) {
+                IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-                bool? o_(Medication M) {
-                    object s_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object t_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> u_ = context.Operators.Split((string)t_, "/");
+                bool? m_(Medication M) {
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
                     string v_ = context.Operators.Last<string>(u_);
-                    bool? w_ = context.Operators.Equal(s_, v_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
                     CodeableConcept x_ = M?.Code;
                     CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
                     CqlValueSet z_ = this.Pharmacological_Contraindications_For_Antithrombotic_Therapy(context);
@@ -1013,14 +956,14 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
                     return ab_;
                 }
 
-                IEnumerable<Medication> p_ = context.Operators.Where<Medication>(n_, o_);
-                MedicationAdministration q_(Medication M) => MR;
-                IEnumerable<MedicationAdministration> r_ = context.Operators.Select<Medication, MedicationAdministration>(p_, q_);
-                return r_;
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
+                return n_;
             }
 
-            IEnumerable<MedicationAdministration> h_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(f_, g_);
-            IEnumerable<MedicationAdministration> i_ = context.Operators.Union<MedicationAdministration>(e_, h_);
+            IEnumerable<MedicationAdministration> f_ = context.Operators.Where<MedicationAdministration>(d_, e_);
+            CqlValueSet g_ = this.Pharmacological_Contraindications_For_Antithrombotic_Therapy(context);
+            IEnumerable<MedicationAdministration> h_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+            IEnumerable<MedicationAdministration> i_ = context.Operators.Union<MedicationAdministration>(f_, h_);
 
             bool? j_(MedicationAdministration PharmacologicalContraindications) {
                 Code<MedicationAdministration.MedicationAdministrationStatusCodes> ac_ = PharmacologicalContraindications?.StatusElement;
@@ -1040,29 +983,21 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
                 CqlInterval<CqlDate> an_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, am_);
                 CqlDate ao_ = an_?.low;
                 CqlDateTime ap_ = context.Operators.ConvertDateToDateTime(ao_);
-                CqlDateTime ar_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> as_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ar_);
-                CqlDate at_ = as_?.high;
-                CqlDateTime au_ = context.Operators.ConvertDateToDateTime(at_);
-                CqlDateTime aw_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> ax_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, aw_);
-                bool? ay_ = ax_?.lowClosed;
-                CqlDateTime ba_ = context.Operators.Start(al_);
-                CqlInterval<CqlDate> bb_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ba_);
-                bool? bc_ = bb_?.highClosed;
-                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(ap_, au_, ay_, bc_);
-                bool? be_ = context.Operators.In<CqlDateTime>(ak_, bd_, "day");
-                bool? bf_ = context.Operators.And(ag_, be_);
-                return bf_;
+                CqlDate aq_ = an_?.high;
+                CqlDateTime ar_ = context.Operators.ConvertDateToDateTime(aq_);
+                bool? as_ = an_?.lowClosed;
+                bool? at_ = an_?.highClosed;
+                CqlInterval<CqlDateTime> au_ = context.Operators.Interval(ap_, ar_, as_, at_);
+                bool? av_ = context.Operators.In<CqlDateTime>(ak_, au_, "day");
+                bool? aw_ = context.Operators.And(ag_, av_);
+                return aw_;
             }
 
-            IEnumerable<MedicationAdministration> k_ = context.Operators.Where<MedicationAdministration>(i_, j_);
-            Encounter l_(MedicationAdministration PharmacologicalContraindications) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> m_ = context.Operators.Select<MedicationAdministration, Encounter>(k_, l_);
-            return m_;
+            bool? k_ = context.Operators.AnyRelated<MedicationAdministration>(i_, j_);
+            return k_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -1077,56 +1012,48 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = TJCOverall_8_25_000.Instance.Ischemic_Stroke_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter IschemicStrokeEncounter) {
+        bool? b_(Encounter IschemicStrokeEncounter) {
             CqlValueSet d_ = this.INR(context);
             IEnumerable<Observation> e_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
 
             bool? f_(Observation INR) {
-                DataType j_ = INR?.Value;
-                object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
-                CqlQuantity l_ = context.Operators.ConvertDecimalToQuantity(3.5m);
-                bool? m_ = context.Operators.Greater(k_ as CqlQuantity, l_);
-                Code<ObservationStatus> n_ = INR?.StatusElement;
-                ObservationStatus? o_ = n_?.Value;
-                string p_ = context.Operators.Convert<string>(o_);
-                string[] q_ = [
+                DataType h_ = INR?.Value;
+                object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
+                CqlQuantity j_ = context.Operators.ConvertDecimalToQuantity(3.5m);
+                bool? k_ = context.Operators.Greater(i_ as CqlQuantity, j_);
+                Code<ObservationStatus> l_ = INR?.StatusElement;
+                ObservationStatus? m_ = l_?.Value;
+                string n_ = context.Operators.Convert<string>(m_);
+                string[] o_ = [
                     "final",
                     "amended",
                     "corrected",
                 ];
-                bool? r_ = context.Operators.In<string>(p_, (IEnumerable<string>)q_);
-                bool? s_ = context.Operators.And(m_, r_);
-                Instant t_ = INR?.IssuedElement;
-                DateTimeOffset? u_ = t_?.Value;
-                CqlDateTime v_ = context.Operators.Convert<CqlDateTime>(u_);
-                CqlInterval<CqlDateTime> w_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
-                CqlDateTime x_ = context.Operators.Start(w_);
-                CqlInterval<CqlDate> y_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, x_);
-                CqlDate z_ = y_?.low;
+                bool? p_ = context.Operators.In<string>(n_, (IEnumerable<string>)o_);
+                bool? q_ = context.Operators.And(k_, p_);
+                Instant r_ = INR?.IssuedElement;
+                DateTimeOffset? s_ = r_?.Value;
+                CqlDateTime t_ = context.Operators.Convert<CqlDateTime>(s_);
+                CqlInterval<CqlDateTime> u_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, IschemicStrokeEncounter);
+                CqlDateTime v_ = context.Operators.Start(u_);
+                CqlInterval<CqlDate> w_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, v_);
+                CqlDate x_ = w_?.low;
+                CqlDateTime y_ = context.Operators.ConvertDateToDateTime(x_);
+                CqlDate z_ = w_?.high;
                 CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(z_);
-                CqlDateTime ac_ = context.Operators.Start(w_);
-                CqlInterval<CqlDate> ad_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ac_);
-                CqlDate ae_ = ad_?.high;
-                CqlDateTime af_ = context.Operators.ConvertDateToDateTime(ae_);
-                CqlDateTime ah_ = context.Operators.Start(w_);
-                CqlInterval<CqlDate> ai_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, ah_);
-                bool? aj_ = ai_?.lowClosed;
-                CqlDateTime al_ = context.Operators.Start(w_);
-                CqlInterval<CqlDate> am_ = TJCOverall_8_25_000.Instance.calendarDayOfOrDayAfter(context, al_);
-                bool? an_ = am_?.highClosed;
-                CqlInterval<CqlDateTime> ao_ = context.Operators.Interval(aa_, af_, aj_, an_);
-                bool? ap_ = context.Operators.In<CqlDateTime>(v_, ao_, "day");
-                bool? aq_ = context.Operators.And(s_, ap_);
-                return aq_;
+                bool? ab_ = w_?.lowClosed;
+                bool? ac_ = w_?.highClosed;
+                CqlInterval<CqlDateTime> ad_ = context.Operators.Interval(y_, aa_, ab_, ac_);
+                bool? ae_ = context.Operators.In<CqlDateTime>(t_, ad_, "day");
+                bool? af_ = context.Operators.And(q_, ae_);
+                return af_;
             }
 
-            IEnumerable<Observation> g_ = context.Operators.Where<Observation>(e_, f_);
-            Encounter h_(Observation INR) => IschemicStrokeEncounter;
-            IEnumerable<Encounter> i_ = context.Operators.Select<Observation, Encounter>(g_, h_);
-            return i_;
+            bool? g_ = context.Operators.AnyRelated<Observation>(e_, f_);
+            return g_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -1226,10 +1153,6 @@ public partial class CMS72FHIRSTKAntithromboticDay2_1_0_000 : ILibrary, ISinglet
 
     private static CqlTupleMetadata CqlTupleMetadata_DeYYCcJRPXYVddOGVBSgSSNfR = new(
        [typeof(string), typeof(CqlDateTime)],
-       ["id", "authoredOn"]);
-
-    private static CqlTupleMetadata CqlTupleMetadata_EOIGQCcgaQBFZACEUUODRVWXI = new(
-       [typeof(string), typeof(FhirDateTime)],
        ["id", "authoredOn"]);
 
     #endregion CqlTupleMetadata Properties

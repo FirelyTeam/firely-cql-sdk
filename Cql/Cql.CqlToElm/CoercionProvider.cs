@@ -228,7 +228,16 @@ namespace Hl7.Cql.CqlToElm
                     lowClosedExpression = lowClosed,
                     highClosedExpression = highClosed
                 }.WithResultType(toInterval);
-                return interval;
+                // An interval selector is never null. Any other interval may be, and the converted interval is then
+                // null too, not an interval with null boundaries.
+                if (expression is Elm.Interval)
+                    return interval;
+                return new If
+                {
+                    condition = new IsNull { operand = expression }.WithResultType(SystemTypes.BooleanType),
+                    then = As(new Null().WithResultType(SystemTypes.AnyType), toInterval),
+                    @else = interval,
+                }.WithResultType(toInterval);
             }
         }
 
@@ -270,25 +279,81 @@ namespace Hl7.Cql.CqlToElm
                     return CoercionCost.ImplicitToClassType;
                 else return CoercionCost.Incompatible;
             }
-            else if ((Options.EnableIntervalPromotion ?? true)
+            else if ((Options.EnableIntervalPromotion ?? false)
                 && to is IntervalTypeSpecifier promotableInterval
                 && from is not IntervalTypeSpecifier
                 && CanBePromoted(from, promotableInterval))
                 return CoercionCost.IntervalPromotion;
-            else if (!(Options.DisableListDemotion ?? true)
+            else if (!(Options.DisableListDemotion ?? false)
                 && from is ListTypeSpecifier listType && CanBeDemoted(listType, to))
                 return CoercionCost.ListDemotion;
-            else if ((Options.EnableIntervalDemotion ?? true)
+            else if ((Options.EnableIntervalDemotion ?? false)
                 && from is IntervalTypeSpecifier demotableInterval
                 && to is not IntervalTypeSpecifier
                 && CanBeDemoted(demotableInterval, to))
                 return CoercionCost.IntervalDemotion;
-            else if (!(Options.DisableListPromotion ?? true)
+            else if (!(Options.DisableListPromotion ?? false)
                 && to is ListTypeSpecifier promotableListType && CanBePromoted(from, promotableListType))
                 return CoercionCost.ListPromotion;
             else
                 return CoercionCost.Incompatible;
         }
+
+        /// <summary>
+        /// Finds the type that values of both <paramref name="first"/> and <paramref name="second"/> can be
+        /// coerced to without a run-time type test, as the reference translator does for the branches of a
+        /// conditional: the other type when one is <c>Any</c>; the wider type when one is a subtype of the
+        /// other, or an alternative of it; the target of an implicit conversion between the two (including
+        /// list and interval conversions through their element and point types, and the promotions and
+        /// demotions the options allow); and otherwise a choice of both, flattened.
+        /// </summary>
+        /// <remarks>
+        /// No conversion is attempted when either type is a choice, since converting a choice to one of
+        /// its alternatives discards the others, and none between two tuple types, which the reference
+        /// translator also leaves as a choice.
+        /// </remarks>
+        internal TypeSpecifier FindCompatibleType(TypeSpecifier first, TypeSpecifier second)
+        {
+            if (first == SystemTypes.AnyType)
+                return second;
+            if (second == SystemTypes.AnyType)
+                return first;
+            if (Covers(first, second))
+                return first;
+            if (Covers(second, first))
+                return second;
+            if (first is not ChoiceTypeSpecifier && second is not ChoiceTypeSpecifier
+                && !(first is TupleTypeSpecifier && second is TupleTypeSpecifier))
+            {
+                if (IsImplicitlyConvertible(second, first))
+                    return first;
+                if (IsImplicitlyConvertible(first, second))
+                    return second;
+            }
+            return new ChoiceTypeSpecifier(ElmFactory.FlattenChoice(first).Concat(ElmFactory.FlattenChoice(second)).Distinct());
+        }
+
+        /// <summary>
+        /// Folds <see cref="FindCompatibleType(TypeSpecifier, TypeSpecifier)"/> over <paramref name="types"/>;
+        /// <c>Any</c> when there are none.
+        /// </summary>
+        internal TypeSpecifier FindCompatibleType(IEnumerable<TypeSpecifier> types) =>
+            types.Aggregate((TypeSpecifier)SystemTypes.AnyType, FindCompatibleType);
+
+        /// <summary>
+        /// Whether a value of <paramref name="other"/> is already a value of <paramref name="type"/>: a
+        /// subtype of it, or of one of its alternatives when it is a choice.
+        /// </summary>
+        private bool Covers(TypeSpecifier type, TypeSpecifier other) =>
+            IsSubtype(other, type)
+            || (type is ChoiceTypeSpecifier choice && ElmFactory.FlattenChoice(choice).Any(alternative => IsSubtype(other, alternative)));
+
+        /// <summary>
+        /// Whether <paramref name="from"/> converts to <paramref name="to"/> by an implicit conversion, promotion
+        /// or demotion; a cast is a run-time type test, not a conversion.
+        /// </summary>
+        private bool IsImplicitlyConvertible(TypeSpecifier from, TypeSpecifier to) =>
+            GetCoercionCost(from, to) is not (CoercionCost.Incompatible or CoercionCost.Cast);
 
         // All types exactly match Any
         internal bool IsExactMatch(TypeSpecifier from, TypeSpecifier to) =>
@@ -383,27 +448,45 @@ namespace Hl7.Cql.CqlToElm
                 // tuple, this also guarantees every to element is covered.
                 return true;
             }
-            else if (from == SystemTypes.IntegerType
-                && (to == SystemTypes.LongType || to == SystemTypes.DecimalType || to == SystemTypes.QuantityType))
-                return true;
-            else if (from == SystemTypes.LongType
-                && (to == SystemTypes.DecimalType || to == SystemTypes.QuantityType))
-                return true;
-            else if (from == SystemTypes.DecimalType
-                && to == SystemTypes.QuantityType)
-                return true;
-            else if (from == SystemTypes.DateType
-                && to == SystemTypes.DateTimeType)
-                return true;
-            else if (from == SystemTypes.CodeType
-                && to == SystemTypes.ConceptType)
-                return true;
-            else if (from == SystemTypes.ValueSetType
-                && to == SystemTypes.CodeType.ToListType())
+            else if (GetSystemImplicitConversionTargets(from).Any(t => t == to))
                 return true;
             else if (HasImplicitConversionThroughModel(from, to))
                 return true;
             return false;
+        }
+
+        // Single source of truth for system-level implicit conversions.
+        // Used by both HasImplicitConversion and GetImplicitConversionTargets.
+        // See https://cql.hl7.org/09-b-cqlreference.html#convert
+        private static IEnumerable<TypeSpecifier> GetSystemImplicitConversionTargets(TypeSpecifier from)
+        {
+            if (from == SystemTypes.IntegerType)
+            {
+                yield return SystemTypes.LongType;
+                yield return SystemTypes.DecimalType;
+                yield return SystemTypes.QuantityType;
+            }
+            else if (from == SystemTypes.LongType)
+            {
+                yield return SystemTypes.DecimalType;
+                yield return SystemTypes.QuantityType;
+            }
+            else if (from == SystemTypes.DecimalType)
+            {
+                yield return SystemTypes.QuantityType;
+            }
+            else if (from == SystemTypes.DateType)
+            {
+                yield return SystemTypes.DateTimeType;
+            }
+            else if (from == SystemTypes.CodeType)
+            {
+                yield return SystemTypes.ConceptType;
+            }
+            else if (from == SystemTypes.ValueSetType)
+            {
+                yield return SystemTypes.CodeType.ToListType();
+            }
         }
 
         internal bool IsSimpleType(TypeSpecifier typeSpecifier)
@@ -549,6 +632,122 @@ namespace Hl7.Cql.CqlToElm
                     ListTypeSpecifier list => $"List<{typeString(list.elementType)}>",
                     _ => null
                 };
+        }
+
+        /// <summary>
+        /// Returns all types that the given type can be implicitly converted to.
+        /// This includes both system-level implicit conversions (e.g., Code → Concept,
+        /// ValueSet → List&lt;Code&gt;), structural propagation for List and Interval types,
+        /// and model-level conversions (e.g., FHIR.CodeableConcept → Concept via FHIRHelpers).
+        /// </summary>
+        internal IEnumerable<TypeSpecifier> GetImplicitConversionTargets(TypeSpecifier from)
+        {
+            // System-level implicit conversions (shared with HasImplicitConversion)
+            foreach (var target in GetSystemImplicitConversionTargets(from))
+                yield return target;
+
+            if (from is ListTypeSpecifier listFrom)
+            {
+                // Propagate element-level conversion targets: List<X> → List<Y> for each Y in targets(X)
+                foreach (var elementTarget in GetImplicitConversionTargets(listFrom.elementType))
+                    yield return elementTarget.ToListType();
+            }
+            else if (from is IntervalTypeSpecifier intervalFrom)
+            {
+                // Propagate point-type conversion targets: Interval<X> → Interval<Y> for each Y in targets(X)
+                foreach (var pointTarget in GetImplicitConversionTargets(intervalFrom.pointType))
+                    yield return pointTarget.ToIntervalType();
+            }
+
+            // Model-level implicit conversions
+            if (from is NamedTypeSpecifier fromNts
+                && ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified)
+                && ModelProvider.TryGetConversionFunctions(fromQualified!, out var conversions))
+            {
+                foreach (var (to, _) in conversions!)
+                {
+                    var urlPrefixedName = ModelProvider.TryGetUrlPrefixedName(to);
+                    if (urlPrefixedName is not null)
+                    {
+                        yield return new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(urlPrefixedName) };
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Converts a value of a model type to the System value its model declares an implicit conversion to
+        /// (FHIR.date to Date through FHIRHelpers.ToDate, for example). A choice is converted alternative by
+        /// alternative, by its run-time type. A value whose type has no such conversion, or more than one, is
+        /// returned unchanged.
+        /// </summary>
+        /// <remarks>
+        /// For an operand declared as <c>Any</c>, which every type matches as a subtype, so that
+        /// <see cref="Coerce"/> never converts the argument, but whose operator only knows System values.
+        /// The expression is repeated once for every alternative of a choice, so pass a reference.
+        /// </remarks>
+        internal Expression ConvertModelValueToSystemValue(Expression expression)
+        {
+            var type = expression.resultTypeSpecifier;
+            if (type is not ChoiceTypeSpecifier)
+                return ModelConversionTarget(type) is { } target ? Coerce(expression, target).Result : expression;
+
+            var caseItems = ElmFactory.FlattenChoice(type)
+                .Distinct()
+                .Select(alternative => (alternative, target: ModelConversionTarget(alternative)))
+                .Where(conversion => conversion.target is not null)
+                .Select(conversion => new CaseItem
+                {
+                    when = new Is
+                    {
+                        operand = expression,
+                        isTypeSpecifier = conversion.alternative,
+                        isType = (conversion.alternative as NamedTypeSpecifier)?.name,
+                        locator = expression.locator,
+                    }.WithResultType(SystemTypes.BooleanType),
+                    then = AsType(Coerce(AsType(expression, conversion.alternative), conversion.target!).Result, SystemTypes.AnyType),
+                    locator = expression.locator,
+                }.WithResultType(SystemTypes.AnyType))
+                .ToArray();
+            if (caseItems.Length == 0)
+                return expression;
+            return new Case
+            {
+                caseItem = caseItems,
+                @else = AsType(expression, SystemTypes.AnyType),
+                locator = expression.locator,
+            }.WithResultType(SystemTypes.AnyType);
+
+            static Expression AsType(Expression operand, TypeSpecifier type) =>
+                operand.resultTypeSpecifier == type
+                    ? operand
+                    : new As
+                    {
+                        operand = operand,
+                        asTypeSpecifier = type,
+                        asType = (type as NamedTypeSpecifier)?.name,
+                        locator = operand.locator,
+                    }.WithResultType(type);
+        }
+
+        /// <summary>
+        /// The one type the model of <paramref name="from"/> declares an implicit conversion to, or
+        /// <see langword="null"/> when it declares none or several.
+        /// </summary>
+        private TypeSpecifier? ModelConversionTarget(TypeSpecifier from)
+        {
+            if (from is not NamedTypeSpecifier named
+                || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified)
+                || !ModelProvider.TryGetConversionFunctions(qualified!, out var conversions))
+                return null;
+            var targets = conversions!
+                .Select(conversion => ModelProvider.TryGetUrlPrefixedName(conversion.To))
+                .OfType<string>()
+                .Distinct()
+                .ToArray();
+            return targets is [var only]
+                ? new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(only) }
+                : null;
         }
 
         private int ListDegree(TypeSpecifier type) =>

@@ -64,8 +64,8 @@ namespace Hl7.Cql.Operators
         bool?                                    After(int? right,CqlInterval<int?>? left,string? precision);
         bool?                                    After(long? right,CqlInterval<long?>? left,string? precision);
         bool?                                    After(object? left,object? right,string? precision);
-        int?                                     Age(string precision);
-        int?                                     AgeAt(CqlDate? asOf, string precision);
+        int?                                     Age(string? precision);
+        int?                                     AgeAt(CqlDate? asOf, string? precision);
         TAccumulate?                             Aggregate<TSource, TAccumulate>(IEnumerable<TSource?>? source,Func<TAccumulate?, TSource?, TAccumulate?> lambda,TAccumulate? seed);
         bool?                                    AllTrue(IEnumerable<bool?> argument);
         bool?                                    AllTrue(IEnumerable<Lazy<bool?>> argument);
@@ -73,9 +73,11 @@ namespace Hl7.Cql.Operators
         bool?                                    And(bool? left, Lazy<bool?> right);
         bool?                                    And(Lazy<bool?> left, bool? right);
         bool?                                    And(Lazy<bool?> left, Lazy<bool?> right);
+        bool?                                    AnyRelated<T>(IEnumerable<T>? related, Func<T, bool?> suchThat);
         bool?                                    AnyTrue(IEnumerable<bool?> argument);
         bool?                                    AnyTrue(IEnumerable<Lazy<bool?>> argument);
         decimal?                                 Avg(IEnumerable<decimal?>? argument);
+        CqlQuantity?                             Avg(IEnumerable<CqlQuantity?>? argument);
         bool?                                    Before(CqlDate? right,CqlInterval<CqlDate?>? left,string? precision);
         bool?                                    Before(CqlDateTime? right,CqlInterval<CqlDateTime?>? left,string? precision);
         bool?                                    Before(CqlInterval<CqlDate?>? left,CqlDate? right,string? precision);
@@ -106,10 +108,10 @@ namespace Hl7.Cql.Operators
         bool?                                    Between(int? argument,int? low,int? high);
         bool?                                    Between(long? argument,long? low,long? high);
         bool?                                    Between(string? argument,string? low,string? high);
-        int?                                     CalculateAge(CqlDate? birthDate, string precision);
-        int?                                     CalculateAge(CqlDateTime? birthDate, string precision);
-        int?                                     CalculateAgeAt(CqlDate? birthDate,CqlDate? asOf,string precision);
-        int?                                     CalculateAgeAt(CqlDateTime? birthDate,CqlDateTime? asOf,string precision);
+        int?                                     CalculateAge(CqlDate? birthDate, string? precision);
+        int?                                     CalculateAge(CqlDateTime? birthDate, string? precision);
+        int?                                     CalculateAgeAt(CqlDate? birthDate,CqlDate? asOf,string? precision);
+        int?                                     CalculateAgeAt(CqlDateTime? birthDate,CqlDateTime? asOf,string? precision);
         bool?                                    CanConvertQuantity(CqlQuantity? argument, string? unit);
         int?                                     Ceiling(decimal? argument);
         int?                                     Ceiling(int? argument);
@@ -122,14 +124,16 @@ namespace Hl7.Cql.Operators
         /// <typeparam name="T">The type of the elements in the source collection.</typeparam>
         /// <param name="source">A collection of values to check for non-null elements.</param>
         /// <returns>The first non-null element in the collection, or null if all elements are null or the source is null.</returns>
+        /// <exception cref="ArgumentException">When <typeparamref name="T"/> is a non-nullable value type, which cannot represent null and therefore cannot satisfy CQL null semantics.</exception>
         /// <remarks>
         /// <para>Implements the CQL Coalesce operator.</para>
         /// <para>CQL Specification: §9.B Appendix B – CQL Reference, Nullological Operators: Coalesce</para>
         /// <para>Signature: <c>Coalesce&lt;T&gt;(arguments List&lt;T&gt;) T</c></para>
         /// <para>If all arguments evaluate to null, the result is null.</para>
+        /// <para><strong>Note:</strong> <typeparamref name="T"/> must be a reference type or <c>Nullable&lt;U&gt;</c> (e.g., <c>Coalesce&lt;int?&gt;</c>). Instantiating with a non-nullable value type (e.g., <c>Coalesce&lt;int&gt;</c>) throws <see cref="ArgumentException"/>.</para>
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#coalesce">CQL Specification §9.B - Coalesce</seealso>
-        T?                                       Coalesce<T>(IEnumerable<T>? source) where T : class;
+        T?                                       Coalesce<T>(IEnumerable<T>? source);
 
         /// <summary>
         /// Returns the first non-null result in a list of nullable value type arguments.
@@ -142,8 +146,10 @@ namespace Hl7.Cql.Operators
         /// <para>CQL Specification: §9.B Appendix B – CQL Reference, Nullological Operators: Coalesce</para>
         /// <para>Signature: <c>Coalesce&lt;T&gt;(arguments List&lt;T&gt;) T</c></para>
         /// <para>If all arguments evaluate to null, the result is null.</para>
+        /// <para><strong>Deprecated:</strong> Use <see cref="Coalesce{T}"/> with <c>T = Nullable&lt;U&gt;</c> instead; it is no longer constrained to reference types.</para>
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#coalesce">CQL Specification §9.B - Coalesce</seealso>
+        [Obsolete("Use Coalesce<T> with T = Nullable<U> instead. The class constraint on Coalesce<T> has been removed.", false)]
         T?                                       CoalesceValueTypes<T>(IEnumerable<T?>? source) where T : struct;
         bool?                                    CodeInList(CqlCode? element, IEnumerable<CqlCode>? argument);
         bool?                                    CodeInValueSet(CqlCode? code, CqlValueSet? valueSet);
@@ -193,6 +199,7 @@ namespace Hl7.Cql.Operators
         string?                                  ConvertLongToString(long? i);
         CqlQuantity?                             ConvertQuantity(CqlQuantity? argument, string? unit);
         string?                                  ConvertQuantityToString(CqlQuantity? q);
+        CqlQuantity?                             ConvertRatioToQuantity(CqlRatio? r);
         string?                                  ConvertRatioToString(CqlRatio? r);
         bool?                                    ConvertsToBoolean(object? o);
         bool?                                    ConvertsToDate(object? o);
@@ -201,6 +208,7 @@ namespace Hl7.Cql.Operators
         bool?                                    ConvertsToInteger(object? o);
         bool?                                    ConvertsToLong(object? o);
         bool?                                    ConvertsToQuantity(object? o);
+        bool?                                    ConvertsToRatio(object? o);
         bool?                                    ConvertsToString(object? o);
         bool?                                    ConvertsToTime(object? o);
         bool?                                    ConvertStringToBoolean(string? s);
@@ -210,6 +218,7 @@ namespace Hl7.Cql.Operators
         int?                                     ConvertStringToInteger(string? s);
         long?                                    ConvertStringToLong(string? s);
         CqlQuantity?                             ConvertStringToQuantity(string? s);
+        CqlRatio?                                ConvertStringToRatio(string? s);
         CqlTime?                                 ConvertStringToTime(string? s);
         string?                                  ConvertTimeToString(CqlTime? t);
         int?                                     Count<T>(IEnumerable<T>? source);
@@ -230,9 +239,9 @@ namespace Hl7.Cql.Operators
         int?                                     DurationBetween(CqlDateTime? low,CqlDateTime? high,string? precision);
         int?                                     DurationBetween(CqlTime? low,CqlTime? high,string? precision);
         bool?                                    ElementIncludedInList<T>(T left, IEnumerable<T> right);
-        bool?                                    ElementProperlyIncludedInInterval(CqlDate left,CqlInterval<CqlDate>? right,string precision);
-        bool?                                    ElementProperlyIncludedInInterval(CqlDateTime left,CqlInterval<CqlDateTime>? right,string precision);
-        bool?                                    ElementProperlyIncludedInInterval(CqlTime left,CqlInterval<CqlTime>? right,string precision);
+        bool?                                    ElementProperlyIncludedInInterval(CqlDate left,CqlInterval<CqlDate>? right,string? precision);
+        bool?                                    ElementProperlyIncludedInInterval(CqlDateTime left,CqlInterval<CqlDateTime>? right,string? precision);
+        bool?                                    ElementProperlyIncludedInInterval(CqlTime left,CqlInterval<CqlTime>? right,string? precision);
         bool?                                    ElementProperlyIncludedInInterval<T>(T left, CqlInterval<T>? right);
         bool?                                    ElementProperlyIncludedInList<T>(T left, IEnumerable<T> right);
         CqlDate?                                 End(CqlInterval<CqlDate?>? argument);
@@ -303,15 +312,15 @@ namespace Hl7.Cql.Operators
         CqlInterval<decimal?>?                   Interval(decimal? low,decimal? high,bool? lowClosed,bool? highClosed);
         CqlInterval<int?>?                       Interval(int? low,int? high,bool? lowClosed,bool? highClosed);
         CqlInterval<long?>?                      Interval(long? low,long? high,bool? lowClosed,bool? highClosed);
-        bool?                                    IntervalIncludedIn<T>(CqlInterval<T>? smaller,CqlInterval<T>? larger,string precision);
+        bool?                                    IntervalIncludedIn<T>(CqlInterval<T>? smaller,CqlInterval<T>? larger,string? precision);
         bool?                                    IntervalIncludesElement<T>(CqlInterval<T>? interval,T t,string? precision);
-        bool?                                    IntervalIncludesInterval<T>(CqlInterval<T>? larger,CqlInterval<T>? smaller,string precision);
-        bool?                                    IntervalProperlyIncludedInInterval<T>(CqlInterval<T>? left,CqlInterval<T>? right,string precision);
-        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlDate>? left,CqlDate right,string precision);
-        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlDateTime>? left,CqlDateTime right,string precision);
-        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlTime>? left,CqlTime right,string precision);
+        bool?                                    IntervalIncludesInterval<T>(CqlInterval<T>? larger,CqlInterval<T>? smaller,string? precision);
+        bool?                                    IntervalProperlyIncludedInInterval<T>(CqlInterval<T>? left,CqlInterval<T>? right,string? precision);
+        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlDate>? left,CqlDate right,string? precision);
+        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlDateTime>? left,CqlDateTime right,string? precision);
+        bool?                                    IntervalProperlyIncludesElement(CqlInterval<CqlTime>? left,CqlTime right,string? precision);
         bool?                                    IntervalProperlyIncludesElement<T>(CqlInterval<T>? left, T right);
-        bool?                                    IntervalProperlyIncludesInterval<T>(CqlInterval<T>? left,CqlInterval<T>? right,string precision);
+        bool?                                    IntervalProperlyIncludesInterval<T>(CqlInterval<T>? left,CqlInterval<T>? right,string? precision);
         decimal?                                 IntervalSize(CqlInterval<decimal?>? argument);
         int?                                     IntervalSize(CqlInterval<int?>? argument);
         long?                                    IntervalSize(CqlInterval<long?>? argument);
@@ -367,7 +376,6 @@ namespace Hl7.Cql.Operators
         bool?                                    IsTrue(bool? b);
         T?                                       Last<T>(IEnumerable<T> enumerable);
         int?                                     LastPositionOf(string? argument, string? pattern);
-        T                                        LateBoundProperty<T>(object? source, string propertyName);
         int?                                     Length(string argument);
         int?                                     Length<T>(IEnumerable<T>? list);
         bool?                                    Less(object? left, object? right);
@@ -397,6 +405,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Median(IEnumerable<decimal?> source);
         int?                                     Median(IEnumerable<int?> source);
         long?                                    Median(IEnumerable<long?> source);
+        CqlQuantity?                             Median(IEnumerable<CqlQuantity?>? source);
         bool?                                    Meets(CqlInterval<CqlDate?>? left,CqlInterval<CqlDate?>? right,string? precision);
         bool?                                    Meets(CqlInterval<CqlDateTime?>? left,CqlInterval<CqlDateTime?>? right,string? precision);
         bool?                                    Meets(CqlInterval<CqlQuantity?>? left,CqlInterval<CqlQuantity?>? right,string? precision);
@@ -518,9 +527,15 @@ namespace Hl7.Cql.Operators
         bool?                                    SamePrecision(CqlDateTime? left, CqlDateTime? right);
         bool?                                    SamePrecision(CqlTime? left, CqlTime? right);
         IEnumerable<TR>?                         Select<T, TR>(IEnumerable<T?>? source, Func<T?, TR> select);
+        IEnumerable<TR>?                         SelectDistinct<T, TR>(IEnumerable<T?>? source, Func<T?, TR> select);
         IEnumerable<TResult>?                    SelectMany<TSource, TResult>(IEnumerable<TSource>? source, Func<TSource, IEnumerable<TResult>> collectionSelector);
         IEnumerable<TResult>?                    SelectManyResults<TSource, TCollection, TResult>(IEnumerable<TSource>? source,Func<TSource, IEnumerable<TCollection>> collectionSelector,Func<TSource, TCollection, TResult> resultSelector);
+        IEnumerable<TR>?                         SelectWhere<T, TR>(IEnumerable<T?>? source, Func<T?, TR> select, Func<TR, bool?> lambda);
         T?                                       SingletonFrom<T>(IEnumerable<T>? source);
+        CqlQuantity?                             Size(CqlInterval<CqlQuantity?>? argument);
+        decimal?                                 Size(CqlInterval<decimal?>? argument);
+        int?                                     Size(CqlInterval<int?>? argument);
+        long?                                    Size(CqlInterval<long?>? argument);
         IEnumerable<T>?                          Slice<T>(IEnumerable<T>? source,int? startIndex,int? endIndex);
         IEnumerable<T>?                          SortBy<T>(IEnumerable<T>? source,Func<T, object> sortByExpr,ListSortDirection order);
         IEnumerable<string>?                     Split(string stringToSplit, string separator);
@@ -569,6 +584,7 @@ namespace Hl7.Cql.Operators
         CqlTime?                                 TimeComponent(CqlDateTime? argument);
         CqlTime?                                 TimeOfDay();
         decimal?                                 TimezoneOffsetFrom(CqlDateTime? argument);
+        IEnumerable<string>?                     ToChars(string? argument);
         CqlInterval<CqlDate?>?                   ToClosed(CqlInterval<CqlDate?>? interval);
         CqlInterval<CqlDateTime?>?               ToClosed(CqlInterval<CqlDateTime?>? interval);
         CqlInterval<CqlQuantity?>?               ToClosed(CqlInterval<CqlQuantity?>? interval);
@@ -592,6 +608,8 @@ namespace Hl7.Cql.Operators
         CqlQuantity?                             Variance(IEnumerable<CqlQuantity?>? argument);
         decimal?                                 Variance(IEnumerable<decimal?>? argument);
         IEnumerable<T>?                          Where<T>(IEnumerable<T>? source, Func<T, bool?> lambda);
+        bool?                                    WhereAny<T>(IEnumerable<T>? source, Func<T, bool?> lambda);
+        IEnumerable<TR>?                         WhereSelect<T, TR>(IEnumerable<T>? source, Func<T, bool?> lambda, Func<T?, TR> select);
         CqlQuantity?                             Width(CqlInterval<CqlQuantity?>? @this);
         decimal?                                 Width(CqlInterval<decimal?>? @this);
         int?                                     Width(CqlInterval<int?>? @this);

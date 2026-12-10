@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS157FHIRPainIntensityQuantified", "1.0.000")]
 public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISingleton<CMS157FHIRPainIntensityQuantified_1_0_000>
 {
@@ -114,84 +114,70 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
             CqlDateTime f_ = context.Operators.Start(e_);
             CqlQuantity g_ = context.Operators.Quantity(31m, "days");
             CqlDateTime h_ = context.Operators.Subtract(f_, g_);
-            CqlDateTime j_ = context.Operators.End(e_);
-            CqlInterval<CqlDateTime> k_ = context.Operators.Interval(h_, j_, true, true);
-
-            object l_() {
-
-                bool u_() {
-                    DataType y_ = ChemoAdministration?.Performed;
-                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                    bool aa_ = z_ is CqlDateTime;
-                    return aa_;
-                }
-
-
-                bool v_() {
+            CqlDateTime i_ = context.Operators.End(e_);
+            CqlInterval<CqlDateTime> j_ = context.Operators.Interval(h_, i_, true, true);
+            object k_;
+            DataType t_ = ChemoAdministration?.Performed;
+            object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+            bool v_ = u_ is CqlDateTime;
+            if (v_)
+            {
+                DataType w_ = ChemoAdministration?.Performed;
+                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                k_ = x_ as CqlDateTime;
+            }
+            else
+            {
+                DataType y_ = ChemoAdministration?.Performed;
+                object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                bool aa_ = z_ is CqlQuantity;
+                if (aa_)
+                {
                     DataType ab_ = ChemoAdministration?.Performed;
                     object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                    bool ad_ = ac_ is CqlInterval<CqlDateTime>;
-                    return ad_;
-                }
-
-
-                bool w_() {
-                    DataType ae_ = ChemoAdministration?.Performed;
-                    object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                    bool ag_ = af_ is CqlQuantity;
-                    return ag_;
-                }
-
-
-                bool x_() {
-                    DataType ah_ = ChemoAdministration?.Performed;
-                    object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                    bool aj_ = ai_ is CqlInterval<CqlQuantity>;
-                    return aj_;
-                }
-
-                if (u_())
-                {
-                    DataType ak_ = ChemoAdministration?.Performed;
-                    object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                    return (al_ as CqlDateTime) as object;
-                }
-                else if (v_())
-                {
-                    DataType am_ = ChemoAdministration?.Performed;
-                    object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                    return (an_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (w_())
-                {
-                    DataType ao_ = ChemoAdministration?.Performed;
-                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                    return (ap_ as CqlQuantity) as object;
-                }
-                else if (x_())
-                {
-                    DataType aq_ = ChemoAdministration?.Performed;
-                    object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                    return (ar_ as CqlInterval<CqlQuantity>) as object;
+                    k_ = ac_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ad_ = ChemoAdministration?.Performed;
+                    object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+                    bool af_ = ae_ is CqlInterval<CqlDateTime>;
+                    if (af_)
+                    {
+                        DataType ag_ = ChemoAdministration?.Performed;
+                        object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                        k_ = ah_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType ai_ = ChemoAdministration?.Performed;
+                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                        bool ak_ = aj_ is CqlInterval<CqlQuantity>;
+                        if (ak_)
+                        {
+                            DataType al_ = ChemoAdministration?.Performed;
+                            object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                            k_ = am_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            k_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_());
-            bool? n_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, m_, (string)default);
-            Code<EventStatus> o_ = ChemoAdministration?.StatusElement;
-            EventStatus? p_ = o_?.Value;
-            string q_ = context.Operators.Convert<string>(p_);
-            string[] r_ = [
+            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_);
+            bool? m_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, l_, (string)default);
+            Code<EventStatus> n_ = ChemoAdministration?.StatusElement;
+            EventStatus? o_ = n_?.Value;
+            string p_ = context.Operators.Convert<string>(o_);
+            string[] q_ = [
                 "completed",
                 "in-progress",
             ];
-            bool? s_ = context.Operators.In<string>(q_, (IEnumerable<string>)r_);
-            bool? t_ = context.Operators.And(n_, s_);
-            return t_;
+            bool? r_ = context.Operators.In<string>(p_, (IEnumerable<string>)q_);
+            bool? s_ = context.Operators.And(m_, r_);
+            return s_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
@@ -213,331 +199,260 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
         IEnumerable<Encounter> d_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
         IEnumerable<Encounter> e_ = context.Operators.Union<Encounter>(b_, d_);
         IEnumerable<Procedure> f_ = this.Chemotherapy_Within_31_Days_Prior_and_During_Measurement_Period(context);
-        CqlValueSet h_ = this.Cancer(context);
-        IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> l_ = context.Operators.Union<object>(i_ as IEnumerable<object>, k_ as IEnumerable<object>);
-        IEnumerable<ValueTuple<Encounter, Procedure, Procedure, object>> m_ = context.Operators.CrossJoin<Encounter, Procedure, Procedure, object>(e_, f_, f_, l_);
+        CqlValueSet g_ = this.Cancer(context);
+        IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+        IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> j_ = context.Operators.Union<Condition>(h_, i_);
+        IEnumerable<ValueTuple<Encounter, Procedure, Procedure, Condition>> k_ = context.Operators.CrossJoin<Encounter, Procedure, Procedure, Condition>(e_, f_, f_, j_);
 
-        (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)? n_(ValueTuple<Encounter, Procedure, Procedure, object> _valueTuple) {
-            (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)? u_ = (CqlTupleMetadata_HUZMaBjXYCAiGTiLLUTReObKb, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4);
-            return u_;
+        (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)? l_(ValueTuple<Encounter, Procedure, Procedure, Condition> _valueTuple) {
+            (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)? q_ = (CqlTupleMetadata_BbTIICcXRIYUQAVPLggHEjGOe, _valueTuple.Item1, _valueTuple.Item2, _valueTuple.Item3, _valueTuple.Item4);
+            return q_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)?> o_ = context.Operators.Select<ValueTuple<Encounter, Procedure, Procedure, object>, (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)?>(m_, n_);
 
-        bool? p_((CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)? tuple_gjjpxhacftczdvrnpdupakjlc) {
-            CqlInterval<CqlDateTime> v_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, tuple_gjjpxhacftczdvrnpdupakjlc?.CancerDx);
-            Period w_ = tuple_gjjpxhacftczdvrnpdupakjlc?.FaceToFaceOrTelehealthEncounter?.Period;
-            CqlInterval<CqlDateTime> x_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            bool? y_ = context.Operators.Overlaps(v_, x_, "day");
-
-            object z_() {
-
-                bool cc_() {
-                    DataType cg_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
-                    bool ci_ = ch_ is CqlDateTime;
-                    return ci_;
-                }
-
-
-                bool cd_() {
-                    DataType cj_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
-                    bool cl_ = ck_ is CqlInterval<CqlDateTime>;
-                    return cl_;
-                }
-
-
-                bool ce_() {
-                    DataType cm_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
-                    bool co_ = cn_ is CqlQuantity;
-                    return co_;
-                }
-
-
-                bool cf_() {
-                    DataType cp_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                    bool cr_ = cq_ is CqlInterval<CqlQuantity>;
-                    return cr_;
-                }
-
-                if (cc_())
+        bool? m_((CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)? tuple_eweddbdxxszcpujsdbltgdxcc) {
+            CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, tuple_eweddbdxxszcpujsdbltgdxcc?.CancerDx);
+            Period s_ = tuple_eweddbdxxszcpujsdbltgdxcc?.FaceToFaceOrTelehealthEncounter?.Period;
+            CqlInterval<CqlDateTime> t_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, s_);
+            bool? u_ = context.Operators.Overlaps(r_, t_, "day");
+            object v_;
+            DataType bd_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+            object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
+            bool bf_ = be_ is CqlDateTime;
+            if (bf_)
+            {
+                DataType bg_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
+                v_ = bh_ as CqlDateTime;
+            }
+            else
+            {
+                DataType bi_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
+                bool bk_ = bj_ is CqlQuantity;
+                if (bk_)
                 {
-                    DataType cs_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-                    return (ct_ as CqlDateTime) as object;
-                }
-                else if (cd_())
-                {
-                    DataType cu_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
-                    return (cv_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ce_())
-                {
-                    DataType cw_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
-                    return (cx_ as CqlQuantity) as object;
-                }
-                else if (cf_())
-                {
-                    DataType cy_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                    return (cz_ as CqlInterval<CqlQuantity>) as object;
+                    DataType bl_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                    object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                    v_ = bm_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType bn_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+                    bool bp_ = bo_ is CqlInterval<CqlDateTime>;
+                    if (bp_)
+                    {
+                        DataType bq_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                        object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+                        v_ = br_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType bs_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                        object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                        bool bu_ = bt_ is CqlInterval<CqlQuantity>;
+                        if (bu_)
+                        {
+                            DataType bv_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                            object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
+                            v_ = bw_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            v_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.toInterval(context, z_());
-            CqlDateTime ab_ = context.Operators.Start(aa_);
-            CqlInterval<CqlDateTime> ad_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime ae_ = context.Operators.End(ad_);
-            CqlQuantity af_ = context.Operators.Quantity(30m, "days");
-            CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-            CqlInterval<CqlDateTime> ai_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime aj_ = context.Operators.End(ai_);
-            CqlInterval<CqlDateTime> ak_ = context.Operators.Interval(ag_, aj_, true, true);
-            bool? al_ = context.Operators.In<CqlDateTime>(ab_, ak_, "day");
-            CqlInterval<CqlDateTime> an_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime ao_ = context.Operators.End(an_);
-            bool? ap_ = context.Operators.Not((bool?)(ao_ is null));
-            bool? aq_ = context.Operators.And(al_, ap_);
-            bool? ar_ = context.Operators.And(y_, aq_);
-
-            object as_() {
-
-                bool da_() {
-                    DataType de_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
-                    bool dg_ = df_ is CqlDateTime;
-                    return dg_;
-                }
-
-
-                bool db_() {
-                    DataType dh_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
-                    bool dj_ = di_ is CqlInterval<CqlDateTime>;
-                    return dj_;
-                }
-
-
-                bool dc_() {
-                    DataType dk_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object dl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dk_);
-                    bool dm_ = dl_ is CqlQuantity;
-                    return dm_;
-                }
-
-
-                bool dd_() {
-                    DataType dn_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object do_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dn_);
-                    bool dp_ = do_ is CqlInterval<CqlQuantity>;
-                    return dp_;
-                }
-
-                if (da_())
+            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
+            CqlDateTime x_ = context.Operators.Start(w_);
+            CqlDateTime y_ = context.Operators.End(t_);
+            CqlQuantity z_ = context.Operators.Quantity(30m, "days");
+            CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
+            CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(aa_, y_, true, true);
+            bool? ac_ = context.Operators.In<CqlDateTime>(x_, ab_, "day");
+            bool? ad_ = context.Operators.Not((bool?)(y_ is null));
+            bool? ae_ = context.Operators.And(ac_, ad_);
+            bool? af_ = context.Operators.And(u_, ae_);
+            object ag_;
+            DataType bx_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+            object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
+            bool bz_ = by_ is CqlDateTime;
+            if (bz_)
+            {
+                DataType ca_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
+                ag_ = cb_ as CqlDateTime;
+            }
+            else
+            {
+                DataType cc_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
+                bool ce_ = cd_ is CqlQuantity;
+                if (ce_)
                 {
-                    DataType dq_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
-                    return (dr_ as CqlDateTime) as object;
-                }
-                else if (db_())
-                {
-                    DataType ds_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object dt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ds_);
-                    return (dt_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (dc_())
-                {
-                    DataType du_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
-                    return (dv_ as CqlQuantity) as object;
-                }
-                else if (dd_())
-                {
-                    DataType dw_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object dx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dw_);
-                    return (dx_ as CqlInterval<CqlQuantity>) as object;
+                    DataType cf_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                    object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                    ag_ = cg_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ch_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                    object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
+                    bool cj_ = ci_ is CqlInterval<CqlDateTime>;
+                    if (cj_)
+                    {
+                        DataType ck_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                        object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                        ag_ = cl_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType cm_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                        object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+                        bool co_ = cn_ is CqlInterval<CqlQuantity>;
+                        if (co_)
+                        {
+                            DataType cp_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                            object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
+                            ag_ = cq_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            ag_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> at_ = QICoreCommon_4_0_000.Instance.toInterval(context, as_());
-            CqlDateTime au_ = context.Operators.Start(at_);
-            CqlInterval<CqlDateTime> aw_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime ax_ = context.Operators.End(aw_);
-            CqlInterval<CqlDateTime> az_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime ba_ = context.Operators.End(az_);
-            CqlDateTime bc_ = context.Operators.Add(ba_, af_);
-            CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(ax_, bc_, true, true);
-            bool? be_ = context.Operators.In<CqlDateTime>(au_, bd_, "day");
-            CqlInterval<CqlDateTime> bg_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            CqlDateTime bh_ = context.Operators.End(bg_);
-            bool? bi_ = context.Operators.Not((bool?)(bh_ is null));
-            bool? bj_ = context.Operators.And(be_, bi_);
-            bool? bk_ = context.Operators.And(ar_, bj_);
-
-            object bl_() {
-
-                bool dy_() {
-                    DataType ec_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object ed_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ec_);
-                    bool ee_ = ed_ is CqlDateTime;
-                    return ee_;
-                }
-
-
-                bool dz_() {
-                    DataType ef_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object eg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ef_);
-                    bool eh_ = eg_ is CqlInterval<CqlDateTime>;
-                    return eh_;
-                }
-
-
-                bool ea_() {
-                    DataType ei_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object ej_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ei_);
-                    bool ek_ = ej_ is CqlQuantity;
-                    return ek_;
-                }
-
-
-                bool eb_() {
-                    DataType el_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object em_ = FHIRHelpers_4_4_000.Instance.ToValue(context, el_);
-                    bool en_ = em_ is CqlInterval<CqlQuantity>;
-                    return en_;
-                }
-
-                if (dy_())
+            CqlInterval<CqlDateTime> ah_ = QICoreCommon_4_0_000.Instance.toInterval(context, ag_);
+            CqlDateTime ai_ = context.Operators.Start(ah_);
+            CqlDateTime aj_ = context.Operators.Add(y_, z_);
+            CqlInterval<CqlDateTime> ak_ = context.Operators.Interval(y_, aj_, true, true);
+            bool? al_ = context.Operators.In<CqlDateTime>(ai_, ak_, "day");
+            bool? am_ = context.Operators.And(al_, ad_);
+            bool? an_ = context.Operators.And(af_, am_);
+            object ao_;
+            DataType cr_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+            object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
+            bool ct_ = cs_ is CqlDateTime;
+            if (ct_)
+            {
+                DataType cu_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
+                ao_ = cv_ as CqlDateTime;
+            }
+            else
+            {
+                DataType cw_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
+                bool cy_ = cx_ is CqlQuantity;
+                if (cy_)
                 {
-                    DataType eo_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object ep_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eo_);
-                    return (ep_ as CqlDateTime) as object;
-                }
-                else if (dz_())
-                {
-                    DataType eq_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object er_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eq_);
-                    return (er_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ea_())
-                {
-                    DataType es_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object et_ = FHIRHelpers_4_4_000.Instance.ToValue(context, es_);
-                    return (et_ as CqlQuantity) as object;
-                }
-                else if (eb_())
-                {
-                    DataType eu_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoAfterEncounter?.Performed;
-                    object ev_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eu_);
-                    return (ev_ as CqlInterval<CqlQuantity>) as object;
+                    DataType cz_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                    object da_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cz_);
+                    ao_ = da_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType db_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                    object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
+                    bool dd_ = dc_ is CqlInterval<CqlDateTime>;
+                    if (dd_)
+                    {
+                        DataType de_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                        object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
+                        ao_ = df_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType dg_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                        object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
+                        bool di_ = dh_ is CqlInterval<CqlQuantity>;
+                        if (di_)
+                        {
+                            DataType dj_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoAfterEncounter?.Performed;
+                            object dk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dj_);
+                            ao_ = dk_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            ao_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> bm_ = QICoreCommon_4_0_000.Instance.toInterval(context, bl_());
-
-            object bn_() {
-
-                bool ew_() {
-                    DataType fa_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fa_);
-                    bool fc_ = fb_ is CqlDateTime;
-                    return fc_;
-                }
-
-
-                bool ex_() {
-                    DataType fd_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fe_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fd_);
-                    bool ff_ = fe_ is CqlInterval<CqlDateTime>;
-                    return ff_;
-                }
-
-
-                bool ey_() {
-                    DataType fg_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fg_);
-                    bool fi_ = fh_ is CqlQuantity;
-                    return fi_;
-                }
-
-
-                bool ez_() {
-                    DataType fj_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fj_);
-                    bool fl_ = fk_ is CqlInterval<CqlQuantity>;
-                    return fl_;
-                }
-
-                if (ew_())
+            CqlInterval<CqlDateTime> ap_ = QICoreCommon_4_0_000.Instance.toInterval(context, ao_);
+            object aq_;
+            DataType dl_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+            object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
+            bool dn_ = dm_ is CqlDateTime;
+            if (dn_)
+            {
+                DataType do_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                object dp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, do_);
+                aq_ = dp_ as CqlDateTime;
+            }
+            else
+            {
+                DataType dq_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
+                bool ds_ = dr_ is CqlQuantity;
+                if (ds_)
                 {
-                    DataType fm_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fm_);
-                    return (fn_ as CqlDateTime) as object;
-                }
-                else if (ex_())
-                {
-                    DataType fo_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fo_);
-                    return (fp_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ey_())
-                {
-                    DataType fq_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object fr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fq_);
-                    return (fr_ as CqlQuantity) as object;
-                }
-                else if (ez_())
-                {
-                    DataType fs_ = tuple_gjjpxhacftczdvrnpdupakjlc?.ChemoBeforeEncounter?.Performed;
-                    object ft_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fs_);
-                    return (ft_ as CqlInterval<CqlQuantity>) as object;
+                    DataType dt_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                    object du_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dt_);
+                    aq_ = du_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType dv_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                    object dw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dv_);
+                    bool dx_ = dw_ is CqlInterval<CqlDateTime>;
+                    if (dx_)
+                    {
+                        DataType dy_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                        object dz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dy_);
+                        aq_ = dz_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType ea_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                        object eb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ea_);
+                        bool ec_ = eb_ is CqlInterval<CqlQuantity>;
+                        if (ec_)
+                        {
+                            DataType ed_ = tuple_eweddbdxxszcpujsdbltgdxcc?.ChemoBeforeEncounter?.Performed;
+                            object ee_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ed_);
+                            aq_ = ee_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            aq_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> bo_ = QICoreCommon_4_0_000.Instance.toInterval(context, bn_());
-            bool? bp_ = context.Operators.SameAs<CqlDateTime>(bm_, bo_, "day");
-            bool? bq_ = context.Operators.Not(bp_);
-            bool? br_ = context.Operators.And(bk_, bq_);
-            CqlInterval<CqlDateTime> bs_ = this.Measurement_Period(context);
-            CqlInterval<CqlDateTime> bu_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, w_);
-            bool? bv_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(bs_, bu_, "day");
-            bool? bw_ = context.Operators.And(br_, bv_);
-            Code<Encounter.EncounterStatus> bx_ = tuple_gjjpxhacftczdvrnpdupakjlc?.FaceToFaceOrTelehealthEncounter?.StatusElement;
-            Encounter.EncounterStatus? by_ = bx_?.Value;
-            Code<Encounter.EncounterStatus> bz_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(by_);
-            bool? ca_ = context.Operators.Equal(bz_, "finished");
-            bool? cb_ = context.Operators.And(bw_, ca_);
-            return cb_;
+            CqlInterval<CqlDateTime> ar_ = QICoreCommon_4_0_000.Instance.toInterval(context, aq_);
+            bool? as_ = context.Operators.SameAs<CqlDateTime>(ap_, ar_, "day");
+            bool? at_ = context.Operators.Not(as_);
+            bool? au_ = context.Operators.And(an_, at_);
+            CqlInterval<CqlDateTime> av_ = this.Measurement_Period(context);
+            bool? aw_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(av_, t_, "day");
+            bool? ax_ = context.Operators.And(au_, aw_);
+            Code<Encounter.EncounterStatus> ay_ = tuple_eweddbdxxszcpujsdbltgdxcc?.FaceToFaceOrTelehealthEncounter?.StatusElement;
+            Encounter.EncounterStatus? az_ = ay_?.Value;
+            Code<Encounter.EncounterStatus> ba_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(az_);
+            bool? bb_ = context.Operators.Equal(ba_, "finished");
+            bool? bc_ = context.Operators.And(ax_, bb_);
+            return bc_;
         }
 
-        IEnumerable<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)?> q_ = context.Operators.Where<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)?>(o_, p_);
-        Encounter r_((CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)? tuple_gjjpxhacftczdvrnpdupakjlc) => tuple_gjjpxhacftczdvrnpdupakjlc?.FaceToFaceOrTelehealthEncounter;
-        IEnumerable<Encounter> s_ = context.Operators.Select<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, object CancerDx)?, Encounter>(q_, r_);
-        IEnumerable<Encounter> t_ = context.Operators.Distinct<Encounter>(s_);
-        return t_;
+        IEnumerable<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)?> n_ = context.Operators.SelectWhere<ValueTuple<Encounter, Procedure, Procedure, Condition>, (CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)?>(k_, l_, m_);
+        Encounter o_((CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)? tuple_eweddbdxxszcpujsdbltgdxcc) => tuple_eweddbdxxszcpujsdbltgdxcc?.FaceToFaceOrTelehealthEncounter;
+        IEnumerable<Encounter> p_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Encounter FaceToFaceOrTelehealthEncounter, Procedure ChemoBeforeEncounter, Procedure ChemoAfterEncounter, Condition CancerDx)?, Encounter>(n_, o_);
+        return p_;
     }
 
 
@@ -578,39 +493,37 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
         CqlValueSet a_ = this.Radiation_Treatment_Management(context);
         IEnumerable<Encounter> b_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
-        IEnumerable<Encounter> c_(Encounter RadiationTreatmentManagement) {
+        bool? c_(Encounter RadiationTreatmentManagement) {
             CqlValueSet g_ = this.Cancer(context);
             IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-            IEnumerable<Condition> j_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-            IEnumerable<object> k_ = context.Operators.Union<object>(h_ as IEnumerable<object>, j_ as IEnumerable<object>);
+            IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+            IEnumerable<Condition> j_ = context.Operators.Union<Condition>(h_, i_);
 
-            bool? l_(object CancerDx) {
-                CqlInterval<CqlDateTime> p_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, CancerDx);
-                Period q_ = RadiationTreatmentManagement?.Period;
-                CqlInterval<CqlDateTime> r_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, q_);
-                bool? s_ = context.Operators.Overlaps(p_, r_, "day");
-                return s_;
+            bool? k_(Condition CancerDx) {
+                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, CancerDx);
+                Period n_ = RadiationTreatmentManagement?.Period;
+                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
+                bool? p_ = context.Operators.Overlaps(m_, o_, "day");
+                return p_;
             }
 
-            IEnumerable<object> m_ = context.Operators.Where<object>(k_, l_);
-            Encounter n_(object CancerDx) => RadiationTreatmentManagement;
-            IEnumerable<Encounter> o_ = context.Operators.Select<object, Encounter>(m_, n_);
-            return o_;
+            bool? l_ = context.Operators.AnyRelated<Condition>(j_, k_);
+            return l_;
         }
 
-        IEnumerable<Encounter> d_ = context.Operators.SelectMany<Encounter, Encounter>(b_, c_);
+        IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
 
         bool? e_(Encounter RadiationTreatmentManagement) {
-            CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
-            Period u_ = RadiationTreatmentManagement?.Period;
-            CqlInterval<CqlDateTime> v_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, u_);
-            bool? w_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(t_, v_, "day");
-            Code<Encounter.EncounterStatus> x_ = RadiationTreatmentManagement?.StatusElement;
-            Encounter.EncounterStatus? y_ = x_?.Value;
-            Code<Encounter.EncounterStatus> z_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(y_);
-            bool? aa_ = context.Operators.Equal(z_, "finished");
-            bool? ab_ = context.Operators.And(w_, aa_);
-            return ab_;
+            CqlInterval<CqlDateTime> q_ = this.Measurement_Period(context);
+            Period r_ = RadiationTreatmentManagement?.Period;
+            CqlInterval<CqlDateTime> s_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, r_);
+            bool? t_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(q_, s_, "day");
+            Code<Encounter.EncounterStatus> u_ = RadiationTreatmentManagement?.StatusElement;
+            Encounter.EncounterStatus? v_ = u_?.Value;
+            Code<Encounter.EncounterStatus> w_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(v_);
+            bool? x_ = context.Operators.Equal(w_, "finished");
+            bool? y_ = context.Operators.And(t_, x_);
+            return y_;
         }
 
         IEnumerable<Encounter> f_ = context.Operators.Where<Encounter>(d_, e_);
@@ -677,26 +590,24 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
     {
         IEnumerable<Encounter> a_ = this.Face_to_Face_or_Telehealth_Encounter_with_Ongoing_Chemotherapy(context);
 
-        IEnumerable<Encounter> b_(Encounter FaceToFaceOrTelehealthEncounterWithChemo) {
+        bool? b_(Encounter FaceToFaceOrTelehealthEncounterWithChemo) {
             IEnumerable<Observation> d_ = this.Standard_Pain_Assessment_with_Result(context);
 
             bool? e_(Observation PainAssessed) {
-                Period i_ = FaceToFaceOrTelehealthEncounterWithChemo?.Period;
-                CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
-                DataType k_ = PainAssessed?.Effective;
-                object l_ = FHIRHelpers_4_4_000.Instance.ToValue(context, k_);
-                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.toInterval(context, l_);
-                bool? n_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, m_, "day");
-                return n_;
+                Period g_ = FaceToFaceOrTelehealthEncounterWithChemo?.Period;
+                CqlInterval<CqlDateTime> h_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, g_);
+                DataType i_ = PainAssessed?.Effective;
+                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
+                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+                bool? l_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(h_, k_, "day");
+                return l_;
             }
 
-            IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-            Encounter g_(Observation PainAssessed) => FaceToFaceOrTelehealthEncounterWithChemo;
-            IEnumerable<Encounter> h_ = context.Operators.Select<Observation, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -711,78 +622,61 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
     {
         IEnumerable<Encounter> a_ = this.Radiation_Treatment_Management_During_Measurement_Period_with_Cancer_Diagnosis(context);
 
-        IEnumerable<Encounter> b_(Encounter RadiationManagementEncounter) {
+        bool? b_(Encounter RadiationManagementEncounter) {
             IEnumerable<Observation> d_ = this.Standard_Pain_Assessment_with_Result(context);
 
             bool? e_(Observation PainAssessed) {
+                List<CodeableConcept> g_ = RadiationManagementEncounter?.Type;
 
-                bool? i_() {
-
-                    bool j_() {
-                        List<CodeableConcept> k_ = RadiationManagementEncounter?.Type;
-
-                        CqlConcept l_(CodeableConcept @this) {
-                            CqlConcept q_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                            return q_;
-                        }
-
-                        IEnumerable<CqlConcept> m_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)k_, l_);
-
-                        bool? n_(CqlConcept RadiationManagement) {
-                            CqlCode r_ = this.Radiation_treatment_management__5_treatments(context);
-                            CqlConcept s_ = context.Operators.ConvertCodeToConcept(r_);
-                            bool? t_ = context.Operators.Equivalent(RadiationManagement, s_);
-                            return t_;
-                        }
-
-                        IEnumerable<CqlConcept> o_ = context.Operators.Where<CqlConcept>(m_, n_);
-                        bool? p_ = context.Operators.Exists<CqlConcept>(o_);
-                        return p_ ?? false;
-                    }
-
-                    if (j_())
-                    {
-                        DataType u_ = PainAssessed?.Effective;
-                        object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-                        CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.toInterval(context, v_);
-                        CqlDateTime x_ = context.Operators.End(w_);
-                        Period y_ = RadiationManagementEncounter?.Period;
-                        CqlInterval<CqlDateTime> z_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-                        CqlDateTime aa_ = context.Operators.Start(z_);
-                        CqlQuantity ab_ = context.Operators.Quantity(6m, "days");
-                        CqlDateTime ac_ = context.Operators.Subtract(aa_, ab_);
-                        CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-                        CqlDateTime af_ = context.Operators.Start(ae_);
-                        CqlInterval<CqlDateTime> ag_ = context.Operators.Interval(ac_, af_, true, true);
-                        bool? ah_ = context.Operators.In<CqlDateTime>(x_, ag_, "day");
-                        CqlInterval<CqlDateTime> aj_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, y_);
-                        CqlDateTime ak_ = context.Operators.Start(aj_);
-                        bool? al_ = context.Operators.Not((bool?)(ak_ is null));
-                        bool? am_ = context.Operators.And(ah_, al_);
-                        return am_;
-                    }
-                    else
-                    {
-                        Period an_ = RadiationManagementEncounter?.Period;
-                        CqlInterval<CqlDateTime> ao_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, an_);
-                        DataType ap_ = PainAssessed?.Effective;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        CqlInterval<CqlDateTime> ar_ = QICoreCommon_4_0_000.Instance.toInterval(context, aq_);
-                        bool? as_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ao_, ar_, "day");
-                        return as_;
-                    };
+                CqlConcept h_(CodeableConcept @this) {
+                    CqlConcept l_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                    return l_;
                 }
 
-                return i_();
+
+                bool? i_(CqlConcept RadiationManagement) {
+                    CqlCode m_ = this.Radiation_treatment_management__5_treatments(context);
+                    CqlConcept n_ = context.Operators.ConvertCodeToConcept(m_);
+                    bool? o_ = context.Operators.Equivalent(RadiationManagement, n_);
+                    return o_;
+                }
+
+                IEnumerable<CqlConcept> j_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)g_, h_, i_);
+                bool? k_ = context.Operators.Exists<CqlConcept>(j_);
+                if (k_ ?? false)
+                {
+                    DataType p_ = PainAssessed?.Effective;
+                    object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
+                    CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+                    CqlDateTime s_ = context.Operators.End(r_);
+                    Period t_ = RadiationManagementEncounter?.Period;
+                    CqlInterval<CqlDateTime> u_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, t_);
+                    CqlDateTime v_ = context.Operators.Start(u_);
+                    CqlQuantity w_ = context.Operators.Quantity(6m, "days");
+                    CqlDateTime x_ = context.Operators.Subtract(v_, w_);
+                    CqlInterval<CqlDateTime> y_ = context.Operators.Interval(x_, v_, true, true);
+                    bool? z_ = context.Operators.In<CqlDateTime>(s_, y_, "day");
+                    bool? aa_ = context.Operators.Not((bool?)(v_ is null));
+                    bool? ab_ = context.Operators.And(z_, aa_);
+                    return ab_;
+                }
+                else
+                {
+                    Period ac_ = RadiationManagementEncounter?.Period;
+                    CqlInterval<CqlDateTime> ad_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ac_);
+                    DataType ae_ = PainAssessed?.Effective;
+                    object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
+                    CqlInterval<CqlDateTime> ag_ = QICoreCommon_4_0_000.Instance.toInterval(context, af_);
+                    bool? ah_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ad_, ag_, "day");
+                    return ah_;
+                }
             }
 
-            IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-            Encounter g_(Observation PainAssessed) => RadiationManagementEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<Observation, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<Observation>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -859,8 +753,8 @@ public partial class CMS157FHIRPainIntensityQuantified_1_0_000 : ILibrary, ISing
 
     #region CqlTupleMetadata Properties
 
-    private static CqlTupleMetadata CqlTupleMetadata_HUZMaBjXYCAiGTiLLUTReObKb = new(
-       [typeof(Encounter), typeof(Procedure), typeof(Procedure), typeof(object)],
+    private static CqlTupleMetadata CqlTupleMetadata_BbTIICcXRIYUQAVPLggHEjGOe = new(
+       [typeof(Encounter), typeof(Procedure), typeof(Procedure), typeof(Condition)],
        ["FaceToFaceOrTelehealthEncounter", "ChemoBeforeEncounter", "ChemoAfterEncounter", "CancerDx"]);
 
     #endregion CqlTupleMetadata Properties

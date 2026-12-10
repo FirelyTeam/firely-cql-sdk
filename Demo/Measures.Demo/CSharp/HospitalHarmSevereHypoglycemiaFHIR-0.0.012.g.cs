@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("HospitalHarmSevereHypoglycemiaFHIR", "0.0.012")]
 public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISingleton<HospitalHarmSevereHypoglycemiaFHIR_0_0_012>
 {
@@ -184,12 +184,13 @@ public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISin
             Patient d_ = this.Patient(context);
             Date e_ = d_?.BirthDateElement;
             string f_ = e_?.Value;
-            CqlDateTime g_ = context.Operators.ConvertStringToDateTime(f_);
-            CqlInterval<CqlDateTime> h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, InpatientEncounter);
-            CqlDateTime i_ = context.Operators.Start(h_);
-            int? j_ = context.Operators.CalculateAgeAt(g_, i_, "year");
-            bool? k_ = context.Operators.GreaterOrEqual(j_, 18);
-            return k_;
+            CqlDate g_ = context.Operators.ConvertStringToDate(f_);
+            CqlDateTime h_ = context.Operators.ConvertDateToDateTime(g_);
+            CqlInterval<CqlDateTime> i_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, InpatientEncounter);
+            CqlDateTime j_ = context.Operators.Start(i_);
+            int? k_ = context.Operators.CalculateAgeAt(h_, j_, "year");
+            bool? l_ = context.Operators.GreaterOrEqual(k_, 18);
+            return l_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -209,17 +210,18 @@ public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISin
         IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/MedicationAdministration"));
         IEnumerable<MedicationAdministration> c_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/StructureDefinition/MedicationAdministration"));
 
-        IEnumerable<MedicationAdministration> d_(MedicationAdministration MR) {
+        bool? d_(MedicationAdministration MR) {
             IEnumerable<Medication> i_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/StructureDefinition/Medication"));
 
             bool? j_(Medication M) {
-                Id n_ = M?.IdElement;
-                string o_ = FHIRHelpers_4_0_001.Instance.ToString(context, n_);
-                object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference");
-                string q_ = FHIRHelpers_4_0_001.Instance.ToString(context, p_ as FhirString);
+                Id l_ = M?.IdElement;
+                string m_ = FHIRHelpers_4_0_001.Instance.ToString(context, l_);
+                DataType n_ = MR?.Medication;
+                FhirString p_ = n_ is ResourceReference o_ ? o_.ReferenceElement : null;
+                string q_ = FHIRHelpers_4_0_001.Instance.ToString(context, p_);
                 IEnumerable<string> r_ = context.Operators.Split(q_, "/");
                 string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(o_, s_);
+                bool? t_ = context.Operators.Equal(m_, s_);
                 CodeableConcept u_ = M?.Code;
                 CqlConcept v_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, u_);
                 CqlValueSet w_ = this.Hypoglycemics_Severe_Hypoglycemia(context);
@@ -228,24 +230,21 @@ public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISin
                 return y_;
             }
 
-            IEnumerable<Medication> k_ = context.Operators.Where<Medication>(i_, j_);
-            MedicationAdministration l_(Medication M) => MR;
-            IEnumerable<MedicationAdministration> m_ = context.Operators.Select<Medication, MedicationAdministration>(k_, l_);
-            return m_;
+            bool? k_ = context.Operators.AnyRelated<Medication>(i_, j_);
+            return k_;
         }
 
-        IEnumerable<MedicationAdministration> e_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(c_, d_);
+        IEnumerable<MedicationAdministration> e_ = context.Operators.Where<MedicationAdministration>(c_, d_);
         IEnumerable<MedicationAdministration> f_ = context.Operators.Union<MedicationAdministration>(b_, e_);
 
         bool? g_(MedicationAdministration HypoMedication) {
             Code<MedicationAdministration.MedicationAdministrationStatusCodes> z_ = HypoMedication?.StatusElement;
             string aa_ = FHIRHelpers_4_0_001.Instance.ToString(context, z_);
             bool? ab_ = context.Operators.Equal(aa_, "completed");
-            string ad_ = FHIRHelpers_4_0_001.Instance.ToString(context, z_);
-            bool? ae_ = context.Operators.Equal(ad_, "not-done");
-            bool? af_ = context.Operators.Not(ae_);
-            bool? ag_ = context.Operators.And(ab_, af_);
-            return ag_;
+            bool? ac_ = context.Operators.Equal(aa_, "not-done");
+            bool? ad_ = context.Operators.Not(ac_);
+            bool? ae_ = context.Operators.And(ab_, ad_);
+            return ae_;
         }
 
         IEnumerable<MedicationAdministration> h_ = context.Operators.Where<MedicationAdministration>(f_, g_);
@@ -263,25 +262,23 @@ public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISin
     {
         IEnumerable<Encounter> a_ = this.Qualifying_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter QualifyingEncounter) {
+        bool? b_(Encounter QualifyingEncounter) {
             IEnumerable<MedicationAdministration> d_ = this.Hypoglycemic_Medication_Administration(context);
 
             bool? e_(MedicationAdministration HypoglycemicMedication) {
-                DataType i_ = HypoglycemicMedication?.Effective;
-                CqlInterval<CqlDateTime> j_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, i_);
-                CqlDateTime k_ = context.Operators.Start(j_);
-                CqlInterval<CqlDateTime> l_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
-                bool? m_ = context.Operators.In<CqlDateTime>(k_, l_, (string)default);
-                return m_;
+                DataType g_ = HypoglycemicMedication?.Effective;
+                CqlInterval<CqlDateTime> h_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, g_);
+                CqlDateTime i_ = context.Operators.Start(h_);
+                CqlInterval<CqlDateTime> j_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
+                bool? k_ = context.Operators.In<CqlDateTime>(i_, j_, (string)default);
+                return k_;
             }
 
-            IEnumerable<MedicationAdministration> f_ = context.Operators.Where<MedicationAdministration>(d_, e_);
-            Encounter g_(MedicationAdministration HypoglycemicMedication) => QualifyingEncounter;
-            IEnumerable<Encounter> h_ = context.Operators.Select<MedicationAdministration, Encounter>(f_, g_);
-            return h_;
+            bool? f_ = context.Operators.AnyRelated<MedicationAdministration>(d_, e_);
+            return f_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -326,163 +323,99 @@ public partial class HospitalHarmSevereHypoglycemiaFHIR_0_0_012 : ILibrary, ISin
             CqlValueSet d_ = this.Glucose_lab_test(context);
             IEnumerable<Observation> e_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
-            IEnumerable<Observation> f_(Observation BloodGlucoseLab) {
-                IEnumerable<MedicationAdministration> r_ = this.Hypoglycemic_Medication_Administration(context);
+            bool? f_(Observation BloodGlucoseLab) {
+                IEnumerable<MedicationAdministration> l_ = this.Hypoglycemic_Medication_Administration(context);
 
-                bool? s_(MedicationAdministration HypoglycemicMeds) {
-                    DataType w_ = HypoglycemicMeds?.Effective;
-                    CqlInterval<CqlDateTime> x_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, w_);
-                    CqlDateTime y_ = context.Operators.Start(x_);
-                    DataType z_ = BloodGlucoseLab?.Effective;
-                    CqlInterval<CqlDateTime> aa_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, z_);
-                    CqlDateTime ab_ = context.Operators.Start(aa_);
-                    CqlQuantity ac_ = context.Operators.Quantity(24m, "hours");
-                    CqlDateTime ad_ = context.Operators.Subtract(ab_, ac_);
-                    CqlInterval<CqlDateTime> af_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, z_);
-                    CqlDateTime ag_ = context.Operators.Start(af_);
-                    CqlInterval<CqlDateTime> ah_ = context.Operators.Interval(ad_, ag_, true, true);
-                    bool? ai_ = context.Operators.In<CqlDateTime>(y_, ah_, (string)default);
-                    CqlInterval<CqlDateTime> ak_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, z_);
-                    CqlDateTime al_ = context.Operators.Start(ak_);
-                    bool? am_ = context.Operators.Not((bool?)(al_ is null));
-                    bool? an_ = context.Operators.And(ai_, am_);
-                    Code<ObservationStatus> ao_ = BloodGlucoseLab?.StatusElement;
-                    string ap_ = FHIRHelpers_4_0_001.Instance.ToString(context, ao_);
-                    bool? aq_ = context.Operators.Equal(ap_, "final");
-                    bool? ar_ = context.Operators.And(an_, aq_);
-                    string at_ = FHIRHelpers_4_0_001.Instance.ToString(context, ao_);
-                    bool? au_ = context.Operators.Equal(at_, "cancelled");
-                    bool? av_ = context.Operators.Not(au_);
-                    bool? aw_ = context.Operators.And(ar_, av_);
-                    CqlInterval<CqlDateTime> ay_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, w_);
-                    CqlDateTime az_ = context.Operators.Start(ay_);
-                    CqlInterval<CqlDateTime> ba_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
-                    bool? bb_ = context.Operators.In<CqlDateTime>(az_, ba_, (string)default);
-                    bool? bc_ = context.Operators.And(aw_, bb_);
-                    return bc_;
+                bool? m_(MedicationAdministration HypoglycemicMeds) {
+                    DataType o_ = HypoglycemicMeds?.Effective;
+                    CqlInterval<CqlDateTime> p_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, o_);
+                    CqlDateTime q_ = context.Operators.Start(p_);
+                    DataType r_ = BloodGlucoseLab?.Effective;
+                    CqlInterval<CqlDateTime> s_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, r_);
+                    CqlDateTime t_ = context.Operators.Start(s_);
+                    CqlQuantity u_ = context.Operators.Quantity(24m, "hours");
+                    CqlDateTime v_ = context.Operators.Subtract(t_, u_);
+                    CqlInterval<CqlDateTime> w_ = context.Operators.Interval(v_, t_, true, true);
+                    bool? x_ = context.Operators.In<CqlDateTime>(q_, w_, (string)default);
+                    bool? y_ = context.Operators.Not((bool?)(t_ is null));
+                    bool? z_ = context.Operators.And(x_, y_);
+                    Code<ObservationStatus> aa_ = BloodGlucoseLab?.StatusElement;
+                    string ab_ = FHIRHelpers_4_0_001.Instance.ToString(context, aa_);
+                    bool? ac_ = context.Operators.Equal(ab_, "final");
+                    bool? ad_ = context.Operators.And(z_, ac_);
+                    bool? ae_ = context.Operators.Equal(ab_, "cancelled");
+                    bool? af_ = context.Operators.Not(ae_);
+                    bool? ag_ = context.Operators.And(ad_, af_);
+                    CqlInterval<CqlDateTime> ah_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
+                    bool? ai_ = context.Operators.In<CqlDateTime>(q_, ah_, (string)default);
+                    bool? aj_ = context.Operators.And(ag_, ai_);
+                    return aj_;
                 }
 
-                IEnumerable<MedicationAdministration> t_ = context.Operators.Where<MedicationAdministration>(r_, s_);
-                Observation u_(MedicationAdministration HypoglycemicMeds) => BloodGlucoseLab;
-                IEnumerable<Observation> v_ = context.Operators.Select<MedicationAdministration, Observation>(t_, u_);
-                return v_;
+                bool? n_ = context.Operators.AnyRelated<MedicationAdministration>(l_, m_);
+                return n_;
             }
 
-            IEnumerable<Observation> g_ = context.Operators.SelectMany<Observation, Observation>(e_, f_);
-            IEnumerable<Observation> i_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
+            IEnumerable<Observation> g_ = context.Operators.Where<Observation>(e_, f_);
 
-            IEnumerable<Observation> j_(Observation BloodGlucoseLab) {
-                IEnumerable<MedicationAdministration> bd_ = this.Hypoglycemic_Medication_Administration(context);
+            bool? h_(Observation BloodGlucoseLab) {
+                CqlValueSet ak_ = this.Glucose_lab_test(context);
+                IEnumerable<Observation> al_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, ak_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
-                bool? be_(MedicationAdministration HypoglycemicMeds) {
-                    DataType bi_ = HypoglycemicMeds?.Effective;
-                    CqlInterval<CqlDateTime> bj_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bi_);
-                    CqlDateTime bk_ = context.Operators.Start(bj_);
-                    DataType bl_ = BloodGlucoseLab?.Effective;
-                    CqlInterval<CqlDateTime> bm_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bl_);
-                    CqlDateTime bn_ = context.Operators.Start(bm_);
-                    CqlQuantity bo_ = context.Operators.Quantity(24m, "hours");
-                    CqlDateTime bp_ = context.Operators.Subtract(bn_, bo_);
-                    CqlInterval<CqlDateTime> br_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bl_);
-                    CqlDateTime bs_ = context.Operators.Start(br_);
-                    CqlInterval<CqlDateTime> bt_ = context.Operators.Interval(bp_, bs_, true, true);
-                    bool? bu_ = context.Operators.In<CqlDateTime>(bk_, bt_, (string)default);
-                    CqlInterval<CqlDateTime> bw_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bl_);
-                    CqlDateTime bx_ = context.Operators.Start(bw_);
-                    bool? by_ = context.Operators.Not((bool?)(bx_ is null));
-                    bool? bz_ = context.Operators.And(bu_, by_);
-                    Code<ObservationStatus> ca_ = BloodGlucoseLab?.StatusElement;
-                    string cb_ = FHIRHelpers_4_0_001.Instance.ToString(context, ca_);
-                    bool? cc_ = context.Operators.Equal(cb_, "final");
-                    bool? cd_ = context.Operators.And(bz_, cc_);
-                    string cf_ = FHIRHelpers_4_0_001.Instance.ToString(context, ca_);
-                    bool? cg_ = context.Operators.Equal(cf_, "cancelled");
-                    bool? ch_ = context.Operators.Not(cg_);
-                    bool? ci_ = context.Operators.And(cd_, ch_);
-                    CqlInterval<CqlDateTime> ck_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bi_);
-                    CqlDateTime cl_ = context.Operators.Start(ck_);
-                    CqlInterval<CqlDateTime> cm_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
-                    bool? cn_ = context.Operators.In<CqlDateTime>(cl_, cm_, (string)default);
-                    bool? co_ = context.Operators.And(ci_, cn_);
-                    return co_;
+                bool? am_(Observation FollowupBloodGlucoseLab) {
+                    DataType ap_ = FollowupBloodGlucoseLab?.Effective;
+                    CqlInterval<CqlDateTime> aq_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ap_);
+                    CqlDateTime ar_ = context.Operators.Start(aq_);
+                    CqlInterval<CqlDateTime> as_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
+                    bool? at_ = context.Operators.In<CqlDateTime>(ar_, as_, (string)default);
+                    DataType au_ = BloodGlucoseLab?.Effective;
+                    CqlInterval<CqlDateTime> av_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, au_);
+                    CqlDateTime aw_ = context.Operators.Start(av_);
+                    CqlQuantity ax_ = context.Operators.Quantity(5m, "minutes");
+                    CqlDateTime ay_ = context.Operators.Add(aw_, ax_);
+                    CqlInterval<CqlDateTime> az_ = context.Operators.Interval(aw_, ay_, false, true);
+                    bool? ba_ = context.Operators.In<CqlDateTime>(ar_, az_, (string)default);
+                    bool? bb_ = context.Operators.Not((bool?)(aw_ is null));
+                    bool? bc_ = context.Operators.And(ba_, bb_);
+                    bool? bd_ = context.Operators.And(at_, bc_);
+                    Code<ObservationStatus> be_ = FollowupBloodGlucoseLab?.StatusElement;
+                    string bf_ = FHIRHelpers_4_0_001.Instance.ToString(context, be_);
+                    bool? bg_ = context.Operators.Equal(bf_, "final");
+                    bool? bh_ = context.Operators.And(bd_, bg_);
+                    bool? bi_ = context.Operators.Equal(bf_, "cancelled");
+                    bool? bj_ = context.Operators.Not(bi_);
+                    bool? bk_ = context.Operators.And(bh_, bj_);
+                    DataType bl_ = FollowupBloodGlucoseLab?.Value;
+                    CqlQuantity bm_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bl_ as Quantity);
+                    CqlQuantity bn_ = context.Operators.Quantity(80m, "mg/dL");
+                    bool? bo_ = context.Operators.Greater(bm_, bn_);
+                    bool? bp_ = context.Operators.And(bk_, bo_);
+                    return bp_;
                 }
 
-                IEnumerable<MedicationAdministration> bf_ = context.Operators.Where<MedicationAdministration>(bd_, be_);
-                Observation bg_(MedicationAdministration HypoglycemicMeds) => BloodGlucoseLab;
-                IEnumerable<Observation> bh_ = context.Operators.Select<MedicationAdministration, Observation>(bf_, bg_);
-                return bh_;
+                bool? an_ = context.Operators.AnyRelated<Observation>(al_, am_);
+                bool? ao_ = context.Operators.Not(an_);
+                return ao_;
             }
 
-            IEnumerable<Observation> k_ = context.Operators.SelectMany<Observation, Observation>(i_, j_);
+            IEnumerable<Observation> i_ = context.Operators.Where<Observation>(g_, h_);
 
-            IEnumerable<Observation> l_(Observation BloodGlucoseLab) {
-                CqlValueSet cp_ = this.Glucose_lab_test(context);
-                IEnumerable<Observation> cq_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, cp_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
-
-                bool? cr_(Observation FollowupBloodGlucoseLab) {
-                    DataType cv_ = FollowupBloodGlucoseLab?.Effective;
-                    CqlInterval<CqlDateTime> cw_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, cv_);
-                    CqlDateTime cx_ = context.Operators.Start(cw_);
-                    CqlInterval<CqlDateTime> cy_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
-                    bool? cz_ = context.Operators.In<CqlDateTime>(cx_, cy_, (string)default);
-                    CqlInterval<CqlDateTime> db_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, cv_);
-                    CqlDateTime dc_ = context.Operators.Start(db_);
-                    DataType dd_ = BloodGlucoseLab?.Effective;
-                    CqlInterval<CqlDateTime> de_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, dd_);
-                    CqlDateTime df_ = context.Operators.Start(de_);
-                    CqlInterval<CqlDateTime> dh_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, dd_);
-                    CqlDateTime di_ = context.Operators.Start(dh_);
-                    CqlQuantity dj_ = context.Operators.Quantity(5m, "minutes");
-                    CqlDateTime dk_ = context.Operators.Add(di_, dj_);
-                    CqlInterval<CqlDateTime> dl_ = context.Operators.Interval(df_, dk_, false, true);
-                    bool? dm_ = context.Operators.In<CqlDateTime>(dc_, dl_, (string)default);
-                    CqlInterval<CqlDateTime> do_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, dd_);
-                    CqlDateTime dp_ = context.Operators.Start(do_);
-                    bool? dq_ = context.Operators.Not((bool?)(dp_ is null));
-                    bool? dr_ = context.Operators.And(dm_, dq_);
-                    bool? ds_ = context.Operators.And(cz_, dr_);
-                    Code<ObservationStatus> dt_ = FollowupBloodGlucoseLab?.StatusElement;
-                    string du_ = FHIRHelpers_4_0_001.Instance.ToString(context, dt_);
-                    bool? dv_ = context.Operators.Equal(du_, "final");
-                    bool? dw_ = context.Operators.And(ds_, dv_);
-                    string dy_ = FHIRHelpers_4_0_001.Instance.ToString(context, dt_);
-                    bool? dz_ = context.Operators.Equal(dy_, "cancelled");
-                    bool? ea_ = context.Operators.Not(dz_);
-                    bool? eb_ = context.Operators.And(dw_, ea_);
-                    DataType ec_ = FollowupBloodGlucoseLab?.Value;
-                    CqlQuantity ed_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, ec_ as Quantity);
-                    CqlQuantity ee_ = context.Operators.Quantity(80m, "mg/dL");
-                    bool? ef_ = context.Operators.Greater(ed_, ee_);
-                    bool? eg_ = context.Operators.And(eb_, ef_);
-                    return eg_;
-                }
-
-                IEnumerable<Observation> cs_ = context.Operators.Where<Observation>(cq_, cr_);
-                Observation ct_(Observation FollowupBloodGlucoseLab) => BloodGlucoseLab;
-                IEnumerable<Observation> cu_ = context.Operators.Select<Observation, Observation>(cs_, ct_);
-                return cu_;
+            bool? j_(Observation BloodGlucoseLab) {
+                DataType bq_ = BloodGlucoseLab?.Effective;
+                CqlInterval<CqlDateTime> br_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, bq_);
+                CqlDateTime bs_ = context.Operators.Start(br_);
+                CqlInterval<CqlDateTime> bt_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
+                bool? bu_ = context.Operators.In<CqlDateTime>(bs_, bt_, (string)default);
+                DataType bv_ = BloodGlucoseLab?.Value;
+                CqlQuantity bw_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, bv_ as Quantity);
+                CqlQuantity bx_ = context.Operators.Quantity(40m, "mg/dL");
+                bool? by_ = context.Operators.Less(bw_, bx_);
+                bool? bz_ = context.Operators.And(bu_, by_);
+                return bz_;
             }
 
-            IEnumerable<Observation> m_ = context.Operators.SelectMany<Observation, Observation>(k_, l_);
-            IEnumerable<Observation> n_ = context.Operators.Except<Observation>(g_, m_);
-
-            bool? o_(Observation BloodGlucoseLab) {
-                DataType eh_ = BloodGlucoseLab?.Effective;
-                CqlInterval<CqlDateTime> ei_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, eh_);
-                CqlDateTime ej_ = context.Operators.Start(ei_);
-                CqlInterval<CqlDateTime> ek_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.HospitalizationWithObservation(context, QualifyingEncounter);
-                bool? el_ = context.Operators.In<CqlDateTime>(ej_, ek_, (string)default);
-                DataType em_ = BloodGlucoseLab?.Value;
-                CqlQuantity en_ = FHIRHelpers_4_0_001.Instance.ToQuantity(context, em_ as Quantity);
-                CqlQuantity eo_ = context.Operators.Quantity(40m, "mg/dL");
-                bool? ep_ = context.Operators.Less(en_, eo_);
-                bool? eq_ = context.Operators.And(el_, ep_);
-                return eq_;
-            }
-
-            IEnumerable<Observation> p_ = context.Operators.Where<Observation>(n_, o_);
-            bool? q_ = context.Operators.Exists<Observation>(p_);
-            return q_;
+            bool? k_ = context.Operators.WhereAny<Observation>(i_, j_);
+            return k_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);

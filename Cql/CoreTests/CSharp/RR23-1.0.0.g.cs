@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("RR23", "1.0.0")]
 public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
 {
@@ -109,16 +109,22 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
 
         bool? c_(Condition C) {
             DataType e_ = C?.Onset;
-            object f_ = context.Operators.LateBoundProperty<object>(e_, "value");
-            object g_ = this.Measurement_Period(context);
-            CqlDate h_ = ((CqlInterval<CqlDate>)g_)?.low;
-            CqlDateTime i_ = context.Operators.ConvertDateToDateTime(h_);
-            CqlDate k_ = ((CqlInterval<CqlDate>)g_)?.high;
+            object i_ = e_ switch
+            {
+                FhirDateTime f_ => context.Operators.Convert<CqlDateTime>(f_),
+                Age g_ => g_.ValueElement,
+                FhirString h_ => h_.Value,
+                _ => null,
+            };
+            object j_ = this.Measurement_Period(context);
+            CqlDate k_ = ((CqlInterval<CqlDate>)j_)?.low;
             CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
-            bool? n_ = ((CqlInterval<CqlDate>)g_)?.lowClosed;
-            bool? p_ = ((CqlInterval<CqlDate>)g_)?.highClosed;
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(i_, l_, n_, p_);
-            bool? r_ = context.Operators.In<CqlDateTime>(f_ as CqlDateTime, q_, (string)default);
+            CqlDate m_ = ((CqlInterval<CqlDate>)j_)?.high;
+            CqlDateTime n_ = context.Operators.ConvertDateToDateTime(m_);
+            bool? o_ = ((CqlInterval<CqlDate>)j_)?.lowClosed;
+            bool? p_ = ((CqlInterval<CqlDate>)j_)?.highClosed;
+            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(l_, n_, o_, p_);
+            bool? r_ = context.Operators.In<CqlDateTime>(i_ as CqlDateTime, q_, (string)default);
             return r_;
         }
 
@@ -139,8 +145,14 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
 
         object b_(Condition @this) {
             DataType e_ = @this?.Onset;
-            object f_ = context.Operators.LateBoundProperty<object>(e_, "value");
-            return f_ as CqlDateTime;
+            object i_ = e_ switch
+            {
+                Age f_ => f_.ValueElement,
+                FhirDateTime g_ => context.Operators.Convert<CqlDateTime>(g_),
+                FhirString h_ => h_.Value,
+                _ => null,
+            };
+            return i_ as CqlDateTime;
         }
 
         IEnumerable<Condition> c_ = context.Operators.SortBy<Condition>(a_, b_, System.ComponentModel.ListSortDirection.Ascending);
@@ -177,17 +189,21 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
 
             bool? l_(Condition C) {
                 DataType q_ = C?.Onset;
-                object r_ = context.Operators.LateBoundProperty<object>(q_, "value");
-                DataType s_ = SD?.Occurrence;
-                CqlDateTime t_ = context.Operators.LateBoundProperty<CqlDateTime>(s_, "value");
-                CqlQuantity u_ = context.Operators.Quantity(7m, "days");
-                CqlDateTime v_ = context.Operators.Subtract(t_, u_);
-                CqlDateTime x_ = context.Operators.LateBoundProperty<CqlDateTime>(s_, "value");
-                CqlInterval<CqlDateTime> y_ = context.Operators.Interval(v_, x_, true, false);
-                bool? z_ = context.Operators.In<CqlDateTime>(r_ as CqlDateTime, y_, (string)default);
-                CqlDateTime ab_ = context.Operators.LateBoundProperty<CqlDateTime>(s_, "value");
-                bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
-                bool? ad_ = context.Operators.And(z_, ac_);
+                object u_ = q_ switch
+                {
+                    FhirDateTime r_ => context.Operators.Convert<CqlDateTime>(r_),
+                    Age s_ => s_.ValueElement,
+                    FhirString t_ => t_.Value,
+                    _ => null,
+                };
+                DataType v_ = SD?.Occurrence;
+                CqlDateTime x_ = v_ is FhirDateTime w_ ? context.Operators.Convert<CqlDateTime>(w_) : null;
+                CqlQuantity y_ = context.Operators.Quantity(7m, "days");
+                CqlDateTime z_ = context.Operators.Subtract(x_, y_);
+                CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(z_, x_, true, false);
+                bool? ab_ = context.Operators.In<CqlDateTime>(u_ as CqlDateTime, aa_, (string)default);
+                bool? ac_ = context.Operators.Not((bool?)(x_ is null));
+                bool? ad_ = context.Operators.And(ab_, ac_);
                 return ad_;
             }
 

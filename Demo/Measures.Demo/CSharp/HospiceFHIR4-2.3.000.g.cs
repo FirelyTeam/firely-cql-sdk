@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("HospiceFHIR4", "2.3.000")]
 public partial class HospiceFHIR4_2_3_000 : ILibrary, ISingleton<HospiceFHIR4_2_3_000>
 {
@@ -96,77 +96,72 @@ public partial class HospiceFHIR4_2_3_000 : ILibrary, ISingleton<HospiceFHIR4_2_
         IEnumerable<Encounter> b_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Encounter"));
 
         bool? c_(Encounter DischargeHospice) {
-            Code<Encounter.EncounterStatus> r_ = DischargeHospice?.StatusElement;
-            string s_ = FHIRHelpers_4_0_001.Instance.ToString(context, r_);
-            bool? t_ = context.Operators.Equal(s_, "finished");
-            Encounter.HospitalizationComponent u_ = DischargeHospice?.Hospitalization;
-            CodeableConcept v_ = u_?.DischargeDisposition;
-            CqlConcept w_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, v_);
-            CqlCode x_ = this.Discharge_to_home_for_hospice_care__procedure_(context);
-            CqlConcept y_ = context.Operators.ConvertCodeToConcept(x_);
-            bool? z_ = context.Operators.Equivalent(w_, y_);
-            CodeableConcept ab_ = u_?.DischargeDisposition;
-            CqlConcept ac_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, ab_);
-            CqlCode ad_ = this.Discharge_to_healthcare_facility_for_hospice_care__procedure_(context);
-            CqlConcept ae_ = context.Operators.ConvertCodeToConcept(ad_);
-            bool? af_ = context.Operators.Equivalent(ac_, ae_);
-            bool? ag_ = context.Operators.Or(z_, af_);
-            bool? ah_ = context.Operators.And(t_, ag_);
-            Period ai_ = DischargeHospice?.Period;
-            CqlInterval<CqlDateTime> aj_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ai_ as object);
-            CqlDateTime ak_ = context.Operators.End(aj_);
-            CqlInterval<CqlDateTime> al_ = this.Measurement_Period(context);
-            bool? am_ = context.Operators.In<CqlDateTime>(ak_, al_, (string)default);
-            bool? an_ = context.Operators.And(ah_, am_);
-            return an_;
+            Code<Encounter.EncounterStatus> n_ = DischargeHospice?.StatusElement;
+            string o_ = FHIRHelpers_4_0_001.Instance.ToString(context, n_);
+            bool? p_ = context.Operators.Equal(o_, "finished");
+            Encounter.HospitalizationComponent q_ = DischargeHospice?.Hospitalization;
+            CodeableConcept r_ = q_?.DischargeDisposition;
+            CqlConcept s_ = FHIRHelpers_4_0_001.Instance.ToConcept(context, r_);
+            CqlCode t_ = this.Discharge_to_home_for_hospice_care__procedure_(context);
+            CqlConcept u_ = context.Operators.ConvertCodeToConcept(t_);
+            bool? v_ = context.Operators.Equivalent(s_, u_);
+            CqlCode w_ = this.Discharge_to_healthcare_facility_for_hospice_care__procedure_(context);
+            CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
+            bool? y_ = context.Operators.Equivalent(s_, x_);
+            bool? z_ = context.Operators.Or(v_, y_);
+            bool? aa_ = context.Operators.And(p_, z_);
+            Period ab_ = DischargeHospice?.Period;
+            CqlInterval<CqlDateTime> ac_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ab_);
+            CqlDateTime ad_ = context.Operators.End(ac_);
+            CqlInterval<CqlDateTime> ae_ = this.Measurement_Period(context);
+            bool? af_ = context.Operators.In<CqlDateTime>(ad_, ae_, (string)default);
+            bool? ag_ = context.Operators.And(aa_, af_);
+            return ag_;
         }
 
-        IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
-        bool? e_ = context.Operators.Exists<Encounter>(d_);
-        CqlValueSet f_ = this.Hospice_care_ambulatory(context);
-        IEnumerable<ServiceRequest> g_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/StructureDefinition/ServiceRequest"));
+        bool? d_ = context.Operators.WhereAny<Encounter>(b_, c_);
+        CqlValueSet e_ = this.Hospice_care_ambulatory(context);
+        IEnumerable<ServiceRequest> f_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/StructureDefinition/ServiceRequest"));
 
-        bool? h_(ServiceRequest HospiceOrder) {
-            Code<RequestStatus> ao_ = HospiceOrder?.StatusElement;
-            string ap_ = FHIRHelpers_4_0_001.Instance.ToString(context, ao_);
-            string[] aq_ = [
+        bool? g_(ServiceRequest HospiceOrder) {
+            Code<RequestStatus> ah_ = HospiceOrder?.StatusElement;
+            string ai_ = FHIRHelpers_4_0_001.Instance.ToString(context, ah_);
+            string[] aj_ = [
                 "active",
                 "completed",
             ];
-            bool? ar_ = context.Operators.In<string>(ap_, (IEnumerable<string>)aq_);
-            Code<RequestIntent> as_ = HospiceOrder?.IntentElement;
-            string at_ = FHIRHelpers_4_0_001.Instance.ToString(context, as_);
-            bool? au_ = context.Operators.Equal(at_, "order");
-            bool? av_ = context.Operators.And(ar_, au_);
-            CqlInterval<CqlDateTime> aw_ = this.Measurement_Period(context);
-            FhirDateTime ax_ = HospiceOrder?.AuthoredOnElement;
-            CqlInterval<CqlDateTime> ay_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ax_ as object);
-            bool? az_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(aw_, ay_, (string)default);
-            bool? ba_ = context.Operators.And(av_, az_);
-            return ba_;
+            bool? ak_ = context.Operators.In<string>(ai_, (IEnumerable<string>)aj_);
+            Code<RequestIntent> al_ = HospiceOrder?.IntentElement;
+            string am_ = FHIRHelpers_4_0_001.Instance.ToString(context, al_);
+            bool? an_ = context.Operators.Equal(am_, "order");
+            bool? ao_ = context.Operators.And(ak_, an_);
+            CqlInterval<CqlDateTime> ap_ = this.Measurement_Period(context);
+            FhirDateTime aq_ = HospiceOrder?.AuthoredOnElement;
+            CqlInterval<CqlDateTime> ar_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, aq_);
+            bool? as_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ap_, ar_, (string)default);
+            bool? at_ = context.Operators.And(ao_, as_);
+            return at_;
         }
 
-        IEnumerable<ServiceRequest> i_ = context.Operators.Where<ServiceRequest>(g_, h_);
-        bool? j_ = context.Operators.Exists<ServiceRequest>(i_);
-        bool? k_ = context.Operators.Or(e_, j_);
-        IEnumerable<Procedure> m_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
+        bool? h_ = context.Operators.WhereAny<ServiceRequest>(f_, g_);
+        bool? i_ = context.Operators.Or(d_, h_);
+        IEnumerable<Procedure> j_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
 
-        bool? n_(Procedure HospicePerformed) {
-            Code<EventStatus> bb_ = HospicePerformed?.StatusElement;
-            string bc_ = FHIRHelpers_4_0_001.Instance.ToString(context, bb_);
-            bool? bd_ = context.Operators.Equal(bc_, "completed");
-            DataType be_ = HospicePerformed?.Performed;
-            CqlInterval<CqlDateTime> bf_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, be_);
-            CqlInterval<CqlDateTime> bg_ = this.Measurement_Period(context);
-            bool? bh_ = context.Operators.Overlaps(bf_, bg_, (string)default);
-            bool? bi_ = context.Operators.And(bd_, bh_);
-            return bi_;
+        bool? k_(Procedure HospicePerformed) {
+            Code<EventStatus> au_ = HospicePerformed?.StatusElement;
+            string av_ = FHIRHelpers_4_0_001.Instance.ToString(context, au_);
+            bool? aw_ = context.Operators.Equal(av_, "completed");
+            DataType ax_ = HospicePerformed?.Performed;
+            CqlInterval<CqlDateTime> ay_ = MATGlobalCommonFunctionsFHIR4_6_1_000.Instance.Normalize_Interval(context, ax_);
+            CqlInterval<CqlDateTime> az_ = this.Measurement_Period(context);
+            bool? ba_ = context.Operators.Overlaps(ay_, az_, (string)default);
+            bool? bb_ = context.Operators.And(aw_, ba_);
+            return bb_;
         }
 
-        IEnumerable<Procedure> o_ = context.Operators.Where<Procedure>(m_, n_);
-        bool? p_ = context.Operators.Exists<Procedure>(o_);
-        bool? q_ = context.Operators.Or(k_, p_);
-        return q_;
+        bool? l_ = context.Operators.WhereAny<Procedure>(j_, k_);
+        bool? m_ = context.Operators.Or(i_, l_);
+        return m_;
     }
 
 

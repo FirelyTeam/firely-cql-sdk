@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Text.Encodings.Web;
 using Hl7.Cql.Exceptions;
 
 namespace Hl7.Cql.Elm.Serialization;
@@ -26,9 +27,15 @@ internal static class LibraryJsonSerializer
     internal static bool EnableDebugAssertions = true;
 
     private const int MaxDepth = 4096; // int.MaxValue is not a good idea
+    private const int InitialBufferSize = 64 * 1024;
     private static readonly JsonSerializerOptions _jsonSerializerOptions = BuildSerializerOptions(allowOldStyleTypeDiscriminators: false);
     private static readonly JsonSerializerOptions _jsonDeserializerOptions = BuildSerializerOptions(allowOldStyleTypeDiscriminators: true);
     private static readonly JsonDocumentOptions _jsonDocumentOptions = BuildJsonDocumentOptions();
+
+    // A node without options of its own asks its parent for them, and a root with none gives nothing to cache, so
+    // every lookup on a deeply nested node would walk the whole chain up to the root. Giving the root options ends
+    // that walk at the root.
+    private static readonly JsonNodeOptions _jsonNodeOptions = new() { PropertyNameCaseInsensitive = false };
 
     /// <summary>
     /// Parses the specified JSON string and returns a corresponding JsonNode representation.
@@ -38,7 +45,7 @@ internal static class LibraryJsonSerializer
     /// <exception cref="InvalidOperationException">Thrown if the JSON string cannot be parsed into a JsonNode.</exception>
     internal static JsonNode ParseToJsonNode(string json)
     {
-        return JsonNode.Parse(json, documentOptions: _jsonDocumentOptions) ??
+        return JsonNode.Parse(json, _jsonNodeOptions, _jsonDocumentOptions) ??
                throw new InvalidOperationException("JsonNode.Parse unexpectedly returned null.");
     }
 
@@ -85,16 +92,8 @@ internal static class LibraryJsonSerializer
     /// <returns>The JSON string representation of the library.</returns>
     internal static string SerializeToJson(Library library, bool writeIndented = true)
     {
-        // I hope (and think) this will clone the original options,
-        // including all cached metadata, otherwise serialization will be a
-        // lot slower than it should be.
-        var options = new JsonSerializerOptions(_jsonSerializerOptions)
-        {
-            WriteIndented = writeIndented
-        };
-
-        var container = new LibraryContainer(library);
-        return JsonSerializer.Serialize(container, options);
+        using var buffer = SerializeToPooledBuffer(library, writeIndented);
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
     /// <summary>
@@ -103,21 +102,209 @@ internal static class LibraryJsonSerializer
     /// <param name="library">The library to serialize.</param>
     /// <param name="stream">The stream to write to.</param>
     /// <param name="writeIndented">Whether to format the JSON with indentation.</param>
+    /// <remarks>The library is serialized in full before the stream is touched, so a serialization that fails writes nothing.</remarks>
     internal static void SerializeToStream(Library library, Stream stream, bool writeIndented = true)
     {
-        var options = new JsonSerializerOptions(_jsonSerializerOptions)
+        using var buffer = SerializeToPooledBuffer(library, writeIndented);
+        stream.Write(buffer.WrittenSpan);
+        stream.Flush();
+    }
+
+    /// <summary>
+    /// Serializes a Library to UTF-8 JSON with <see cref="Environment.NewLine"/> as its line break, into a pooled buffer
+    /// the caller reads through <see cref="PooledByteBufferWriter.WrittenSpan"/> and disposes.
+    /// </summary>
+    /// <param name="library">The library to serialize.</param>
+    /// <param name="writeIndented">Whether to format the JSON with indentation.</param>
+    internal static PooledByteBufferWriter SerializeToPooledBuffer(Library library, bool writeIndented)
+    {
+        var buffer = new PooledByteBufferWriter(InitialBufferSize);
+        try
         {
-            WriteIndented = writeIndented
+            using var writer = new Utf8JsonWriter(buffer, CreateWriterOptions(writeIndented));
+            JsonSerializer.Serialize(writer, new LibraryContainer(library), _jsonSerializerOptions);
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
+        }
+
+        return buffer;
+    }
+
+    // The one write instance serves both formats: the indentation belongs to the writer, which ignores the
+    // options' WriteIndented, so no second set of serializer metadata is built for indented output.
+    private static JsonWriterOptions CreateWriterOptions(bool writeIndented) =>
+        new()
+        {
+            Indented = writeIndented,
+            MaxDepth = MaxDepth,
+            SkipValidation = true,
         };
 
-        var container = new LibraryContainer(library);
-        JsonSerializer.Serialize(stream, container, options);
+    /// <summary>
+    /// Serializes a Library to UTF-8 JSON with LF line breaks, whatever the platform's new line is.
+    /// </summary>
+    /// <param name="library">The library to serialize.</param>
+    /// <param name="writeIndented">Whether to format the JSON with indentation.</param>
+    internal static byte[] SerializeToUtf8(Library library, bool writeIndented)
+    {
+        using var buffer = new PooledByteBufferWriter(InitialBufferSize);
+        var writerOptions = CreateWriterOptions(writeIndented);
+        writerOptions.NewLine = "\n";
+        using (var writer = new Utf8JsonWriter(buffer, writerOptions))
+        {
+            JsonSerializer.Serialize(writer, new LibraryContainer(library), _jsonSerializerOptions);
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    /// <summary>
+    /// Re-indents already-serialized ELM JSON without going through the object model.
+    /// </summary>
+    /// <param name="utf8Json">The UTF-8 JSON to reformat.</param>
+    /// <param name="writeIndented">Whether to format the JSON with indentation.</param>
+    /// <returns>The same JSON content, differing only in insignificant JSON formatting, with LF line breaks.</returns>
+    /// <remarks>
+    /// This copies the tokens of the text from a <see cref="Utf8JsonReader"/> to a <see cref="Utf8JsonWriter"/>
+    /// one at a time, so it builds no document and does not walk the ELM nodes through
+    /// <see cref="PolymorphicTypeResolver"/> and its modifiers. Empty or malformed JSON, and nesting deeper than
+    /// the maximum depth of 4,096, throw a <see cref="JsonException"/>. Once the
+    /// serializer's metadata is built, serializing costs less than this; a process that serializes nothing
+    /// else saves building that metadata by re-formatting instead. The reason to keep this route is
+    /// fidelity: unlike <see cref="SerializeToJson"/> it neither drops empty collections nor applies the
+    /// corrections made while reading, so it keeps the content of the source, which serializing does not
+    /// reproduce. The text is not guaranteed byte-identical to the input even when
+    /// <paramref name="writeIndented"/> matches it: whitespace is regenerated, and string escaping is
+    /// normalized to the writer's encoder.
+    /// </remarks>
+    internal static byte[] ReformatUtf8Json(byte[] utf8Json, bool writeIndented)
+    {
+        // Indented output is larger than its input, so size for growth.
+        using var buffer = new PooledByteBufferWriter(writeIndented ? utf8Json.Length * 2 : utf8Json.Length);
+        var writerOptions = CreateWriterOptions(writeIndented);
+        writerOptions.NewLine = "\n";
+        // The default encoder escapes characters that are legal unescaped in JSON, such as '<' and
+        // '&', which appear in the CQL annotations ELM carries. Relaxed escaping keeps the output
+        // closer to the source text; it is safe here because this JSON is embedded as an attachment,
+        // never interpolated into HTML.
+        writerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+
+        // A reader over the whole input throws a JsonException for empty or whitespace-only input, so the loop
+        // never ends without having read a token.
+        var reader = new Utf8JsonReader(utf8Json, new JsonReaderOptions { MaxDepth = MaxDepth });
+        using (var writer = new Utf8JsonWriter(buffer, writerOptions))
+        {
+            while (reader.Read())
+                CopyToken(ref reader, writer);
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    private static void CopyToken(ref Utf8JsonReader reader, Utf8JsonWriter writer)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.StartObject: writer.WriteStartObject(); break;
+            case JsonTokenType.EndObject: writer.WriteEndObject(); break;
+            case JsonTokenType.StartArray: writer.WriteStartArray(); break;
+            case JsonTokenType.EndArray: writer.WriteEndArray(); break;
+            case JsonTokenType.PropertyName:
+            case JsonTokenType.String:
+            {
+                var isName = reader.TokenType == JsonTokenType.PropertyName;
+                if (!reader.ValueIsEscaped)
+                {
+                    if (isName) writer.WritePropertyName(reader.ValueSpan); else writer.WriteStringValue(reader.ValueSpan);
+                    break;
+                }
+
+                var max = reader.ValueSpan.Length;
+                byte[]? rented = null;
+                Span<byte> scratch = max <= 256 ? stackalloc byte[256] : (rented = System.Buffers.ArrayPool<byte>.Shared.Rent(max));
+                try
+                {
+                    var length = reader.CopyString(scratch);
+                    if (isName) writer.WritePropertyName(scratch[..length]); else writer.WriteStringValue(scratch[..length]);
+                }
+                finally
+                {
+                    if (rented is not null) System.Buffers.ArrayPool<byte>.Shared.Return(rented);
+                }
+
+                break;
+            }
+            case JsonTokenType.Number: writer.WriteRawValue(reader.ValueSpan, skipInputValidation: true); break;
+            case JsonTokenType.True: writer.WriteBooleanValue(true); break;
+            case JsonTokenType.False: writer.WriteBooleanValue(false); break;
+            case JsonTokenType.Null: writer.WriteNullValue(); break;
+        }
+    }
+
+    /// <summary>
+    /// Returns UTF-8 JSON without a leading UTF-8 byte order mark: the input itself when it has none, otherwise a copy
+    /// without it.
+    /// </summary>
+    /// <remarks>
+    /// JSON text must not begin with a byte order mark (RFC 8259, section 8.1), and readers that take UTF-8 as bytes or a
+    /// span, such as <see cref="Utf8JsonReader"/> and <see cref="JsonDocument.Parse(ReadOnlyMemory{byte}, JsonDocumentOptions)"/>,
+    /// reject one. ELM bytes read from a file go through this before they are parsed or embedded.
+    /// </remarks>
+    internal static byte[] WithoutUtf8Bom(byte[] utf8Json) =>
+        utf8Json.AsSpan().StartsWith("﻿"u8) ? utf8Json[3..] : utf8Json;
+
+    /// <summary>
+    /// Rewrites CRLF and lone CR to LF in UTF-8 JSON, returning <paramref name="utf8Json"/> itself when it
+    /// contains no carriage return.
+    /// </summary>
+    /// <remarks>
+    /// Line endings are insignificant between JSON tokens, but a file is checked out with whatever endings
+    /// the platform uses, and these bytes are embedded verbatim as a base64 attachment where git cannot
+    /// normalize them. Without this the same library packaged on Windows and on Unix produces different
+    /// attachments. CR inside a JSON string literal is escaped as <c>\r</c> and so is not affected.
+    /// </remarks>
+    internal static byte[] NormalizeNewLinesUtf8(byte[] utf8Json)
+    {
+        const byte cr = (byte)'\r';
+        const byte lf = (byte)'\n';
+
+        var source = utf8Json.AsSpan();
+        var next = source.IndexOf(cr);
+        if (next < 0)
+            return utf8Json;
+
+        // Every CRLF collapses to one byte, and a lone CR is replaced in place.
+        var normalized = new byte[source.Length - source.Count("\r\n"u8)];
+        var destination = normalized.AsSpan();
+
+        while (next >= 0)
+        {
+            source[..next].CopyTo(destination);
+            destination[next] = lf;
+            destination = destination[(next + 1)..];
+
+            // CRLF and a lone CR both collapse to a single LF.
+            var skip = next + 1 < source.Length && source[next + 1] == lf ? next + 2 : next + 1;
+            source = source[skip..];
+            next = source.IndexOf(cr);
+        }
+
+        source.CopyTo(destination);
+        return normalized;
     }
 
     /// <summary>
     /// Gets the JSON document options used for parsing.
     /// </summary>
     internal static JsonDocumentOptions GetJsonDocumentOptions() => _jsonDocumentOptions;
+
+    /// <summary>
+    /// Gets the JSON node options used for parsing.
+    /// </summary>
+    internal static JsonNodeOptions GetJsonNodeOptions() => _jsonNodeOptions;
 
     /// <summary>
     /// Builds JSON serializer options for ELM serialization.
@@ -132,17 +319,6 @@ internal static class LibraryJsonSerializer
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         };
 
-        // Register custom converters for polymorphic types to work around System.Text.Json limitation
-        // with "type" property name conflicts
-        options.Converters.Add(new PolymorphicObjectJsonConverter<CqlToElmBase>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<ExpressionDef>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<Expression>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<TypeSpecifier>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<Element>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<RelationshipClause>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<AliasedQuerySource>(allowOldStyleTypeDiscriminators));
-        options.Converters.Add(new PolymorphicObjectJsonConverter<SortByItem>(allowOldStyleTypeDiscriminators));
-
         options.Converters.Add(new TopLevelDefinitionConverterFactory(allowOldStyleTypeDiscriminators));
         options.Converters.Add(new XmlQualifiedNameConverter());
         options.Converters.Add(new JsonStringEnumConverter());
@@ -151,65 +327,65 @@ internal static class LibraryJsonSerializer
                       .WithAddedModifier(ModifyNarrative)
                       .WithAddedModifier(DoNotSerializeDefaultValues)
                       .WithAddedModifier(HandleSpecifiedProperties)
-                      .WithAddedModifier(RespectXmlIgnoreAttribute);
-
-        if (allowOldStyleTypeDiscriminators)
-            resolver = resolver.WithAddedModifier(AllowOldStyleTypeDiscriminators);
+                      .WithAddedModifier(RespectXmlIgnoreAttribute)
+                      .WithAddedModifier(GuardNestingDepth);
 
         options.TypeInfoResolver = resolver;
 
         return options;
     }
 
-    /// <summary>
-    /// Builds a type resolver with only the modifiers (DoNotSerializeDefaultValues, HandleSpecifiedProperties, ModifyNarrative, RespectXmlIgnoreAttribute)
-    /// but without polymorphism configuration. This is used by PolymorphicObjectJsonConverter when deserializing
-    /// derived types to avoid "type" property conflicts while still applying the necessary serialization modifiers.
-    /// </summary>
-    internal static IJsonTypeInfoResolver BuildModifiersOnlyResolver()
-    {
-        return new DefaultJsonTypeInfoResolver()
-            .WithAddedModifier(ModifyNarrative)
-            .WithAddedModifier(DoNotSerializeDefaultValues)
-            .WithAddedModifier(HandleSpecifiedProperties)
-            .WithAddedModifier(RespectXmlIgnoreAttribute);
-    }
-
-    /// <summary>
-    /// Builds a type resolver with modifiers including AllowOldStyleTypeDiscriminators.
-    /// This is used when deserializing legacy ELM files that include "type" discriminators
-    /// on concrete types outside the polymorphic hierarchies.
-    /// </summary>
-    internal static IJsonTypeInfoResolver BuildModifiersOnlyResolverWithOldStyleTypeDiscriminators()
-    {
-        return new DefaultJsonTypeInfoResolver()
-            .WithAddedModifier(ModifyNarrative)
-            .WithAddedModifier(DoNotSerializeDefaultValues)
-            .WithAddedModifier(HandleSpecifiedProperties)
-            .WithAddedModifier(RespectXmlIgnoreAttribute)
-            .WithAddedModifier(AllowOldStyleTypeDiscriminators);
-    }
-
     private static JsonDocumentOptions BuildJsonDocumentOptions() =>
         new() { MaxDepth = MaxDepth };
 
+    /// <summary>
+    /// Throws a <see cref="JsonException"/> when the stack cannot take another level of nesting, so that
+    /// ELM nested deeper than the thread's stack allows fails with a catchable exception, not a stack overflow.
+    /// </summary>
+    private static void EnsureStackForNesting()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+            throw new JsonException("The ELM is nested too deeply for the available stack.");
+    }
+
+    private static void GuardNestingDepth(JsonTypeInfo ti)
+    {
+        if (ti.Kind != JsonTypeInfoKind.Object) return;
+
+        var onDeserializing = ti.OnDeserializing;
+        ti.OnDeserializing = onDeserializing is null
+            ? _ => EnsureStackForNesting()
+            : o => { EnsureStackForNesting(); onDeserializing(o); };
+
+        var onSerializing = ti.OnSerializing;
+        ti.OnSerializing = onSerializing is null
+            ? _ => EnsureStackForNesting()
+            : o => { EnsureStackForNesting(); onSerializing(o); };
+    }
+
     private static void CorrectLegacyConstructs(JsonNode a)
     {
+        EnsureStackForNesting();
             switch (a)
             {
                 case JsonObject jo:
                     reorder(jo);
                     fixType(jo);
-                    foreach (var (key, value) in jo.ToList())
+                    for (int i = 0; i < jo.Count;)
                     {
-                        if (value is null) continue;
-
-                        CorrectLegacyConstructs(value);
-
-                        if (isEmptyObjectOrArray(value))
+                        var value = jo.GetAt(i).Value;
+                        if (value is not null)
                         {
-                            jo.Remove(key);
+                            CorrectLegacyConstructs(value);
+
+                            if (isEmptyObjectOrArray(value))
+                            {
+                                jo.RemoveAt(i);
+                                continue;
+                            }
                         }
+
+                        i++;
                     }
                     break;
                 case JsonArray ja:
@@ -230,21 +406,23 @@ internal static class LibraryJsonSerializer
 
             static void reorder(JsonObject o)
             {
-                if (!o.TryGetPropertyValue("type", out var typeProp) || o.First().Value == typeProp) return;
+                var index = o.IndexOf("type");
+                if (index <= 0) return;
 
-                var children = o.ToList();
-                o.Clear();
-
-                o.Add("type", typeProp);
-                foreach (var nonType in children.Where(o => o.Key != "type")) o.Add(nonType);
+                var typeProp = o.GetAt(index).Value;
+                o.RemoveAt(index);
+                o.Insert(0, "type", typeProp);
             }
 
             static void fixType(JsonObject o)
             {
                 if (!o.TryGetPropertyValue("type", out var typeProp)) return;
 
+                if (typeProp is null)
+                    throw new JsonException("The 'type' property must be a string, but was null.", o.GetPath() + ".type", null, null);
+
                 // If "type" is an object (not a discriminator string), remove it
-                if (typeProp!.GetValueKind() == JsonValueKind.Object)
+                if (typeProp.GetValueKind() == JsonValueKind.Object)
                 {
                     o.Remove("type");
                     return;
@@ -293,9 +471,7 @@ internal static class LibraryJsonSerializer
             prop.ValueProp.ShouldSerialize = (obj, value) =>
             {
                 var shouldSerialize = (bool?)prop.ValuePropSpecified.Get?.Invoke(obj) == true;
-                if (EnableDebugAssertions && !shouldSerialize && !IsDefaultValue(value))
-                    Debug.Fail($"Property '{prop.ValueProp.Name}' is set to '{value}', but " +
-                               $"the '{prop.ValuePropSpecified.Name}' is false.");
+                AssertSpecifiedWhenNotDefault(prop, value, shouldSerialize);
 
                 // If the specified flag is false, don't serialize
                 if (!shouldSerialize) return false;
@@ -318,27 +494,34 @@ internal static class LibraryJsonSerializer
         }
     }
 
+    // Conditional on DEBUG: a Release build drops the call, so it neither reads EnableDebugAssertions nor boxes a default value.
+    [Conditional("DEBUG")]
+    private static void AssertSpecifiedWhenNotDefault(PropAndSpecified prop, object? value, bool shouldSerialize)
+    {
+        if (EnableDebugAssertions && !shouldSerialize && !IsDefaultValue(value))
+            Debug.Fail($"Property '{prop.ValueProp.Name}' is set to '{value}', but " +
+                       $"the '{prop.ValuePropSpecified.Name}' is false.");
+    }
+
     private static void DoNotSerializeDefaultValues(JsonTypeInfo ti)
     {
         foreach (var prop in ti.Properties)
         {
-            prop.ShouldSerialize = shouldSerialize;
-
-            bool shouldSerialize(object parent, object? value)
+            if (prop.PropertyType.IsEnum || ti.Type == typeof(Interval))
             {
-                if (value is null) return false;
-                if (prop.PropertyType.IsEnum) return true;
-
-                if (ti.Type == typeof(Interval)) return true;
-
-                var defaultAttr = prop.AttributeProvider?
-                    .GetCustomAttributes(typeof(DefaultValueAttribute), false)
-                    .FirstOrDefault() as DefaultValueAttribute;
-
-                var defaultValue = defaultAttr?.Value ?? GetDefaultValue(prop.PropertyType);
-
-                return !Equals(value, defaultValue);
+                prop.ShouldSerialize = static (_, value) => value is not null;
+                continue;
             }
+
+            var defaultAttr = prop.AttributeProvider?
+                .GetCustomAttributes(typeof(DefaultValueAttribute), false)
+                .FirstOrDefault() as DefaultValueAttribute;
+
+            var defaultValue = defaultAttr?.Value ?? GetDefaultValue(prop.PropertyType);
+
+            prop.ShouldSerialize = defaultValue is null
+                ? static (_, value) => value is not null
+                : (_, value) => value is not null && !Equals(value, defaultValue);
         }
     }
 
@@ -374,34 +557,6 @@ internal static class LibraryJsonSerializer
 
         if (valueProp is not null)
             valueProp.Name = "value";
-    }
-
-    private static void AllowOldStyleTypeDiscriminators(JsonTypeInfo ti)
-    {
-        bool isElmNodeOutsideInheritanceStructure =
-            ti.PolymorphismOptions is null &&
-            ti.Kind == JsonTypeInfoKind.Object &&
-            ti.Type.GetCustomAttributes(typeof(XmlTypeAttribute), false).Length != 0;
-
-        if (isElmNodeOutsideInheritanceStructure)
-            addTypeProperty(ti, ti.Type.Name);
-
-        static void addTypeProperty(JsonTypeInfo ti, string expected)
-        {
-            // Don't add a "type" property if one already exists (even if ignored)
-            if (ti.Properties.Any(p => p.Name == "type"))
-                return;
-
-            // For types outside the inheritance structure, we need to handle the "type" property
-            var typeProp = ti.CreateJsonPropertyInfo(typeof(string), "type");
-            typeProp.ShouldSerialize = (_, _) => false;
-            typeProp.Set = (_, value) =>
-            {
-                if ((string?)value != expected)
-                    throw new JsonException($"type property should be '{expected}' but was '{value}'.");
-            };
-            ti.Properties.Add(typeProp);
-        }
     }
 
     private record PropAndSpecified(JsonPropertyInfo ValueProp, JsonPropertyInfo ValuePropSpecified);

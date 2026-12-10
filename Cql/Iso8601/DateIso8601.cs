@@ -12,7 +12,7 @@ namespace Hl7.Cql.Iso8601
     /// <summary>
     /// Represents a date in time according to ISO 8601, with year, month and day components isolated and with supplied precision level retained.
     /// </summary>
-    public class DateIso8601
+    public class DateIso8601 : IEquatable<DateIso8601>
     {
 
         // Note: integer types used here because C# promotes smaller types to 4 byte ints for all math.
@@ -39,7 +39,14 @@ namespace Hl7.Cql.Iso8601
         /// </summary>
         public DateTimeOffset DateTimeOffset { get; }
 
-        private readonly string String;
+        // Formatted lazily: most instances - the intermediates of date arithmetic, comparisons and
+        // FHIR-to-CQL conversions - are never rendered as text, and eager formatting (a StringBuilder and
+        // one small string per component) dominated construction cost. Parsing still stores the original
+        // literal, keeping parse/format roundtrips byte-identical. The ??= race is benign: both threads
+        // compute the same string.
+        private string? _string;
+
+        private string String => _string ??= Format(Year, Month, Day);
 
         /// <summary>
         /// The regular expression used to parse ISO 8601 dates.
@@ -54,7 +61,7 @@ namespace Hl7.Cql.Iso8601
         /// <param name="day">The day component of the date, or <see langword ="null"/>.</param>
         /// <param name="strict">If <see langword ="true"/>, validates the ranges of all parameters to ensure only real dates.</param>
         public DateIso8601(int year, int? month, int? day, bool strict = false) :
-            this(Format(year, month, day, DateTimePrecision.Day),
+            this(null,
                 year, month, day, strict)
         {
         }
@@ -64,15 +71,16 @@ namespace Hl7.Cql.Iso8601
         /// up to and including <paramref name="precision"/>, leaving all others <see langword="null"/>.
         /// </summary>
         /// <param name="dto">The date represented by a <see cref="DateTimeOffset"/>.</param>
-        /// <param name="precision">The desired precision for this ISO date.</param>
+        /// <param name="precision">The precision of the date. <see cref="DateTimePrecision.Unknown"/> keeps the year, month and day,
+        /// and so does a precision finer than <see cref="DateTimePrecision.Day"/>.</param>
         /// <param name="strict">If <see langword ="true"/>, validates the ranges of all parameters to ensure only real dates.</param>
         public DateIso8601(DateTimeOffset dto, DateTimePrecision precision, bool strict = false) :
-            this(Format(dto.Year, dto.Month, dto.Day, precision),
+            this(null,
                 dto.Year, dto.Month, dto.Day, strict, precision)
         {
         }
 
-        internal DateIso8601(string @string, int year, int? month, int? day,
+        internal DateIso8601(string? @string, int year, int? month, int? day,
             bool strict = false, DateTimePrecision precision = DateTimePrecision.Unknown)
         {
             if (year == 0)
@@ -120,10 +128,12 @@ namespace Hl7.Cql.Iso8601
                 else
                     Precision = DateTimePrecision.Year;
             }
-            else
-            {
-                Precision = precision;
-            }
+
+            // A requested precision decides how much of the value is kept, whether or not the components were validated.
+            // A date has no component after the day, so a finer precision is the day.
+            if (precision != DateTimePrecision.Unknown)
+                Precision = precision > DateTimePrecision.Day ? DateTimePrecision.Day : precision;
+
             if (Precision > DateTimePrecision.Unknown)
             {
                 Year = year;
@@ -146,12 +156,28 @@ namespace Hl7.Cql.Iso8601
                 default,
                 default,
                 default);
-            String = @string;
+            _string = @string;
         }
 
         public override string ToString() => String;
-        public override bool Equals(object? obj) => Equals(String, obj?.ToString());
-        public override int GetHashCode() => String.GetHashCode();
+
+        /// <summary>
+        /// Whether <paramref name="other"/> is the same date at the same precision: the same year, month and day,
+        /// where a component that one of the two leaves out makes them different.
+        /// </summary>
+        /// <param name="other">The date to compare with.</param>
+        public bool Equals(DateIso8601? other) =>
+            other is not null
+            && other.GetType() == GetType()
+            && Year == other.Year
+            && Month == other.Month
+            && Day == other.Day;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => Equals(obj as DateIso8601);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => HashCode.Combine(Year, Month, Day);
 
         /// <summary>
         /// Tries to parse <paramref name="stringValue"/> as an ISO 8601 date.
@@ -191,19 +217,33 @@ namespace Hl7.Cql.Iso8601
                 return false;
             }
 
+            if (!IsRepresentable(year!.Value, month, day))
+            {
+                dateValue = null;
+                return false;
+            }
+
             dateValue = new DateIso8601(stringValue, year!.Value, month, day);
             return true;
         }
 
-        private static string Format(int year, int? month, int? day, DateTimePrecision precision)
+        /// <summary>
+        /// Whether a year, month and day name a date that exists and that a <see cref="DateTimeOffset"/> can hold.
+        /// </summary>
+        internal static bool IsRepresentable(int year, int? month, int? day) =>
+            year is >= 1 and <= 9999
+            && month is null or (>= 1 and <= 12)
+            && (day is null || (month is { } m && day >= 1 && day <= DateTime.DaysInMonth(year, m)));
+
+        private static string Format(int year, int? month, int? day)
         {
             var sb = new StringBuilder();
             sb.Append(year.ToString("D4", CultureInfo.InvariantCulture));
-            if (month.HasValue && precision > DateTimePrecision.Year)
+            if (month.HasValue)
             {
                 sb.Append('-');
                 sb.Append(month.Value.ToString("D2", CultureInfo.InvariantCulture));
-                if (day.HasValue && precision > DateTimePrecision.Month)
+                if (day.HasValue)
                 {
                     sb.Append('-');
                     sb.Append(day.Value.ToString("D2", CultureInfo.InvariantCulture));

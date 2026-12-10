@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS122FHIRDiabetesAssessGT9Pct", "1.0.000")]
 public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISingleton<CMS122FHIRDiabetesAssessGT9Pct_1_0_000>
 {
@@ -225,144 +225,139 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
         IEnumerable<Encounter> r_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
         bool? s_(Encounter E) {
-            List<CodeableConcept> ar_ = E?.Type;
+            List<CodeableConcept> an_ = E?.Type;
 
-            CqlConcept as_(CodeableConcept @this) {
-                CqlConcept ax_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return ax_;
+            CqlConcept ao_(CodeableConcept @this) {
+                CqlConcept as_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return as_;
             }
 
-            IEnumerable<CqlConcept> at_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)ar_, as_);
 
-            bool? au_(CqlConcept T) {
-                CqlCode ay_ = this.Medical_nutrition_therapy__initial_assessment_and_intervention__individual__face_to_face_with_the_patient__each_15_minutes(context);
-                CqlConcept az_ = context.Operators.ConvertCodeToConcept(ay_);
-                bool? ba_ = context.Operators.Equivalent(T, az_);
-                return ba_;
+            bool? ap_(CqlConcept T) {
+                CqlCode at_ = this.Medical_nutrition_therapy__initial_assessment_and_intervention__individual__face_to_face_with_the_patient__each_15_minutes(context);
+                CqlConcept au_ = context.Operators.ConvertCodeToConcept(at_);
+                bool? av_ = context.Operators.Equivalent(T, au_);
+                return av_;
             }
 
-            IEnumerable<CqlConcept> av_ = context.Operators.Where<CqlConcept>(at_, au_);
-            bool? aw_ = context.Operators.Exists<CqlConcept>(av_);
-            return aw_;
+            IEnumerable<CqlConcept> aq_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)an_, ao_, ap_);
+            bool? ar_ = context.Operators.Exists<CqlConcept>(aq_);
+            return ar_;
         }
 
         IEnumerable<Encounter> t_ = context.Operators.Where<Encounter>(r_, s_);
 
-        bool? v_(Encounter E) {
-            List<CodeableConcept> bb_ = E?.Type;
+        bool? u_(Encounter E) {
+            List<CodeableConcept> aw_ = E?.Type;
 
-            CqlConcept bc_(CodeableConcept @this) {
-                CqlConcept bh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return bh_;
+            CqlConcept ax_(CodeableConcept @this) {
+                CqlConcept bb_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return bb_;
             }
 
-            IEnumerable<CqlConcept> bd_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bb_, bc_);
 
-            bool? be_(CqlConcept T) {
-                CqlCode bi_ = this.Medical_nutrition_therapy__re_assessment_and_intervention__individual__face_to_face_with_the_patient__each_15_minutes(context);
-                CqlConcept bj_ = context.Operators.ConvertCodeToConcept(bi_);
-                bool? bk_ = context.Operators.Equivalent(T, bj_);
+            bool? ay_(CqlConcept T) {
+                CqlCode bc_ = this.Medical_nutrition_therapy__re_assessment_and_intervention__individual__face_to_face_with_the_patient__each_15_minutes(context);
+                CqlConcept bd_ = context.Operators.ConvertCodeToConcept(bc_);
+                bool? be_ = context.Operators.Equivalent(T, bd_);
+                return be_;
+            }
+
+            IEnumerable<CqlConcept> az_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)aw_, ax_, ay_);
+            bool? ba_ = context.Operators.Exists<CqlConcept>(az_);
+            return ba_;
+        }
+
+        IEnumerable<Encounter> v_ = context.Operators.Where<Encounter>(r_, u_);
+        IEnumerable<Encounter> w_ = context.Operators.Union<Encounter>(t_, v_);
+        IEnumerable<Encounter> x_ = context.Operators.Union<Encounter>(q_, w_);
+
+        bool? y_(Encounter E) {
+            List<CodeableConcept> bf_ = E?.Type;
+
+            CqlConcept bg_(CodeableConcept @this) {
+                CqlConcept bk_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
                 return bk_;
             }
 
-            IEnumerable<CqlConcept> bf_ = context.Operators.Where<CqlConcept>(bd_, be_);
-            bool? bg_ = context.Operators.Exists<CqlConcept>(bf_);
-            return bg_;
+
+            bool? bh_(CqlConcept T) {
+                CqlCode bl_ = this.Medical_nutrition_therapy__group__2_or_more_individual_s____each_30_minutes(context);
+                CqlConcept bm_ = context.Operators.ConvertCodeToConcept(bl_);
+                bool? bn_ = context.Operators.Equivalent(T, bm_);
+                return bn_;
+            }
+
+            IEnumerable<CqlConcept> bi_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bf_, bg_, bh_);
+            bool? bj_ = context.Operators.Exists<CqlConcept>(bi_);
+            return bj_;
         }
 
-        IEnumerable<Encounter> w_ = context.Operators.Where<Encounter>(r_, v_);
-        IEnumerable<Encounter> x_ = context.Operators.Union<Encounter>(t_, w_);
-        IEnumerable<Encounter> y_ = context.Operators.Union<Encounter>(q_, x_);
+        IEnumerable<Encounter> z_ = context.Operators.Where<Encounter>(r_, y_);
 
         bool? aa_(Encounter E) {
-            List<CodeableConcept> bl_ = E?.Type;
+            List<CodeableConcept> bo_ = E?.Type;
 
-            CqlConcept bm_(CodeableConcept @this) {
-                CqlConcept br_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return br_;
+            CqlConcept bp_(CodeableConcept @this) {
+                CqlConcept bt_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return bt_;
             }
 
-            IEnumerable<CqlConcept> bn_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bl_, bm_);
 
-            bool? bo_(CqlConcept T) {
-                CqlCode bs_ = this.Medical_nutrition_therapy__group__2_or_more_individual_s____each_30_minutes(context);
-                CqlConcept bt_ = context.Operators.ConvertCodeToConcept(bs_);
-                bool? bu_ = context.Operators.Equivalent(T, bt_);
-                return bu_;
+            bool? bq_(CqlConcept T) {
+                CqlCode bu_ = this.Medical_nutrition_therapy__reassessment_and_subsequent_intervention_s__following_second_referral_in_same_year_for_change_in_diagnosis__medical_condition_or_treatment_regimen__including_additional_hours_needed_for_renal_disease___individual__face_to_face_with_the_patient__each_15_minutes(context);
+                CqlConcept bv_ = context.Operators.ConvertCodeToConcept(bu_);
+                bool? bw_ = context.Operators.Equivalent(T, bv_);
+                return bw_;
             }
 
-            IEnumerable<CqlConcept> bp_ = context.Operators.Where<CqlConcept>(bn_, bo_);
-            bool? bq_ = context.Operators.Exists<CqlConcept>(bp_);
-            return bq_;
+            IEnumerable<CqlConcept> br_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bo_, bp_, bq_);
+            bool? bs_ = context.Operators.Exists<CqlConcept>(br_);
+            return bs_;
         }
 
         IEnumerable<Encounter> ab_ = context.Operators.Where<Encounter>(r_, aa_);
+        IEnumerable<Encounter> ac_ = context.Operators.Union<Encounter>(z_, ab_);
+        IEnumerable<Encounter> ad_ = context.Operators.Union<Encounter>(x_, ac_);
 
-        bool? ad_(Encounter E) {
-            List<CodeableConcept> bv_ = E?.Type;
+        bool? ae_(Encounter E) {
+            List<CodeableConcept> bx_ = E?.Type;
 
-            CqlConcept bw_(CodeableConcept @this) {
-                CqlConcept cb_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return cb_;
+            CqlConcept by_(CodeableConcept @this) {
+                CqlConcept cc_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return cc_;
             }
 
-            IEnumerable<CqlConcept> bx_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bv_, bw_);
 
-            bool? by_(CqlConcept T) {
-                CqlCode cc_ = this.Medical_nutrition_therapy__reassessment_and_subsequent_intervention_s__following_second_referral_in_same_year_for_change_in_diagnosis__medical_condition_or_treatment_regimen__including_additional_hours_needed_for_renal_disease___individual__face_to_face_with_the_patient__each_15_minutes(context);
-                CqlConcept cd_ = context.Operators.ConvertCodeToConcept(cc_);
-                bool? ce_ = context.Operators.Equivalent(T, cd_);
-                return ce_;
+            bool? bz_(CqlConcept T) {
+                CqlCode cd_ = this.Medical_nutrition_therapy__reassessment_and_subsequent_intervention_s__following_second_referral_in_same_year_for_change_in_diagnosis__medical_condition__or_treatment_regimen__including_additional_hours_needed_for_renal_disease___group__2_or_more_individuals___each_30_minutes(context);
+                CqlConcept ce_ = context.Operators.ConvertCodeToConcept(cd_);
+                bool? cf_ = context.Operators.Equivalent(T, ce_);
+                return cf_;
             }
 
-            IEnumerable<CqlConcept> bz_ = context.Operators.Where<CqlConcept>(bx_, by_);
-            bool? ca_ = context.Operators.Exists<CqlConcept>(bz_);
-            return ca_;
+            IEnumerable<CqlConcept> ca_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)bx_, by_, bz_);
+            bool? cb_ = context.Operators.Exists<CqlConcept>(ca_);
+            return cb_;
         }
 
-        IEnumerable<Encounter> ae_ = context.Operators.Where<Encounter>(r_, ad_);
-        IEnumerable<Encounter> af_ = context.Operators.Union<Encounter>(ab_, ae_);
-        IEnumerable<Encounter> ag_ = context.Operators.Union<Encounter>(y_, af_);
+        IEnumerable<Encounter> af_ = context.Operators.Where<Encounter>(r_, ae_);
+        CqlValueSet ag_ = this.Telephone_Visits(context);
+        IEnumerable<Encounter> ah_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, ag_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
+        IEnumerable<Encounter> ai_ = context.Operators.Union<Encounter>(af_, ah_);
+        IEnumerable<Encounter> aj_ = context.Operators.Union<Encounter>(ad_, ai_);
+        IEnumerable<Encounter> ak_ = Status_1_15_000.Instance.isEncounterPerformed(context, aj_);
 
-        bool? ai_(Encounter E) {
-            List<CodeableConcept> cf_ = E?.Type;
-
-            CqlConcept cg_(CodeableConcept @this) {
-                CqlConcept cl_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return cl_;
-            }
-
-            IEnumerable<CqlConcept> ch_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)cf_, cg_);
-
-            bool? ci_(CqlConcept T) {
-                CqlCode cm_ = this.Medical_nutrition_therapy__reassessment_and_subsequent_intervention_s__following_second_referral_in_same_year_for_change_in_diagnosis__medical_condition__or_treatment_regimen__including_additional_hours_needed_for_renal_disease___group__2_or_more_individuals___each_30_minutes(context);
-                CqlConcept cn_ = context.Operators.ConvertCodeToConcept(cm_);
-                bool? co_ = context.Operators.Equivalent(T, cn_);
-                return co_;
-            }
-
-            IEnumerable<CqlConcept> cj_ = context.Operators.Where<CqlConcept>(ch_, ci_);
-            bool? ck_ = context.Operators.Exists<CqlConcept>(cj_);
-            return ck_;
+        bool? al_(Encounter ValidEncounters) {
+            CqlInterval<CqlDateTime> cg_ = this.Measurement_Period(context);
+            Period ch_ = ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> ci_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ch_);
+            bool? cj_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(cg_, ci_, "day");
+            return cj_;
         }
 
-        IEnumerable<Encounter> aj_ = context.Operators.Where<Encounter>(r_, ai_);
-        CqlValueSet ak_ = this.Telephone_Visits(context);
-        IEnumerable<Encounter> al_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, ak_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
-        IEnumerable<Encounter> am_ = context.Operators.Union<Encounter>(aj_, al_);
-        IEnumerable<Encounter> an_ = context.Operators.Union<Encounter>(ag_, am_);
-        IEnumerable<Encounter> ao_ = Status_1_15_000.Instance.isEncounterPerformed(context, an_);
-
-        bool? ap_(Encounter ValidEncounters) {
-            CqlInterval<CqlDateTime> cp_ = this.Measurement_Period(context);
-            Period cq_ = ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> cr_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cq_);
-            bool? cs_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(cp_, cr_, "day");
-            return cs_;
-        }
-
-        IEnumerable<Encounter> aq_ = context.Operators.Where<Encounter>(ao_, ap_);
-        return aq_;
+        IEnumerable<Encounter> am_ = context.Operators.Where<Encounter>(ak_, al_);
+        return am_;
     }
 
 
@@ -389,21 +384,20 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
         bool? m_ = context.Operators.And(j_, l_);
         CqlValueSet n_ = this.Diabetes(context);
         IEnumerable<Condition> o_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        object p_(Condition X) => X as object;
-        IEnumerable<object> q_ = context.Operators.Select<Condition, object>(o_, p_);
-        IEnumerable<object> r_ = Status_1_15_000.Instance.verified(context, q_);
+        Condition p_(Condition X) => X;
+        IEnumerable<Condition> q_ = context.Operators.Select<Condition, Condition>(o_, p_);
+        IEnumerable<Condition> r_ = Status_1_15_000.Instance.verified(context, q_);
 
-        bool? s_(object DiabetesDiagnosis) {
-            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDiagnosis);
-            CqlInterval<CqlDateTime> x_ = this.Measurement_Period(context);
-            bool? y_ = context.Operators.Overlaps(w_, x_, "day");
-            return y_;
+        bool? s_(Condition DiabetesDiagnosis) {
+            CqlInterval<CqlDateTime> v_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDiagnosis);
+            CqlInterval<CqlDateTime> w_ = this.Measurement_Period(context);
+            bool? x_ = context.Operators.Overlaps(v_, w_, "day");
+            return x_;
         }
 
-        IEnumerable<object> t_ = context.Operators.Where<object>(r_, s_);
-        bool? u_ = context.Operators.Exists<object>(t_);
-        bool? v_ = context.Operators.And(m_, u_);
-        return v_;
+        bool? t_ = context.Operators.WhereAny<Condition>(r_, s_);
+        bool? u_ = context.Operators.And(m_, t_);
+        return u_;
     }
 
 
@@ -456,57 +450,45 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
         IEnumerable<Observation> g_ = Status_1_15_000.Instance.isLaboratoryTestPerformed(context, f_);
 
         bool? h_(Observation GlycemicStatus) {
-
-            object j_() {
-
-                bool n_() {
-                    DataType q_ = GlycemicStatus?.Effective;
-                    object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
-                    bool s_ = r_ is CqlDateTime;
-                    return s_;
-                }
-
-
-                bool o_() {
-                    DataType t_ = GlycemicStatus?.Effective;
-                    object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
-                    bool v_ = u_ is CqlInterval<CqlDateTime>;
-                    return v_;
-                }
-
-
-                bool p_() {
-                    DataType w_ = GlycemicStatus?.Effective;
-                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-                    bool y_ = x_ is CqlDateTime;
-                    return y_;
-                }
-
-                if (n_())
+            object j_;
+            DataType n_ = GlycemicStatus?.Effective;
+            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
+            bool p_ = o_ is CqlDateTime;
+            if (p_)
+            {
+                DataType q_ = GlycemicStatus?.Effective;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                j_ = r_ as CqlDateTime;
+            }
+            else
+            {
+                DataType s_ = GlycemicStatus?.Effective;
+                object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                bool u_ = t_ is CqlDateTime;
+                if (u_)
                 {
-                    DataType z_ = GlycemicStatus?.Effective;
-                    object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                    return (aa_ as CqlDateTime) as object;
-                }
-                else if (o_())
-                {
-                    DataType ab_ = GlycemicStatus?.Effective;
-                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                    return (ac_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (p_())
-                {
-                    DataType ad_ = GlycemicStatus?.Effective;
-                    object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                    return (ae_ as CqlDateTime) as object;
+                    DataType v_ = GlycemicStatus?.Effective;
+                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                    j_ = w_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType x_ = GlycemicStatus?.Effective;
+                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
+                    bool z_ = y_ is CqlInterval<CqlDateTime>;
+                    if (z_)
+                    {
+                        DataType aa_ = GlycemicStatus?.Effective;
+                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                        j_ = ab_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        j_ = null;
+                    }
+                }
             }
-
-            CqlDateTime k_ = QICoreCommon_4_0_000.Instance.latest(context, j_());
+            CqlDateTime k_ = QICoreCommon_4_0_000.Instance.latest(context, j_);
             CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
             bool? m_ = context.Operators.In<CqlDateTime>(k_, l_, "day");
             return m_;
@@ -528,66 +510,53 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
         IEnumerable<Observation> a_ = this.Glycemic_Status_Assessment(context);
 
         CqlDate b_(Observation QualifyingGlycemicStatus) {
-
-            object g_() {
-
-                bool j_() {
-                    DataType m_ = QualifyingGlycemicStatus?.Effective;
-                    object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-                    bool o_ = n_ is CqlDateTime;
-                    return o_;
-                }
-
-
-                bool k_() {
-                    DataType p_ = QualifyingGlycemicStatus?.Effective;
-                    object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
-                    bool r_ = q_ is CqlInterval<CqlDateTime>;
-                    return r_;
-                }
-
-
-                bool l_() {
-                    DataType s_ = QualifyingGlycemicStatus?.Effective;
-                    object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
-                    bool u_ = t_ is CqlDateTime;
-                    return u_;
-                }
-
-                if (j_())
+            object f_;
+            DataType i_ = QualifyingGlycemicStatus?.Effective;
+            object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
+            bool k_ = j_ is CqlDateTime;
+            if (k_)
+            {
+                DataType l_ = QualifyingGlycemicStatus?.Effective;
+                object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+                f_ = m_ as CqlDateTime;
+            }
+            else
+            {
+                DataType n_ = QualifyingGlycemicStatus?.Effective;
+                object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
+                bool p_ = o_ is CqlDateTime;
+                if (p_)
                 {
-                    DataType v_ = QualifyingGlycemicStatus?.Effective;
-                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-                    return (w_ as CqlDateTime) as object;
-                }
-                else if (k_())
-                {
-                    DataType x_ = QualifyingGlycemicStatus?.Effective;
-                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
-                    return (y_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (l_())
-                {
-                    DataType z_ = QualifyingGlycemicStatus?.Effective;
-                    object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                    return (aa_ as CqlDateTime) as object;
+                    DataType q_ = QualifyingGlycemicStatus?.Effective;
+                    object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                    f_ = r_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType s_ = QualifyingGlycemicStatus?.Effective;
+                    object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                    bool u_ = t_ is CqlInterval<CqlDateTime>;
+                    if (u_)
+                    {
+                        DataType v_ = QualifyingGlycemicStatus?.Effective;
+                        object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                        f_ = w_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        f_ = null;
+                    }
+                }
             }
-
-            CqlDateTime h_ = QICoreCommon_4_0_000.Instance.latest(context, g_());
-            CqlDate i_ = context.Operators.DateFrom(h_);
-            return i_;
+            CqlDateTime g_ = QICoreCommon_4_0_000.Instance.latest(context, f_);
+            CqlDate h_ = context.Operators.DateFrom(g_);
+            return h_;
         }
 
-        IEnumerable<CqlDate> c_ = context.Operators.Select<Observation, CqlDate>(a_, b_);
-        IEnumerable<CqlDate> d_ = context.Operators.Distinct<CqlDate>(c_);
-        IEnumerable<CqlDate> e_ = context.Operators.ListSort<CqlDate>(d_, System.ComponentModel.ListSortDirection.Ascending);
-        CqlDate f_ = context.Operators.Last<CqlDate>(e_);
-        return f_;
+        IEnumerable<CqlDate> c_ = context.Operators.SelectDistinct<Observation, CqlDate>(a_, b_);
+        IEnumerable<CqlDate> d_ = context.Operators.ListSort<CqlDate>(c_, System.ComponentModel.ListSortDirection.Ascending);
+        CqlDate e_ = context.Operators.Last<CqlDate>(d_);
+        return e_;
     }
 
 
@@ -602,84 +571,71 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
         IEnumerable<Observation> a_ = this.Glycemic_Status_Assessment(context);
 
         bool? b_(Observation QualifyingGlycemicStatus) {
-
-            object k_() {
-
-                bool p_() {
-                    DataType s_ = QualifyingGlycemicStatus?.Effective;
-                    object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
-                    bool u_ = t_ is CqlDateTime;
-                    return u_;
-                }
-
-
-                bool q_() {
-                    DataType v_ = QualifyingGlycemicStatus?.Effective;
-                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-                    bool x_ = w_ is CqlInterval<CqlDateTime>;
-                    return x_;
-                }
-
-
-                bool r_() {
-                    DataType y_ = QualifyingGlycemicStatus?.Effective;
-                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                    bool aa_ = z_ is CqlDateTime;
-                    return aa_;
-                }
-
-                if (p_())
+            object j_;
+            DataType o_ = QualifyingGlycemicStatus?.Effective;
+            object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
+            bool q_ = p_ is CqlDateTime;
+            if (q_)
+            {
+                DataType r_ = QualifyingGlycemicStatus?.Effective;
+                object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
+                j_ = s_ as CqlDateTime;
+            }
+            else
+            {
+                DataType t_ = QualifyingGlycemicStatus?.Effective;
+                object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                bool v_ = u_ is CqlDateTime;
+                if (v_)
                 {
-                    DataType ab_ = QualifyingGlycemicStatus?.Effective;
-                    object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                    return (ac_ as CqlDateTime) as object;
-                }
-                else if (q_())
-                {
-                    DataType ad_ = QualifyingGlycemicStatus?.Effective;
-                    object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
-                    return (ae_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (r_())
-                {
-                    DataType af_ = QualifyingGlycemicStatus?.Effective;
-                    object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                    return (ag_ as CqlDateTime) as object;
+                    DataType w_ = QualifyingGlycemicStatus?.Effective;
+                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                    j_ = x_ as CqlDateTime;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType y_ = QualifyingGlycemicStatus?.Effective;
+                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                    bool aa_ = z_ is CqlInterval<CqlDateTime>;
+                    if (aa_)
+                    {
+                        DataType ab_ = QualifyingGlycemicStatus?.Effective;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        j_ = ac_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        j_ = null;
+                    }
+                }
             }
-
-            CqlDateTime l_ = QICoreCommon_4_0_000.Instance.latest(context, k_());
-            CqlDate m_ = this.Most_Recent_Glycemic_Status_Date(context);
-            CqlDateTime n_ = context.Operators.ConvertDateToDateTime(m_);
-            bool? o_ = context.Operators.SameAs(l_, n_, "day");
-            return o_;
+            CqlDateTime k_ = QICoreCommon_4_0_000.Instance.latest(context, j_);
+            CqlDate l_ = this.Most_Recent_Glycemic_Status_Date(context);
+            CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
+            bool? n_ = context.Operators.SameAs(k_, m_, "day");
+            return n_;
         }
 
-        IEnumerable<Observation> c_ = context.Operators.Where<Observation>(a_, b_);
 
-        (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? d_(Observation QualifyingGlycemicStatus) {
-            DataType ah_ = QualifyingGlycemicStatus?.Value;
-            object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-            (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? aj_ = (CqlTupleMetadata_FOBYUiHifSfYFYhEEQajgLbgF, ai_ as CqlQuantity, QualifyingGlycemicStatus);
-            return aj_;
+        (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? c_(Observation QualifyingGlycemicStatus) {
+            DataType ad_ = QualifyingGlycemicStatus?.Value;
+            object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+            (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? af_ = (CqlTupleMetadata_FOBYUiHifSfYFYhEEQajgLbgF, ae_ as CqlQuantity, QualifyingGlycemicStatus);
+            return af_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> e_ = context.Operators.Select<Observation, (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(c_, d_);
-        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> f_ = context.Operators.Distinct<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(e_);
+        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> d_ = context.Operators.WhereSelect<Observation, (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(a_, b_, c_);
+        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> e_ = context.Operators.Distinct<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(d_);
 
-        object g_((CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? @this) {
-            CqlQuantity ak_ = @this?.QualifyingGlycemicStatusValue;
-            return ak_;
+        object f_((CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? @this) {
+            CqlQuantity ag_ = @this?.QualifyingGlycemicStatusValue;
+            return ag_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> h_ = context.Operators.SortBy<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(f_, g_, System.ComponentModel.ListSortDirection.Ascending);
-        (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? i_ = context.Operators.First<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(h_);
-        Observation j_ = i_?.QualifyingGlycemicStatus;
-        return j_;
+        IEnumerable<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?> g_ = context.Operators.SortBy<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(e_, f_, System.ComponentModel.ListSortDirection.Ascending);
+        (CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)? h_ = context.Operators.First<(CqlTupleMetadata, CqlQuantity QualifyingGlycemicStatusValue, Observation QualifyingGlycemicStatus)?>(g_);
+        Observation i_ = h_?.QualifyingGlycemicStatus;
+        return i_;
     }
 
 
@@ -693,10 +649,10 @@ public partial class CMS122FHIRDiabetesAssessGT9Pct_1_0_000 : ILibrary, ISinglet
     {
         Observation a_ = this.Lowest_Glycemic_Status_Assessment_Reading_on_Most_Recent_Day(context);
         bool? b_ = context.Operators.Not((bool?)(a_ is null));
-        DataType d_ = a_?.Value;
-        object e_ = FHIRHelpers_4_4_000.Instance.ToValue(context, d_);
-        bool? f_ = context.Operators.And(b_, (bool?)(e_ is null));
-        return f_;
+        DataType c_ = a_?.Value;
+        object d_ = FHIRHelpers_4_4_000.Instance.ToValue(context, c_);
+        bool? e_ = context.Operators.And(b_, (bool?)(d_ is null));
+        return e_;
     }
 
 

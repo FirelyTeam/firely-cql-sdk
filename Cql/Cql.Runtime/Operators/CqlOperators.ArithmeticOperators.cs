@@ -7,27 +7,62 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Fhir.Metrics;
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Comparers;
+using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.Operators
 {
     internal partial class CqlOperators
     {
+        /// <summary>
+        /// The minimum precision value for the Decimal type (10^-8), which <see cref="Successor(decimal?)"/> adds to,
+        /// and <see cref="Predecessor(decimal?)"/> subtracts from, its argument (CQL spec §9.B).
+        /// </summary>
+        internal const decimal MinDecimalPrecisionValue = 0.00000001m;
+
+        // HighBoundary and LowBoundary use the greatest precision of the input's type when no precision is given.
+        // CQL spec §9.B, sections "HighBoundary" and "LowBoundary": "If no precision is specified, the greatest
+        // precision of the type of the input value is used (i.e. at least 8 for Decimal, 4 for Date, at least 17
+        // for DateTime, and at least 9 for Time)." The greatest precision of a Date is its day (8 digits, YYYYMMDD);
+        // DateTime and Time hold milliseconds at most (17 and 9 digits). At that greatest precision the boundary
+        // keeps every component the input has and fills only the missing ones: "The HighBoundary function returns
+        // the greatest possible value of the input to the specified precision", and LowBoundary the least.
+        private const int MaxDecimalBoundaryPrecision = 8;
+        private const int MaxDateBoundaryPrecision = 8;
+        private const int MaxDateTimeBoundaryPrecision = 17;
+        private const int MaxTimeBoundaryPrecision = 9;
+
+        /// <summary>
+        /// The null result of an operation whose result cannot be represented, reported as a warning in the evaluation
+        /// log. <paramref name="operation"/> names what overflowed, as in "type integer addition".
+        /// </summary>
+        private T? Overflowed<T>(object source, string code, string operation)
+        {
+            Message(source, code, "Warning", $"Ignored overflow errors from {operation}, returned null.");
+            return default;
+        }
+
+        /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
+        private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
+            value is null ? null : new CqlQuantity(value, unit);
+
         #region Abs
 
         public int? Abs(int? argument)
         {
             if (argument == null) return null;
             else if (argument > 0) return argument;
-            else return argument * -1;
+            else return OverflowGuard.Negate(argument.Value) ?? Overflowed<int?>(new { argument }, "CqlOperators.ArithmeticOperators.Abs", "type integer absolute value");
         }
 
         public long? Abs(long? argument)
         {
             if (argument == null) return null;
             else if (argument > 0) return argument;
-            else return argument * -1;
+            else return OverflowGuard.Negate(argument.Value) ?? Overflowed<long?>(new { argument }, "CqlOperators.ArithmeticOperators.Abs", "type long absolute value");
         }
 
         public decimal? Abs(decimal? argument)
@@ -54,42 +89,18 @@ namespace Hl7.Cql.Operators
         public int? Add(int? left, int? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left + right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Add", "Warning", "Ignored overflow errors from type integer addition, returned null.");
-                return null;
-            }
+            return OverflowGuard.Add(left.Value, right.Value) ?? Overflowed<int?>(new { left, right }, "CqlOperators.ArithmeticOperators.Add", "type integer addition");
         }
 
         public long? Add(long? left, long? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left + right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Add", "Warning", "Ignored overflow errors from type long addition, returned null.");
-                return null;
-            }
+            return OverflowGuard.Add(left.Value, right.Value) ?? Overflowed<long?>(new { left, right }, "CqlOperators.ArithmeticOperators.Add", "type long addition");
         }
         public decimal? Add(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left + right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Add", "Warning", "Ignored overflow errors from type decimal addition, returned null.");
-                return null;
-            }
+            return OverflowGuard.Add(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Add", "type decimal addition");
         }
 
         public CqlQuantity? Add(CqlQuantity? left, CqlQuantity? right)
@@ -100,15 +111,24 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (left.unit != right.unit)
             {
-                // Cql supports both singular and plural units such as day/days, year/years and are equivalent units
-                string? leftUnit = left.unit;
-                string? rightUnit = right.unit;
-                CompareNormalizedUnits(leftUnit, rightUnit);
+                string leftUnit = left.unit ?? string.Empty;
+                string rightUnit = right.unit ?? string.Empty;
 
-                return new CqlQuantity(Add(left.value, right.value), leftUnit);
+                // CQL treats singular/plural calendar duration units as equivalent (e.g. day/days)
+                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
+                    return QuantityOrNull(Add(left.value, right.value), left.unit);
+
+                return TryUcumBinaryOp(
+                    left.value.Value,
+                    leftUnit,
+                    right.value.Value,
+                    rightUnit,
+                    MetricServiceExtensions.TryAdd,
+                    "Add",
+                    preferMostGranularResultUnit: true);
             }
             else
-                return new CqlQuantity(Add(left.value, right.value), left.unit);
+                return QuantityOrNull(Add(left.value, right.value), left.unit);
         }
 
         #endregion
@@ -116,7 +136,7 @@ namespace Hl7.Cql.Operators
         #region Ceiling
 
         public int? Ceiling(decimal? argument) =>
-            argument == null ? null : (int?)Math.Ceiling(argument.Value);
+            argument == null ? null : OverflowGuard.ToInt32(Math.Ceiling(argument.Value)) ?? Overflowed<int?>(new { argument }, "CqlOperators.ArithmeticOperators.Ceiling", "type integer ceiling");
         public int? Ceiling(int? argument) => argument;
         public long? Ceiling(long? argument) => argument;
 
@@ -129,7 +149,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null) return null;
             if (right == 0m)
                 return null;
-            else return left.Value / right.Value;
+            else return OverflowGuard.Divide(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
         }
 
         public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right)
@@ -139,16 +159,12 @@ namespace Hl7.Cql.Operators
             else if (right.value == 0m) return null;
             else if (left.unit == null || right.unit == null) return null;
             else if (left.unit == right.unit)
-            {
-                var newValue = left.value.Value / right.value.Value;
-                return new CqlQuantity(newValue, UCUMUnits.Default);
-            }
-            else if (right.unit != UCUMUnits.Default)
-                throw new NotSupportedException("Division of different units is not supported; only division by a numeric value (units = \"1\") is supported.");
+                return QuantityOrNull(Divide(left.value, right.value), UCUMUnits.Default);
+            else if (right.unit == UCUMUnits.Default)
+                return QuantityOrNull(Divide(left.value, right.value), left.unit);
             else
             {
-                var newValue = left.value.Value / right.value.Value;
-                return new CqlQuantity(newValue, left.unit);
+                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "Divide");
             }
         }
 
@@ -157,7 +173,7 @@ namespace Hl7.Cql.Operators
         #region Floor
 
         public int? Floor(decimal? argument) =>
-            argument == null ? null : (int?)Math.Floor(argument.Value);
+            argument == null ? null : OverflowGuard.ToInt32(Math.Floor(argument.Value)) ?? Overflowed<int?>(new { argument }, "CqlOperators.ArithmeticOperators.Floor", "type integer floor");
 
         public int? Floor(int? argument) => argument;
         public long? Floor(long? argument) => argument;
@@ -169,36 +185,59 @@ namespace Hl7.Cql.Operators
         public decimal? Exp(decimal? argument)
         {
             if (argument == null) return null;
-            else return (decimal?)Math.Exp((double)argument);
+            else return OverflowGuard.ToDecimal(Math.Exp((double)argument)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
         }
 
         #endregion
 
         #region HighBoundary
 
-        public decimal? HighBoundary(decimal? input, int? precision)
+        public decimal? HighBoundary(decimal? input, int? precision) => DecimalBoundary(input, precision, greatest: true);
+
+        /// <summary>
+        /// The greatest or least Decimal value the input can stand for at the requested number of decimals.
+        /// A Decimal with <c>s</c> decimals stands for every value that shares those digits; at a finer precision the
+        /// missing decimals are completed with 9s for the greatest value and 0s for the least, at a coarser one the
+        /// surplus decimals are dropped. The digits are those of the magnitude, so for a negative value the greatest
+        /// completion is the least magnitude and the other way round. The greatest precision a Decimal has is
+        /// <see cref="MaxDecimalBoundaryPrecision"/> decimals; a precision beyond it has no answer.
+        /// </summary>
+        private decimal? DecimalBoundary(decimal? input, int? precision, bool greatest)
         {
-            if (input == null || precision == null) return null;
-            if (precision < 8) return null;
+            if (input is not { } value)
+                return null;
+            var requested = precision ?? MaxDecimalBoundaryPrecision;
+            if (requested is < 0 or > MaxDecimalBoundaryPrecision)
+                return null;
+            var scale = (byte)requested;
 
-            StringBuilder strPrec = new("0.");
-            strPrec.Append('0', (int)precision - 1);
-            strPrec.Append('1');
-
-            StringBuilder strInp = new("0.");
-            strInp.Append('0', input.Value.ToString(CultureInfo.InvariantCulture).Split('.')
-                .Last()
-                .Length - 1);
-            strInp.Append('1');
-            input += decimal.Parse(strInp.ToString(), CultureInfo.InvariantCulture);
-            input -= decimal.Parse(strPrec.ToString(), CultureInfo.InvariantCulture);
-            return input;
+            var negative = value < 0;
+            var magnitude = Math.Abs(value);
+            var kept = magnitude.Scale <= scale ? magnitude : decimal.Round(magnitude, scale, MidpointRounding.ToZero);
+            // Only the completion asked for is computed, so the other one cannot overflow on its behalf. A completion of
+            // a value at the edge of the decimal range cannot be represented.
+            var completed = OverflowGuard.Add(kept, greatest != negative ? UnitAtScale(kept.Scale) - UnitAtScale(scale) : ZeroAtScale(scale));
+            if (completed is not { } completion)
+                return Overflowed<decimal?>(new { input, precision, greatest }, "CqlOperators.ArithmeticOperators.DecimalBoundary", "a decimal boundary");
+            // Decimal keeps at most 28 to 29 significant digits. Where the completion needs more, the addition
+            // rounds and drops decimals instead of throwing, so a result that lost the requested scale is not
+            // the boundary; only values beyond the CQL Decimal range (whose whole part has at most 20 digits) get here.
+            if (completion.Scale != scale)
+                return null;
+            return negative ? -completion : completion;
         }
+
+        /// <summary>The value 1 at the given number of decimals (10 to the power of minus <paramref name="scale"/>), e.g. a scale of 2 yields 0.01.</summary>
+        private static decimal UnitAtScale(int scale) => new(1, 0, 0, false, (byte)scale);
+
+        /// <summary>The value 0 at the given number of decimals; adding it sets a result's scale.</summary>
+        private static decimal ZeroAtScale(byte scale) => new(0, 0, 0, false, scale);
 
         public CqlDate? HighBoundary(CqlDate? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxDateBoundaryPrecision;
             switch (precision)
             {
                 case 4: return new CqlDate(9999, null, null);
@@ -206,28 +245,8 @@ namespace Hl7.Cql.Operators
                 case 8:
                     {
                         var month = input.Value.Month ?? 12;
-                        switch (month)
-                        {
-                            case 1:
-                            case 3:
-                            case 5:
-                            case 7:
-                            case 8:
-                            case 10:
-                            case 12:
-                                return new CqlDate(input.Value.Year, month, 31);
-                            case 4:
-                            case 6:
-                            case 9:
-                            case 11:
-                                return new CqlDate(input.Value.Year, month, 30);
-                            case 2:
-                                return System.DateTime.IsLeapYear(input.Value.Year)
-                                    ? new CqlDate(input.Value.Year, month, 29)
-                                    : new CqlDate(input.Value.Year, month, 28);
-                            default:
-                                return null;
-                        }
+                        var day = input.Value.Day ?? System.DateTime.DaysInMonth(input.Value.Year, month);
+                        return new CqlDate(input.Value.Year, month, day);
                     }
                 default:
                     return null;
@@ -236,8 +255,9 @@ namespace Hl7.Cql.Operators
 
         public CqlDateTime? HighBoundary(CqlDateTime? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxDateTimeBoundaryPrecision;
             var offsetHour = input.Value.OffsetHour;
             var offsetMinute = input.Value.OffsetMinute;
 
@@ -274,7 +294,12 @@ namespace Hl7.Cql.Operators
                 case 10: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 12, input.Value.Day ?? 31, 23, null, null, null, offsetHour, offsetMinute);
                 case 12: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 12, input.Value.Day ?? 31, input.Value.Hour ?? 23, 59, null, null, offsetHour, offsetMinute);
                 case 14: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 12, input.Value.Day ?? 31, input.Value.Hour ?? 23, input.Value.Minute ?? 59, 59, null, offsetHour, offsetMinute);
-                case 17: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 12, input.Value.Day ?? 31, input.Value.Hour ?? 23, input.Value.Minute ?? 59, input.Value.Second ?? 59, 999, offsetHour, offsetMinute);
+                case 17:
+                    {
+                        var month = input.Value.Month ?? 12;
+                        var day = input.Value.Day ?? System.DateTime.DaysInMonth(input.Value.Year, month);
+                        return new CqlDateTime(input.Value.Year, month, day, input.Value.Hour ?? 23, input.Value.Minute ?? 59, input.Value.Second ?? 59, input.Value.Millisecond ?? 999, offsetHour, offsetMinute);
+                    }
                 default:
                     return null;
             }
@@ -282,8 +307,9 @@ namespace Hl7.Cql.Operators
 
         public CqlTime? HighBoundary(CqlTime? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxTimeBoundaryPrecision;
             var offsetHour = input.Value.OffsetHour;
             var offsetMinute = input.Value.OffsetMinute;
             switch (precision)
@@ -291,7 +317,7 @@ namespace Hl7.Cql.Operators
                 case 2: return new CqlTime(23, null, null, null, offsetHour, offsetMinute);
                 case 4: return new CqlTime(input.Value.Hour, 59, null, null, offsetHour, offsetMinute);
                 case 6: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 59, 59, null, offsetHour, offsetMinute);
-                case 9: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 59, input.Value.Second ?? 59, 999, offsetHour, offsetMinute);
+                case 9: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 59, input.Value.Second ?? 59, input.Value.Millisecond ?? 999, offsetHour, offsetMinute);
                 default:
                     return null;
             }
@@ -320,33 +346,18 @@ namespace Hl7.Cql.Operators
 
         #region LowBoundary
 
-        public decimal? LowBoundary(decimal? input, int? precision)
-        {
-            if (input == null || precision == null) return null;
-            if (precision < 8) return null;
-
-            StringBuilder strPrec = new("0.");
-            strPrec.Append('0', (int)precision);
-
-            StringBuilder strInp = new("0.");
-            strInp.Append('0', input.Value.ToString(CultureInfo.InvariantCulture).Split('.')
-                .Last()
-                .Length);
-
-            input += decimal.Parse(strInp.ToString(), CultureInfo.InvariantCulture);
-            input -= decimal.Parse(strPrec.ToString(), CultureInfo.InvariantCulture);
-            return input;
-        }
+        public decimal? LowBoundary(decimal? input, int? precision) => DecimalBoundary(input, precision, greatest: false);
 
         public CqlDate? LowBoundary(CqlDate? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxDateBoundaryPrecision;
             switch (precision)
             {
                 case 4: return new CqlDate(1, null, null);
                 case 6: return new CqlDate(input.Value.Year, 1, null);
-                case 8: return new CqlDate(input.Value.Year, input.Value.Month, 1);
+                case 8: return new CqlDate(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1);
                 default:
                     return null;
             }
@@ -354,8 +365,9 @@ namespace Hl7.Cql.Operators
 
         public CqlDateTime? LowBoundary(CqlDateTime? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxDateTimeBoundaryPrecision;
             var offsetHour = input.Value.OffsetHour;
             var offsetMinute = input.Value.OffsetMinute;
 
@@ -367,7 +379,7 @@ namespace Hl7.Cql.Operators
                 case 10: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1, 0, null, null, null, offsetHour, offsetMinute);
                 case 12: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1, input.Value.Hour ?? 0, 0, null, null, offsetHour, offsetMinute);
                 case 14: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1, input.Value.Hour ?? 0, input.Value.Minute ?? 0, 0, null, offsetHour, offsetMinute);
-                case 17: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1, input.Value.Hour ?? 0, input.Value.Minute ?? 0, input.Value.Second ?? 0, 0, offsetHour, offsetMinute);
+                case 17: return new CqlDateTime(input.Value.Year, input.Value.Month ?? 1, input.Value.Day ?? 1, input.Value.Hour ?? 0, input.Value.Minute ?? 0, input.Value.Second ?? 0, input.Value.Millisecond ?? 0, offsetHour, offsetMinute);
                 default:
                     return null;
             }
@@ -375,8 +387,9 @@ namespace Hl7.Cql.Operators
 
         public CqlTime? LowBoundary(CqlTime? input, int? precision)
         {
-            if (input == null || precision == null)
+            if (input == null)
                 return null;
+            precision ??= MaxTimeBoundaryPrecision;
             var offsetHour = input.Value.OffsetHour;
             var offsetMinute = input.Value.OffsetMinute;
             switch (precision)
@@ -384,7 +397,7 @@ namespace Hl7.Cql.Operators
                 case 2: return new CqlTime(0, null, null, null, offsetHour, offsetMinute);
                 case 4: return new CqlTime(input.Value.Hour, 0, null, null, offsetHour, offsetMinute);
                 case 6: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 0, 0, null, offsetHour, offsetMinute);
-                case 9: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 0, input.Value.Second ?? 0, 0, offsetHour, offsetMinute);
+                case 9: return new CqlTime(input.Value.Hour, input.Value.Minute ?? 0, input.Value.Second ?? 0, input.Value.Millisecond ?? 0, offsetHour, offsetMinute);
                 default:
                     return null;
             }
@@ -400,14 +413,14 @@ namespace Hl7.Cql.Operators
             if (argument < 0)
                 return null;
             else
-                return (decimal?)(Math.Log10((double)argument) / 0.4342944819);
+                return OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
         }
 
         #endregion
 
         #region MaxValue
 
-        protected readonly Dictionary<Type, object> MaxValues = new()
+        private static readonly Dictionary<Type, object> MaxValues = new()
         {
             { typeof(int?), int.MaxValue },
             { typeof(int), int.MaxValue },
@@ -420,13 +433,16 @@ namespace Hl7.Cql.Operators
             { typeof(CqlDateTime), CqlDateTime.MaxValue },
             { typeof(CqlTime), CqlTime.MaxValue },
         };
-        public T MaxValue<T>() => (T)MaxValues[typeof(T)];
+        public T MaxValue<T>() =>
+            MaxValues.TryGetValue(typeof(T), out var value) ? (T)value
+            : typeof(T) == typeof(object) ? (T)(object)AnyExtreme.Maximum
+            : throw new KeyNotFoundException($"The type {typeof(T)} has no maximum value.");
 
         #endregion
 
         #region MinValue
 
-        protected readonly Dictionary<Type, object> MinValues = new()
+        private static readonly Dictionary<Type, object> MinValues = new()
         {
             { typeof(int), int.MinValue },
             { typeof(int?), int.MinValue },
@@ -440,16 +456,23 @@ namespace Hl7.Cql.Operators
             { typeof(CqlTime), CqlTime.MinValue },
         };
 
-        public T MinValue<T>() => (T)MinValues[typeof(T)];
+        // An interval over Any carries only null boundaries, so the extremes of Any stand in for its Start and End.
+        public T MinValue<T>() =>
+            MinValues.TryGetValue(typeof(T), out var value) ? (T)value
+            : typeof(T) == typeof(object) ? (T)(object)AnyExtreme.Minimum
+            : throw new KeyNotFoundException($"The type {typeof(T)} has no minimum value.");
 
         #endregion
 
         #region Modulo
 
+        // Every value is a whole multiple of -1, so the remainder is 0; the remainder instruction itself overflows
+        // for the minimum value, whose quotient by -1 cannot be represented.
         public int? Modulo(int? left, int? right)
         {
             if (left == null || right == null) return null;
             else if (right.Value == 0) return null;
+            else if (right.Value == -1) return 0;
             else return left.Value % right.Value;
         }
 
@@ -457,6 +480,7 @@ namespace Hl7.Cql.Operators
         {
             if (left == null || right == null) return null;
             else if (right.Value == 0) return null;
+            else if (right.Value == -1) return 0;
             else return left.Value % right.Value;
         }
 
@@ -473,14 +497,22 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (left.value == null || right.value == null)
                 return null;
+            else if (right.value == 0m)
+                return null;
             else if (left.unit != right.unit)
             {
-                // Cql supports both singular and plural units such as day/days, year/years and are equivalent units
-                string? leftUnit = left.unit;
-                string? rightUnit = right.unit;
-                CompareNormalizedUnits(leftUnit, rightUnit);
+                string leftUnit = left.unit ?? string.Empty;
+                string rightUnit = right.unit ?? string.Empty;
+                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
+                    return new CqlQuantity(Modulo(left.value, right.value), left.unit);
 
-                return new CqlQuantity(Add(left.value, right.value), leftUnit);
+                if (right.TryConvert(leftUnit, MetricService, out var rightInLeftUnit)
+                    && rightInLeftUnit?.value is { } rightValue)
+                {
+                    return new CqlQuantity(Modulo(left.value, rightValue), left.unit);
+                }
+
+                return null;
             }
             else
                 return new CqlQuantity(Modulo(left.value, right.value), left.unit);
@@ -491,18 +523,18 @@ namespace Hl7.Cql.Operators
         public int? Multiply(int? left, int? right)
         {
             if (left == null || right == null) return null;
-            else return left.Value * right.Value;
+            else return OverflowGuard.Multiply(left.Value, right.Value) ?? Overflowed<int?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type integer multiplication");
         }
 
         public long? Multiply(long? left, long? right)
         {
             if (left == null || right == null) return null;
-            else return left.Value * right.Value;
+            else return OverflowGuard.Multiply(left.Value, right.Value) ?? Overflowed<long?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type long multiplication");
         }
         public decimal? Multiply(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            else return left.Value * right.Value;
+            else return OverflowGuard.Multiply(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
         }
 
         public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right)
@@ -511,10 +543,16 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (left.value == null || right.value == null)
                 return null;
-            else if (left.unit != "1" && right.unit != "1")
-                throw new NotSupportedException("Unit arithmetic is not supported.");
+            else if (left.unit == null || right.unit == null)
+                return null;
+            else if (left.unit == UCUMUnits.Default && right.unit == UCUMUnits.Default)
+                return QuantityOrNull(Multiply(left.value, right.value), UCUMUnits.Default);
+            else if (left.unit == UCUMUnits.Default)
+                return QuantityOrNull(Multiply(left.value, right.value), right.unit);
+            else if (right.unit == UCUMUnits.Default)
+                return QuantityOrNull(Multiply(left.value, right.value), left.unit);
             else
-                return new CqlQuantity(Multiply(left.value, right.value), "1");
+                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryMultiply, "Multiply");
         }
         #endregion
 
@@ -524,18 +562,14 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null;
-            else if (argument.Value == int.MinValue)
-                return null;
-            return argument.Value * -1;
+            return OverflowGuard.Negate(argument.Value) ?? Overflowed<int?>(new { argument }, "CqlOperators.ArithmeticOperators.Negate", "type integer negation");
         }
 
         public long? Negate(long? argument)
         {
             if (argument == null)
                 return null;
-            else if (argument == long.MinValue)
-                return null;
-            return argument.Value * -1;
+            return OverflowGuard.Negate(argument.Value) ?? Overflowed<long?>(new { argument }, "CqlOperators.ArithmeticOperators.Negate", "type long negation");
         }
         public decimal? Negate(decimal? argument)
         {
@@ -643,22 +677,23 @@ namespace Hl7.Cql.Operators
 
         public int? Predecessor(int? argument)
         {
-            if (argument == null)
+            // The predecessor of the minimum value cannot be represented, so it is null.
+            if (argument == null || argument == int.MinValue)
                 return null;
             else return argument - 1;
         }
 
         public long? Predecessor(long? argument)
         {
-            if (argument == null)
+            if (argument == null || argument == long.MinValue)
                 return null;
             else return argument - 1;
         }
         public decimal? Predecessor(decimal? argument)
         {
-            if (argument == null)
+            if (argument == null || argument == decimal.MinValue)
                 return null;
-            else return argument - 0.00000001m;
+            else return argument - MinDecimalPrecisionValue;
         }
         public CqlQuantity? Predecessor(CqlQuantity? argument)
         {
@@ -667,7 +702,8 @@ namespace Hl7.Cql.Operators
             else if (argument.value == null)
                 return null;
             else
-                return new CqlQuantity(Predecessor(argument.value), argument.unit);
+                // A null value means the predecessor cannot be represented, so the quantity is null too.
+                return Predecessor(argument.value) is { } value ? new CqlQuantity(value, argument.unit) : null;
         }
 
         public CqlDate? Predecessor(CqlDate? argument) => argument == null ? null : argument!.Predecessor();
@@ -684,76 +720,38 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-
-            if (double.IsNaN(result) || double.IsInfinity(result))
-            {
-                Message(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Power result cannot be represented as decimal; returning null.");
-                return null;
-            }
-
-            try
-            {
-                return (decimal)result;
-            }
-            catch (OverflowException e)
-            {
-                Message(new { argument, exponent, result, e }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Ignored overflow errors from type integer power, returned null.");
-                return null;
-            }
+            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
         }
 
         public decimal? Power(long? argument, long? exponent)
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-
-            if (double.IsNaN(result) || double.IsInfinity(result))
-            {
-                Message(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Power result cannot be represented as decimal; returning null.");
-                return null;
-            }
-
-            try
-            {
-                return (decimal)result;
-            }
-            catch (OverflowException e)
-            {
-                Message(new { argument, exponent, result, e }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Ignored overflow errors from type long power, returned null.");
-                return null;
-            }
+            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
         }
 
         public decimal? Power(decimal? argument, decimal? exponent)
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-
-            if (double.IsNaN(result) || double.IsInfinity(result))
-            {
-                Message(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Power result cannot be represented as decimal; returning null.");
-                return null;
-            }
-
-            try
-            {
-                return (decimal)result;
-            }
-            catch (OverflowException e)
-            {
-                Message(new { argument, exponent, result, e }, "CqlOperators.ArithmeticOperators.Power", "Warning", "Decimal overflow in Power operation; returning null.");
-                return null;
-            }
+            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         #endregion
 
         #region Round
 
+        /// <summary>The most decimals a <see cref="decimal"/> holds; rounding to more leaves every value unchanged.</summary>
+        private const int MaxDecimalScale = 28;
+
         public decimal? Round(decimal? argument, int? precision)
         {
             if (argument == null) return null;
-            else return Math.Round(argument.Value, precision ?? 0, MidpointRounding.AwayFromZero);
+            var decimals = precision ?? 0;
+            // A negative number of decimals has no rounding defined for it, so the operation cannot be performed.
+            if (decimals < 0) return null;
+            if (decimals > MaxDecimalScale) return argument;
+            return Math.Round(argument.Value, decimals, MidpointRounding.AwayFromZero);
         }
 
         #endregion
@@ -763,42 +761,18 @@ namespace Hl7.Cql.Operators
         public int? Subtract(int? left, int? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left - right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Subtract", "Warning", "Ignored overflow errors from type integer subtraction, returned null.");
-                return null;
-            }
+            return OverflowGuard.Subtract(left.Value, right.Value) ?? Overflowed<int?>(new { left, right }, "CqlOperators.ArithmeticOperators.Subtract", "type integer subtraction");
         }
 
         public long? Subtract(long? left, long? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left - right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Subtract", "Warning", "Ignored overflow errors from type long subtraction, returned null.");
-                return null;
-            }
+            return OverflowGuard.Subtract(left.Value, right.Value) ?? Overflowed<long?>(new { left, right }, "CqlOperators.ArithmeticOperators.Subtract", "type long subtraction");
         }
         public decimal? Subtract(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            try
-            {
-                return checked(left - right);
-            }
-            catch (OverflowException e)
-            {
-                Message(new { left, right, e }, "CqlOperators.ArithmeticOperators.Subtract", "Warning", "Ignored overflow errors from type decimal subtraction, returned null.");
-                return null;
-            }
+            return OverflowGuard.Subtract(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Subtract", "type decimal subtraction");
         }
 
         public CqlQuantity? Subtract(CqlQuantity? left, CqlQuantity? right)
@@ -809,14 +783,95 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (left.unit != right.unit)
             {
-                // Cql supports both singular and plural units such as day/days, year/years and are equivalent units
-                string? leftUnit = left.unit;
-                string? rightUnit = right.unit;
-                CompareNormalizedUnits(leftUnit, rightUnit);
+                string leftUnit = left.unit ?? string.Empty;
+                string rightUnit = right.unit ?? string.Empty;
 
-                return new CqlQuantity(Add(left.value, right.value), leftUnit);
+                // CQL treats singular/plural calendar duration units as equivalent (e.g. day/days)
+                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
+                    return QuantityOrNull(Subtract(left.value, right.value), left.unit);
+
+                return TryUcumBinaryOp(
+                    left.value.Value,
+                    leftUnit,
+                    right.value.Value,
+                    rightUnit,
+                    MetricServiceExtensions.TrySubtract,
+                    "Subtract",
+                    preferMostGranularResultUnit: true);
             }
-            else return new CqlQuantity(Subtract(left.value, right.value), left.unit);
+            else return QuantityOrNull(Subtract(left.value, right.value), left.unit);
+        }
+
+        private delegate bool MetricBinaryOp(
+            IMetricService service,
+            (decimal value, string unit, string? codesystem) q1,
+            (decimal value, string unit, string? codesystem) q2,
+            out (decimal value, string unit, string? codesystem)? result);
+
+        private CqlQuantity? TryUcumBinaryOp(
+            decimal leftValue, string leftUnit,
+            decimal rightValue, string rightUnit,
+            MetricBinaryOp tryOp,
+            string opName,
+            bool preferMostGranularResultUnit = false)
+        {
+            try
+            {
+                if (tryOp(MetricService,
+                        (leftValue, leftUnit, UcumConversionExtensions.UcumSystemUrl),
+                        (rightValue, rightUnit, UcumConversionExtensions.UcumSystemUrl),
+                        out var result))
+                {
+                    if (preferMostGranularResultUnit
+                        && TryExpressResultInMostGranularUnit(result!.Value, leftUnit, rightUnit, out var granularResult))
+                    {
+                        result = granularResult;
+                    }
+
+                    return new CqlQuantity(result!.Value.Item1, result.Value.Item2);
+                }
+            }
+            catch (NotImplementedException)
+            {
+                throw new NotSupportedException(
+                    $"The configured IMetricService does not implement {opName} for units {leftUnit} and {rightUnit}. Inject a full IMetricService implementation to enable cross-unit arithmetic.");
+            }
+            catch (OverflowException)
+            {
+                // The metric service scales each value to its unit's base, which can leave the range of Decimal; the
+                // overflow happens inside the service, so it cannot be ruled out up front.
+                return Overflowed<CqlQuantity>(new { leftValue, leftUnit, rightValue, rightUnit }, $"CqlOperators.ArithmeticOperators.{opName}", "type quantity unit conversion");
+            }
+
+            return null;
+        }
+
+        private bool TryExpressResultInMostGranularUnit(
+            (decimal value, string unit, string? codesystem) result,
+            string leftUnit,
+            string rightUnit,
+            out (decimal value, string unit, string? codesystem) convertedResult)
+        {
+            convertedResult = result;
+
+            if (leftUnit == rightUnit)
+                return false;
+
+            if (!MetricServiceExtensions.TryCanonicalize(MetricService, (1m, leftUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalLeft)
+                || !MetricServiceExtensions.TryCanonicalize(MetricService, (1m, rightUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalRight)
+                || canonicalLeft!.Value.Item2 != canonicalRight!.Value.Item2)
+            {
+                return false;
+            }
+
+            string targetUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
+            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
+            {
+                convertedResult = converted!.Value;
+                return true;
+            }
+
+            return false;
         }
 
         #endregion
@@ -825,22 +880,23 @@ namespace Hl7.Cql.Operators
 
         public int? Successor(int? argument)
         {
-            if (argument == null)
+            // The successor of the maximum value cannot be represented, so it is null.
+            if (argument == null || argument == int.MaxValue)
                 return null;
             else return argument + 1;
         }
 
         public long? Successor(long? argument)
         {
-            if (argument == null)
+            if (argument == null || argument == long.MaxValue)
                 return null;
             else return argument + 1;
         }
         public decimal? Successor(decimal? argument)
         {
-            if (argument == null)
+            if (argument == null || argument == decimal.MaxValue)
                 return null;
-            else return argument + 0.00000001m;
+            else return argument + MinDecimalPrecisionValue;
         }
         public CqlQuantity? Successor(CqlQuantity? argument)
         {
@@ -849,7 +905,8 @@ namespace Hl7.Cql.Operators
             else if (argument.value == null)
                 return null;
             else
-                return new CqlQuantity(Successor(argument.value), argument.unit);
+                // A null value means the successor cannot be represented, so the quantity is null too.
+                return Successor(argument.value) is { } value ? new CqlQuantity(value, argument.unit) : null;
         }
 
         public CqlDate? Successor(CqlDate? argument) => argument == null ? null : argument.Successor();
@@ -870,7 +927,7 @@ namespace Hl7.Cql.Operators
             if (argument == null)
                 return null;
             else
-                return (int?)Math.Truncate(argument.Value);
+                return OverflowGuard.ToInt32(argument.Value) ?? Overflowed<int?>(new { argument }, "CqlOperators.ArithmeticOperators.Truncate", "type integer truncation");
         }
 
         #endregion
@@ -882,21 +939,28 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null || right == 0)
                 return null;
             else
-                return left / right;
+                return OverflowGuard.TruncatedDivide(left.Value, right.Value) ?? Overflowed<int?>(new { left, right }, "CqlOperators.ArithmeticOperators.TruncatedDivide", "type integer division");
         }
         public long? TruncatedDivide(long? left, long? right)
         {
             if (left == null || right == null || right == 0)
                 return null;
             else
-                return left / right;
+                return OverflowGuard.TruncatedDivide(left.Value, right.Value) ?? Overflowed<long?>(new { left, right }, "CqlOperators.ArithmeticOperators.TruncatedDivide", "type long division");
         }
         public decimal? TruncatedDivide(decimal? left, decimal? right)
         {
             if (left == null || right == null || right == 0m)
                 return null;
+            else if (Math.Abs(left.Value) < Math.Abs(right.Value))
+            {
+                // A quotient below one in magnitude truncates to zero, also when it is too small to represent.
+                return 0m;
+            }
             else
-                return Math.Truncate(left.Value / right.Value);
+                return OverflowGuard.Divide(left.Value, right.Value) is { } quotient
+                    ? Math.Truncate(quotient)
+                    : Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.TruncatedDivide", "type decimal division");
         }
         public CqlQuantity? TruncatedDivide(CqlQuantity? left, CqlQuantity? right)
         {
@@ -904,38 +968,21 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (left.value == null || right.value == null || right.value == 0m)
                 return null;
-            else if (left.unit != "1" && right.unit != "1")
-                throw new NotSupportedException("Unit arithmetic is not supported.");
+            else if (left.unit == null || right.unit == null)
+                return null;
+            else if (left.unit == right.unit)
+                return QuantityOrNull(TruncatedDivide(left.value.Value, right.value.Value), UCUMUnits.Default);
+            else if (right.unit == UCUMUnits.Default)
+                return QuantityOrNull(TruncatedDivide(left.value.Value, right.value.Value), left.unit);
             else
-                return new CqlQuantity(TruncatedDivide(left.value, right.value), "1");
-        }
-        private static void CompareNormalizedUnits(string? leftUnit, string? rightUnit)
-        {
-            string normalizedLeftUnit = leftUnit ?? string.Empty;
-            string normalizedRightUnit = rightUnit ?? string.Empty;
-
-            if (!string.IsNullOrEmpty(leftUnit) && leftUnit.EndsWith("s"))
             {
-                var singularLeft = leftUnit.Substring(0, leftUnit.Length - 1);
-                if (Units.DatePrecisionToCqlUnits.TryGetValue(singularLeft, out _ ))
-                {
-                    normalizedLeftUnit = singularLeft;
-                }
-            }
+                var divided = TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "TruncatedDivide");
+                if (divided?.value == null)
+                    return null;
 
-            if (!string.IsNullOrEmpty(rightUnit) && rightUnit.EndsWith("s"))
-            {
-                var singularRight = rightUnit.Substring(0, rightUnit.Length - 1);
-                if (Units.DatePrecisionToCqlUnits.TryGetValue(singularRight, out _))
-                {
-                    normalizedRightUnit = singularRight;
-                }
+                return new CqlQuantity(Math.Truncate(divided.value.Value), divided.unit);
             }
-
-            if (normalizedLeftUnit != normalizedRightUnit)
-                throw new NotSupportedException("Mixed unit arithmetic is not supported.");
         }
-
         #endregion
     }
 }

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -66,6 +66,34 @@ namespace Hl7.Cql.CqlToElm.Test
 
 
         [TestMethod]
+        public void IntegerList_As_ListOfAny_IsTheListItself()
+        {
+            // Spec (§9.B, As): "The as operator allows the result of an expression to be cast as a
+            // given target type." A List<Integer> is a List<Any>, so widening it keeps every element;
+            // the list's element type is a value type, which the generated C# must box element-wise
+            // because IEnumerable<T> covariance does not apply to it.
+            var expression = CreateCqlToolkit().Expression("{ 1, 2, 3 } as List<Any>");
+            Assert.IsFalse(expression.GetErrors().Any());
+
+            var result = Run(expression, CreateTempLibrary(), FhirCqlContext.ForBundle());
+
+            Assert.IsNotNull(result);
+            CollectionAssert.AreEqual(new object[] { 1, 2, 3 }, ((System.Collections.IEnumerable)result).Cast<object>().ToList());
+        }
+
+        [TestMethod]
+        public void IntegerList_CastAs_ListOfAny_IsTheListItself()
+        {
+            var expression = CreateCqlToolkit().Expression("cast { 1, 2, 3 } as List<Any>");
+            Assert.IsFalse(expression.GetErrors().Any());
+
+            var result = Run(expression, CreateTempLibrary(), FhirCqlContext.ForBundle());
+
+            Assert.IsNotNull(result);
+            CollectionAssert.AreEqual(new object[] { 1, 2, 3 }, ((System.Collections.IEnumerable)result).Cast<object>().ToList());
+        }
+
+        [TestMethod]
         public void Null_As_Decimal()
         {
             var library = CreateCqlToolkit().MakeLibrary("""
@@ -113,10 +141,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private void AssertAsNull(As @as)
         {
-            var lambda = CreateElmToolkit().Lambda(@as);
-            var dg = lambda.Compile();
             var ctx = FhirCqlContext.ForBundle();
-            var result = dg.DynamicInvoke(ctx);
+            var result = Run(@as, CreateTempLibrary(), ctx);
             Assert.IsNull(result);
         }
 
@@ -167,6 +193,49 @@ namespace Hl7.Cql.CqlToElm.Test
                         var fs = result.Should().BeOfType<Hl7.Fhir.Model.FhirString>().Subject;
                         fs.Value.Should().Be("id");
                     });
+        }
+
+        [TestMethod]
+        [DataRow("after")]
+        [DataRow("before")]
+        [DataRow(">")]
+        [DataRow("<")]
+        [DataRow(">=")]
+        [DataRow("<=")]
+        public void DateInChoice_ComparedWithDateTime_IsNull(string comparison)
+        {
+            // Spec (ELM §As): "If the argument is not of the specified type, and the strict
+            // attribute is false (the default), the result is null." Comparing the choice with a
+            // DateTime casts it to DateTime, which a Date is not, so the comparison is null.
+            var expression = CreateCqlToolkit().Expression(
+                $"((@2024-01-01) as Choice<Date, DateTime>) {comparison} @2030-01-01T00:00");
+
+            AssertNullResult(expression);
+        }
+
+        [TestMethod]
+        [DataRow("after", false)]
+        [DataRow("before", true)]
+        [DataRow(">", false)]
+        [DataRow("<", true)]
+        [DataRow(">=", false)]
+        [DataRow("<=", true)]
+        public void DateTimeInChoice_ComparedWithDateTime_Compares(string comparison, bool expected)
+        {
+            var expression = CreateCqlToolkit().Expression(
+                $"((@2024-01-01T00:00) as Choice<Date, DateTime>) {comparison} @2030-01-01T00:00");
+
+            AssertResult<bool?>(expression, expected);
+        }
+
+        [TestMethod]
+        [DataRow("(@2024-01-01 as Choice<Date, DateTime>) as DateTime")]
+        [DataRow("(@2024-01-01 as Any) as DateTime")]
+        [DataRow("(true as Any) as Decimal")]
+        [DataRow("('a' as Choice<String, Integer>) as Integer")]
+        public void ValueOfAnotherType_AsTheTarget_IsNull(string cql)
+        {
+            AssertNullResult(CreateCqlToolkit().Expression(cql));
         }
 
         [TestMethod]

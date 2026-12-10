@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS74FHIRDentalCariesPrevention", "1.0.000")]
 public partial class CMS74FHIRDentalCariesPrevention_1_0_000 : ILibrary, ISingleton<CMS74FHIRDentalCariesPrevention_1_0_000>
 {
@@ -165,155 +165,126 @@ public partial class CMS74FHIRDentalCariesPrevention_1_0_000 : ILibrary, ISingle
         IEnumerable<Procedure> c_ = Status_1_15_000.Instance.isProcedurePerformed(context, b_);
 
         bool? d_(Procedure FluorideApplication) {
-
-            object k_() {
-
-                bool p_() {
-                    DataType t_ = FluorideApplication?.Performed;
-                    object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
-                    bool v_ = u_ is CqlDateTime;
-                    return v_;
-                }
-
-
-                bool q_() {
+            object j_;
+            DataType o_ = FluorideApplication?.Performed;
+            object p_ = FHIRHelpers_4_4_000.Instance.ToValue(context, o_);
+            bool q_ = p_ is CqlDateTime;
+            if (q_)
+            {
+                DataType r_ = FluorideApplication?.Performed;
+                object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
+                j_ = s_ as CqlDateTime;
+            }
+            else
+            {
+                DataType t_ = FluorideApplication?.Performed;
+                object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                bool v_ = u_ is CqlQuantity;
+                if (v_)
+                {
                     DataType w_ = FluorideApplication?.Performed;
                     object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-                    bool y_ = x_ is CqlInterval<CqlDateTime>;
-                    return y_;
-                }
-
-
-                bool r_() {
-                    DataType z_ = FluorideApplication?.Performed;
-                    object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                    bool ab_ = aa_ is CqlQuantity;
-                    return ab_;
-                }
-
-
-                bool s_() {
-                    DataType ac_ = FluorideApplication?.Performed;
-                    object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                    bool ae_ = ad_ is CqlInterval<CqlQuantity>;
-                    return ae_;
-                }
-
-                if (p_())
-                {
-                    DataType af_ = FluorideApplication?.Performed;
-                    object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                    return (ag_ as CqlDateTime) as object;
-                }
-                else if (q_())
-                {
-                    DataType ah_ = FluorideApplication?.Performed;
-                    object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                    return (ai_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (r_())
-                {
-                    DataType aj_ = FluorideApplication?.Performed;
-                    object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                    return (ak_ as CqlQuantity) as object;
-                }
-                else if (s_())
-                {
-                    DataType al_ = FluorideApplication?.Performed;
-                    object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                    return (am_ as CqlInterval<CqlQuantity>) as object;
+                    j_ = x_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType y_ = FluorideApplication?.Performed;
+                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                    bool aa_ = z_ is CqlInterval<CqlDateTime>;
+                    if (aa_)
+                    {
+                        DataType ab_ = FluorideApplication?.Performed;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        j_ = ac_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType ad_ = FluorideApplication?.Performed;
+                        object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+                        bool af_ = ae_ is CqlInterval<CqlQuantity>;
+                        if (af_)
+                        {
+                            DataType ag_ = FluorideApplication?.Performed;
+                            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                            j_ = ah_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            j_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_());
-            CqlDateTime m_ = context.Operators.End(l_);
-            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
-            bool? o_ = context.Operators.In<CqlDateTime>(m_, n_, "day");
-            return o_;
+            CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+            CqlDateTime l_ = context.Operators.End(k_);
+            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
+            bool? n_ = context.Operators.In<CqlDateTime>(l_, m_, "day");
+            return n_;
         }
 
-        IEnumerable<Procedure> e_ = context.Operators.Where<Procedure>(c_, d_);
 
-        CqlDate f_(Procedure FluorideApplication) {
-
-            object an_() {
-
-                bool ar_() {
-                    DataType av_ = FluorideApplication?.Performed;
-                    object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
-                    bool ax_ = aw_ is CqlDateTime;
-                    return ax_;
-                }
-
-
-                bool as_() {
-                    DataType ay_ = FluorideApplication?.Performed;
-                    object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
-                    bool ba_ = az_ is CqlInterval<CqlDateTime>;
-                    return ba_;
-                }
-
-
-                bool at_() {
-                    DataType bb_ = FluorideApplication?.Performed;
-                    object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
-                    bool bd_ = bc_ is CqlQuantity;
-                    return bd_;
-                }
-
-
-                bool au_() {
-                    DataType be_ = FluorideApplication?.Performed;
-                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                    bool bg_ = bf_ is CqlInterval<CqlQuantity>;
-                    return bg_;
-                }
-
-                if (ar_())
+        CqlDate e_(Procedure FluorideApplication) {
+            object ai_;
+            DataType am_ = FluorideApplication?.Performed;
+            object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+            bool ao_ = an_ is CqlDateTime;
+            if (ao_)
+            {
+                DataType ap_ = FluorideApplication?.Performed;
+                object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                ai_ = aq_ as CqlDateTime;
+            }
+            else
+            {
+                DataType ar_ = FluorideApplication?.Performed;
+                object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                bool at_ = as_ is CqlQuantity;
+                if (at_)
                 {
-                    DataType bh_ = FluorideApplication?.Performed;
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    return (bi_ as CqlDateTime) as object;
-                }
-                else if (as_())
-                {
-                    DataType bj_ = FluorideApplication?.Performed;
-                    object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                    return (bk_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (at_())
-                {
-                    DataType bl_ = FluorideApplication?.Performed;
-                    object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                    return (bm_ as CqlQuantity) as object;
-                }
-                else if (au_())
-                {
-                    DataType bn_ = FluorideApplication?.Performed;
-                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                    return (bo_ as CqlInterval<CqlQuantity>) as object;
+                    DataType au_ = FluorideApplication?.Performed;
+                    object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                    ai_ = av_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType aw_ = FluorideApplication?.Performed;
+                    object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
+                    bool ay_ = ax_ is CqlInterval<CqlDateTime>;
+                    if (ay_)
+                    {
+                        DataType az_ = FluorideApplication?.Performed;
+                        object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                        ai_ = ba_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType bb_ = FluorideApplication?.Performed;
+                        object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
+                        bool bd_ = bc_ is CqlInterval<CqlQuantity>;
+                        if (bd_)
+                        {
+                            DataType be_ = FluorideApplication?.Performed;
+                            object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                            ai_ = bf_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            ai_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> ao_ = QICoreCommon_4_0_000.Instance.toInterval(context, an_());
-            CqlDateTime ap_ = context.Operators.End(ao_);
-            CqlDate aq_ = context.Operators.DateFrom(ap_);
-            return aq_;
+            CqlInterval<CqlDateTime> aj_ = QICoreCommon_4_0_000.Instance.toInterval(context, ai_);
+            CqlDateTime ak_ = context.Operators.End(aj_);
+            CqlDate al_ = context.Operators.DateFrom(ak_);
+            return al_;
         }
 
-        IEnumerable<CqlDate> g_ = context.Operators.Select<Procedure, CqlDate>(e_, f_);
-        IEnumerable<CqlDate> h_ = context.Operators.Distinct<CqlDate>(g_);
-        int? i_ = context.Operators.Count<CqlDate>(h_);
-        bool? j_ = context.Operators.GreaterOrEqual(i_, 2);
-        return j_;
+        IEnumerable<CqlDate> f_ = context.Operators.WhereSelect<Procedure, CqlDate>(c_, d_, e_);
+        IEnumerable<CqlDate> g_ = context.Operators.Distinct<CqlDate>(f_);
+        int? h_ = context.Operators.Count<CqlDate>(g_);
+        bool? i_ = context.Operators.GreaterOrEqual(h_, 2);
+        return i_;
     }
 
 

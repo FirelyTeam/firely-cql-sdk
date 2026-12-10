@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS128FHIRAntidepressantMgmt", "1.0.000")]
 public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton<CMS128FHIRAntidepressantMgmt_1_0_000>
 {
@@ -162,69 +162,69 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
 
     private CqlDate IPSD_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Antidepressant_Medication(context);
-        IEnumerable<MedicationDispense> b_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
-        IEnumerable<MedicationDispense> c_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> a_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
 
-        IEnumerable<MedicationDispense> d_(MedicationDispense MR) {
-            IEnumerable<Medication> q_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationDispense MR) {
+            IEnumerable<Medication> p_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? r_(Medication M) {
-                object v_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object w_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> x_ = context.Operators.Split((string)w_, "/");
-                string y_ = context.Operators.Last<string>(x_);
-                bool? z_ = context.Operators.Equal(v_, y_);
-                CodeableConcept aa_ = M?.Code;
-                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aa_);
-                CqlValueSet ac_ = this.Antidepressant_Medication(context);
-                bool? ad_ = context.Operators.ConceptInValueSet(ab_, ac_);
-                bool? ae_ = context.Operators.And(z_, ad_);
-                return ae_;
+            bool? q_(Medication M) {
+                Id s_ = M?.IdElement;
+                string t_ = s_?.Value;
+                DataType u_ = MR?.Medication;
+                FhirString w_ = u_ is ResourceReference v_ ? v_.ReferenceElement : null;
+                string x_ = w_?.Value;
+                IEnumerable<string> y_ = context.Operators.Split(x_, "/");
+                string z_ = context.Operators.Last<string>(y_);
+                bool? aa_ = context.Operators.Equal(t_, z_);
+                CodeableConcept ab_ = M?.Code;
+                CqlConcept ac_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ab_);
+                CqlValueSet ad_ = this.Antidepressant_Medication(context);
+                bool? ae_ = context.Operators.ConceptInValueSet(ac_, ad_);
+                bool? af_ = context.Operators.And(aa_, ae_);
+                return af_;
             }
 
-            IEnumerable<Medication> s_ = context.Operators.Where<Medication>(q_, r_);
-            MedicationDispense t_(Medication M) => MR;
-            IEnumerable<MedicationDispense> u_ = context.Operators.Select<Medication, MedicationDispense>(s_, t_);
-            return u_;
+            bool? r_ = context.Operators.AnyRelated<Medication>(p_, q_);
+            return r_;
         }
 
-        IEnumerable<MedicationDispense> e_ = context.Operators.SelectMany<MedicationDispense, MedicationDispense>(c_, d_);
-        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(b_, e_);
+        IEnumerable<MedicationDispense> c_ = context.Operators.Where<MedicationDispense>(a_, b_);
+        CqlValueSet d_ = this.Antidepressant_Medication(context);
+        IEnumerable<MedicationDispense> e_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(c_, e_);
         IEnumerable<MedicationDispense> g_ = Status_1_15_000.Instance.isMedicationDispensed(context, f_);
 
         bool? h_(MedicationDispense Antidepressant) {
-            CqlInterval<CqlDate> af_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
-            CqlDate ag_ = context.Operators.Start(af_);
-            CqlDateTime ah_ = context.Operators.ConvertDateToDateTime(ag_);
-            CqlInterval<CqlDateTime> ai_ = this.Intake_Period(context);
-            bool? aj_ = context.Operators.In<CqlDateTime>(ah_, ai_, "day");
-            return aj_;
+            CqlInterval<CqlDate> ag_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
+            CqlDate ah_ = context.Operators.Start(ag_);
+            CqlDateTime ai_ = context.Operators.ConvertDateToDateTime(ah_);
+            CqlInterval<CqlDateTime> aj_ = this.Intake_Period(context);
+            bool? ak_ = context.Operators.In<CqlDateTime>(ai_, aj_, "day");
+            return ak_;
         }
 
-        IEnumerable<MedicationDispense> i_ = context.Operators.Where<MedicationDispense>(g_, h_);
 
-        (CqlTupleMetadata, CqlDate AntidepressantDate)? j_(MedicationDispense Antidepressant) {
-            CqlInterval<CqlDate> ak_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
-            CqlDate al_ = context.Operators.Start(ak_);
-            CqlDateTime am_ = context.Operators.ConvertDateToDateTime(al_);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            (CqlTupleMetadata, CqlDate AntidepressantDate)? ao_ = (CqlTupleMetadata_BZDEAYEYEiNadHNdHhSIPXaDL, an_);
-            return ao_;
-        }
-
-        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> k_ = context.Operators.Select<MedicationDispense, (CqlTupleMetadata, CqlDate AntidepressantDate)?>(i_, j_);
-        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> l_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(k_);
-
-        object m_((CqlTupleMetadata, CqlDate AntidepressantDate)? @this) {
-            CqlDate ap_ = @this?.AntidepressantDate;
+        (CqlTupleMetadata, CqlDate AntidepressantDate)? i_(MedicationDispense Antidepressant) {
+            CqlInterval<CqlDate> al_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
+            CqlDate am_ = context.Operators.Start(al_);
+            CqlDateTime an_ = context.Operators.ConvertDateToDateTime(am_);
+            CqlDate ao_ = context.Operators.DateFrom(an_);
+            (CqlTupleMetadata, CqlDate AntidepressantDate)? ap_ = (CqlTupleMetadata_BZDEAYEYEiNadHNdHhSIPXaDL, ao_);
             return ap_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> n_ = context.Operators.SortBy<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(l_, m_, System.ComponentModel.ListSortDirection.Ascending);
-        (CqlTupleMetadata, CqlDate AntidepressantDate)? o_ = context.Operators.First<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(n_);
-        CqlDate p_ = o_?.AntidepressantDate;
-        return p_;
+        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> j_ = context.Operators.WhereSelect<MedicationDispense, (CqlTupleMetadata, CqlDate AntidepressantDate)?>(g_, h_, i_);
+        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> k_ = context.Operators.Distinct<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(j_);
+
+        object l_((CqlTupleMetadata, CqlDate AntidepressantDate)? @this) {
+            CqlDate aq_ = @this?.AntidepressantDate;
+            return aq_;
+        }
+
+        IEnumerable<(CqlTupleMetadata, CqlDate AntidepressantDate)?> m_ = context.Operators.SortBy<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(k_, l_, System.ComponentModel.ListSortDirection.Ascending);
+        (CqlTupleMetadata, CqlDate AntidepressantDate)? n_ = context.Operators.First<(CqlTupleMetadata, CqlDate AntidepressantDate)?>(m_);
+        CqlDate o_ = n_?.AntidepressantDate;
+        return o_;
     }
 
 
@@ -238,30 +238,28 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
     {
         CqlValueSet a_ = this.Major_Depression(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
-        IEnumerable<object> f_ = Status_1_15_000.Instance.verified(context, e_);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
+        IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
 
-        bool? g_(object MajorDepression) {
-            CqlDate j_ = this.IPSD(context);
-            bool? k_ = context.Operators.Not((bool?)(j_ is null));
-            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, MajorDepression);
-            CqlDateTime m_ = context.Operators.Start(l_);
-            CqlDate n_ = context.Operators.DateFrom(m_);
-            CqlQuantity p_ = context.Operators.Quantity(60m, "days");
-            CqlDate q_ = context.Operators.Subtract(j_, p_);
-            CqlDate t_ = context.Operators.Add(j_, p_);
-            CqlInterval<CqlDate> u_ = context.Operators.Interval(q_, t_, true, true);
-            bool? v_ = context.Operators.In<CqlDate>(n_, u_, (string)default);
-            bool? x_ = context.Operators.Not((bool?)(j_ is null));
-            bool? y_ = context.Operators.And(v_, x_);
-            bool? z_ = context.Operators.And(k_, y_);
-            return z_;
+        bool? f_(Condition MajorDepression) {
+            CqlDate h_ = this.IPSD(context);
+            bool? i_ = context.Operators.Not((bool?)(h_ is null));
+            CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, MajorDepression);
+            CqlDateTime k_ = context.Operators.Start(j_);
+            CqlDate l_ = context.Operators.DateFrom(k_);
+            CqlQuantity m_ = context.Operators.Quantity(60m, "days");
+            CqlDate n_ = context.Operators.Subtract(h_, m_);
+            CqlDate o_ = context.Operators.Add(h_, m_);
+            CqlInterval<CqlDate> p_ = context.Operators.Interval(n_, o_, true, true);
+            bool? q_ = context.Operators.In<CqlDate>(l_, p_, (string)default);
+            bool? r_ = context.Operators.And(q_, i_);
+            bool? s_ = context.Operators.And(i_, r_);
+            return s_;
         }
 
-        IEnumerable<object> h_ = context.Operators.Where<object>(f_, g_);
-        bool? i_ = context.Operators.Exists<object>(h_);
-        return i_;
+        bool? g_ = context.Operators.WhereAny<Condition>(e_, f_);
+        return g_;
     }
 
 
@@ -312,12 +310,12 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
             CqlDate ak_ = this.IPSD(context);
             CqlQuantity al_ = context.Operators.Quantity(60m, "days");
             CqlDate am_ = context.Operators.Subtract(ak_, al_);
-            CqlDate ap_ = context.Operators.Add(ak_, al_);
-            CqlInterval<CqlDate> aq_ = context.Operators.Interval(am_, ap_, true, true);
-            bool? ar_ = context.Operators.In<CqlDate>(aj_, aq_, (string)default);
-            bool? at_ = context.Operators.Not((bool?)(ak_ is null));
-            bool? au_ = context.Operators.And(ar_, at_);
-            return au_;
+            CqlDate an_ = context.Operators.Add(ak_, al_);
+            CqlInterval<CqlDate> ao_ = context.Operators.Interval(am_, an_, true, true);
+            bool? ap_ = context.Operators.In<CqlDate>(aj_, ao_, (string)default);
+            bool? aq_ = context.Operators.Not((bool?)(ak_ is null));
+            bool? ar_ = context.Operators.And(ap_, aq_);
+            return ar_;
         }
 
         IEnumerable<Encounter> af_ = context.Operators.Where<Encounter>(ad_, ae_);
@@ -373,61 +371,61 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
     private bool? Denominator_Exclusions_Compute(CqlContext context)
     {
         bool? a_ = Hospice_6_18_000.Instance.Has_Hospice_Services(context);
-        CqlValueSet b_ = this.Antidepressant_Medication(context);
-        IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, b_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> d_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> e_(MedicationRequest MR) {
-            IEnumerable<Medication> m_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? c_(MedicationRequest MR) {
+            IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? n_(Medication M) {
-                object r_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object s_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> t_ = context.Operators.Split((string)s_, "/");
-                string u_ = context.Operators.Last<string>(t_);
-                bool? v_ = context.Operators.Equal(r_, u_);
-                CodeableConcept w_ = M?.Code;
-                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
-                CqlValueSet y_ = this.Antidepressant_Medication(context);
-                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
-                bool? aa_ = context.Operators.And(v_, z_);
-                return aa_;
+            bool? m_(Medication M) {
+                Id o_ = M?.IdElement;
+                string p_ = o_?.Value;
+                DataType q_ = MR?.Medication;
+                FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                string t_ = s_?.Value;
+                IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                string v_ = context.Operators.Last<string>(u_);
+                bool? w_ = context.Operators.Equal(p_, v_);
+                CodeableConcept x_ = M?.Code;
+                CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                CqlValueSet z_ = this.Antidepressant_Medication(context);
+                bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                bool? ab_ = context.Operators.And(w_, aa_);
+                return ab_;
             }
 
-            IEnumerable<Medication> o_ = context.Operators.Where<Medication>(m_, n_);
-            MedicationRequest p_(Medication M) => MR;
-            IEnumerable<MedicationRequest> q_ = context.Operators.Select<Medication, MedicationRequest>(o_, p_);
-            return q_;
+            bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
+            return n_;
         }
 
-        IEnumerable<MedicationRequest> f_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(d_, e_);
-        IEnumerable<MedicationRequest> g_ = context.Operators.Union<MedicationRequest>(c_, f_);
+        IEnumerable<MedicationRequest> d_ = context.Operators.Where<MedicationRequest>(b_, c_);
+        CqlValueSet e_ = this.Antidepressant_Medication(context);
+        IEnumerable<MedicationRequest> f_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> g_ = context.Operators.Union<MedicationRequest>(d_, f_);
         IEnumerable<MedicationRequest> h_ = Status_1_15_000.Instance.isMedicationActive(context, g_);
 
         bool? i_(MedicationRequest ActiveAntidepressant) {
-            CqlDate ab_ = this.IPSD(context);
-            bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
-            CqlInterval<CqlDate> ad_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveAntidepressant);
-            CqlDate ae_ = ad_?.low;
-            CqlDateTime af_ = context.Operators.ConvertDateToDateTime(ae_);
-            CqlDate ah_ = ad_?.high;
+            CqlDate ac_ = this.IPSD(context);
+            bool? ad_ = context.Operators.Not((bool?)(ac_ is null));
+            CqlInterval<CqlDate> ae_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveAntidepressant);
+            CqlDate af_ = ae_?.low;
+            CqlDateTime ag_ = context.Operators.ConvertDateToDateTime(af_);
+            CqlDate ah_ = ae_?.high;
             CqlDateTime ai_ = context.Operators.ConvertDateToDateTime(ah_);
-            bool? ak_ = ad_?.lowClosed;
-            bool? am_ = ad_?.highClosed;
-            CqlInterval<CqlDateTime> an_ = context.Operators.Interval(af_, ai_, ak_, am_);
-            CqlInterval<CqlDate> ao_ = CQMCommon_4_1_000.Instance.ToDateInterval(context, an_);
-            CqlQuantity aq_ = context.Operators.Quantity(105m, "days");
-            CqlDate ar_ = context.Operators.Subtract(ab_, aq_);
-            CqlInterval<CqlDate> at_ = context.Operators.Interval(ar_, ab_, true, false);
-            bool? au_ = context.Operators.Overlaps(ao_, at_, (string)default);
-            bool? av_ = context.Operators.And(ac_, au_);
-            return av_;
+            bool? aj_ = ae_?.lowClosed;
+            bool? ak_ = ae_?.highClosed;
+            CqlInterval<CqlDateTime> al_ = context.Operators.Interval(ag_, ai_, aj_, ak_);
+            CqlInterval<CqlDate> am_ = CQMCommon_4_1_000.Instance.ToDateInterval(context, al_);
+            CqlQuantity an_ = context.Operators.Quantity(105m, "days");
+            CqlDate ao_ = context.Operators.Subtract(ac_, an_);
+            CqlInterval<CqlDate> ap_ = context.Operators.Interval(ao_, ac_, true, false);
+            bool? aq_ = context.Operators.Overlaps(am_, ap_, (string)default);
+            bool? ar_ = context.Operators.And(ad_, aq_);
+            return ar_;
         }
 
-        IEnumerable<MedicationRequest> j_ = context.Operators.Where<MedicationRequest>(h_, i_);
-        bool? k_ = context.Operators.Exists<MedicationRequest>(j_);
-        bool? l_ = context.Operators.Or(a_, k_);
-        return l_;
+        bool? j_ = context.Operators.WhereAny<MedicationRequest>(h_, i_);
+        bool? k_ = context.Operators.Or(a_, j_);
+        return k_;
     }
 
 
@@ -439,50 +437,50 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
 
     private IEnumerable<CqlInterval<CqlDate>> Antidepressant_Medication_Period_Between_IPSD_and_114_Days_After_IPSD_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Antidepressant_Medication(context);
-        IEnumerable<MedicationDispense> b_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
-        IEnumerable<MedicationDispense> c_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> a_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
 
-        IEnumerable<MedicationDispense> d_(MedicationDispense MR) {
-            IEnumerable<Medication> k_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationDispense MR) {
+            IEnumerable<Medication> j_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? l_(Medication M) {
-                object p_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object q_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> r_ = context.Operators.Split((string)q_, "/");
-                string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(p_, s_);
-                CodeableConcept u_ = M?.Code;
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
-                CqlValueSet w_ = this.Antidepressant_Medication(context);
-                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
+            bool? k_(Medication M) {
+                Id m_ = M?.IdElement;
+                string n_ = m_?.Value;
+                DataType o_ = MR?.Medication;
+                FhirString q_ = o_ is ResourceReference p_ ? p_.ReferenceElement : null;
+                string r_ = q_?.Value;
+                IEnumerable<string> s_ = context.Operators.Split(r_, "/");
+                string t_ = context.Operators.Last<string>(s_);
+                bool? u_ = context.Operators.Equal(n_, t_);
+                CodeableConcept v_ = M?.Code;
+                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
+                CqlValueSet x_ = this.Antidepressant_Medication(context);
+                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
+                bool? z_ = context.Operators.And(u_, y_);
+                return z_;
             }
 
-            IEnumerable<Medication> m_ = context.Operators.Where<Medication>(k_, l_);
-            MedicationDispense n_(Medication M) => MR;
-            IEnumerable<MedicationDispense> o_ = context.Operators.Select<Medication, MedicationDispense>(m_, n_);
-            return o_;
+            bool? l_ = context.Operators.AnyRelated<Medication>(j_, k_);
+            return l_;
         }
 
-        IEnumerable<MedicationDispense> e_ = context.Operators.SelectMany<MedicationDispense, MedicationDispense>(c_, d_);
-        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(b_, e_);
+        IEnumerable<MedicationDispense> c_ = context.Operators.Where<MedicationDispense>(a_, b_);
+        CqlValueSet d_ = this.Antidepressant_Medication(context);
+        IEnumerable<MedicationDispense> e_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(c_, e_);
         IEnumerable<MedicationDispense> g_ = Status_1_15_000.Instance.isMedicationDispensed(context, f_);
 
         CqlInterval<CqlDate> h_(MedicationDispense Antidepressant) {
-            CqlInterval<CqlDate> z_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
-            CqlDate aa_ = this.IPSD(context);
+            CqlInterval<CqlDate> aa_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
+            CqlDate ab_ = this.IPSD(context);
             CqlQuantity ac_ = context.Operators.Quantity(114m, "days");
-            CqlDate ad_ = context.Operators.Add(aa_, ac_);
-            CqlInterval<CqlDate> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            CqlInterval<CqlDate> af_ = context.Operators.Intersect<CqlDate>(z_, ae_);
+            CqlDate ad_ = context.Operators.Add(ab_, ac_);
+            CqlInterval<CqlDate> ae_ = context.Operators.Interval(ab_, ad_, true, true);
+            CqlInterval<CqlDate> af_ = context.Operators.Intersect<CqlDate>(aa_, ae_);
             return af_;
         }
 
-        IEnumerable<CqlInterval<CqlDate>> i_ = context.Operators.Select<MedicationDispense, CqlInterval<CqlDate>>(g_, h_);
-        IEnumerable<CqlInterval<CqlDate>> j_ = context.Operators.Distinct<CqlInterval<CqlDate>>(i_);
-        return j_;
+        IEnumerable<CqlInterval<CqlDate>> i_ = context.Operators.SelectDistinct<MedicationDispense, CqlInterval<CqlDate>>(g_, h_);
+        return i_;
     }
 
 
@@ -522,50 +520,50 @@ public partial class CMS128FHIRAntidepressantMgmt_1_0_000 : ILibrary, ISingleton
 
     private IEnumerable<CqlInterval<CqlDate>> Antidepressant_Medication_Period_Between_IPSD_and_231_Days_After_IPSD_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Antidepressant_Medication(context);
-        IEnumerable<MedicationDispense> b_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
-        IEnumerable<MedicationDispense> c_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> a_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
 
-        IEnumerable<MedicationDispense> d_(MedicationDispense MR) {
-            IEnumerable<Medication> k_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+        bool? b_(MedicationDispense MR) {
+            IEnumerable<Medication> j_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? l_(Medication M) {
-                object p_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object q_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> r_ = context.Operators.Split((string)q_, "/");
-                string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(p_, s_);
-                CodeableConcept u_ = M?.Code;
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
-                CqlValueSet w_ = this.Antidepressant_Medication(context);
-                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
+            bool? k_(Medication M) {
+                Id m_ = M?.IdElement;
+                string n_ = m_?.Value;
+                DataType o_ = MR?.Medication;
+                FhirString q_ = o_ is ResourceReference p_ ? p_.ReferenceElement : null;
+                string r_ = q_?.Value;
+                IEnumerable<string> s_ = context.Operators.Split(r_, "/");
+                string t_ = context.Operators.Last<string>(s_);
+                bool? u_ = context.Operators.Equal(n_, t_);
+                CodeableConcept v_ = M?.Code;
+                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
+                CqlValueSet x_ = this.Antidepressant_Medication(context);
+                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
+                bool? z_ = context.Operators.And(u_, y_);
+                return z_;
             }
 
-            IEnumerable<Medication> m_ = context.Operators.Where<Medication>(k_, l_);
-            MedicationDispense n_(Medication M) => MR;
-            IEnumerable<MedicationDispense> o_ = context.Operators.Select<Medication, MedicationDispense>(m_, n_);
-            return o_;
+            bool? l_ = context.Operators.AnyRelated<Medication>(j_, k_);
+            return l_;
         }
 
-        IEnumerable<MedicationDispense> e_ = context.Operators.SelectMany<MedicationDispense, MedicationDispense>(c_, d_);
-        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(b_, e_);
+        IEnumerable<MedicationDispense> c_ = context.Operators.Where<MedicationDispense>(a_, b_);
+        CqlValueSet d_ = this.Antidepressant_Medication(context);
+        IEnumerable<MedicationDispense> e_ = context.Operators.Retrieve<MedicationDispense>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationdispense"));
+        IEnumerable<MedicationDispense> f_ = context.Operators.Union<MedicationDispense>(c_, e_);
         IEnumerable<MedicationDispense> g_ = Status_1_15_000.Instance.isMedicationDispensed(context, f_);
 
         CqlInterval<CqlDate> h_(MedicationDispense Antidepressant) {
-            CqlInterval<CqlDate> z_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
-            CqlDate aa_ = this.IPSD(context);
+            CqlInterval<CqlDate> aa_ = CumulativeMedicationDuration_6_0_000.Instance.medicationDispensePeriod(context, Antidepressant);
+            CqlDate ab_ = this.IPSD(context);
             CqlQuantity ac_ = context.Operators.Quantity(231m, "days");
-            CqlDate ad_ = context.Operators.Add(aa_, ac_);
-            CqlInterval<CqlDate> ae_ = context.Operators.Interval(aa_, ad_, true, true);
-            CqlInterval<CqlDate> af_ = context.Operators.Intersect<CqlDate>(z_, ae_);
+            CqlDate ad_ = context.Operators.Add(ab_, ac_);
+            CqlInterval<CqlDate> ae_ = context.Operators.Interval(ab_, ad_, true, true);
+            CqlInterval<CqlDate> af_ = context.Operators.Intersect<CqlDate>(aa_, ae_);
             return af_;
         }
 
-        IEnumerable<CqlInterval<CqlDate>> i_ = context.Operators.Select<MedicationDispense, CqlInterval<CqlDate>>(g_, h_);
-        IEnumerable<CqlInterval<CqlDate>> j_ = context.Operators.Distinct<CqlInterval<CqlDate>>(i_);
-        return j_;
+        IEnumerable<CqlInterval<CqlDate>> i_ = context.Operators.SelectDistinct<MedicationDispense, CqlInterval<CqlDate>>(g_, h_);
+        return i_;
     }
 
 

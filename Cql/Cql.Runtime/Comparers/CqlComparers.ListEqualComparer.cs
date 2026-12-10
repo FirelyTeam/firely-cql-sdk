@@ -13,6 +13,12 @@ partial class CqlComparers
     private class ListEqualComparer(CqlComparers elementComparer) :
         CqlComparer<IEnumerable>
     {
+        /// <summary>
+        /// Equivalence is decided by the elements' comparers, even for one list against itself, since an element need
+        /// not be equivalent to itself, such as a concept without codes.
+        /// </summary>
+        protected override bool DefaultEqualityImpliesEquivalence => false;
+
         protected override int? CompareValues(
             IEnumerable x,
             IEnumerable y,
@@ -37,7 +43,7 @@ partial class CqlComparers
                 else if (rv == null) return 1;
                 else
                 {
-                    var compare = elementComparer.Compare(lv, rv, null);
+                    var compare = elementComparer.CompareMembers(lv, rv, null);
                     if (compare != 0)
                         return compare;
                 }
@@ -120,6 +126,18 @@ partial class CqlComparers
                 return false;
 
             return true;
+        }
+
+        protected override int GetHashCodeValue(IEnumerable value)
+        {
+            int hash = typeof(IEnumerable).GetHashCode();
+            var i = 1;
+            foreach (var x in value)
+            {
+                hash ^= i++ ^ elementComparer.GetHashCode(x);
+            }
+
+            return hash;
         }
     }
 }

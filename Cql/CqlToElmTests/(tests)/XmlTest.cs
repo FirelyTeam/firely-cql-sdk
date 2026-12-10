@@ -22,10 +22,9 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         static XmlTest()
         {
-            CqlContext = FhirCqlContext.ForBundle(now: NowValue);
-
-            var cqlComparers = (CqlComparers)CqlContext.Operators.Comparer;
-            cqlComparers.Register(typeof(TupleBaseType), new LegacyTupleBaseTypeComparer(cqlComparers));
+            CqlContext = FhirCqlContext.CreateContext(
+                now: NowValue,
+                configureComparers: cqlComparers => cqlComparers.Register(typeof(TupleBaseType), new LegacyTupleBaseTypeComparer(cqlComparers)));
         }
 
         private static readonly XmlSerializer Serializer = new(typeof(Xml.Tests));
@@ -38,7 +37,7 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
 
-        [DynamicData(nameof(GetTests), DynamicDataSourceType.Method, DynamicDataDisplayName = nameof(DisplayName))]
+        [DynamicData(nameof(GetTests), DynamicDataSourceType.Method, DynamicDataDisplayName = nameof(DisplayName), UnfoldingStrategy = TestDataSourceUnfoldingStrategy.Unfold)]
         [TestMethod]
         public void Run(TestCase testCase)
         {
@@ -47,7 +46,7 @@ namespace Hl7.Cql.CqlToElm.Test
             if (SkippedTests.DoesNotCompile.TryGetValue(testCase.TestName, out var reason))
                 Assert.Inconclusive($"Case {testFullName} skipped: {reason}");
 
-            var cqlToolkit = CreateCqlToolkit(AllowNullIntervals:true);
+            var cqlToolkit = CreateCqlToolkit();
             var expression = cqlToolkit.Expression(testCase.Expression);
             var expressionErrors = expression.GetErrors();
             if (expressionErrors.Any())
@@ -95,15 +94,13 @@ namespace Hl7.Cql.CqlToElm.Test
             }
 
             Expression equal = Equals(expression, expectation);
-            var equalLambda = CreateElmToolkit().Lambda(equal);
-
-            var equalDelegate = equalLambda.Compile();
-            // TODO: These needs to be changed to run through the AssemblyCompiler too
-            var equalResult = (bool?)equalDelegate.DynamicInvoke(CqlContext);
+            // Runs through the real ELM -> IR -> C# -> assembly pipeline (Base.Run), same as
+            // every other test in this suite, so evaluation happens via the AssemblyCompiler.
+            var equalResult = (bool?)Run(equal, CreateTempLibrary(), CqlContext);
             if (equalResult != true)
             {
-                var expressionValue = CreateElmToolkit().Lambda(expression).Compile().DynamicInvoke(CqlContext);
-                var expectationValue = CreateElmToolkit().Lambda(expectation).Compile().DynamicInvoke(CqlContext);
+                var expressionValue = Run(expression, CreateTempLibrary(), CqlContext);
+                var expectationValue = Run(expectation, CreateTempLibrary(), CqlContext);
                 WriteLineToFile(
                     """c:\temp\XmlTest.assertion-failed.txt""",
                     $$"""{ "{{testCase.TestName}}", "actual: {{expressionValue}} does not meet expectation: {{expectationValue}}"""
@@ -140,6 +137,17 @@ namespace Hl7.Cql.CqlToElm.Test
             return $"{tc.File}: {tc.Category}/{tc.TestName}";
         }
 
+        // The specification version this SDK implements. A test whose feature was introduced in a later version
+        // (`version`), or last appears in an earlier one (`versionTo`), does not apply.
+        private static readonly Version TargetVersion = new(1, 5, 3);
+
+        private static bool AppliesToTargetVersion(string? version, string? versionTo) =>
+            (version is null || ParseVersion(version) <= TargetVersion)
+            && (versionTo is null || ParseVersion(versionTo) >= TargetVersion);
+
+        private static Version ParseVersion(string version) =>
+            Version.Parse(version.Contains('.') ? version : version + ".0");
+
         public static IEnumerable<object[]> GetTests()
         {
             var dir = new DirectoryInfo(Path.Combine("Input", "DQIC"));
@@ -147,20 +155,38 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 using var file = xml.OpenRead();
                 var tests = (Xml.Tests)Serializer.Deserialize(file)!;
-                foreach (var group in tests.group)
+                foreach (var group in tests.group ?? [])
                 {
-                    if (group.test is not null)
-                        foreach (var test in group.test)
-                        {
-                            if (!test.expression.invalidSpecified)
-                            {
-                                yield return new object[] { new TestCase(xml.Name, group.name, test.name, test.expression.Value, test.output?.Single()?.Value) };
-                            }
-                        }
+                    foreach (var test in group.test ?? [])
+                    {
+                        // A test that provides a library instead of an expression, or expects an error, is not run.
+                        if (test.expression is not { invalidSpecified: false } expression)
+                            continue;
+                        if (!AppliesToTargetVersion(test.version ?? group.version ?? tests.version, test.versionTo ?? group.versionTo ?? tests.versionTo))
+                            continue;
+
+                        yield return new object[] { new TestCase(xml.Name, group.name!, test.name!, expression.Value!, test.output?.Single().Value) };
+                    }
                 }
             }
         }
 
+        [TestMethod]
+        public void GetTests_SelectsTheCasesThatApplyToTheTargetVersion()
+        {
+            var names = GetTests().Select(data => ((TestCase)data[0]).TestName).ToHashSet();
+
+            // Introduced in a later version (version="2.0").
+            Assert.IsFalse(names.Contains("SliceAll"));
+            // Last appears in an earlier version (versionTo="1.3").
+            Assert.IsFalse(names.Contains("DateTimeComponentFromTimezoneOffset"));
+            // Last appears in the target version itself (versionTo="1.5.3").
+            Assert.IsTrue(names.Contains("PredecessorOf1D"));
+            // Inherits its version from the group and file (version="1.0").
+            Assert.IsTrue(names.Contains("HighBoundaryNull"));
+        }
+
+        [Serializable]
         public record TestCase(string File, string Category, string TestName, string Expression, string? Expectation);
     }
 
@@ -208,7 +234,7 @@ namespace Hl7.Cql.CqlToElm.Test
                     continue;           // both null → equal for this element
                 }
 
-                var compare = memberComparer.Compare(prop.XValue, prop.YValue, precision);
+                var compare = memberComparer.CompareMembers(prop.XValue, prop.YValue, precision);
                 if (compare is null)
                     hasNull = true;
                 else if (compare is not 0)

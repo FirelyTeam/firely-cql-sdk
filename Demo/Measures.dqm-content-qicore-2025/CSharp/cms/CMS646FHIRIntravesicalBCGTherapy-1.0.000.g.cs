@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS646FHIRIntravesicalBCGTherapy", "1.0.000")]
 public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingleton<CMS646FHIRIntravesicalBCGTherapy_1_0_000>
 {
@@ -164,116 +164,102 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         List<ResourceReference> a_ = StagingObservation?.PartOf;
 
         Procedure b_(ResourceReference StagingReference) {
-            Procedure e_ = this.First_Bladder_Cancer_Staging_Procedure_during_6_Months_Prior_to_Measurement_Period_through_the_First_6_Months_of_Measurement_Period(context);
-            Procedure[] f_ = [
-                e_,
+            Procedure d_ = this.First_Bladder_Cancer_Staging_Procedure_during_6_Months_Prior_to_Measurement_Period_through_the_First_6_Months_of_Measurement_Period(context);
+            Procedure[] e_ = [
+                d_,
             ];
 
-            bool? g_(Procedure FirstBladderCancerStagingMP) {
-                Id j_ = FirstBladderCancerStagingMP?.IdElement;
-                string k_ = j_?.Value;
-                FhirString l_ = StagingReference?.ReferenceElement;
-                string m_ = l_?.Value;
-                string n_ = QICoreCommon_4_0_000.Instance.getId(context, m_);
-                bool? o_ = context.Operators.Equal(k_, n_);
-                return o_;
+            bool? f_(Procedure FirstBladderCancerStagingMP) {
+                Id i_ = FirstBladderCancerStagingMP?.IdElement;
+                string j_ = i_?.Value;
+                FhirString k_ = StagingReference?.ReferenceElement;
+                string l_ = k_?.Value;
+                string m_ = QICoreCommon_4_0_000.Instance.getId(context, l_);
+                bool? n_ = context.Operators.Equal(j_, m_);
+                return n_;
             }
 
-            IEnumerable<Procedure> h_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)f_, g_);
-            Procedure i_ = context.Operators.SingletonFrom<Procedure>(h_);
-            return i_;
+            IEnumerable<Procedure> g_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)e_, f_);
+            Procedure h_ = context.Operators.SingletonFrom<Procedure>(g_);
+            return h_;
         }
 
-        IEnumerable<Procedure> c_ = context.Operators.Select<ResourceReference, Procedure>((IEnumerable<ResourceReference>)a_, b_);
-        IEnumerable<Procedure> d_ = context.Operators.Distinct<Procedure>(c_);
-        return d_;
+        IEnumerable<Procedure> c_ = context.Operators.SelectDistinct<ResourceReference, Procedure>((IEnumerable<ResourceReference>)a_, b_);
+        return c_;
     }
 
 
     [CqlFunctionDefinition("isVerified")]
-    public bool? isVerified(CqlContext context, object condition)
+    public bool? isVerified(CqlContext context, Condition condition)
     {
-        object a_ = context.Operators.LateBoundProperty<object>(condition, "verificationStatus");
-        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
+        CodeableConcept a_ = condition?.VerificationStatus;
+        CqlConcept b_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_);
         bool? c_ = context.Operators.Not((bool?)(b_ is null));
-        CqlConcept e_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode f_ = QICoreCommon_4_0_000.Instance.confirmed(context);
-        CqlConcept g_ = context.Operators.ConvertCodeToConcept(f_);
-        bool? h_ = context.Operators.Equivalent(e_, g_);
-        CqlConcept j_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode k_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlCode d_ = QICoreCommon_4_0_000.Instance.confirmed(context);
+        CqlConcept e_ = context.Operators.ConvertCodeToConcept(d_);
+        bool? f_ = context.Operators.Equivalent(b_, e_);
+        CqlCode g_ = QICoreCommon_4_0_000.Instance.unconfirmed(context);
+        CqlConcept h_ = context.Operators.ConvertCodeToConcept(g_);
+        bool? i_ = context.Operators.Equivalent(b_, h_);
+        bool? j_ = context.Operators.Or(f_, i_);
+        CqlCode k_ = QICoreCommon_4_0_000.Instance.provisional(context);
         CqlConcept l_ = context.Operators.ConvertCodeToConcept(k_);
-        bool? m_ = context.Operators.Equivalent(j_, l_);
-        bool? n_ = context.Operators.Or(h_, m_);
-        CqlConcept p_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode q_ = QICoreCommon_4_0_000.Instance.provisional(context);
-        CqlConcept r_ = context.Operators.ConvertCodeToConcept(q_);
-        bool? s_ = context.Operators.Equivalent(p_, r_);
-        bool? t_ = context.Operators.Or(n_, s_);
-        CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, a_ as CodeableConcept);
-        CqlCode w_ = QICoreCommon_4_0_000.Instance.differential(context);
-        CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
-        bool? y_ = context.Operators.Equivalent(v_, x_);
-        bool? z_ = context.Operators.Or(t_, y_);
-        bool? aa_ = context.Operators.Implies(c_, z_);
-        return aa_;
+        bool? m_ = context.Operators.Equivalent(b_, l_);
+        bool? n_ = context.Operators.Or(j_, m_);
+        CqlCode o_ = QICoreCommon_4_0_000.Instance.differential(context);
+        CqlConcept p_ = context.Operators.ConvertCodeToConcept(o_);
+        bool? q_ = context.Operators.Equivalent(b_, p_);
+        bool? r_ = context.Operators.Or(n_, q_);
+        bool? s_ = context.Operators.Implies(c_, r_);
+        return s_;
     }
 
 
     [CqlExpressionDefinition("Bladder Cancer Diagnosis")]
-    public IEnumerable<object> Bladder_Cancer_Diagnosis(CqlContext context) =>
+    public IEnumerable<Condition> Bladder_Cancer_Diagnosis(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Bladder_Cancer_Diagnosis, Bladder_Cancer_Diagnosis_Compute);
 
     private const long _cacheIndex_Bladder_Cancer_Diagnosis = 1627099199367917222L;
 
-    private IEnumerable<object> Bladder_Cancer_Diagnosis_Compute(CqlContext context)
+    private IEnumerable<Condition> Bladder_Cancer_Diagnosis_Compute(CqlContext context)
     {
         CqlValueSet a_ = this.Bladder_Cancer_for_Urology_Care(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
 
-        bool? f_(object BladderCancer) {
-            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BladderCancer);
-            CqlDateTime i_ = context.Operators.Start(h_);
-            CqlInterval<CqlDateTime> j_ = this.Measurement_Period(context);
-            CqlDateTime k_ = context.Operators.End(j_);
-            bool? l_ = context.Operators.Before(i_, k_, "day");
-            object m_ = context.Operators.LateBoundProperty<object>(BladderCancer, "onset");
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
-
-            CqlInterval<CqlDateTime> p_() {
-
-                bool u_() {
-                    CqlInterval<CqlDateTime> v_ = this.Measurement_Period(context);
-                    CqlDateTime w_ = context.Operators.End(v_);
-                    return w_ is null;
-                }
-
-                if (u_())
-                {
-                    return default;
-                }
-                else
-                {
-                    CqlInterval<CqlDateTime> x_ = this.Measurement_Period(context);
-                    CqlDateTime y_ = context.Operators.End(x_);
-                    CqlDateTime aa_ = context.Operators.End(x_);
-                    CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(y_, aa_, true, true);
-                    return ab_;
-                };
+        bool? e_(Condition BladderCancer) {
+            CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BladderCancer);
+            CqlDateTime h_ = context.Operators.Start(g_);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            CqlDateTime j_ = context.Operators.End(i_);
+            bool? k_ = context.Operators.Before(h_, j_, "day");
+            DataType l_ = BladderCancer?.Onset;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            CqlInterval<CqlDateTime> o_;
+            CqlInterval<CqlDateTime> t_ = this.Measurement_Period(context);
+            CqlDateTime u_ = context.Operators.End(t_);
+            if (u_ is null)
+            {
+                o_ = default;
             }
-
-            bool? q_ = context.Operators.Before(o_, p_(), "day");
-            bool? r_ = context.Operators.Or(l_, q_);
-            bool? s_ = this.isVerified(context, BladderCancer);
-            bool? t_ = context.Operators.And(r_, s_);
-            return t_;
+            else
+            {
+                CqlInterval<CqlDateTime> v_ = this.Measurement_Period(context);
+                CqlDateTime w_ = context.Operators.End(v_);
+                CqlInterval<CqlDateTime> x_ = context.Operators.Interval(w_, w_, true, true);
+                o_ = x_;
+            }
+            bool? p_ = context.Operators.Before(n_, o_, "day");
+            bool? q_ = context.Operators.Or(k_, p_);
+            bool? r_ = this.isVerified(context, BladderCancer);
+            bool? s_ = context.Operators.And(q_, r_);
+            return s_;
         }
 
-        IEnumerable<object> g_ = context.Operators.Where<object>(e_, f_);
-        return g_;
+        IEnumerable<Condition> f_ = context.Operators.Where<Condition>(d_, e_);
+        return f_;
     }
 
 
@@ -289,168 +275,138 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<CqlCode> b_ = context.Operators.ToList<CqlCode>(a_);
         IEnumerable<Procedure> c_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, b_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
-        IEnumerable<Procedure> d_(Procedure BladderCancerStaging) {
-            IEnumerable<object> k_ = this.Bladder_Cancer_Diagnosis(context);
+        bool? d_(Procedure BladderCancerStaging) {
+            IEnumerable<Condition> k_ = this.Bladder_Cancer_Diagnosis(context);
 
-            bool? l_(object BladderCancer) {
-
-                object p_() {
-
-                    bool v_() {
-                        DataType z_ = BladderCancerStaging?.Performed;
-                        object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                        bool ab_ = aa_ is CqlDateTime;
-                        return ab_;
-                    }
-
-
-                    bool w_() {
-                        DataType ac_ = BladderCancerStaging?.Performed;
-                        object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                        bool ae_ = ad_ is CqlInterval<CqlDateTime>;
-                        return ae_;
-                    }
-
-
-                    bool x_() {
-                        DataType af_ = BladderCancerStaging?.Performed;
-                        object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                        bool ah_ = ag_ is CqlQuantity;
-                        return ah_;
-                    }
-
-
-                    bool y_() {
-                        DataType ai_ = BladderCancerStaging?.Performed;
-                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                        bool ak_ = aj_ is CqlInterval<CqlQuantity>;
-                        return ak_;
-                    }
-
-                    if (v_())
+            bool? l_(Condition BladderCancer) {
+                object n_;
+                DataType t_ = BladderCancerStaging?.Performed;
+                object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
+                bool v_ = u_ is CqlDateTime;
+                if (v_)
+                {
+                    DataType w_ = BladderCancerStaging?.Performed;
+                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                    n_ = x_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType y_ = BladderCancerStaging?.Performed;
+                    object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
+                    bool aa_ = z_ is CqlQuantity;
+                    if (aa_)
                     {
-                        DataType al_ = BladderCancerStaging?.Performed;
-                        object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                        return (am_ as CqlDateTime) as object;
-                    }
-                    else if (w_())
-                    {
-                        DataType an_ = BladderCancerStaging?.Performed;
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        return (ao_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (x_())
-                    {
-                        DataType ap_ = BladderCancerStaging?.Performed;
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        return (aq_ as CqlQuantity) as object;
-                    }
-                    else if (y_())
-                    {
-                        DataType ar_ = BladderCancerStaging?.Performed;
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        return (as_ as CqlInterval<CqlQuantity>) as object;
+                        DataType ab_ = BladderCancerStaging?.Performed;
+                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
+                        n_ = ac_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ad_ = BladderCancerStaging?.Performed;
+                        object ae_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ad_);
+                        bool af_ = ae_ is CqlInterval<CqlDateTime>;
+                        if (af_)
+                        {
+                            DataType ag_ = BladderCancerStaging?.Performed;
+                            object ah_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ag_);
+                            n_ = ah_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ai_ = BladderCancerStaging?.Performed;
+                            object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                            bool ak_ = aj_ is CqlInterval<CqlQuantity>;
+                            if (ak_)
+                            {
+                                DataType al_ = BladderCancerStaging?.Performed;
+                                object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                                n_ = am_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                n_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> q_ = QICoreCommon_4_0_000.Instance.toInterval(context, p_());
+                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
+                CqlDateTime p_ = context.Operators.Start(o_);
+                CqlInterval<CqlDateTime> q_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BladderCancer);
                 CqlDateTime r_ = context.Operators.Start(q_);
-                CqlInterval<CqlDateTime> s_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BladderCancer);
-                CqlDateTime t_ = context.Operators.Start(s_);
-                bool? u_ = context.Operators.SameOrBefore(r_, t_, "day");
-                return u_;
+                bool? s_ = context.Operators.SameOrBefore(p_, r_, "day");
+                return s_;
             }
 
-            IEnumerable<object> m_ = context.Operators.Where<object>(k_, l_);
-            Procedure n_(object BladderCancer) => BladderCancerStaging;
-            IEnumerable<Procedure> o_ = context.Operators.Select<object, Procedure>(m_, n_);
-            return o_;
+            bool? m_ = context.Operators.AnyRelated<Condition>(k_, l_);
+            return m_;
         }
 
-        IEnumerable<Procedure> e_ = context.Operators.SelectMany<Procedure, Procedure>(c_, d_);
+        IEnumerable<Procedure> e_ = context.Operators.Where<Procedure>(c_, d_);
 
         bool? f_(Procedure BladderCancerStaging) {
-            Code<EventStatus> at_ = BladderCancerStaging?.StatusElement;
-            EventStatus? au_ = at_?.Value;
-            string av_ = context.Operators.Convert<string>(au_);
-            bool? aw_ = context.Operators.Equal(av_, "completed");
-            return aw_;
+            Code<EventStatus> an_ = BladderCancerStaging?.StatusElement;
+            EventStatus? ao_ = an_?.Value;
+            string ap_ = context.Operators.Convert<string>(ao_);
+            bool? aq_ = context.Operators.Equal(ap_, "completed");
+            return aq_;
         }
 
         IEnumerable<Procedure> g_ = context.Operators.Where<Procedure>(e_, f_);
 
         object h_(Procedure @this) {
-
-            object ax_() {
-
-                bool ba_() {
-                    DataType be_ = @this?.Performed;
-                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                    bool bg_ = bf_ is CqlDateTime;
-                    return bg_;
-                }
-
-
-                bool bb_() {
-                    DataType bh_ = @this?.Performed;
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    bool bj_ = bi_ is CqlInterval<CqlDateTime>;
-                    return bj_;
-                }
-
-
-                bool bc_() {
-                    DataType bk_ = @this?.Performed;
-                    object bl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bk_);
-                    bool bm_ = bl_ is CqlQuantity;
-                    return bm_;
-                }
-
-
-                bool bd_() {
-                    DataType bn_ = @this?.Performed;
-                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                    bool bp_ = bo_ is CqlInterval<CqlQuantity>;
-                    return bp_;
-                }
-
-                if (ba_())
+            object ar_;
+            DataType au_ = @this?.Performed;
+            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+            bool aw_ = av_ is CqlDateTime;
+            if (aw_)
+            {
+                DataType ax_ = @this?.Performed;
+                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
+                ar_ = ay_ as CqlDateTime;
+            }
+            else
+            {
+                DataType az_ = @this?.Performed;
+                object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                bool bb_ = ba_ is CqlQuantity;
+                if (bb_)
                 {
-                    DataType bq_ = @this?.Performed;
-                    object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
-                    return (br_ as CqlDateTime) as object;
-                }
-                else if (bb_())
-                {
-                    DataType bs_ = @this?.Performed;
-                    object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                    return (bt_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (bc_())
-                {
-                    DataType bu_ = @this?.Performed;
-                    object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
-                    return (bv_ as CqlQuantity) as object;
-                }
-                else if (bd_())
-                {
-                    DataType bw_ = @this?.Performed;
-                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                    return (bx_ as CqlInterval<CqlQuantity>) as object;
+                    DataType bc_ = @this?.Performed;
+                    object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
+                    ar_ = bd_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType be_ = @this?.Performed;
+                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                    bool bg_ = bf_ is CqlInterval<CqlDateTime>;
+                    if (bg_)
+                    {
+                        DataType bh_ = @this?.Performed;
+                        object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
+                        ar_ = bi_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType bj_ = @this?.Performed;
+                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                        bool bl_ = bk_ is CqlInterval<CqlQuantity>;
+                        if (bl_)
+                        {
+                            DataType bm_ = @this?.Performed;
+                            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
+                            ar_ = bn_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            ar_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> ay_ = QICoreCommon_4_0_000.Instance.toInterval(context, ax_());
-            CqlDateTime az_ = context.Operators.Start(ay_);
-            return az_;
+            CqlInterval<CqlDateTime> as_ = QICoreCommon_4_0_000.Instance.toInterval(context, ar_);
+            CqlDateTime at_ = context.Operators.Start(as_);
+            return at_;
         }
 
         IEnumerable<Procedure> i_ = context.Operators.SortBy<Procedure>(g_, h_, System.ComponentModel.ListSortDirection.Ascending);
@@ -507,85 +463,63 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
         bool? c_(Procedure FirstBladderCancerStaging) {
             CqlDate f_ = this.July_1_of_Year_Prior_to_the_Measurement_Period(context);
-            CqlDate g_ = this.June_30_of_the_Measurement_Period(context);
-            CqlInterval<CqlDate> h_ = context.Operators.Interval(f_, g_, true, true);
-            CqlDate i_ = h_?.low;
-            CqlDateTime j_ = context.Operators.ConvertDateToDateTime(i_);
-            CqlInterval<CqlDate> m_ = context.Operators.Interval(f_, g_, true, true);
-            CqlDate n_ = m_?.high;
-            CqlDateTime o_ = context.Operators.ConvertDateToDateTime(n_);
-            CqlInterval<CqlDate> r_ = context.Operators.Interval(f_, g_, true, true);
-            bool? s_ = r_?.lowClosed;
-            CqlInterval<CqlDate> v_ = context.Operators.Interval(f_, g_, true, true);
-            bool? w_ = v_?.highClosed;
-            CqlInterval<CqlDateTime> x_ = context.Operators.Interval(j_, o_, s_, w_);
-
-            object y_() {
-
-                bool ab_() {
-                    DataType af_ = FirstBladderCancerStaging?.Performed;
-                    object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                    bool ah_ = ag_ is CqlDateTime;
-                    return ah_;
-                }
-
-
-                bool ac_() {
-                    DataType ai_ = FirstBladderCancerStaging?.Performed;
-                    object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                    bool ak_ = aj_ is CqlInterval<CqlDateTime>;
-                    return ak_;
-                }
-
-
-                bool ad_() {
-                    DataType al_ = FirstBladderCancerStaging?.Performed;
-                    object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                    bool an_ = am_ is CqlQuantity;
-                    return an_;
-                }
-
-
-                bool ae_() {
-                    DataType ao_ = FirstBladderCancerStaging?.Performed;
-                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                    bool aq_ = ap_ is CqlInterval<CqlQuantity>;
-                    return aq_;
-                }
-
-                if (ab_())
+            CqlDateTime g_ = context.Operators.ConvertDateToDateTime(f_);
+            CqlDate h_ = this.June_30_of_the_Measurement_Period(context);
+            CqlDateTime i_ = context.Operators.ConvertDateToDateTime(h_);
+            CqlInterval<CqlDateTime> j_ = context.Operators.Interval(g_, i_, true, true);
+            object k_;
+            DataType n_ = FirstBladderCancerStaging?.Performed;
+            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
+            bool p_ = o_ is CqlDateTime;
+            if (p_)
+            {
+                DataType q_ = FirstBladderCancerStaging?.Performed;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                k_ = r_ as CqlDateTime;
+            }
+            else
+            {
+                DataType s_ = FirstBladderCancerStaging?.Performed;
+                object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                bool u_ = t_ is CqlQuantity;
+                if (u_)
                 {
-                    DataType ar_ = FirstBladderCancerStaging?.Performed;
-                    object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                    return (as_ as CqlDateTime) as object;
-                }
-                else if (ac_())
-                {
-                    DataType at_ = FirstBladderCancerStaging?.Performed;
-                    object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
-                    return (au_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ad_())
-                {
-                    DataType av_ = FirstBladderCancerStaging?.Performed;
-                    object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
-                    return (aw_ as CqlQuantity) as object;
-                }
-                else if (ae_())
-                {
-                    DataType ax_ = FirstBladderCancerStaging?.Performed;
-                    object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                    return (ay_ as CqlInterval<CqlQuantity>) as object;
+                    DataType v_ = FirstBladderCancerStaging?.Performed;
+                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                    k_ = w_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType x_ = FirstBladderCancerStaging?.Performed;
+                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
+                    bool z_ = y_ is CqlInterval<CqlDateTime>;
+                    if (z_)
+                    {
+                        DataType aa_ = FirstBladderCancerStaging?.Performed;
+                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                        k_ = ab_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType ac_ = FirstBladderCancerStaging?.Performed;
+                        object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                        bool ae_ = ad_ is CqlInterval<CqlQuantity>;
+                        if (ae_)
+                        {
+                            DataType af_ = FirstBladderCancerStaging?.Performed;
+                            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                            k_ = ag_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            k_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> z_ = QICoreCommon_4_0_000.Instance.toInterval(context, y_());
-            bool? aa_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(x_, z_, "day");
-            return aa_;
+            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_);
+            bool? m_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(j_, l_, "day");
+            return m_;
         }
 
         IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)b_, c_);
@@ -605,45 +539,41 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<Observation> a_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-lab"));
 
         bool? b_(Observation StagingObservation) {
-            IEnumerable<Procedure> e_ = this.getStagingProcedure(context, StagingObservation);
-            bool? f_ = context.Operators.Not((bool?)(e_ is null));
-            DataType g_ = StagingObservation?.Value;
-            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
-            CqlCode i_ = this.American_Joint_Committee_on_Cancer_cT1__qualifier_value_(context);
-            CqlConcept j_ = context.Operators.ConvertCodeToConcept(i_);
-            bool? k_ = context.Operators.Equivalent(h_ as CqlConcept, j_);
-            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
-            CqlCode n_ = this.American_Joint_Committee_on_Cancer_cTis__qualifier_value_(context);
-            CqlConcept o_ = context.Operators.ConvertCodeToConcept(n_);
-            bool? p_ = context.Operators.Equivalent(m_ as CqlConcept, o_);
-            bool? q_ = context.Operators.Or(k_, p_);
-            object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
-            CqlCode t_ = this.American_Joint_Committee_on_Cancer_cTa__qualifier_value_(context);
-            CqlConcept u_ = context.Operators.ConvertCodeToConcept(t_);
-            bool? v_ = context.Operators.Equivalent(s_ as CqlConcept, u_);
-            bool? w_ = context.Operators.Or(q_, v_);
-            object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
-            CqlCode z_ = this.Carcinoma_in_situ_of_bladder(context);
-            CqlConcept aa_ = context.Operators.ConvertCodeToConcept(z_);
-            bool? ab_ = context.Operators.Equivalent(y_ as CqlConcept, aa_);
-            bool? ac_ = context.Operators.Or(w_, ab_);
-            bool? ad_ = context.Operators.And(f_, ac_);
-            Code<ObservationStatus> ae_ = StagingObservation?.StatusElement;
-            ObservationStatus? af_ = ae_?.Value;
-            string ag_ = context.Operators.Convert<string>(af_);
-            string[] ah_ = [
+            IEnumerable<Procedure> d_ = this.getStagingProcedure(context, StagingObservation);
+            bool? e_ = context.Operators.Not((bool?)(d_ is null));
+            DataType f_ = StagingObservation?.Value;
+            object g_ = FHIRHelpers_4_4_000.Instance.ToValue(context, f_);
+            CqlCode h_ = this.American_Joint_Committee_on_Cancer_cT1__qualifier_value_(context);
+            CqlConcept i_ = context.Operators.ConvertCodeToConcept(h_);
+            bool? j_ = context.Operators.Equivalent(g_ as CqlConcept, i_);
+            CqlCode k_ = this.American_Joint_Committee_on_Cancer_cTis__qualifier_value_(context);
+            CqlConcept l_ = context.Operators.ConvertCodeToConcept(k_);
+            bool? m_ = context.Operators.Equivalent(g_ as CqlConcept, l_);
+            bool? n_ = context.Operators.Or(j_, m_);
+            CqlCode o_ = this.American_Joint_Committee_on_Cancer_cTa__qualifier_value_(context);
+            CqlConcept p_ = context.Operators.ConvertCodeToConcept(o_);
+            bool? q_ = context.Operators.Equivalent(g_ as CqlConcept, p_);
+            bool? r_ = context.Operators.Or(n_, q_);
+            CqlCode s_ = this.Carcinoma_in_situ_of_bladder(context);
+            CqlConcept t_ = context.Operators.ConvertCodeToConcept(s_);
+            bool? u_ = context.Operators.Equivalent(g_ as CqlConcept, t_);
+            bool? v_ = context.Operators.Or(r_, u_);
+            bool? w_ = context.Operators.And(e_, v_);
+            Code<ObservationStatus> x_ = StagingObservation?.StatusElement;
+            ObservationStatus? y_ = x_?.Value;
+            string z_ = context.Operators.Convert<string>(y_);
+            string[] aa_ = [
                 "final",
                 "amended",
                 "corrected",
             ];
-            bool? ai_ = context.Operators.In<string>(ag_, (IEnumerable<string>)ah_);
-            bool? aj_ = context.Operators.And(ad_, ai_);
-            return aj_;
+            bool? ab_ = context.Operators.In<string>(z_, (IEnumerable<string>)aa_);
+            bool? ac_ = context.Operators.And(w_, ab_);
+            return ac_;
         }
 
-        IEnumerable<Observation> c_ = context.Operators.Where<Observation>(a_, b_);
-        bool? d_ = context.Operators.Exists<Observation>(c_);
-        return d_;
+        bool? c_ = context.Operators.WhereAny<Observation>(a_, b_);
+        return c_;
     }
 
 
@@ -659,27 +589,26 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<Encounter> b_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
         bool? c_(Encounter ValidEncounter) {
-            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
-            Period g_ = ValidEncounter?.Period;
-            CqlInterval<CqlDateTime> h_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, g_);
-            bool? i_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(f_, h_, "day");
-            Coding j_ = ValidEncounter?.Class;
-            CqlCode k_ = FHIRHelpers_4_4_000.Instance.ToCode(context, j_);
-            CqlCode l_ = this.@virtual(context);
-            bool? m_ = context.Operators.Equivalent(k_, l_);
-            bool? n_ = context.Operators.Not(m_);
-            bool? o_ = context.Operators.And(i_, n_);
-            Code<Encounter.EncounterStatus> p_ = ValidEncounter?.StatusElement;
-            Encounter.EncounterStatus? q_ = p_?.Value;
-            Code<Encounter.EncounterStatus> r_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(q_);
-            bool? s_ = context.Operators.Equal(r_, "finished");
-            bool? t_ = context.Operators.And(o_, s_);
-            return t_;
+            CqlInterval<CqlDateTime> e_ = this.Measurement_Period(context);
+            Period f_ = ValidEncounter?.Period;
+            CqlInterval<CqlDateTime> g_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, f_);
+            bool? h_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(e_, g_, "day");
+            Coding i_ = ValidEncounter?.Class;
+            CqlCode j_ = FHIRHelpers_4_4_000.Instance.ToCode(context, i_);
+            CqlCode k_ = this.@virtual(context);
+            bool? l_ = context.Operators.Equivalent(j_, k_);
+            bool? m_ = context.Operators.Not(l_);
+            bool? n_ = context.Operators.And(h_, m_);
+            Code<Encounter.EncounterStatus> o_ = ValidEncounter?.StatusElement;
+            Encounter.EncounterStatus? p_ = o_?.Value;
+            Code<Encounter.EncounterStatus> q_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(p_);
+            bool? r_ = context.Operators.Equal(q_, "finished");
+            bool? s_ = context.Operators.And(n_, r_);
+            return s_;
         }
 
-        IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
-        bool? e_ = context.Operators.Exists<Encounter>(d_);
-        return e_;
+        bool? d_ = context.Operators.WhereAny<Encounter>(b_, c_);
+        return d_;
     }
 
 
@@ -712,252 +641,207 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
 
     [CqlExpressionDefinition("Acute Tuberculosis Diagnosis")]
-    public IEnumerable<object> Acute_Tuberculosis_Diagnosis(CqlContext context) =>
+    public IEnumerable<Condition> Acute_Tuberculosis_Diagnosis(CqlContext context) =>
         context.GetOrCompute(_cacheIndex_Acute_Tuberculosis_Diagnosis, Acute_Tuberculosis_Diagnosis_Compute);
 
     private const long _cacheIndex_Acute_Tuberculosis_Diagnosis = 2327826037250116643L;
 
-    private IEnumerable<object> Acute_Tuberculosis_Diagnosis_Compute(CqlContext context)
+    private IEnumerable<Condition> Acute_Tuberculosis_Diagnosis_Compute(CqlContext context)
     {
         CqlValueSet a_ = this.Tuberculosis_for_Urology_Care(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
 
-        IEnumerable<object> f_(object ActiveTuberculosis) {
-            Procedure j_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] k_ = [
-                j_,
+        bool? e_(Condition ActiveTuberculosis) {
+            Procedure i_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] j_ = [
+                i_,
             ];
 
-            bool? l_(Procedure FirstBladderCancerStaging) {
-                CqlInterval<CqlDateTime> p_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ActiveTuberculosis);
-
-                object q_() {
-
-                    bool ak_() {
-                        DataType ao_ = FirstBladderCancerStaging?.Performed;
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        bool aq_ = ap_ is CqlDateTime;
-                        return aq_;
-                    }
-
-
-                    bool al_() {
-                        DataType ar_ = FirstBladderCancerStaging?.Performed;
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        bool at_ = as_ is CqlInterval<CqlDateTime>;
-                        return at_;
-                    }
-
-
-                    bool am_() {
-                        DataType au_ = FirstBladderCancerStaging?.Performed;
-                        object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                        bool aw_ = av_ is CqlQuantity;
-                        return aw_;
-                    }
-
-
-                    bool an_() {
-                        DataType ax_ = FirstBladderCancerStaging?.Performed;
-                        object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                        bool az_ = ay_ is CqlInterval<CqlQuantity>;
-                        return az_;
-                    }
-
-                    if (ak_())
+            bool? k_(Procedure FirstBladderCancerStaging) {
+                CqlInterval<CqlDateTime> m_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ActiveTuberculosis);
+                object n_;
+                DataType af_ = FirstBladderCancerStaging?.Performed;
+                object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                bool ah_ = ag_ is CqlDateTime;
+                if (ah_)
+                {
+                    DataType ai_ = FirstBladderCancerStaging?.Performed;
+                    object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
+                    n_ = aj_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ak_ = FirstBladderCancerStaging?.Performed;
+                    object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                    bool am_ = al_ is CqlQuantity;
+                    if (am_)
                     {
-                        DataType ba_ = FirstBladderCancerStaging?.Performed;
-                        object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
-                        return (bb_ as CqlDateTime) as object;
-                    }
-                    else if (al_())
-                    {
-                        DataType bc_ = FirstBladderCancerStaging?.Performed;
-                        object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                        return (bd_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (am_())
-                    {
-                        DataType be_ = FirstBladderCancerStaging?.Performed;
-                        object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                        return (bf_ as CqlQuantity) as object;
-                    }
-                    else if (an_())
-                    {
-                        DataType bg_ = FirstBladderCancerStaging?.Performed;
-                        object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
-                        return (bh_ as CqlInterval<CqlQuantity>) as object;
+                        DataType an_ = FirstBladderCancerStaging?.Performed;
+                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                        n_ = ao_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ap_ = FirstBladderCancerStaging?.Performed;
+                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                        bool ar_ = aq_ is CqlInterval<CqlDateTime>;
+                        if (ar_)
+                        {
+                            DataType as_ = FirstBladderCancerStaging?.Performed;
+                            object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
+                            n_ = at_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType au_ = FirstBladderCancerStaging?.Performed;
+                            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                            bool aw_ = av_ is CqlInterval<CqlQuantity>;
+                            if (aw_)
+                            {
+                                DataType ax_ = FirstBladderCancerStaging?.Performed;
+                                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
+                                n_ = ay_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                n_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_());
-                bool? s_ = context.Operators.OverlapsAfter(p_, r_, "day");
-                object t_ = context.Operators.LateBoundProperty<object>(ActiveTuberculosis, "onset");
-                object u_ = FHIRHelpers_4_4_000.Instance.ToValue(context, t_);
-                CqlInterval<CqlDateTime> v_ = QICoreCommon_4_0_000.Instance.toInterval(context, u_);
-
-                object w_() {
-
-                    bool bi_() {
-                        DataType bm_ = FirstBladderCancerStaging?.Performed;
-                        object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                        bool bo_ = bn_ is CqlDateTime;
-                        return bo_;
-                    }
-
-
-                    bool bj_() {
-                        DataType bp_ = FirstBladderCancerStaging?.Performed;
-                        object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                        bool br_ = bq_ is CqlInterval<CqlDateTime>;
-                        return br_;
-                    }
-
-
-                    bool bk_() {
-                        DataType bs_ = FirstBladderCancerStaging?.Performed;
-                        object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                        bool bu_ = bt_ is CqlQuantity;
-                        return bu_;
-                    }
-
-
-                    bool bl_() {
-                        DataType bv_ = FirstBladderCancerStaging?.Performed;
-                        object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
-                        bool bx_ = bw_ is CqlInterval<CqlQuantity>;
-                        return bx_;
-                    }
-
-                    if (bi_())
+                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
+                bool? p_ = context.Operators.OverlapsAfter(m_, o_, "day");
+                DataType q_ = ActiveTuberculosis?.Onset;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                CqlInterval<CqlDateTime> s_ = QICoreCommon_4_0_000.Instance.toInterval(context, r_);
+                object t_;
+                DataType az_ = FirstBladderCancerStaging?.Performed;
+                object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                bool bb_ = ba_ is CqlDateTime;
+                if (bb_)
+                {
+                    DataType bc_ = FirstBladderCancerStaging?.Performed;
+                    object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
+                    t_ = bd_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType be_ = FirstBladderCancerStaging?.Performed;
+                    object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                    bool bg_ = bf_ is CqlQuantity;
+                    if (bg_)
                     {
-                        DataType by_ = FirstBladderCancerStaging?.Performed;
-                        object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-                        return (bz_ as CqlDateTime) as object;
-                    }
-                    else if (bj_())
-                    {
-                        DataType ca_ = FirstBladderCancerStaging?.Performed;
-                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
-                        return (cb_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (bk_())
-                    {
-                        DataType cc_ = FirstBladderCancerStaging?.Performed;
-                        object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
-                        return (cd_ as CqlQuantity) as object;
-                    }
-                    else if (bl_())
-                    {
-                        DataType ce_ = FirstBladderCancerStaging?.Performed;
-                        object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                        return (cf_ as CqlInterval<CqlQuantity>) as object;
+                        DataType bh_ = FirstBladderCancerStaging?.Performed;
+                        object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
+                        t_ = bi_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType bj_ = FirstBladderCancerStaging?.Performed;
+                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                        bool bl_ = bk_ is CqlInterval<CqlDateTime>;
+                        if (bl_)
+                        {
+                            DataType bm_ = FirstBladderCancerStaging?.Performed;
+                            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
+                            t_ = bn_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType bo_ = FirstBladderCancerStaging?.Performed;
+                            object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
+                            bool bq_ = bp_ is CqlInterval<CqlQuantity>;
+                            if (bq_)
+                            {
+                                DataType br_ = FirstBladderCancerStaging?.Performed;
+                                object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
+                                t_ = bs_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                t_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> x_ = QICoreCommon_4_0_000.Instance.toInterval(context, w_());
-                bool? y_ = context.Operators.OverlapsAfter(v_, x_, "day");
-                object z_ = context.Operators.LateBoundProperty<object>(ActiveTuberculosis, "abatement");
-                object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                CqlInterval<CqlDateTime> ab_ = QICoreCommon_4_0_000.Instance.toInterval(context, aa_);
-
-                object ac_() {
-
-                    bool cg_() {
-                        DataType ck_ = FirstBladderCancerStaging?.Performed;
-                        object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
-                        bool cm_ = cl_ is CqlDateTime;
-                        return cm_;
-                    }
-
-
-                    bool ch_() {
-                        DataType cn_ = FirstBladderCancerStaging?.Performed;
-                        object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
-                        bool cp_ = co_ is CqlInterval<CqlDateTime>;
-                        return cp_;
-                    }
-
-
-                    bool ci_() {
-                        DataType cq_ = FirstBladderCancerStaging?.Performed;
-                        object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
-                        bool cs_ = cr_ is CqlQuantity;
-                        return cs_;
-                    }
-
-
-                    bool cj_() {
-                        DataType ct_ = FirstBladderCancerStaging?.Performed;
-                        object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
-                        bool cv_ = cu_ is CqlInterval<CqlQuantity>;
-                        return cv_;
-                    }
-
-                    if (cg_())
+                CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.toInterval(context, t_);
+                bool? v_ = context.Operators.OverlapsAfter(s_, u_, "day");
+                DataType w_ = ActiveTuberculosis?.Abatement;
+                object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
+                CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
+                object z_;
+                DataType bt_ = FirstBladderCancerStaging?.Performed;
+                object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
+                bool bv_ = bu_ is CqlDateTime;
+                if (bv_)
+                {
+                    DataType bw_ = FirstBladderCancerStaging?.Performed;
+                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                    z_ = bx_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType by_ = FirstBladderCancerStaging?.Performed;
+                    object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
+                    bool ca_ = bz_ is CqlQuantity;
+                    if (ca_)
                     {
-                        DataType cw_ = FirstBladderCancerStaging?.Performed;
-                        object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
-                        return (cx_ as CqlDateTime) as object;
-                    }
-                    else if (ch_())
-                    {
-                        DataType cy_ = FirstBladderCancerStaging?.Performed;
-                        object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                        return (cz_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (ci_())
-                    {
-                        DataType da_ = FirstBladderCancerStaging?.Performed;
-                        object db_ = FHIRHelpers_4_4_000.Instance.ToValue(context, da_);
-                        return (db_ as CqlQuantity) as object;
-                    }
-                    else if (cj_())
-                    {
-                        DataType dc_ = FirstBladderCancerStaging?.Performed;
-                        object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
-                        return (dd_ as CqlInterval<CqlQuantity>) as object;
+                        DataType cb_ = FirstBladderCancerStaging?.Performed;
+                        object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                        z_ = cc_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType cd_ = FirstBladderCancerStaging?.Performed;
+                        object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                        bool cf_ = ce_ is CqlInterval<CqlDateTime>;
+                        if (cf_)
+                        {
+                            DataType cg_ = FirstBladderCancerStaging?.Performed;
+                            object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
+                            z_ = ch_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ci_ = FirstBladderCancerStaging?.Performed;
+                            object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+                            bool ck_ = cj_ is CqlInterval<CqlQuantity>;
+                            if (ck_)
+                            {
+                                DataType cl_ = FirstBladderCancerStaging?.Performed;
+                                object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
+                                z_ = cm_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                z_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> ad_ = QICoreCommon_4_0_000.Instance.toInterval(context, ac_());
-                bool? ae_ = context.Operators.OverlapsAfter(ab_, ad_, "day");
-                object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                bool? ah_ = context.Operators.Or(ae_, (bool?)(ag_ is null));
-                bool? ai_ = context.Operators.And(y_, ah_);
-                bool? aj_ = context.Operators.Or(s_, ai_);
-                return aj_;
+                CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.toInterval(context, z_);
+                bool? ab_ = context.Operators.OverlapsAfter(y_, aa_, "day");
+                bool? ac_ = context.Operators.Or(ab_, (bool?)(x_ is null));
+                bool? ad_ = context.Operators.And(v_, ac_);
+                bool? ae_ = context.Operators.Or(p_, ad_);
+                return ae_;
             }
 
-            IEnumerable<Procedure> m_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)k_, l_);
-            object n_(Procedure FirstBladderCancerStaging) => ActiveTuberculosis;
-            IEnumerable<object> o_ = context.Operators.Select<Procedure, object>(m_, n_);
-            return o_;
+            bool? l_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)j_, k_);
+            return l_;
         }
 
-        IEnumerable<object> g_ = context.Operators.SelectMany<object, object>(e_, f_);
+        IEnumerable<Condition> f_ = context.Operators.Where<Condition>(d_, e_);
 
-        bool? h_(object ActiveTuberculosis) {
-            bool? de_ = this.isVerified(context, ActiveTuberculosis);
-            return de_;
+        bool? g_(Condition ActiveTuberculosis) {
+            bool? cn_ = this.isVerified(context, ActiveTuberculosis);
+            return cn_;
         }
 
-        IEnumerable<object> i_ = context.Operators.Where<object>(g_, h_);
-        return i_;
+        IEnumerable<Condition> h_ = context.Operators.Where<Condition>(f_, g_);
+        return h_;
     }
 
 
@@ -969,244 +853,216 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
     private IEnumerable<MedicationRequest> Immunosuppressive_Drugs_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Immunosuppressive_Drugs_for_Urology_Care(context);
-        IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> a_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> d_(MedicationRequest MR) {
+        bool? b_(MedicationRequest MR) {
             IEnumerable<Medication> k_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? l_(Medication M) {
-                object p_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object q_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> r_ = context.Operators.Split((string)q_, "/");
-                string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(p_, s_);
-                CodeableConcept u_ = M?.Code;
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
-                CqlValueSet w_ = this.Immunosuppressive_Drugs_for_Urology_Care(context);
-                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
+                Id n_ = M?.IdElement;
+                string o_ = n_?.Value;
+                DataType p_ = MR?.Medication;
+                FhirString r_ = p_ is ResourceReference q_ ? q_.ReferenceElement : null;
+                string s_ = r_?.Value;
+                IEnumerable<string> t_ = context.Operators.Split(s_, "/");
+                string u_ = context.Operators.Last<string>(t_);
+                bool? v_ = context.Operators.Equal(o_, u_);
+                CodeableConcept w_ = M?.Code;
+                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
+                CqlValueSet y_ = this.Immunosuppressive_Drugs_for_Urology_Care(context);
+                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
+                bool? aa_ = context.Operators.And(v_, z_);
+                return aa_;
             }
 
-            IEnumerable<Medication> m_ = context.Operators.Where<Medication>(k_, l_);
-            MedicationRequest n_(Medication M) => MR;
-            IEnumerable<MedicationRequest> o_ = context.Operators.Select<Medication, MedicationRequest>(m_, n_);
-            return o_;
+            bool? m_ = context.Operators.AnyRelated<Medication>(k_, l_);
+            return m_;
         }
 
-        IEnumerable<MedicationRequest> e_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, d_);
-        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(b_, e_);
+        IEnumerable<MedicationRequest> c_ = context.Operators.Where<MedicationRequest>(a_, b_);
+        CqlValueSet d_ = this.Immunosuppressive_Drugs_for_Urology_Care(context);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
-        IEnumerable<MedicationRequest> g_(MedicationRequest ImmunosuppressiveDrugs) {
-            Procedure z_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] aa_ = [
-                z_,
+        bool? g_(MedicationRequest ImmunosuppressiveDrugs) {
+            Procedure ab_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] ac_ = [
+                ab_,
             ];
 
-            bool? ab_(Procedure FirstBladderCancerStaging) {
+            bool? ad_(Procedure FirstBladderCancerStaging) {
                 List<Dosage> af_ = ImmunosuppressiveDrugs?.DosageInstruction;
 
                 bool? ag_(Dosage @this) {
-                    Timing bp_ = @this?.Timing;
-                    bool? bq_ = context.Operators.Not((bool?)(bp_ is null));
-                    return bq_;
+                    Timing bi_ = @this?.Timing;
+                    bool? bj_ = context.Operators.Not((bool?)(bi_ is null));
+                    return bj_;
                 }
 
-                IEnumerable<Dosage> ah_ = context.Operators.Where<Dosage>((IEnumerable<Dosage>)af_, ag_);
 
-                Timing ai_(Dosage @this) {
+                Timing ah_(Dosage @this) {
+                    Timing bk_ = @this?.Timing;
+                    return bk_;
+                }
+
+                IEnumerable<Timing> ai_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)af_, ag_, ah_);
+
+                CqlDateTime aj_(Timing dosageTiming) {
+                    List<FhirDateTime> bl_ = dosageTiming?.EventElement;
+
+                    CqlDateTime bm_(FhirDateTime @this) {
+                        CqlDateTime bq_ = context.Operators.Convert<CqlDateTime>(@this);
+                        return bq_;
+                    }
+
+                    IEnumerable<CqlDateTime> bn_ = context.Operators.Select<FhirDateTime, CqlDateTime>((IEnumerable<FhirDateTime>)bl_, bm_);
+                    IEnumerable<CqlDateTime> bo_ = context.Operators.ListSort<CqlDateTime>(bn_, System.ComponentModel.ListSortDirection.Ascending);
+                    CqlDateTime bp_ = context.Operators.First<CqlDateTime>(bo_);
+                    return bp_;
+                }
+
+                IEnumerable<CqlDateTime> ak_ = context.Operators.SelectDistinct<Timing, CqlDateTime>(ai_, aj_);
+                IEnumerable<CqlDateTime> al_ = context.Operators.ListSort<CqlDateTime>(ak_, System.ComponentModel.ListSortDirection.Ascending);
+                CqlDateTime am_ = context.Operators.First<CqlDateTime>(al_);
+                CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_);
+
+                bool? ao_(Dosage @this) {
                     Timing br_ = @this?.Timing;
-                    return br_;
+                    bool? bs_ = context.Operators.Not((bool?)(br_ is null));
+                    return bs_;
                 }
 
-                IEnumerable<Timing> aj_ = context.Operators.Select<Dosage, Timing>(ah_, ai_);
 
-                CqlDateTime ak_(Timing dosageTiming) {
-                    List<FhirDateTime> bs_ = dosageTiming?.EventElement;
-
-                    string bt_(FhirDateTime @this) {
-                        string bz_ = @this?.Value;
-                        return bz_;
-                    }
-
-                    IEnumerable<string> bu_ = context.Operators.Select<FhirDateTime, string>((IEnumerable<FhirDateTime>)bs_, bt_);
-
-                    CqlDateTime bv_(string @string) {
-                        CqlDateTime ca_ = context.Operators.ConvertStringToDateTime(@string);
-                        return ca_;
-                    }
-
-                    IEnumerable<CqlDateTime> bw_ = context.Operators.Select<string, CqlDateTime>(bu_, bv_);
-                    IEnumerable<CqlDateTime> bx_ = context.Operators.ListSort<CqlDateTime>(bw_, System.ComponentModel.ListSortDirection.Ascending);
-                    CqlDateTime by_ = context.Operators.First<CqlDateTime>(bx_);
-                    return by_;
+                Timing ap_(Dosage @this) {
+                    Timing bt_ = @this?.Timing;
+                    return bt_;
                 }
 
-                IEnumerable<CqlDateTime> al_ = context.Operators.Select<Timing, CqlDateTime>(aj_, ak_);
-                IEnumerable<CqlDateTime> am_ = context.Operators.Distinct<CqlDateTime>(al_);
-                IEnumerable<CqlDateTime> an_ = context.Operators.ListSort<CqlDateTime>(am_, System.ComponentModel.ListSortDirection.Ascending);
-                CqlDateTime ao_ = context.Operators.First<CqlDateTime>(an_);
-                CqlInterval<CqlDateTime> ap_ = QICoreCommon_4_0_000.Instance.toInterval(context, ao_ as object);
+                IEnumerable<Timing> aq_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)af_, ao_, ap_);
 
-                bool? ar_(Dosage @this) {
-                    Timing cb_ = @this?.Timing;
-                    bool? cc_ = context.Operators.Not((bool?)(cb_ is null));
+                bool? ar_(Timing @this) {
+                    Timing.RepeatComponent bu_ = @this?.Repeat;
+                    bool? bv_ = context.Operators.Not((bool?)(bu_ is null));
+                    return bv_;
+                }
+
+
+                Timing.RepeatComponent as_(Timing @this) {
+                    Timing.RepeatComponent bw_ = @this?.Repeat;
+                    return bw_;
+                }
+
+                IEnumerable<Timing.RepeatComponent> at_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(aq_, ar_, as_);
+
+                bool? au_(Timing.RepeatComponent @this) {
+                    DataType bx_ = @this?.Bounds;
+                    object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
+                    bool? bz_ = context.Operators.Not((bool?)(by_ is null));
+                    return bz_;
+                }
+
+
+                object av_(Timing.RepeatComponent @this) {
+                    DataType ca_ = @this?.Bounds;
+                    object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
+                    return cb_;
+                }
+
+                IEnumerable<object> aw_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(at_, au_, av_);
+
+                CqlInterval<CqlDateTime> ax_(object DoseTime) {
+                    CqlInterval<CqlDateTime> cc_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
                     return cc_;
                 }
 
-                IEnumerable<Dosage> as_ = context.Operators.Where<Dosage>((IEnumerable<Dosage>)af_, ar_);
+                IEnumerable<CqlInterval<CqlDateTime>> ay_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(aw_, ax_);
+                IEnumerable<CqlInterval<CqlDateTime>> az_ = context.Operators.Collapse(ay_, (string)default);
 
-                Timing at_(Dosage @this) {
-                    Timing cd_ = @this?.Timing;
+                object ba_(CqlInterval<CqlDateTime> @this) {
+                    CqlDateTime cd_ = context.Operators.Start(@this);
                     return cd_;
                 }
 
-                IEnumerable<Timing> au_ = context.Operators.Select<Dosage, Timing>(as_, at_);
-
-                bool? av_(Timing @this) {
-                    Timing.RepeatComponent ce_ = @this?.Repeat;
-                    bool? cf_ = context.Operators.Not((bool?)(ce_ is null));
-                    return cf_;
-                }
-
-                IEnumerable<Timing> aw_ = context.Operators.Where<Timing>(au_, av_);
-
-                Timing.RepeatComponent ax_(Timing @this) {
-                    Timing.RepeatComponent cg_ = @this?.Repeat;
-                    return cg_;
-                }
-
-                IEnumerable<Timing.RepeatComponent> ay_ = context.Operators.Select<Timing, Timing.RepeatComponent>(aw_, ax_);
-
-                bool? az_(Timing.RepeatComponent @this) {
-                    DataType ch_ = @this?.Bounds;
+                IEnumerable<CqlInterval<CqlDateTime>> bb_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(az_, ba_, System.ComponentModel.ListSortDirection.Ascending);
+                CqlInterval<CqlDateTime> bc_ = context.Operators.First<CqlInterval<CqlDateTime>>(bb_);
+                CqlDateTime bd_ = context.Operators.Start(an_ ?? bc_);
+                object be_;
+                DataType ce_ = FirstBladderCancerStaging?.Performed;
+                object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
+                bool cg_ = cf_ is CqlDateTime;
+                if (cg_)
+                {
+                    DataType ch_ = FirstBladderCancerStaging?.Performed;
                     object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                    bool? cj_ = context.Operators.Not((bool?)(ci_ is null));
-                    return cj_;
+                    be_ = ci_ as CqlDateTime;
                 }
-
-                IEnumerable<Timing.RepeatComponent> ba_ = context.Operators.Where<Timing.RepeatComponent>(ay_, az_);
-
-                object bb_(Timing.RepeatComponent @this) {
-                    DataType ck_ = @this?.Bounds;
-                    object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
-                    return cl_;
-                }
-
-                IEnumerable<object> bc_ = context.Operators.Select<Timing.RepeatComponent, object>(ba_, bb_);
-
-                CqlInterval<CqlDateTime> bd_(object DoseTime) {
-                    CqlInterval<CqlDateTime> cm_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
-                    return cm_;
-                }
-
-                IEnumerable<CqlInterval<CqlDateTime>> be_ = context.Operators.Select<object, CqlInterval<CqlDateTime>>(bc_, bd_);
-                IEnumerable<CqlInterval<CqlDateTime>> bf_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(be_);
-                IEnumerable<CqlInterval<CqlDateTime>> bg_ = context.Operators.Collapse(bf_, (string)default);
-
-                object bh_(CqlInterval<CqlDateTime> @this) {
-                    CqlDateTime cn_ = context.Operators.Start(@this);
-                    return cn_;
-                }
-
-                IEnumerable<CqlInterval<CqlDateTime>> bi_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bg_, bh_, System.ComponentModel.ListSortDirection.Ascending);
-                CqlInterval<CqlDateTime> bj_ = context.Operators.First<CqlInterval<CqlDateTime>>(bi_);
-                CqlDateTime bk_ = context.Operators.Start(ap_ ?? bj_);
-
-                object bl_() {
-
-                    bool co_() {
-                        DataType cs_ = FirstBladderCancerStaging?.Performed;
-                        object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-                        bool cu_ = ct_ is CqlDateTime;
-                        return cu_;
-                    }
-
-
-                    bool cp_() {
-                        DataType cv_ = FirstBladderCancerStaging?.Performed;
-                        object cw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cv_);
-                        bool cx_ = cw_ is CqlInterval<CqlDateTime>;
-                        return cx_;
-                    }
-
-
-                    bool cq_() {
-                        DataType cy_ = FirstBladderCancerStaging?.Performed;
-                        object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                        bool da_ = cz_ is CqlQuantity;
-                        return da_;
-                    }
-
-
-                    bool cr_() {
-                        DataType db_ = FirstBladderCancerStaging?.Performed;
-                        object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
-                        bool dd_ = dc_ is CqlInterval<CqlQuantity>;
-                        return dd_;
-                    }
-
-                    if (co_())
+                else
+                {
+                    DataType cj_ = FirstBladderCancerStaging?.Performed;
+                    object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
+                    bool cl_ = ck_ is CqlQuantity;
+                    if (cl_)
                     {
-                        DataType de_ = FirstBladderCancerStaging?.Performed;
-                        object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
-                        return (df_ as CqlDateTime) as object;
-                    }
-                    else if (cp_())
-                    {
-                        DataType dg_ = FirstBladderCancerStaging?.Performed;
-                        object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
-                        return (dh_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (cq_())
-                    {
-                        DataType di_ = FirstBladderCancerStaging?.Performed;
-                        object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-                        return (dj_ as CqlQuantity) as object;
-                    }
-                    else if (cr_())
-                    {
-                        DataType dk_ = FirstBladderCancerStaging?.Performed;
-                        object dl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dk_);
-                        return (dl_ as CqlInterval<CqlQuantity>) as object;
+                        DataType cm_ = FirstBladderCancerStaging?.Performed;
+                        object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+                        be_ = cn_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType co_ = FirstBladderCancerStaging?.Performed;
+                        object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
+                        bool cq_ = cp_ is CqlInterval<CqlDateTime>;
+                        if (cq_)
+                        {
+                            DataType cr_ = FirstBladderCancerStaging?.Performed;
+                            object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
+                            be_ = cs_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ct_ = FirstBladderCancerStaging?.Performed;
+                            object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
+                            bool cv_ = cu_ is CqlInterval<CqlQuantity>;
+                            if (cv_)
+                            {
+                                DataType cw_ = FirstBladderCancerStaging?.Performed;
+                                object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
+                                be_ = cx_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                be_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> bm_ = QICoreCommon_4_0_000.Instance.toInterval(context, bl_());
-                CqlDateTime bn_ = context.Operators.Start(bm_);
-                bool? bo_ = context.Operators.SameOrBefore(bk_, bn_, "day");
-                return bo_;
+                CqlInterval<CqlDateTime> bf_ = QICoreCommon_4_0_000.Instance.toInterval(context, be_);
+                CqlDateTime bg_ = context.Operators.Start(bf_);
+                bool? bh_ = context.Operators.SameOrBefore(bd_, bg_, "day");
+                return bh_;
             }
 
-            IEnumerable<Procedure> ac_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)aa_, ab_);
-            MedicationRequest ad_(Procedure FirstBladderCancerStaging) => ImmunosuppressiveDrugs;
-            IEnumerable<MedicationRequest> ae_ = context.Operators.Select<Procedure, MedicationRequest>(ac_, ad_);
+            bool? ae_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)ac_, ad_);
             return ae_;
         }
 
-        IEnumerable<MedicationRequest> h_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(f_, g_);
+        IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
 
         bool? i_(MedicationRequest ImmunosuppressiveDrugs) {
-            Code<MedicationRequest.MedicationrequestStatus> dm_ = ImmunosuppressiveDrugs?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? dn_ = dm_?.Value;
-            string do_ = context.Operators.Convert<string>(dn_);
-            string[] dp_ = [
+            Code<MedicationRequest.MedicationrequestStatus> cy_ = ImmunosuppressiveDrugs?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? cz_ = cy_?.Value;
+            string da_ = context.Operators.Convert<string>(cz_);
+            string[] db_ = [
                 "active",
                 "completed",
             ];
-            bool? dq_ = context.Operators.In<string>(do_, (IEnumerable<string>)dp_);
-            Code<MedicationRequest.MedicationRequestIntent> dr_ = ImmunosuppressiveDrugs?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? ds_ = dr_?.Value;
-            string dt_ = context.Operators.Convert<string>(ds_);
-            bool? du_ = context.Operators.Equal(dt_, "order");
-            bool? dv_ = context.Operators.And(dq_, du_);
-            return dv_;
+            bool? dc_ = context.Operators.In<string>(da_, (IEnumerable<string>)db_);
+            Code<MedicationRequest.MedicationRequestIntent> dd_ = ImmunosuppressiveDrugs?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? de_ = dd_?.Value;
+            string df_ = context.Operators.Convert<string>(de_);
+            bool? dg_ = context.Operators.Equal(df_, "order");
+            bool? dh_ = context.Operators.And(dc_, dg_);
+            return dh_;
         }
 
         IEnumerable<MedicationRequest> j_ = context.Operators.Where<MedicationRequest>(h_, i_);
@@ -1225,300 +1081,242 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Cystectomy_for_Urology_Care(context);
         IEnumerable<Procedure> b_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
-        IEnumerable<Procedure> c_(Procedure Cystectomy) {
+        bool? c_(Procedure Cystectomy) {
             Procedure g_ = this.First_Bladder_Cancer_Staging_Procedure(context);
             Procedure[] h_ = [
                 g_,
             ];
 
             bool? i_(Procedure FirstBladderCancerStaging) {
-
-                object m_() {
-
-                    bool ae_() {
-                        DataType ai_ = Cystectomy?.Performed;
-                        object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                        bool ak_ = aj_ is CqlDateTime;
-                        return ak_;
-                    }
-
-
-                    bool af_() {
-                        DataType al_ = Cystectomy?.Performed;
-                        object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
-                        bool an_ = am_ is CqlInterval<CqlDateTime>;
-                        return an_;
-                    }
-
-
-                    bool ag_() {
-                        DataType ao_ = Cystectomy?.Performed;
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        bool aq_ = ap_ is CqlQuantity;
-                        return aq_;
-                    }
-
-
-                    bool ah_() {
-                        DataType ar_ = Cystectomy?.Performed;
-                        object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
-                        bool at_ = as_ is CqlInterval<CqlQuantity>;
-                        return at_;
-                    }
-
-                    if (ae_())
+                object k_;
+                DataType ac_ = Cystectomy?.Performed;
+                object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                bool ae_ = ad_ is CqlDateTime;
+                if (ae_)
+                {
+                    DataType af_ = Cystectomy?.Performed;
+                    object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                    k_ = ag_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ah_ = Cystectomy?.Performed;
+                    object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
+                    bool aj_ = ai_ is CqlQuantity;
+                    if (aj_)
                     {
-                        DataType au_ = Cystectomy?.Performed;
-                        object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                        return (av_ as CqlDateTime) as object;
-                    }
-                    else if (af_())
-                    {
-                        DataType aw_ = Cystectomy?.Performed;
-                        object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-                        return (ax_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (ag_())
-                    {
-                        DataType ay_ = Cystectomy?.Performed;
-                        object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
-                        return (az_ as CqlQuantity) as object;
-                    }
-                    else if (ah_())
-                    {
-                        DataType ba_ = Cystectomy?.Performed;
-                        object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
-                        return (bb_ as CqlInterval<CqlQuantity>) as object;
+                        DataType ak_ = Cystectomy?.Performed;
+                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                        k_ = al_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType am_ = Cystectomy?.Performed;
+                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
+                        bool ao_ = an_ is CqlInterval<CqlDateTime>;
+                        if (ao_)
+                        {
+                            DataType ap_ = Cystectomy?.Performed;
+                            object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
+                            k_ = aq_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ar_ = Cystectomy?.Performed;
+                            object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                            bool at_ = as_ is CqlInterval<CqlQuantity>;
+                            if (at_)
+                            {
+                                DataType au_ = Cystectomy?.Performed;
+                                object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                                k_ = av_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                k_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_());
-                CqlDateTime o_ = context.Operators.End(n_);
-
-                object p_() {
-
-                    bool bc_() {
+                CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.toInterval(context, k_);
+                CqlDateTime m_ = context.Operators.End(l_);
+                object n_;
+                DataType aw_ = FirstBladderCancerStaging?.Performed;
+                object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
+                bool ay_ = ax_ is CqlDateTime;
+                if (ay_)
+                {
+                    DataType az_ = FirstBladderCancerStaging?.Performed;
+                    object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                    n_ = ba_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bb_ = FirstBladderCancerStaging?.Performed;
+                    object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
+                    bool bd_ = bc_ is CqlQuantity;
+                    if (bd_)
+                    {
+                        DataType be_ = FirstBladderCancerStaging?.Performed;
+                        object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                        n_ = bf_ as CqlQuantity;
+                    }
+                    else
+                    {
                         DataType bg_ = FirstBladderCancerStaging?.Performed;
                         object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
-                        bool bi_ = bh_ is CqlDateTime;
-                        return bi_;
+                        bool bi_ = bh_ is CqlInterval<CqlDateTime>;
+                        if (bi_)
+                        {
+                            DataType bj_ = FirstBladderCancerStaging?.Performed;
+                            object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                            n_ = bk_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType bl_ = FirstBladderCancerStaging?.Performed;
+                            object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                            bool bn_ = bm_ is CqlInterval<CqlQuantity>;
+                            if (bn_)
+                            {
+                                DataType bo_ = FirstBladderCancerStaging?.Performed;
+                                object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
+                                n_ = bp_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                n_ = null;
+                            }
+                        }
                     }
-
-
-                    bool bd_() {
-                        DataType bj_ = FirstBladderCancerStaging?.Performed;
-                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                        bool bl_ = bk_ is CqlInterval<CqlDateTime>;
-                        return bl_;
-                    }
-
-
-                    bool be_() {
-                        DataType bm_ = FirstBladderCancerStaging?.Performed;
-                        object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                        bool bo_ = bn_ is CqlQuantity;
-                        return bo_;
-                    }
-
-
-                    bool bf_() {
-                        DataType bp_ = FirstBladderCancerStaging?.Performed;
-                        object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                        bool br_ = bq_ is CqlInterval<CqlQuantity>;
-                        return br_;
-                    }
-
-                    if (bc_())
-                    {
-                        DataType bs_ = FirstBladderCancerStaging?.Performed;
-                        object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                        return (bt_ as CqlDateTime) as object;
-                    }
-                    else if (bd_())
-                    {
-                        DataType bu_ = FirstBladderCancerStaging?.Performed;
-                        object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
-                        return (bv_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (be_())
-                    {
-                        DataType bw_ = FirstBladderCancerStaging?.Performed;
-                        object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                        return (bx_ as CqlQuantity) as object;
-                    }
-                    else if (bf_())
+                }
+                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
+                CqlDateTime p_ = context.Operators.Start(o_);
+                CqlQuantity q_ = context.Operators.Quantity(6m, "months");
+                CqlDateTime r_ = context.Operators.Subtract(p_, q_);
+                object s_;
+                DataType bq_ = FirstBladderCancerStaging?.Performed;
+                object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+                bool bs_ = br_ is CqlDateTime;
+                if (bs_)
+                {
+                    DataType bt_ = FirstBladderCancerStaging?.Performed;
+                    object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
+                    s_ = bu_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bv_ = FirstBladderCancerStaging?.Performed;
+                    object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
+                    bool bx_ = bw_ is CqlQuantity;
+                    if (bx_)
                     {
                         DataType by_ = FirstBladderCancerStaging?.Performed;
                         object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-                        return (bz_ as CqlInterval<CqlQuantity>) as object;
+                        s_ = bz_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ca_ = FirstBladderCancerStaging?.Performed;
+                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
+                        bool cc_ = cb_ is CqlInterval<CqlDateTime>;
+                        if (cc_)
+                        {
+                            DataType cd_ = FirstBladderCancerStaging?.Performed;
+                            object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                            s_ = ce_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType cf_ = FirstBladderCancerStaging?.Performed;
+                            object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                            bool ch_ = cg_ is CqlInterval<CqlQuantity>;
+                            if (ch_)
+                            {
+                                DataType ci_ = FirstBladderCancerStaging?.Performed;
+                                object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+                                s_ = cj_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                s_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> q_ = QICoreCommon_4_0_000.Instance.toInterval(context, p_());
-                CqlDateTime r_ = context.Operators.Start(q_);
-                CqlQuantity s_ = context.Operators.Quantity(6m, "months");
-                CqlDateTime t_ = context.Operators.Subtract(r_, s_);
-
-                object u_() {
-
-                    bool ca_() {
-                        DataType ce_ = FirstBladderCancerStaging?.Performed;
-                        object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                        bool cg_ = cf_ is CqlDateTime;
-                        return cg_;
-                    }
-
-
-                    bool cb_() {
-                        DataType ch_ = FirstBladderCancerStaging?.Performed;
-                        object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                        bool cj_ = ci_ is CqlInterval<CqlDateTime>;
-                        return cj_;
-                    }
-
-
-                    bool cc_() {
-                        DataType ck_ = FirstBladderCancerStaging?.Performed;
-                        object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
-                        bool cm_ = cl_ is CqlQuantity;
-                        return cm_;
-                    }
-
-
-                    bool cd_() {
-                        DataType cn_ = FirstBladderCancerStaging?.Performed;
-                        object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
-                        bool cp_ = co_ is CqlInterval<CqlQuantity>;
-                        return cp_;
-                    }
-
-                    if (ca_())
-                    {
-                        DataType cq_ = FirstBladderCancerStaging?.Performed;
-                        object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
-                        return (cr_ as CqlDateTime) as object;
-                    }
-                    else if (cb_())
+                CqlInterval<CqlDateTime> t_ = QICoreCommon_4_0_000.Instance.toInterval(context, s_);
+                CqlDateTime u_ = context.Operators.Start(t_);
+                CqlInterval<CqlDateTime> v_ = context.Operators.Interval(r_, u_, true, false);
+                bool? w_ = context.Operators.In<CqlDateTime>(m_, v_, "day");
+                object x_;
+                DataType ck_ = FirstBladderCancerStaging?.Performed;
+                object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                bool cm_ = cl_ is CqlDateTime;
+                if (cm_)
+                {
+                    DataType cn_ = FirstBladderCancerStaging?.Performed;
+                    object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
+                    x_ = co_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType cp_ = FirstBladderCancerStaging?.Performed;
+                    object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
+                    bool cr_ = cq_ is CqlQuantity;
+                    if (cr_)
                     {
                         DataType cs_ = FirstBladderCancerStaging?.Performed;
                         object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-                        return (ct_ as CqlInterval<CqlDateTime>) as object;
+                        x_ = ct_ as CqlQuantity;
                     }
-                    else if (cc_())
+                    else
                     {
                         DataType cu_ = FirstBladderCancerStaging?.Performed;
                         object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
-                        return (cv_ as CqlQuantity) as object;
+                        bool cw_ = cv_ is CqlInterval<CqlDateTime>;
+                        if (cw_)
+                        {
+                            DataType cx_ = FirstBladderCancerStaging?.Performed;
+                            object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                            x_ = cy_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType cz_ = FirstBladderCancerStaging?.Performed;
+                            object da_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cz_);
+                            bool db_ = da_ is CqlInterval<CqlQuantity>;
+                            if (db_)
+                            {
+                                DataType dc_ = FirstBladderCancerStaging?.Performed;
+                                object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
+                                x_ = dd_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                x_ = null;
+                            }
+                        }
                     }
-                    else if (cd_())
-                    {
-                        DataType cw_ = FirstBladderCancerStaging?.Performed;
-                        object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
-                        return (cx_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
                 }
-
-                CqlInterval<CqlDateTime> v_ = QICoreCommon_4_0_000.Instance.toInterval(context, u_());
-                CqlDateTime w_ = context.Operators.Start(v_);
-                CqlInterval<CqlDateTime> x_ = context.Operators.Interval(t_, w_, true, false);
-                bool? y_ = context.Operators.In<CqlDateTime>(o_, x_, "day");
-
-                object z_() {
-
-                    bool cy_() {
-                        DataType dc_ = FirstBladderCancerStaging?.Performed;
-                        object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
-                        bool de_ = dd_ is CqlDateTime;
-                        return de_;
-                    }
-
-
-                    bool cz_() {
-                        DataType df_ = FirstBladderCancerStaging?.Performed;
-                        object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
-                        bool dh_ = dg_ is CqlInterval<CqlDateTime>;
-                        return dh_;
-                    }
-
-
-                    bool da_() {
-                        DataType di_ = FirstBladderCancerStaging?.Performed;
-                        object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-                        bool dk_ = dj_ is CqlQuantity;
-                        return dk_;
-                    }
-
-
-                    bool db_() {
-                        DataType dl_ = FirstBladderCancerStaging?.Performed;
-                        object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
-                        bool dn_ = dm_ is CqlInterval<CqlQuantity>;
-                        return dn_;
-                    }
-
-                    if (cy_())
-                    {
-                        DataType do_ = FirstBladderCancerStaging?.Performed;
-                        object dp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, do_);
-                        return (dp_ as CqlDateTime) as object;
-                    }
-                    else if (cz_())
-                    {
-                        DataType dq_ = FirstBladderCancerStaging?.Performed;
-                        object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
-                        return (dr_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (da_())
-                    {
-                        DataType ds_ = FirstBladderCancerStaging?.Performed;
-                        object dt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ds_);
-                        return (dt_ as CqlQuantity) as object;
-                    }
-                    else if (db_())
-                    {
-                        DataType du_ = FirstBladderCancerStaging?.Performed;
-                        object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
-                        return (dv_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
-                }
-
-                CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.toInterval(context, z_());
-                CqlDateTime ab_ = context.Operators.Start(aa_);
-                bool? ac_ = context.Operators.Not((bool?)(ab_ is null));
-                bool? ad_ = context.Operators.And(y_, ac_);
-                return ad_;
+                CqlInterval<CqlDateTime> y_ = QICoreCommon_4_0_000.Instance.toInterval(context, x_);
+                CqlDateTime z_ = context.Operators.Start(y_);
+                bool? aa_ = context.Operators.Not((bool?)(z_ is null));
+                bool? ab_ = context.Operators.And(w_, aa_);
+                return ab_;
             }
 
-            IEnumerable<Procedure> j_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)h_, i_);
-            Procedure k_(Procedure FirstBladderCancerStaging) => Cystectomy;
-            IEnumerable<Procedure> l_ = context.Operators.Select<Procedure, Procedure>(j_, k_);
-            return l_;
+            bool? j_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)h_, i_);
+            return j_;
         }
 
-        IEnumerable<Procedure> d_ = context.Operators.SelectMany<Procedure, Procedure>(b_, c_);
+        IEnumerable<Procedure> d_ = context.Operators.Where<Procedure>(b_, c_);
 
         bool? e_(Procedure Cystectomy) {
-            Code<EventStatus> dw_ = Cystectomy?.StatusElement;
-            EventStatus? dx_ = dw_?.Value;
-            string dy_ = context.Operators.Convert<string>(dx_);
-            bool? dz_ = context.Operators.Equal(dy_, "completed");
-            return dz_;
+            Code<EventStatus> de_ = Cystectomy?.StatusElement;
+            EventStatus? df_ = de_?.Value;
+            string dg_ = context.Operators.Convert<string>(df_);
+            bool? dh_ = context.Operators.Equal(dg_, "completed");
+            return dh_;
         }
 
         IEnumerable<Procedure> f_ = context.Operators.Where<Procedure>(d_, e_);
@@ -1536,186 +1334,155 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
     {
         CqlValueSet a_ = this.HIV(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
-        CqlValueSet f_ = this.Immunocompromised_Conditions(context);
-        IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> j_ = context.Operators.Union<object>(g_ as IEnumerable<object>, i_ as IEnumerable<object>);
-        IEnumerable<object> k_ = context.Operators.Union<object>(e_, j_);
-        CqlValueSet l_ = this.Mixed_Histology_Urothelial_Cell_Carcinoma_for_Urology_Care(context);
-        IEnumerable<Condition> m_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> o_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, l_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> p_ = context.Operators.Union<object>(m_ as IEnumerable<object>, o_ as IEnumerable<object>);
-        IEnumerable<object> q_ = context.Operators.Union<object>(k_, p_);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
+        CqlValueSet e_ = this.Immunocompromised_Conditions(context);
+        IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+        IEnumerable<Condition> g_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> h_ = context.Operators.Union<Condition>(f_, g_);
+        IEnumerable<Condition> i_ = context.Operators.Union<Condition>(d_, h_);
+        CqlValueSet j_ = this.Mixed_Histology_Urothelial_Cell_Carcinoma_for_Urology_Care(context);
+        IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+        IEnumerable<Condition> l_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> m_ = context.Operators.Union<Condition>(k_, l_);
+        IEnumerable<Condition> n_ = context.Operators.Union<Condition>(i_, m_);
 
-        IEnumerable<object> r_(object ExclusionDiagnosis) {
-            Procedure w_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] x_ = [
-                w_,
+        bool? o_(Condition ExclusionDiagnosis) {
+            Procedure s_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] t_ = [
+                s_,
             ];
 
-            bool? y_(Procedure FirstBladderCancerStaging) {
-                CqlInterval<CqlDateTime> ac_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ExclusionDiagnosis);
-                CqlDateTime ad_ = context.Operators.Start(ac_);
-
-                object ae_() {
-
-                    bool ar_() {
+            bool? u_(Procedure FirstBladderCancerStaging) {
+                CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ExclusionDiagnosis);
+                CqlDateTime x_ = context.Operators.Start(w_);
+                object y_;
+                DataType al_ = FirstBladderCancerStaging?.Performed;
+                object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                bool an_ = am_ is CqlDateTime;
+                if (an_)
+                {
+                    DataType ao_ = FirstBladderCancerStaging?.Performed;
+                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+                    y_ = ap_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType aq_ = FirstBladderCancerStaging?.Performed;
+                    object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
+                    bool as_ = ar_ is CqlQuantity;
+                    if (as_)
+                    {
+                        DataType at_ = FirstBladderCancerStaging?.Performed;
+                        object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
+                        y_ = au_ as CqlQuantity;
+                    }
+                    else
+                    {
                         DataType av_ = FirstBladderCancerStaging?.Performed;
                         object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
-                        bool ax_ = aw_ is CqlDateTime;
-                        return ax_;
+                        bool ax_ = aw_ is CqlInterval<CqlDateTime>;
+                        if (ax_)
+                        {
+                            DataType ay_ = FirstBladderCancerStaging?.Performed;
+                            object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
+                            y_ = az_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ba_ = FirstBladderCancerStaging?.Performed;
+                            object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
+                            bool bc_ = bb_ is CqlInterval<CqlQuantity>;
+                            if (bc_)
+                            {
+                                DataType bd_ = FirstBladderCancerStaging?.Performed;
+                                object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
+                                y_ = be_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                y_ = null;
+                            }
+                        }
                     }
-
-
-                    bool as_() {
-                        DataType ay_ = FirstBladderCancerStaging?.Performed;
-                        object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
-                        bool ba_ = az_ is CqlInterval<CqlDateTime>;
-                        return ba_;
-                    }
-
-
-                    bool at_() {
-                        DataType bb_ = FirstBladderCancerStaging?.Performed;
-                        object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
-                        bool bd_ = bc_ is CqlQuantity;
-                        return bd_;
-                    }
-
-
-                    bool au_() {
-                        DataType be_ = FirstBladderCancerStaging?.Performed;
-                        object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                        bool bg_ = bf_ is CqlInterval<CqlQuantity>;
-                        return bg_;
-                    }
-
-                    if (ar_())
-                    {
-                        DataType bh_ = FirstBladderCancerStaging?.Performed;
-                        object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                        return (bi_ as CqlDateTime) as object;
-                    }
-                    else if (as_())
-                    {
-                        DataType bj_ = FirstBladderCancerStaging?.Performed;
-                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                        return (bk_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (at_())
-                    {
-                        DataType bl_ = FirstBladderCancerStaging?.Performed;
-                        object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                        return (bm_ as CqlQuantity) as object;
-                    }
-                    else if (au_())
+                }
+                CqlInterval<CqlDateTime> z_ = QICoreCommon_4_0_000.Instance.toInterval(context, y_);
+                CqlDateTime aa_ = context.Operators.Start(z_);
+                bool? ab_ = context.Operators.SameOrBefore(x_, aa_, "day");
+                DataType ac_ = ExclusionDiagnosis?.Onset;
+                object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                CqlInterval<CqlDateTime> ae_ = QICoreCommon_4_0_000.Instance.toInterval(context, ad_);
+                CqlDateTime af_ = context.Operators.Start(ae_);
+                object ag_;
+                DataType bf_ = FirstBladderCancerStaging?.Performed;
+                object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
+                bool bh_ = bg_ is CqlDateTime;
+                if (bh_)
+                {
+                    DataType bi_ = FirstBladderCancerStaging?.Performed;
+                    object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
+                    ag_ = bj_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bk_ = FirstBladderCancerStaging?.Performed;
+                    object bl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bk_);
+                    bool bm_ = bl_ is CqlQuantity;
+                    if (bm_)
                     {
                         DataType bn_ = FirstBladderCancerStaging?.Performed;
                         object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                        return (bo_ as CqlInterval<CqlQuantity>) as object;
+                        ag_ = bo_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType bp_ = FirstBladderCancerStaging?.Performed;
+                        object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
+                        bool br_ = bq_ is CqlInterval<CqlDateTime>;
+                        if (br_)
+                        {
+                            DataType bs_ = FirstBladderCancerStaging?.Performed;
+                            object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                            ag_ = bt_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType bu_ = FirstBladderCancerStaging?.Performed;
+                            object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
+                            bool bw_ = bv_ is CqlInterval<CqlQuantity>;
+                            if (bw_)
+                            {
+                                DataType bx_ = FirstBladderCancerStaging?.Performed;
+                                object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
+                                ag_ = by_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                ag_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> af_ = QICoreCommon_4_0_000.Instance.toInterval(context, ae_());
-                CqlDateTime ag_ = context.Operators.Start(af_);
-                bool? ah_ = context.Operators.SameOrBefore(ad_, ag_, "day");
-                object ai_ = context.Operators.LateBoundProperty<object>(ExclusionDiagnosis, "onset");
-                object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
-                CqlDateTime al_ = context.Operators.Start(ak_);
-
-                object am_() {
-
-                    bool bp_() {
-                        DataType bt_ = FirstBladderCancerStaging?.Performed;
-                        object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
-                        bool bv_ = bu_ is CqlDateTime;
-                        return bv_;
-                    }
-
-
-                    bool bq_() {
-                        DataType bw_ = FirstBladderCancerStaging?.Performed;
-                        object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                        bool by_ = bx_ is CqlInterval<CqlDateTime>;
-                        return by_;
-                    }
-
-
-                    bool br_() {
-                        DataType bz_ = FirstBladderCancerStaging?.Performed;
-                        object ca_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bz_);
-                        bool cb_ = ca_ is CqlQuantity;
-                        return cb_;
-                    }
-
-
-                    bool bs_() {
-                        DataType cc_ = FirstBladderCancerStaging?.Performed;
-                        object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
-                        bool ce_ = cd_ is CqlInterval<CqlQuantity>;
-                        return ce_;
-                    }
-
-                    if (bp_())
-                    {
-                        DataType cf_ = FirstBladderCancerStaging?.Performed;
-                        object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
-                        return (cg_ as CqlDateTime) as object;
-                    }
-                    else if (bq_())
-                    {
-                        DataType ch_ = FirstBladderCancerStaging?.Performed;
-                        object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                        return (ci_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (br_())
-                    {
-                        DataType cj_ = FirstBladderCancerStaging?.Performed;
-                        object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
-                        return (ck_ as CqlQuantity) as object;
-                    }
-                    else if (bs_())
-                    {
-                        DataType cl_ = FirstBladderCancerStaging?.Performed;
-                        object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
-                        return (cm_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
-                }
-
-                CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_());
-                CqlDateTime ao_ = context.Operators.Start(an_);
-                bool? ap_ = context.Operators.SameOrBefore(al_, ao_, "day");
-                bool? aq_ = context.Operators.Or(ah_, ap_);
-                return aq_;
+                CqlInterval<CqlDateTime> ah_ = QICoreCommon_4_0_000.Instance.toInterval(context, ag_);
+                CqlDateTime ai_ = context.Operators.Start(ah_);
+                bool? aj_ = context.Operators.SameOrBefore(af_, ai_, "day");
+                bool? ak_ = context.Operators.Or(ab_, aj_);
+                return ak_;
             }
 
-            IEnumerable<Procedure> z_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)x_, y_);
-            object aa_(Procedure FirstBladderCancerStaging) => ExclusionDiagnosis;
-            IEnumerable<object> ab_ = context.Operators.Select<Procedure, object>(z_, aa_);
-            return ab_;
+            bool? v_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)t_, u_);
+            return v_;
         }
 
-        IEnumerable<object> s_ = context.Operators.SelectMany<object, object>(q_, r_);
+        IEnumerable<Condition> p_ = context.Operators.Where<Condition>(n_, o_);
 
-        bool? t_(object ExclusionDiagnosis) {
-            bool? cn_ = this.isVerified(context, ExclusionDiagnosis);
-            return cn_;
+        bool? q_(Condition ExclusionDiagnosis) {
+            bool? bz_ = this.isVerified(context, ExclusionDiagnosis);
+            return bz_;
         }
 
-        IEnumerable<object> u_ = context.Operators.Where<object>(s_, t_);
-        bool? v_ = context.Operators.Exists<object>(u_);
-        return v_;
+        bool? r_ = context.Operators.WhereAny<Condition>(p_, q_);
+        return r_;
     }
 
 
@@ -1727,339 +1494,292 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
     private bool? Has_Excluding_Chemotherapy_or_Radiotherapy_Procedure_Before_Staging_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Chemotherapy_Agents_for_Advanced_Cancer(context);
-        IEnumerable<MedicationRequest> b_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
-        IEnumerable<MedicationRequest> c_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> a_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
-        IEnumerable<MedicationRequest> d_(MedicationRequest MR) {
+        bool? b_(MedicationRequest MR) {
             IEnumerable<Medication> t_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? u_(Medication M) {
-                object y_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object z_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> aa_ = context.Operators.Split((string)z_, "/");
-                string ab_ = context.Operators.Last<string>(aa_);
-                bool? ac_ = context.Operators.Equal(y_, ab_);
-                CodeableConcept ad_ = M?.Code;
-                CqlConcept ae_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ad_);
-                CqlValueSet af_ = this.Chemotherapy_Agents_for_Advanced_Cancer(context);
-                bool? ag_ = context.Operators.ConceptInValueSet(ae_, af_);
-                bool? ah_ = context.Operators.And(ac_, ag_);
-                return ah_;
+                Id w_ = M?.IdElement;
+                string x_ = w_?.Value;
+                DataType y_ = MR?.Medication;
+                FhirString aa_ = y_ is ResourceReference z_ ? z_.ReferenceElement : null;
+                string ab_ = aa_?.Value;
+                IEnumerable<string> ac_ = context.Operators.Split(ab_, "/");
+                string ad_ = context.Operators.Last<string>(ac_);
+                bool? ae_ = context.Operators.Equal(x_, ad_);
+                CodeableConcept af_ = M?.Code;
+                CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, af_);
+                CqlValueSet ah_ = this.Chemotherapy_Agents_for_Advanced_Cancer(context);
+                bool? ai_ = context.Operators.ConceptInValueSet(ag_, ah_);
+                bool? aj_ = context.Operators.And(ae_, ai_);
+                return aj_;
             }
 
-            IEnumerable<Medication> v_ = context.Operators.Where<Medication>(t_, u_);
-            MedicationRequest w_(Medication M) => MR;
-            IEnumerable<MedicationRequest> x_ = context.Operators.Select<Medication, MedicationRequest>(v_, w_);
-            return x_;
+            bool? v_ = context.Operators.AnyRelated<Medication>(t_, u_);
+            return v_;
         }
 
-        IEnumerable<MedicationRequest> e_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(c_, d_);
-        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(b_, e_);
+        IEnumerable<MedicationRequest> c_ = context.Operators.Where<MedicationRequest>(a_, b_);
+        CqlValueSet d_ = this.Chemotherapy_Agents_for_Advanced_Cancer(context);
+        IEnumerable<MedicationRequest> e_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
+        IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
-        IEnumerable<MedicationRequest> g_(MedicationRequest ExclusionMed) {
-            Procedure ai_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] aj_ = [
-                ai_,
+        bool? g_(MedicationRequest ExclusionMed) {
+            Procedure ak_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] al_ = [
+                ak_,
             ];
 
-            bool? ak_(Procedure FirstBladderCancerStaging) {
+            bool? am_(Procedure FirstBladderCancerStaging) {
                 List<Dosage> ao_ = ExclusionMed?.DosageInstruction;
 
                 bool? ap_(Dosage @this) {
-                    Timing by_ = @this?.Timing;
-                    bool? bz_ = context.Operators.Not((bool?)(by_ is null));
+                    Timing bu_ = @this?.Timing;
+                    bool? bv_ = context.Operators.Not((bool?)(bu_ is null));
+                    return bv_;
+                }
+
+
+                Timing aq_(Dosage @this) {
+                    Timing bw_ = @this?.Timing;
+                    return bw_;
+                }
+
+                IEnumerable<Timing> ar_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ao_, ap_, aq_);
+
+                bool? as_(Timing @this) {
+                    Timing.RepeatComponent bx_ = @this?.Repeat;
+                    bool? by_ = context.Operators.Not((bool?)(bx_ is null));
+                    return by_;
+                }
+
+
+                Timing.RepeatComponent at_(Timing @this) {
+                    Timing.RepeatComponent bz_ = @this?.Repeat;
                     return bz_;
                 }
 
-                IEnumerable<Dosage> aq_ = context.Operators.Where<Dosage>((IEnumerable<Dosage>)ao_, ap_);
+                IEnumerable<Timing.RepeatComponent> au_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(ar_, as_, at_);
 
-                Timing ar_(Dosage @this) {
-                    Timing ca_ = @this?.Timing;
-                    return ca_;
-                }
-
-                IEnumerable<Timing> as_ = context.Operators.Select<Dosage, Timing>(aq_, ar_);
-
-                bool? at_(Timing @this) {
-                    Timing.RepeatComponent cb_ = @this?.Repeat;
+                bool? av_(Timing.RepeatComponent @this) {
+                    DataType ca_ = @this?.Bounds;
+                    object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
                     bool? cc_ = context.Operators.Not((bool?)(cb_ is null));
                     return cc_;
                 }
 
-                IEnumerable<Timing> au_ = context.Operators.Where<Timing>(as_, at_);
 
-                Timing.RepeatComponent av_(Timing @this) {
-                    Timing.RepeatComponent cd_ = @this?.Repeat;
-                    return cd_;
+                object aw_(Timing.RepeatComponent @this) {
+                    DataType cd_ = @this?.Bounds;
+                    object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                    return ce_;
                 }
 
-                IEnumerable<Timing.RepeatComponent> aw_ = context.Operators.Select<Timing, Timing.RepeatComponent>(au_, av_);
+                IEnumerable<object> ax_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(au_, av_, aw_);
 
-                bool? ax_(Timing.RepeatComponent @this) {
-                    DataType ce_ = @this?.Bounds;
-                    object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                    bool? cg_ = context.Operators.Not((bool?)(cf_ is null));
+                CqlInterval<CqlDateTime> ay_(object DoseTime) {
+                    CqlInterval<CqlDateTime> cf_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
+                    return cf_;
+                }
+
+                IEnumerable<CqlInterval<CqlDateTime>> az_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(ax_, ay_);
+                IEnumerable<CqlInterval<CqlDateTime>> ba_ = context.Operators.Collapse(az_, (string)default);
+
+                object bb_(CqlInterval<CqlDateTime> @this) {
+                    CqlDateTime cg_ = context.Operators.Start(@this);
                     return cg_;
                 }
 
-                IEnumerable<Timing.RepeatComponent> ay_ = context.Operators.Where<Timing.RepeatComponent>(aw_, ax_);
-
-                object az_(Timing.RepeatComponent @this) {
-                    DataType ch_ = @this?.Bounds;
-                    object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                    return ci_;
+                IEnumerable<CqlInterval<CqlDateTime>> bc_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(ba_, bb_, System.ComponentModel.ListSortDirection.Ascending);
+                CqlInterval<CqlDateTime> bd_ = context.Operators.First<CqlInterval<CqlDateTime>>(bc_);
+                CqlDateTime be_ = context.Operators.Start(bd_);
+                object bf_;
+                DataType ch_ = FirstBladderCancerStaging?.Performed;
+                object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
+                bool cj_ = ci_ is CqlDateTime;
+                if (cj_)
+                {
+                    DataType ck_ = FirstBladderCancerStaging?.Performed;
+                    object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                    bf_ = cl_ as CqlDateTime;
                 }
-
-                IEnumerable<object> ba_ = context.Operators.Select<Timing.RepeatComponent, object>(ay_, az_);
-
-                CqlInterval<CqlDateTime> bb_(object DoseTime) {
-                    CqlInterval<CqlDateTime> cj_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
-                    return cj_;
-                }
-
-                IEnumerable<CqlInterval<CqlDateTime>> bc_ = context.Operators.Select<object, CqlInterval<CqlDateTime>>(ba_, bb_);
-                IEnumerable<CqlInterval<CqlDateTime>> bd_ = context.Operators.Distinct<CqlInterval<CqlDateTime>>(bc_);
-                IEnumerable<CqlInterval<CqlDateTime>> be_ = context.Operators.Collapse(bd_, (string)default);
-
-                object bf_(CqlInterval<CqlDateTime> @this) {
-                    CqlDateTime ck_ = context.Operators.Start(@this);
-                    return ck_;
-                }
-
-                IEnumerable<CqlInterval<CqlDateTime>> bg_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(be_, bf_, System.ComponentModel.ListSortDirection.Ascending);
-                CqlInterval<CqlDateTime> bh_ = context.Operators.First<CqlInterval<CqlDateTime>>(bg_);
-                CqlDateTime bi_ = context.Operators.Start(bh_);
-
-                object bj_() {
-
-                    bool cl_() {
+                else
+                {
+                    DataType cm_ = FirstBladderCancerStaging?.Performed;
+                    object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+                    bool co_ = cn_ is CqlQuantity;
+                    if (co_)
+                    {
                         DataType cp_ = FirstBladderCancerStaging?.Performed;
                         object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                        bool cr_ = cq_ is CqlDateTime;
-                        return cr_;
-                    }
-
-
-                    bool cm_() {
-                        DataType cs_ = FirstBladderCancerStaging?.Performed;
-                        object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-                        bool cu_ = ct_ is CqlInterval<CqlDateTime>;
-                        return cu_;
-                    }
-
-
-                    bool cn_() {
-                        DataType cv_ = FirstBladderCancerStaging?.Performed;
-                        object cw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cv_);
-                        bool cx_ = cw_ is CqlQuantity;
-                        return cx_;
-                    }
-
-
-                    bool co_() {
-                        DataType cy_ = FirstBladderCancerStaging?.Performed;
-                        object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                        bool da_ = cz_ is CqlInterval<CqlQuantity>;
-                        return da_;
-                    }
-
-                    if (cl_())
-                    {
-                        DataType db_ = FirstBladderCancerStaging?.Performed;
-                        object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
-                        return (dc_ as CqlDateTime) as object;
-                    }
-                    else if (cm_())
-                    {
-                        DataType dd_ = FirstBladderCancerStaging?.Performed;
-                        object de_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dd_);
-                        return (de_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (cn_())
-                    {
-                        DataType df_ = FirstBladderCancerStaging?.Performed;
-                        object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
-                        return (dg_ as CqlQuantity) as object;
-                    }
-                    else if (co_())
-                    {
-                        DataType dh_ = FirstBladderCancerStaging?.Performed;
-                        object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
-                        return (di_ as CqlInterval<CqlQuantity>) as object;
+                        bf_ = cq_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType cr_ = FirstBladderCancerStaging?.Performed;
+                        object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
+                        bool ct_ = cs_ is CqlInterval<CqlDateTime>;
+                        if (ct_)
+                        {
+                            DataType cu_ = FirstBladderCancerStaging?.Performed;
+                            object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
+                            bf_ = cv_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType cw_ = FirstBladderCancerStaging?.Performed;
+                            object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
+                            bool cy_ = cx_ is CqlInterval<CqlQuantity>;
+                            if (cy_)
+                            {
+                                DataType cz_ = FirstBladderCancerStaging?.Performed;
+                                object da_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cz_);
+                                bf_ = da_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                bf_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> bk_ = QICoreCommon_4_0_000.Instance.toInterval(context, bj_());
-                CqlDateTime bl_ = context.Operators.Start(bk_);
-                CqlQuantity bm_ = context.Operators.Quantity(6m, "months");
-                CqlDateTime bn_ = context.Operators.Subtract(bl_, bm_);
-
-                object bo_() {
-
-                    bool dj_() {
-                        DataType dn_ = FirstBladderCancerStaging?.Performed;
-                        object do_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dn_);
-                        bool dp_ = do_ is CqlDateTime;
-                        return dp_;
-                    }
-
-
-                    bool dk_() {
-                        DataType dq_ = FirstBladderCancerStaging?.Performed;
-                        object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
-                        bool ds_ = dr_ is CqlInterval<CqlDateTime>;
-                        return ds_;
-                    }
-
-
-                    bool dl_() {
-                        DataType dt_ = FirstBladderCancerStaging?.Performed;
-                        object du_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dt_);
-                        bool dv_ = du_ is CqlQuantity;
-                        return dv_;
-                    }
-
-
-                    bool dm_() {
-                        DataType dw_ = FirstBladderCancerStaging?.Performed;
-                        object dx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dw_);
-                        bool dy_ = dx_ is CqlInterval<CqlQuantity>;
-                        return dy_;
-                    }
-
-                    if (dj_())
+                CqlInterval<CqlDateTime> bg_ = QICoreCommon_4_0_000.Instance.toInterval(context, bf_);
+                CqlDateTime bh_ = context.Operators.Start(bg_);
+                CqlQuantity bi_ = context.Operators.Quantity(6m, "months");
+                CqlDateTime bj_ = context.Operators.Subtract(bh_, bi_);
+                object bk_;
+                DataType db_ = FirstBladderCancerStaging?.Performed;
+                object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
+                bool dd_ = dc_ is CqlDateTime;
+                if (dd_)
+                {
+                    DataType de_ = FirstBladderCancerStaging?.Performed;
+                    object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
+                    bk_ = df_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType dg_ = FirstBladderCancerStaging?.Performed;
+                    object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
+                    bool di_ = dh_ is CqlQuantity;
+                    if (di_)
                     {
-                        DataType dz_ = FirstBladderCancerStaging?.Performed;
-                        object ea_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dz_);
-                        return (ea_ as CqlDateTime) as object;
+                        DataType dj_ = FirstBladderCancerStaging?.Performed;
+                        object dk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dj_);
+                        bk_ = dk_ as CqlQuantity;
                     }
-                    else if (dk_())
+                    else
                     {
-                        DataType eb_ = FirstBladderCancerStaging?.Performed;
-                        object ec_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eb_);
-                        return (ec_ as CqlInterval<CqlDateTime>) as object;
+                        DataType dl_ = FirstBladderCancerStaging?.Performed;
+                        object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
+                        bool dn_ = dm_ is CqlInterval<CqlDateTime>;
+                        if (dn_)
+                        {
+                            DataType do_ = FirstBladderCancerStaging?.Performed;
+                            object dp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, do_);
+                            bk_ = dp_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType dq_ = FirstBladderCancerStaging?.Performed;
+                            object dr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dq_);
+                            bool ds_ = dr_ is CqlInterval<CqlQuantity>;
+                            if (ds_)
+                            {
+                                DataType dt_ = FirstBladderCancerStaging?.Performed;
+                                object du_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dt_);
+                                bk_ = du_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                bk_ = null;
+                            }
+                        }
                     }
-                    else if (dl_())
+                }
+                CqlInterval<CqlDateTime> bl_ = QICoreCommon_4_0_000.Instance.toInterval(context, bk_);
+                CqlDateTime bm_ = context.Operators.Start(bl_);
+                CqlInterval<CqlDateTime> bn_ = context.Operators.Interval(bj_, bm_, true, false);
+                bool? bo_ = context.Operators.In<CqlDateTime>(be_, bn_, (string)default);
+                object bp_;
+                DataType dv_ = FirstBladderCancerStaging?.Performed;
+                object dw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dv_);
+                bool dx_ = dw_ is CqlDateTime;
+                if (dx_)
+                {
+                    DataType dy_ = FirstBladderCancerStaging?.Performed;
+                    object dz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dy_);
+                    bp_ = dz_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ea_ = FirstBladderCancerStaging?.Performed;
+                    object eb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ea_);
+                    bool ec_ = eb_ is CqlQuantity;
+                    if (ec_)
                     {
                         DataType ed_ = FirstBladderCancerStaging?.Performed;
                         object ee_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ed_);
-                        return (ee_ as CqlQuantity) as object;
+                        bp_ = ee_ as CqlQuantity;
                     }
-                    else if (dm_())
+                    else
                     {
                         DataType ef_ = FirstBladderCancerStaging?.Performed;
                         object eg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ef_);
-                        return (eg_ as CqlInterval<CqlQuantity>) as object;
+                        bool eh_ = eg_ is CqlInterval<CqlDateTime>;
+                        if (eh_)
+                        {
+                            DataType ei_ = FirstBladderCancerStaging?.Performed;
+                            object ej_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ei_);
+                            bp_ = ej_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ek_ = FirstBladderCancerStaging?.Performed;
+                            object el_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ek_);
+                            bool em_ = el_ is CqlInterval<CqlQuantity>;
+                            if (em_)
+                            {
+                                DataType en_ = FirstBladderCancerStaging?.Performed;
+                                object eo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, en_);
+                                bp_ = eo_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                bp_ = null;
+                            }
+                        }
                     }
-                    else
-                    {
-                        return null;
-                    };
                 }
-
-                CqlInterval<CqlDateTime> bp_ = QICoreCommon_4_0_000.Instance.toInterval(context, bo_());
-                CqlDateTime bq_ = context.Operators.Start(bp_);
-                CqlInterval<CqlDateTime> br_ = context.Operators.Interval(bn_, bq_, true, false);
-                bool? bs_ = context.Operators.In<CqlDateTime>(bi_, br_, (string)default);
-
-                object bt_() {
-
-                    bool eh_() {
-                        DataType el_ = FirstBladderCancerStaging?.Performed;
-                        object em_ = FHIRHelpers_4_4_000.Instance.ToValue(context, el_);
-                        bool en_ = em_ is CqlDateTime;
-                        return en_;
-                    }
-
-
-                    bool ei_() {
-                        DataType eo_ = FirstBladderCancerStaging?.Performed;
-                        object ep_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eo_);
-                        bool eq_ = ep_ is CqlInterval<CqlDateTime>;
-                        return eq_;
-                    }
-
-
-                    bool ej_() {
-                        DataType er_ = FirstBladderCancerStaging?.Performed;
-                        object es_ = FHIRHelpers_4_4_000.Instance.ToValue(context, er_);
-                        bool et_ = es_ is CqlQuantity;
-                        return et_;
-                    }
-
-
-                    bool ek_() {
-                        DataType eu_ = FirstBladderCancerStaging?.Performed;
-                        object ev_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eu_);
-                        bool ew_ = ev_ is CqlInterval<CqlQuantity>;
-                        return ew_;
-                    }
-
-                    if (eh_())
-                    {
-                        DataType ex_ = FirstBladderCancerStaging?.Performed;
-                        object ey_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ex_);
-                        return (ey_ as CqlDateTime) as object;
-                    }
-                    else if (ei_())
-                    {
-                        DataType ez_ = FirstBladderCancerStaging?.Performed;
-                        object fa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ez_);
-                        return (fa_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (ej_())
-                    {
-                        DataType fb_ = FirstBladderCancerStaging?.Performed;
-                        object fc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fb_);
-                        return (fc_ as CqlQuantity) as object;
-                    }
-                    else if (ek_())
-                    {
-                        DataType fd_ = FirstBladderCancerStaging?.Performed;
-                        object fe_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fd_);
-                        return (fe_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
-                }
-
-                CqlInterval<CqlDateTime> bu_ = QICoreCommon_4_0_000.Instance.toInterval(context, bt_());
-                CqlDateTime bv_ = context.Operators.Start(bu_);
-                bool? bw_ = context.Operators.Not((bool?)(bv_ is null));
-                bool? bx_ = context.Operators.And(bs_, bw_);
-                return bx_;
+                CqlInterval<CqlDateTime> bq_ = QICoreCommon_4_0_000.Instance.toInterval(context, bp_);
+                CqlDateTime br_ = context.Operators.Start(bq_);
+                bool? bs_ = context.Operators.Not((bool?)(br_ is null));
+                bool? bt_ = context.Operators.And(bo_, bs_);
+                return bt_;
             }
 
-            IEnumerable<Procedure> al_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)aj_, ak_);
-            MedicationRequest am_(Procedure FirstBladderCancerStaging) => ExclusionMed;
-            IEnumerable<MedicationRequest> an_ = context.Operators.Select<Procedure, MedicationRequest>(al_, am_);
+            bool? an_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)al_, am_);
             return an_;
         }
 
-        IEnumerable<MedicationRequest> h_ = context.Operators.SelectMany<MedicationRequest, MedicationRequest>(f_, g_);
+        IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
 
         bool? i_(MedicationRequest ExclusionMed) {
-            Code<MedicationRequest.MedicationrequestStatus> ff_ = ExclusionMed?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? fg_ = ff_?.Value;
-            string fh_ = context.Operators.Convert<string>(fg_);
-            string[] fi_ = [
+            Code<MedicationRequest.MedicationrequestStatus> ep_ = ExclusionMed?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? eq_ = ep_?.Value;
+            string er_ = context.Operators.Convert<string>(eq_);
+            string[] es_ = [
                 "active",
                 "completed",
             ];
-            bool? fj_ = context.Operators.In<string>(fh_, (IEnumerable<string>)fi_);
-            Code<MedicationRequest.MedicationRequestIntent> fk_ = ExclusionMed?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? fl_ = fk_?.Value;
-            string fm_ = context.Operators.Convert<string>(fl_);
-            bool? fn_ = context.Operators.Equal(fm_, "order");
-            bool? fo_ = context.Operators.And(fj_, fn_);
-            return fo_;
+            bool? et_ = context.Operators.In<string>(er_, (IEnumerable<string>)es_);
+            Code<MedicationRequest.MedicationRequestIntent> eu_ = ExclusionMed?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? ev_ = eu_?.Value;
+            string ew_ = context.Operators.Convert<string>(ev_);
+            bool? ex_ = context.Operators.Equal(ew_, "order");
+            bool? ey_ = context.Operators.And(et_, ex_);
+            return ey_;
         }
 
         IEnumerable<MedicationRequest> j_ = context.Operators.Where<MedicationRequest>(h_, i_);
@@ -2067,304 +1787,246 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<CqlCode> l_ = context.Operators.ToList<CqlCode>(k_);
         IEnumerable<Procedure> m_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, l_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
-        IEnumerable<Procedure> n_(Procedure ExclusionProcedure) {
-            Procedure fp_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] fq_ = [
-                fp_,
+        bool? n_(Procedure ExclusionProcedure) {
+            Procedure ez_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] fa_ = [
+                ez_,
             ];
 
-            bool? fr_(Procedure FirstBladderCancerStaging) {
-
-                object fv_() {
-
-                    bool gn_() {
-                        DataType gr_ = ExclusionProcedure?.Performed;
-                        object gs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gr_);
-                        bool gt_ = gs_ is CqlDateTime;
-                        return gt_;
+            bool? fb_(Procedure FirstBladderCancerStaging) {
+                object fd_;
+                DataType fv_ = ExclusionProcedure?.Performed;
+                object fw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fv_);
+                bool fx_ = fw_ is CqlDateTime;
+                if (fx_)
+                {
+                    DataType fy_ = ExclusionProcedure?.Performed;
+                    object fz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, fy_);
+                    fd_ = fz_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ga_ = ExclusionProcedure?.Performed;
+                    object gb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ga_);
+                    bool gc_ = gb_ is CqlQuantity;
+                    if (gc_)
+                    {
+                        DataType gd_ = ExclusionProcedure?.Performed;
+                        object ge_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gd_);
+                        fd_ = ge_ as CqlQuantity;
                     }
-
-
-                    bool go_() {
-                        DataType gu_ = ExclusionProcedure?.Performed;
-                        object gv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gu_);
-                        bool gw_ = gv_ is CqlInterval<CqlDateTime>;
-                        return gw_;
+                    else
+                    {
+                        DataType gf_ = ExclusionProcedure?.Performed;
+                        object gg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gf_);
+                        bool gh_ = gg_ is CqlInterval<CqlDateTime>;
+                        if (gh_)
+                        {
+                            DataType gi_ = ExclusionProcedure?.Performed;
+                            object gj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gi_);
+                            fd_ = gj_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType gk_ = ExclusionProcedure?.Performed;
+                            object gl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gk_);
+                            bool gm_ = gl_ is CqlInterval<CqlQuantity>;
+                            if (gm_)
+                            {
+                                DataType gn_ = ExclusionProcedure?.Performed;
+                                object go_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gn_);
+                                fd_ = go_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                fd_ = null;
+                            }
+                        }
                     }
-
-
-                    bool gp_() {
-                        DataType gx_ = ExclusionProcedure?.Performed;
+                }
+                CqlInterval<CqlDateTime> fe_ = QICoreCommon_4_0_000.Instance.toInterval(context, fd_);
+                CqlDateTime ff_ = context.Operators.Start(fe_);
+                object fg_;
+                DataType gp_ = FirstBladderCancerStaging?.Performed;
+                object gq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gp_);
+                bool gr_ = gq_ is CqlDateTime;
+                if (gr_)
+                {
+                    DataType gs_ = FirstBladderCancerStaging?.Performed;
+                    object gt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gs_);
+                    fg_ = gt_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType gu_ = FirstBladderCancerStaging?.Performed;
+                    object gv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gu_);
+                    bool gw_ = gv_ is CqlQuantity;
+                    if (gw_)
+                    {
+                        DataType gx_ = FirstBladderCancerStaging?.Performed;
                         object gy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gx_);
-                        bool gz_ = gy_ is CqlQuantity;
-                        return gz_;
-                    }
-
-
-                    bool gq_() {
-                        DataType ha_ = ExclusionProcedure?.Performed;
-                        object hb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ha_);
-                        bool hc_ = hb_ is CqlInterval<CqlQuantity>;
-                        return hc_;
-                    }
-
-                    if (gn_())
-                    {
-                        DataType hd_ = ExclusionProcedure?.Performed;
-                        object he_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hd_);
-                        return (he_ as CqlDateTime) as object;
-                    }
-                    else if (go_())
-                    {
-                        DataType hf_ = ExclusionProcedure?.Performed;
-                        object hg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hf_);
-                        return (hg_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (gp_())
-                    {
-                        DataType hh_ = ExclusionProcedure?.Performed;
-                        object hi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hh_);
-                        return (hi_ as CqlQuantity) as object;
-                    }
-                    else if (gq_())
-                    {
-                        DataType hj_ = ExclusionProcedure?.Performed;
-                        object hk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hj_);
-                        return (hk_ as CqlInterval<CqlQuantity>) as object;
+                        fg_ = gy_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType gz_ = FirstBladderCancerStaging?.Performed;
+                        object ha_ = FHIRHelpers_4_4_000.Instance.ToValue(context, gz_);
+                        bool hb_ = ha_ is CqlInterval<CqlDateTime>;
+                        if (hb_)
+                        {
+                            DataType hc_ = FirstBladderCancerStaging?.Performed;
+                            object hd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hc_);
+                            fg_ = hd_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType he_ = FirstBladderCancerStaging?.Performed;
+                            object hf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, he_);
+                            bool hg_ = hf_ is CqlInterval<CqlQuantity>;
+                            if (hg_)
+                            {
+                                DataType hh_ = FirstBladderCancerStaging?.Performed;
+                                object hi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hh_);
+                                fg_ = hi_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                fg_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> fw_ = QICoreCommon_4_0_000.Instance.toInterval(context, fv_());
-                CqlDateTime fx_ = context.Operators.Start(fw_);
-
-                object fy_() {
-
-                    bool hl_() {
-                        DataType hp_ = FirstBladderCancerStaging?.Performed;
-                        object hq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hp_);
-                        bool hr_ = hq_ is CqlDateTime;
-                        return hr_;
-                    }
-
-
-                    bool hm_() {
-                        DataType hs_ = FirstBladderCancerStaging?.Performed;
-                        object ht_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hs_);
-                        bool hu_ = ht_ is CqlInterval<CqlDateTime>;
-                        return hu_;
-                    }
-
-
-                    bool hn_() {
-                        DataType hv_ = FirstBladderCancerStaging?.Performed;
-                        object hw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hv_);
-                        bool hx_ = hw_ is CqlQuantity;
-                        return hx_;
-                    }
-
-
-                    bool ho_() {
-                        DataType hy_ = FirstBladderCancerStaging?.Performed;
-                        object hz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hy_);
-                        bool ia_ = hz_ is CqlInterval<CqlQuantity>;
-                        return ia_;
-                    }
-
-                    if (hl_())
+                CqlInterval<CqlDateTime> fh_ = QICoreCommon_4_0_000.Instance.toInterval(context, fg_);
+                CqlDateTime fi_ = context.Operators.Start(fh_);
+                CqlQuantity fj_ = context.Operators.Quantity(6m, "months");
+                CqlDateTime fk_ = context.Operators.Subtract(fi_, fj_);
+                object fl_;
+                DataType hj_ = FirstBladderCancerStaging?.Performed;
+                object hk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hj_);
+                bool hl_ = hk_ is CqlDateTime;
+                if (hl_)
+                {
+                    DataType hm_ = FirstBladderCancerStaging?.Performed;
+                    object hn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hm_);
+                    fl_ = hn_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ho_ = FirstBladderCancerStaging?.Performed;
+                    object hp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ho_);
+                    bool hq_ = hp_ is CqlQuantity;
+                    if (hq_)
                     {
-                        DataType ib_ = FirstBladderCancerStaging?.Performed;
-                        object ic_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ib_);
-                        return (ic_ as CqlDateTime) as object;
-                    }
-                    else if (hm_())
-                    {
-                        DataType id_ = FirstBladderCancerStaging?.Performed;
-                        object ie_ = FHIRHelpers_4_4_000.Instance.ToValue(context, id_);
-                        return (ie_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (hn_())
-                    {
-                        DataType if_ = FirstBladderCancerStaging?.Performed;
-                        object ig_ = FHIRHelpers_4_4_000.Instance.ToValue(context, if_);
-                        return (ig_ as CqlQuantity) as object;
-                    }
-                    else if (ho_())
-                    {
-                        DataType ih_ = FirstBladderCancerStaging?.Performed;
-                        object ii_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ih_);
-                        return (ii_ as CqlInterval<CqlQuantity>) as object;
+                        DataType hr_ = FirstBladderCancerStaging?.Performed;
+                        object hs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hr_);
+                        fl_ = hs_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ht_ = FirstBladderCancerStaging?.Performed;
+                        object hu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ht_);
+                        bool hv_ = hu_ is CqlInterval<CqlDateTime>;
+                        if (hv_)
+                        {
+                            DataType hw_ = FirstBladderCancerStaging?.Performed;
+                            object hx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hw_);
+                            fl_ = hx_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType hy_ = FirstBladderCancerStaging?.Performed;
+                            object hz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, hy_);
+                            bool ia_ = hz_ is CqlInterval<CqlQuantity>;
+                            if (ia_)
+                            {
+                                DataType ib_ = FirstBladderCancerStaging?.Performed;
+                                object ic_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ib_);
+                                fl_ = ic_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                fl_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> fz_ = QICoreCommon_4_0_000.Instance.toInterval(context, fy_());
-                CqlDateTime ga_ = context.Operators.Start(fz_);
-                CqlQuantity gb_ = context.Operators.Quantity(6m, "months");
-                CqlDateTime gc_ = context.Operators.Subtract(ga_, gb_);
-
-                object gd_() {
-
-                    bool ij_() {
+                CqlInterval<CqlDateTime> fm_ = QICoreCommon_4_0_000.Instance.toInterval(context, fl_);
+                CqlDateTime fn_ = context.Operators.Start(fm_);
+                CqlInterval<CqlDateTime> fo_ = context.Operators.Interval(fk_, fn_, true, false);
+                bool? fp_ = context.Operators.In<CqlDateTime>(ff_, fo_, (string)default);
+                object fq_;
+                DataType id_ = FirstBladderCancerStaging?.Performed;
+                object ie_ = FHIRHelpers_4_4_000.Instance.ToValue(context, id_);
+                bool if_ = ie_ is CqlDateTime;
+                if (if_)
+                {
+                    DataType ig_ = FirstBladderCancerStaging?.Performed;
+                    object ih_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ig_);
+                    fq_ = ih_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType ii_ = FirstBladderCancerStaging?.Performed;
+                    object ij_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ii_);
+                    bool ik_ = ij_ is CqlQuantity;
+                    if (ik_)
+                    {
+                        DataType il_ = FirstBladderCancerStaging?.Performed;
+                        object im_ = FHIRHelpers_4_4_000.Instance.ToValue(context, il_);
+                        fq_ = im_ as CqlQuantity;
+                    }
+                    else
+                    {
                         DataType in_ = FirstBladderCancerStaging?.Performed;
                         object io_ = FHIRHelpers_4_4_000.Instance.ToValue(context, in_);
-                        bool ip_ = io_ is CqlDateTime;
-                        return ip_;
+                        bool ip_ = io_ is CqlInterval<CqlDateTime>;
+                        if (ip_)
+                        {
+                            DataType iq_ = FirstBladderCancerStaging?.Performed;
+                            object ir_ = FHIRHelpers_4_4_000.Instance.ToValue(context, iq_);
+                            fq_ = ir_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType is_ = FirstBladderCancerStaging?.Performed;
+                            object it_ = FHIRHelpers_4_4_000.Instance.ToValue(context, is_);
+                            bool iu_ = it_ is CqlInterval<CqlQuantity>;
+                            if (iu_)
+                            {
+                                DataType iv_ = FirstBladderCancerStaging?.Performed;
+                                object iw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, iv_);
+                                fq_ = iw_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                fq_ = null;
+                            }
+                        }
                     }
-
-
-                    bool ik_() {
-                        DataType iq_ = FirstBladderCancerStaging?.Performed;
-                        object ir_ = FHIRHelpers_4_4_000.Instance.ToValue(context, iq_);
-                        bool is_ = ir_ is CqlInterval<CqlDateTime>;
-                        return is_;
-                    }
-
-
-                    bool il_() {
-                        DataType it_ = FirstBladderCancerStaging?.Performed;
-                        object iu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, it_);
-                        bool iv_ = iu_ is CqlQuantity;
-                        return iv_;
-                    }
-
-
-                    bool im_() {
-                        DataType iw_ = FirstBladderCancerStaging?.Performed;
-                        object ix_ = FHIRHelpers_4_4_000.Instance.ToValue(context, iw_);
-                        bool iy_ = ix_ is CqlInterval<CqlQuantity>;
-                        return iy_;
-                    }
-
-                    if (ij_())
-                    {
-                        DataType iz_ = FirstBladderCancerStaging?.Performed;
-                        object ja_ = FHIRHelpers_4_4_000.Instance.ToValue(context, iz_);
-                        return (ja_ as CqlDateTime) as object;
-                    }
-                    else if (ik_())
-                    {
-                        DataType jb_ = FirstBladderCancerStaging?.Performed;
-                        object jc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jb_);
-                        return (jc_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (il_())
-                    {
-                        DataType jd_ = FirstBladderCancerStaging?.Performed;
-                        object je_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jd_);
-                        return (je_ as CqlQuantity) as object;
-                    }
-                    else if (im_())
-                    {
-                        DataType jf_ = FirstBladderCancerStaging?.Performed;
-                        object jg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jf_);
-                        return (jg_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
                 }
-
-                CqlInterval<CqlDateTime> ge_ = QICoreCommon_4_0_000.Instance.toInterval(context, gd_());
-                CqlDateTime gf_ = context.Operators.Start(ge_);
-                CqlInterval<CqlDateTime> gg_ = context.Operators.Interval(gc_, gf_, true, false);
-                bool? gh_ = context.Operators.In<CqlDateTime>(fx_, gg_, (string)default);
-
-                object gi_() {
-
-                    bool jh_() {
-                        DataType jl_ = FirstBladderCancerStaging?.Performed;
-                        object jm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jl_);
-                        bool jn_ = jm_ is CqlDateTime;
-                        return jn_;
-                    }
-
-
-                    bool ji_() {
-                        DataType jo_ = FirstBladderCancerStaging?.Performed;
-                        object jp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jo_);
-                        bool jq_ = jp_ is CqlInterval<CqlDateTime>;
-                        return jq_;
-                    }
-
-
-                    bool jj_() {
-                        DataType jr_ = FirstBladderCancerStaging?.Performed;
-                        object js_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jr_);
-                        bool jt_ = js_ is CqlQuantity;
-                        return jt_;
-                    }
-
-
-                    bool jk_() {
-                        DataType ju_ = FirstBladderCancerStaging?.Performed;
-                        object jv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ju_);
-                        bool jw_ = jv_ is CqlInterval<CqlQuantity>;
-                        return jw_;
-                    }
-
-                    if (jh_())
-                    {
-                        DataType jx_ = FirstBladderCancerStaging?.Performed;
-                        object jy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jx_);
-                        return (jy_ as CqlDateTime) as object;
-                    }
-                    else if (ji_())
-                    {
-                        DataType jz_ = FirstBladderCancerStaging?.Performed;
-                        object ka_ = FHIRHelpers_4_4_000.Instance.ToValue(context, jz_);
-                        return (ka_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (jj_())
-                    {
-                        DataType kb_ = FirstBladderCancerStaging?.Performed;
-                        object kc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, kb_);
-                        return (kc_ as CqlQuantity) as object;
-                    }
-                    else if (jk_())
-                    {
-                        DataType kd_ = FirstBladderCancerStaging?.Performed;
-                        object ke_ = FHIRHelpers_4_4_000.Instance.ToValue(context, kd_);
-                        return (ke_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
-                }
-
-                CqlInterval<CqlDateTime> gj_ = QICoreCommon_4_0_000.Instance.toInterval(context, gi_());
-                CqlDateTime gk_ = context.Operators.Start(gj_);
-                bool? gl_ = context.Operators.Not((bool?)(gk_ is null));
-                bool? gm_ = context.Operators.And(gh_, gl_);
-                return gm_;
+                CqlInterval<CqlDateTime> fr_ = QICoreCommon_4_0_000.Instance.toInterval(context, fq_);
+                CqlDateTime fs_ = context.Operators.Start(fr_);
+                bool? ft_ = context.Operators.Not((bool?)(fs_ is null));
+                bool? fu_ = context.Operators.And(fp_, ft_);
+                return fu_;
             }
 
-            IEnumerable<Procedure> fs_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)fq_, fr_);
-            Procedure ft_(Procedure FirstBladderCancerStaging) => ExclusionProcedure;
-            IEnumerable<Procedure> fu_ = context.Operators.Select<Procedure, Procedure>(fs_, ft_);
-            return fu_;
+            bool? fc_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)fa_, fb_);
+            return fc_;
         }
 
-        IEnumerable<Procedure> o_ = context.Operators.SelectMany<Procedure, Procedure>(m_, n_);
+        IEnumerable<Procedure> o_ = context.Operators.Where<Procedure>(m_, n_);
 
         bool? p_(Procedure ExclusionProcedure) {
-            Code<EventStatus> kf_ = ExclusionProcedure?.StatusElement;
-            EventStatus? kg_ = kf_?.Value;
-            string kh_ = context.Operators.Convert<string>(kg_);
-            string[] ki_ = [
+            Code<EventStatus> ix_ = ExclusionProcedure?.StatusElement;
+            EventStatus? iy_ = ix_?.Value;
+            string iz_ = context.Operators.Convert<string>(iy_);
+            string[] ja_ = [
                 "completed",
                 "in-progress",
             ];
-            bool? kj_ = context.Operators.In<string>(kh_, (IEnumerable<string>)ki_);
-            return kj_;
+            bool? jb_ = context.Operators.In<string>(iz_, (IEnumerable<string>)ja_);
+            return jb_;
         }
 
         IEnumerable<Procedure> q_ = context.Operators.Where<Procedure>(o_, p_);
@@ -2382,8 +2044,8 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
     private bool? Denominator_Exclusion_Compute(CqlContext context)
     {
-        IEnumerable<object> a_ = this.Acute_Tuberculosis_Diagnosis(context);
-        bool? b_ = context.Operators.Exists<object>(a_);
+        IEnumerable<Condition> a_ = this.Acute_Tuberculosis_Diagnosis(context);
+        bool? b_ = context.Operators.Exists<Condition>(a_);
         IEnumerable<MedicationRequest> c_ = this.Immunosuppressive_Drugs(context);
         bool? d_ = context.Operators.Exists<MedicationRequest>(c_);
         bool? e_ = context.Operators.Or(b_, d_);
@@ -2408,268 +2070,236 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
     {
         CqlValueSet a_ = this.Bacillus_Calmette_Guerin_for_Urology_Care(context);
         IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministrationnotdone"));
-        IEnumerable<MedicationAdministration> d_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministrationnotdone"));
-        IEnumerable<MedicationAdministration> e_ = context.Operators.Union<MedicationAdministration>(b_, d_);
+        IEnumerable<MedicationAdministration> c_ = context.Operators.Union<MedicationAdministration>(b_, b_);
 
-        IEnumerable<MedicationAdministration> f_(MedicationAdministration BCGNotGiven) {
-            Procedure j_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] k_ = [
-                j_,
+        bool? d_(MedicationAdministration BCGNotGiven) {
+            Procedure h_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] i_ = [
+                h_,
             ];
 
-            bool? l_(Procedure FirstBladderCancerStaging) {
+            bool? j_(Procedure FirstBladderCancerStaging) {
+                List<Extension> l_ = BCGNotGiven?.Extension;
 
-                bool? p_(Extension @this) {
-                    FhirUri al_ = @this?.UrlElement;
-                    string am_ = FHIRHelpers_4_4_000.Instance.ToString(context, al_);
-                    bool? an_ = context.Operators.Equal(am_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return an_;
+                bool? m_(Extension @this) {
+                    FhirUri af_ = @this?.UrlElement;
+                    string ag_ = FHIRHelpers_4_4_000.Instance.ToString(context, af_);
+                    bool? ah_ = context.Operators.Equal(ag_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return ah_;
                 }
 
-                IEnumerable<Extension> q_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(BCGNotGiven is DomainResource
-                    ? (BCGNotGiven as DomainResource).Extension
-                    : default), p_);
 
-                DataType r_(Extension @this) {
-                    DataType ao_ = @this?.Value;
-                    return ao_;
+                object n_(Extension @this) {
+                    DataType ai_ = @this?.Value;
+                    return ai_ switch
+                    {
+                        Base64Binary aj_ => context.Operators.Convert<string>(aj_.Value),
+                        FhirBoolean ak_ => ak_.Value,
+                        ContactPoint al_ => al_.ValueElement,
+                        Date am_ => context.Operators.ConvertStringToDate(am_.Value),
+                        FhirDateTime an_ => context.Operators.Convert<CqlDateTime>(an_),
+                        FhirDecimal ao_ => ao_.Value,
+                        Identifier ap_ => ap_.ValueElement,
+                        Instant aq_ => context.Operators.Convert<CqlDateTime>(aq_.Value),
+                        Money ar_ => ar_.ValueElement,
+                        Quantity as_ => as_.ValueElement,
+                        Time at_ => context.Operators.ConvertStringToTime(at_.Value),
+                        IValue<int?> au_ => au_.Value,
+                        UsageContext av_ => av_.Value,
+                        IValue<string> aw_ => aw_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> s_ = context.Operators.Select<Extension, DataType>(q_, r_);
-                DataType t_ = context.Operators.SingletonFrom<DataType>(s_);
-                FhirDateTime u_ = context.Operators.Convert<FhirDateTime>(t_);
-                CqlDateTime v_ = context.Operators.Convert<CqlDateTime>(u_);
-
-                object w_() {
-
-                    bool ap_() {
-                        DataType at_ = FirstBladderCancerStaging?.Performed;
-                        object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
-                        bool av_ = au_ is CqlDateTime;
-                        return av_;
-                    }
-
-
-                    bool aq_() {
-                        DataType aw_ = FirstBladderCancerStaging?.Performed;
-                        object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-                        bool ay_ = ax_ is CqlInterval<CqlDateTime>;
-                        return ay_;
-                    }
-
-
-                    bool ar_() {
-                        DataType az_ = FirstBladderCancerStaging?.Performed;
-                        object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-                        bool bb_ = ba_ is CqlQuantity;
-                        return bb_;
-                    }
-
-
-                    bool as_() {
-                        DataType bc_ = FirstBladderCancerStaging?.Performed;
-                        object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                        bool be_ = bd_ is CqlInterval<CqlQuantity>;
-                        return be_;
-                    }
-
-                    if (ap_())
+                IEnumerable<object> o_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)l_, m_, n_);
+                object p_ = context.Operators.SingletonFrom<object>(o_);
+                object q_;
+                DataType ax_ = FirstBladderCancerStaging?.Performed;
+                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
+                bool az_ = ay_ is CqlDateTime;
+                if (az_)
+                {
+                    DataType ba_ = FirstBladderCancerStaging?.Performed;
+                    object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
+                    q_ = bb_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bc_ = FirstBladderCancerStaging?.Performed;
+                    object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
+                    bool be_ = bd_ is CqlQuantity;
+                    if (be_)
                     {
                         DataType bf_ = FirstBladderCancerStaging?.Performed;
                         object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-                        return (bg_ as CqlDateTime) as object;
+                        q_ = bg_ as CqlQuantity;
                     }
-                    else if (aq_())
+                    else
                     {
                         DataType bh_ = FirstBladderCancerStaging?.Performed;
                         object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                        return (bi_ as CqlInterval<CqlDateTime>) as object;
+                        bool bj_ = bi_ is CqlInterval<CqlDateTime>;
+                        if (bj_)
+                        {
+                            DataType bk_ = FirstBladderCancerStaging?.Performed;
+                            object bl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bk_);
+                            q_ = bl_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType bm_ = FirstBladderCancerStaging?.Performed;
+                            object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
+                            bool bo_ = bn_ is CqlInterval<CqlQuantity>;
+                            if (bo_)
+                            {
+                                DataType bp_ = FirstBladderCancerStaging?.Performed;
+                                object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
+                                q_ = bq_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                q_ = null;
+                            }
+                        }
                     }
-                    else if (ar_())
+                }
+                CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_);
+                CqlDateTime s_ = context.Operators.Start(r_);
+                object t_;
+                DataType br_ = FirstBladderCancerStaging?.Performed;
+                object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
+                bool bt_ = bs_ is CqlDateTime;
+                if (bt_)
+                {
+                    DataType bu_ = FirstBladderCancerStaging?.Performed;
+                    object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
+                    t_ = bv_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bw_ = FirstBladderCancerStaging?.Performed;
+                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                    bool by_ = bx_ is CqlQuantity;
+                    if (by_)
                     {
-                        DataType bj_ = FirstBladderCancerStaging?.Performed;
-                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                        return (bk_ as CqlQuantity) as object;
-                    }
-                    else if (as_())
-                    {
-                        DataType bl_ = FirstBladderCancerStaging?.Performed;
-                        object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                        return (bm_ as CqlInterval<CqlQuantity>) as object;
+                        DataType bz_ = FirstBladderCancerStaging?.Performed;
+                        object ca_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bz_);
+                        t_ = ca_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType cb_ = FirstBladderCancerStaging?.Performed;
+                        object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                        bool cd_ = cc_ is CqlInterval<CqlDateTime>;
+                        if (cd_)
+                        {
+                            DataType ce_ = FirstBladderCancerStaging?.Performed;
+                            object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
+                            t_ = cf_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType cg_ = FirstBladderCancerStaging?.Performed;
+                            object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
+                            bool ci_ = ch_ is CqlInterval<CqlQuantity>;
+                            if (ci_)
+                            {
+                                DataType cj_ = FirstBladderCancerStaging?.Performed;
+                                object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
+                                t_ = ck_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                t_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> x_ = QICoreCommon_4_0_000.Instance.toInterval(context, w_());
-                CqlDateTime y_ = context.Operators.Start(x_);
-
-                object z_() {
-
-                    bool bn_() {
-                        DataType br_ = FirstBladderCancerStaging?.Performed;
-                        object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-                        bool bt_ = bs_ is CqlDateTime;
-                        return bt_;
-                    }
-
-
-                    bool bo_() {
-                        DataType bu_ = FirstBladderCancerStaging?.Performed;
-                        object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
-                        bool bw_ = bv_ is CqlInterval<CqlDateTime>;
-                        return bw_;
-                    }
-
-
-                    bool bp_() {
-                        DataType bx_ = FirstBladderCancerStaging?.Performed;
-                        object by_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bx_);
-                        bool bz_ = by_ is CqlQuantity;
-                        return bz_;
-                    }
-
-
-                    bool bq_() {
-                        DataType ca_ = FirstBladderCancerStaging?.Performed;
-                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
-                        bool cc_ = cb_ is CqlInterval<CqlQuantity>;
-                        return cc_;
-                    }
-
-                    if (bn_())
+                CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.toInterval(context, t_);
+                CqlDateTime v_ = context.Operators.Start(u_);
+                CqlQuantity w_ = context.Operators.Quantity(6m, "months");
+                CqlDateTime x_ = context.Operators.Add(v_, w_);
+                CqlInterval<CqlDateTime> y_ = context.Operators.Interval(s_, x_, false, true);
+                bool? z_ = context.Operators.In<CqlDateTime>((CqlDateTime)p_, y_, "day");
+                object aa_;
+                DataType cl_ = FirstBladderCancerStaging?.Performed;
+                object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
+                bool cn_ = cm_ is CqlDateTime;
+                if (cn_)
+                {
+                    DataType co_ = FirstBladderCancerStaging?.Performed;
+                    object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
+                    aa_ = cp_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType cq_ = FirstBladderCancerStaging?.Performed;
+                    object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+                    bool cs_ = cr_ is CqlQuantity;
+                    if (cs_)
                     {
-                        DataType cd_ = FirstBladderCancerStaging?.Performed;
-                        object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
-                        return (ce_ as CqlDateTime) as object;
-                    }
-                    else if (bo_())
-                    {
-                        DataType cf_ = FirstBladderCancerStaging?.Performed;
-                        object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
-                        return (cg_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (bp_())
-                    {
-                        DataType ch_ = FirstBladderCancerStaging?.Performed;
-                        object ci_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ch_);
-                        return (ci_ as CqlQuantity) as object;
-                    }
-                    else if (bq_())
-                    {
-                        DataType cj_ = FirstBladderCancerStaging?.Performed;
-                        object ck_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cj_);
-                        return (ck_ as CqlInterval<CqlQuantity>) as object;
+                        DataType ct_ = FirstBladderCancerStaging?.Performed;
+                        object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
+                        aa_ = cu_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
-                }
-
-                CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.toInterval(context, z_());
-                CqlDateTime ab_ = context.Operators.Start(aa_);
-                CqlQuantity ac_ = context.Operators.Quantity(6m, "months");
-                CqlDateTime ad_ = context.Operators.Add(ab_, ac_);
-                CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(y_, ad_, false, true);
-                bool? af_ = context.Operators.In<CqlDateTime>(v_, ae_, "day");
-
-                object ag_() {
-
-                    bool cl_() {
-                        DataType cp_ = FirstBladderCancerStaging?.Performed;
-                        object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                        bool cr_ = cq_ is CqlDateTime;
-                        return cr_;
-                    }
-
-
-                    bool cm_() {
-                        DataType cs_ = FirstBladderCancerStaging?.Performed;
-                        object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
-                        bool cu_ = ct_ is CqlInterval<CqlDateTime>;
-                        return cu_;
-                    }
-
-
-                    bool cn_() {
                         DataType cv_ = FirstBladderCancerStaging?.Performed;
                         object cw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cv_);
-                        bool cx_ = cw_ is CqlQuantity;
-                        return cx_;
+                        bool cx_ = cw_ is CqlInterval<CqlDateTime>;
+                        if (cx_)
+                        {
+                            DataType cy_ = FirstBladderCancerStaging?.Performed;
+                            object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
+                            aa_ = cz_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType da_ = FirstBladderCancerStaging?.Performed;
+                            object db_ = FHIRHelpers_4_4_000.Instance.ToValue(context, da_);
+                            bool dc_ = db_ is CqlInterval<CqlQuantity>;
+                            if (dc_)
+                            {
+                                DataType dd_ = FirstBladderCancerStaging?.Performed;
+                                object de_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dd_);
+                                aa_ = de_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                aa_ = null;
+                            }
+                        }
                     }
-
-
-                    bool co_() {
-                        DataType cy_ = FirstBladderCancerStaging?.Performed;
-                        object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                        bool da_ = cz_ is CqlInterval<CqlQuantity>;
-                        return da_;
-                    }
-
-                    if (cl_())
-                    {
-                        DataType db_ = FirstBladderCancerStaging?.Performed;
-                        object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
-                        return (dc_ as CqlDateTime) as object;
-                    }
-                    else if (cm_())
-                    {
-                        DataType dd_ = FirstBladderCancerStaging?.Performed;
-                        object de_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dd_);
-                        return (de_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (cn_())
-                    {
-                        DataType df_ = FirstBladderCancerStaging?.Performed;
-                        object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
-                        return (dg_ as CqlQuantity) as object;
-                    }
-                    else if (co_())
-                    {
-                        DataType dh_ = FirstBladderCancerStaging?.Performed;
-                        object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
-                        return (di_ as CqlInterval<CqlQuantity>) as object;
-                    }
-                    else
-                    {
-                        return null;
-                    };
                 }
-
-                CqlInterval<CqlDateTime> ah_ = QICoreCommon_4_0_000.Instance.toInterval(context, ag_());
-                CqlDateTime ai_ = context.Operators.Start(ah_);
-                bool? aj_ = context.Operators.Not((bool?)(ai_ is null));
-                bool? ak_ = context.Operators.And(af_, aj_);
-                return ak_;
+                CqlInterval<CqlDateTime> ab_ = QICoreCommon_4_0_000.Instance.toInterval(context, aa_);
+                CqlDateTime ac_ = context.Operators.Start(ab_);
+                bool? ad_ = context.Operators.Not((bool?)(ac_ is null));
+                bool? ae_ = context.Operators.And(z_, ad_);
+                return ae_;
             }
 
-            IEnumerable<Procedure> m_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)k_, l_);
-            MedicationAdministration n_(Procedure FirstBladderCancerStaging) => BCGNotGiven;
-            IEnumerable<MedicationAdministration> o_ = context.Operators.Select<Procedure, MedicationAdministration>(m_, n_);
-            return o_;
+            bool? k_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)i_, j_);
+            return k_;
         }
 
-        IEnumerable<MedicationAdministration> g_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(e_, f_);
+        IEnumerable<MedicationAdministration> e_ = context.Operators.Where<MedicationAdministration>(c_, d_);
 
-        bool? h_(MedicationAdministration BCGNotGiven) {
-            List<CodeableConcept> dj_ = BCGNotGiven?.StatusReason;
+        bool? f_(MedicationAdministration BCGNotGiven) {
+            List<CodeableConcept> df_ = BCGNotGiven?.StatusReason;
 
-            CqlConcept dk_(CodeableConcept @this) {
-                CqlConcept do_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return do_;
+            CqlConcept dg_(CodeableConcept @this) {
+                CqlConcept dk_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return dk_;
             }
 
-            IEnumerable<CqlConcept> dl_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)dj_, dk_);
-            CqlValueSet dm_ = this.Unavailability_of_Bacillus_Calmette_Guerin_for_Urology_Care(context);
-            bool? dn_ = context.Operators.ConceptsInValueSet(dl_, dm_);
-            return dn_;
+            IEnumerable<CqlConcept> dh_ = context.Operators.Select<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)df_, dg_);
+            CqlValueSet di_ = this.Unavailability_of_Bacillus_Calmette_Guerin_for_Urology_Care(context);
+            bool? dj_ = context.Operators.ConceptsInValueSet(dh_, di_);
+            return dj_;
         }
 
-        IEnumerable<MedicationAdministration> i_ = context.Operators.Where<MedicationAdministration>(g_, h_);
-        return i_;
+        IEnumerable<MedicationAdministration> g_ = context.Operators.Where<MedicationAdministration>(e_, f_);
+        return g_;
     }
 
 
@@ -2695,288 +2325,242 @@ public partial class CMS646FHIRIntravesicalBCGTherapy_1_0_000 : ILibrary, ISingl
 
     private MedicationAdministration First_BCG_Administered_Compute(CqlContext context)
     {
-        CqlValueSet a_ = this.Bacillus_Calmette_Guerin_for_Urology_Care(context);
-        IEnumerable<MedicationAdministration> b_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
-        IEnumerable<MedicationAdministration> c_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> a_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
 
-        IEnumerable<MedicationAdministration> d_(MedicationAdministration MR) {
+        bool? b_(MedicationAdministration MR) {
             IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? o_(Medication M) {
-                object s_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object t_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> u_ = context.Operators.Split((string)t_, "/");
-                string v_ = context.Operators.Last<string>(u_);
-                bool? w_ = context.Operators.Equal(s_, v_);
-                CodeableConcept x_ = M?.Code;
-                CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
-                CqlValueSet z_ = this.Bacillus_Calmette_Guerin_for_Urology_Care(context);
-                bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
-                bool? ab_ = context.Operators.And(w_, aa_);
-                return ab_;
+                Id q_ = M?.IdElement;
+                string r_ = q_?.Value;
+                DataType s_ = MR?.Medication;
+                FhirString u_ = s_ is ResourceReference t_ ? t_.ReferenceElement : null;
+                string v_ = u_?.Value;
+                IEnumerable<string> w_ = context.Operators.Split(v_, "/");
+                string x_ = context.Operators.Last<string>(w_);
+                bool? y_ = context.Operators.Equal(r_, x_);
+                CodeableConcept z_ = M?.Code;
+                CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
+                CqlValueSet ab_ = this.Bacillus_Calmette_Guerin_for_Urology_Care(context);
+                bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
+                bool? ad_ = context.Operators.And(y_, ac_);
+                return ad_;
             }
 
-            IEnumerable<Medication> p_ = context.Operators.Where<Medication>(n_, o_);
-            MedicationAdministration q_(Medication M) => MR;
-            IEnumerable<MedicationAdministration> r_ = context.Operators.Select<Medication, MedicationAdministration>(p_, q_);
-            return r_;
+            bool? p_ = context.Operators.AnyRelated<Medication>(n_, o_);
+            return p_;
         }
 
-        IEnumerable<MedicationAdministration> e_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(c_, d_);
-        IEnumerable<MedicationAdministration> f_ = context.Operators.Union<MedicationAdministration>(b_, e_);
+        IEnumerable<MedicationAdministration> c_ = context.Operators.Where<MedicationAdministration>(a_, b_);
+        CqlValueSet d_ = this.Bacillus_Calmette_Guerin_for_Urology_Care(context);
+        IEnumerable<MedicationAdministration> e_ = context.Operators.Retrieve<MedicationAdministration>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationadministration"));
+        IEnumerable<MedicationAdministration> f_ = context.Operators.Union<MedicationAdministration>(c_, e_);
 
-        IEnumerable<MedicationAdministration> g_(MedicationAdministration BCG) {
-            Procedure ac_ = this.First_Bladder_Cancer_Staging_Procedure(context);
-            Procedure[] ad_ = [
-                ac_,
+        bool? g_(MedicationAdministration BCG) {
+            Procedure ae_ = this.First_Bladder_Cancer_Staging_Procedure(context);
+            Procedure[] af_ = [
+                ae_,
             ];
 
-            bool? ae_(Procedure FirstBladderCancerStaging) {
+            bool? ag_(Procedure FirstBladderCancerStaging) {
                 DataType ai_ = BCG?.Effective;
                 object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
                 CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.toInterval(context, aj_);
                 CqlDateTime al_ = context.Operators.Start(ak_);
-
-                object am_() {
-
-                    bool bi_() {
+                object am_;
+                DataType be_ = FirstBladderCancerStaging?.Performed;
+                object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+                bool bg_ = bf_ is CqlDateTime;
+                if (bg_)
+                {
+                    DataType bh_ = FirstBladderCancerStaging?.Performed;
+                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
+                    am_ = bi_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType bj_ = FirstBladderCancerStaging?.Performed;
+                    object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                    bool bl_ = bk_ is CqlQuantity;
+                    if (bl_)
+                    {
                         DataType bm_ = FirstBladderCancerStaging?.Performed;
                         object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                        bool bo_ = bn_ is CqlDateTime;
-                        return bo_;
-                    }
-
-
-                    bool bj_() {
-                        DataType bp_ = FirstBladderCancerStaging?.Performed;
-                        object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                        bool br_ = bq_ is CqlInterval<CqlDateTime>;
-                        return br_;
-                    }
-
-
-                    bool bk_() {
-                        DataType bs_ = FirstBladderCancerStaging?.Performed;
-                        object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                        bool bu_ = bt_ is CqlQuantity;
-                        return bu_;
-                    }
-
-
-                    bool bl_() {
-                        DataType bv_ = FirstBladderCancerStaging?.Performed;
-                        object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
-                        bool bx_ = bw_ is CqlInterval<CqlQuantity>;
-                        return bx_;
-                    }
-
-                    if (bi_())
-                    {
-                        DataType by_ = FirstBladderCancerStaging?.Performed;
-                        object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-                        return (bz_ as CqlDateTime) as object;
-                    }
-                    else if (bj_())
-                    {
-                        DataType ca_ = FirstBladderCancerStaging?.Performed;
-                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
-                        return (cb_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (bk_())
-                    {
-                        DataType cc_ = FirstBladderCancerStaging?.Performed;
-                        object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
-                        return (cd_ as CqlQuantity) as object;
-                    }
-                    else if (bl_())
-                    {
-                        DataType ce_ = FirstBladderCancerStaging?.Performed;
-                        object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                        return (cf_ as CqlInterval<CqlQuantity>) as object;
+                        am_ = bn_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType bo_ = FirstBladderCancerStaging?.Performed;
+                        object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
+                        bool bq_ = bp_ is CqlInterval<CqlDateTime>;
+                        if (bq_)
+                        {
+                            DataType br_ = FirstBladderCancerStaging?.Performed;
+                            object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
+                            am_ = bs_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType bt_ = FirstBladderCancerStaging?.Performed;
+                            object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
+                            bool bv_ = bu_ is CqlInterval<CqlQuantity>;
+                            if (bv_)
+                            {
+                                DataType bw_ = FirstBladderCancerStaging?.Performed;
+                                object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                                am_ = bx_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                am_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_());
+                CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_);
                 CqlDateTime ao_ = context.Operators.Start(an_);
-
-                object ap_() {
-
-                    bool cg_() {
-                        DataType ck_ = FirstBladderCancerStaging?.Performed;
-                        object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
-                        bool cm_ = cl_ is CqlDateTime;
-                        return cm_;
-                    }
-
-
-                    bool ch_() {
-                        DataType cn_ = FirstBladderCancerStaging?.Performed;
-                        object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
-                        bool cp_ = co_ is CqlInterval<CqlDateTime>;
-                        return cp_;
-                    }
-
-
-                    bool ci_() {
-                        DataType cq_ = FirstBladderCancerStaging?.Performed;
-                        object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
-                        bool cs_ = cr_ is CqlQuantity;
-                        return cs_;
-                    }
-
-
-                    bool cj_() {
-                        DataType ct_ = FirstBladderCancerStaging?.Performed;
-                        object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
-                        bool cv_ = cu_ is CqlInterval<CqlQuantity>;
-                        return cv_;
-                    }
-
-                    if (cg_())
+                object ap_;
+                DataType by_ = FirstBladderCancerStaging?.Performed;
+                object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
+                bool ca_ = bz_ is CqlDateTime;
+                if (ca_)
+                {
+                    DataType cb_ = FirstBladderCancerStaging?.Performed;
+                    object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                    ap_ = cc_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType cd_ = FirstBladderCancerStaging?.Performed;
+                    object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                    bool cf_ = ce_ is CqlQuantity;
+                    if (cf_)
                     {
-                        DataType cw_ = FirstBladderCancerStaging?.Performed;
-                        object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
-                        return (cx_ as CqlDateTime) as object;
-                    }
-                    else if (ch_())
-                    {
-                        DataType cy_ = FirstBladderCancerStaging?.Performed;
-                        object cz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cy_);
-                        return (cz_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (ci_())
-                    {
-                        DataType da_ = FirstBladderCancerStaging?.Performed;
-                        object db_ = FHIRHelpers_4_4_000.Instance.ToValue(context, da_);
-                        return (db_ as CqlQuantity) as object;
-                    }
-                    else if (cj_())
-                    {
-                        DataType dc_ = FirstBladderCancerStaging?.Performed;
-                        object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
-                        return (dd_ as CqlInterval<CqlQuantity>) as object;
+                        DataType cg_ = FirstBladderCancerStaging?.Performed;
+                        object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
+                        ap_ = ch_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ci_ = FirstBladderCancerStaging?.Performed;
+                        object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+                        bool ck_ = cj_ is CqlInterval<CqlDateTime>;
+                        if (ck_)
+                        {
+                            DataType cl_ = FirstBladderCancerStaging?.Performed;
+                            object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
+                            ap_ = cm_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType cn_ = FirstBladderCancerStaging?.Performed;
+                            object co_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cn_);
+                            bool cp_ = co_ is CqlInterval<CqlQuantity>;
+                            if (cp_)
+                            {
+                                DataType cq_ = FirstBladderCancerStaging?.Performed;
+                                object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+                                ap_ = cr_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                ap_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_());
+                CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_);
                 CqlDateTime ar_ = context.Operators.Start(aq_);
                 CqlQuantity as_ = context.Operators.Quantity(6m, "months");
                 CqlDateTime at_ = context.Operators.Add(ar_, as_);
                 CqlInterval<CqlDateTime> au_ = context.Operators.Interval(ao_, at_, false, true);
                 bool? av_ = context.Operators.In<CqlDateTime>(al_, au_, "day");
-
-                object aw_() {
-
-                    bool de_() {
-                        DataType di_ = FirstBladderCancerStaging?.Performed;
-                        object dj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, di_);
-                        bool dk_ = dj_ is CqlDateTime;
-                        return dk_;
-                    }
-
-
-                    bool df_() {
-                        DataType dl_ = FirstBladderCancerStaging?.Performed;
-                        object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
-                        bool dn_ = dm_ is CqlInterval<CqlDateTime>;
-                        return dn_;
-                    }
-
-
-                    bool dg_() {
-                        DataType do_ = FirstBladderCancerStaging?.Performed;
-                        object dp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, do_);
-                        bool dq_ = dp_ is CqlQuantity;
-                        return dq_;
-                    }
-
-
-                    bool dh_() {
-                        DataType dr_ = FirstBladderCancerStaging?.Performed;
-                        object ds_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dr_);
-                        bool dt_ = ds_ is CqlInterval<CqlQuantity>;
-                        return dt_;
-                    }
-
-                    if (de_())
+                object aw_;
+                DataType cs_ = FirstBladderCancerStaging?.Performed;
+                object ct_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cs_);
+                bool cu_ = ct_ is CqlDateTime;
+                if (cu_)
+                {
+                    DataType cv_ = FirstBladderCancerStaging?.Performed;
+                    object cw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cv_);
+                    aw_ = cw_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType cx_ = FirstBladderCancerStaging?.Performed;
+                    object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                    bool cz_ = cy_ is CqlQuantity;
+                    if (cz_)
                     {
-                        DataType du_ = FirstBladderCancerStaging?.Performed;
-                        object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
-                        return (dv_ as CqlDateTime) as object;
-                    }
-                    else if (df_())
-                    {
-                        DataType dw_ = FirstBladderCancerStaging?.Performed;
-                        object dx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dw_);
-                        return (dx_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (dg_())
-                    {
-                        DataType dy_ = FirstBladderCancerStaging?.Performed;
-                        object dz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dy_);
-                        return (dz_ as CqlQuantity) as object;
-                    }
-                    else if (dh_())
-                    {
-                        DataType ea_ = FirstBladderCancerStaging?.Performed;
-                        object eb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ea_);
-                        return (eb_ as CqlInterval<CqlQuantity>) as object;
+                        DataType da_ = FirstBladderCancerStaging?.Performed;
+                        object db_ = FHIRHelpers_4_4_000.Instance.ToValue(context, da_);
+                        aw_ = db_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType dc_ = FirstBladderCancerStaging?.Performed;
+                        object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
+                        bool de_ = dd_ is CqlInterval<CqlDateTime>;
+                        if (de_)
+                        {
+                            DataType df_ = FirstBladderCancerStaging?.Performed;
+                            object dg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, df_);
+                            aw_ = dg_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType dh_ = FirstBladderCancerStaging?.Performed;
+                            object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
+                            bool dj_ = di_ is CqlInterval<CqlQuantity>;
+                            if (dj_)
+                            {
+                                DataType dk_ = FirstBladderCancerStaging?.Performed;
+                                object dl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dk_);
+                                aw_ = dl_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                aw_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> ax_ = QICoreCommon_4_0_000.Instance.toInterval(context, aw_());
+                CqlInterval<CqlDateTime> ax_ = QICoreCommon_4_0_000.Instance.toInterval(context, aw_);
                 CqlDateTime ay_ = context.Operators.Start(ax_);
                 bool? az_ = context.Operators.Not((bool?)(ay_ is null));
                 bool? ba_ = context.Operators.And(av_, az_);
-                object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                CqlInterval<CqlDateTime> bd_ = QICoreCommon_4_0_000.Instance.toInterval(context, bc_);
-                CqlDateTime be_ = context.Operators.Start(bd_);
-                CqlInterval<CqlDateTime> bf_ = this.Measurement_Period(context);
-                bool? bg_ = context.Operators.In<CqlDateTime>(be_, bf_, "day");
-                bool? bh_ = context.Operators.And(ba_, bg_);
-                return bh_;
+                CqlInterval<CqlDateTime> bb_ = this.Measurement_Period(context);
+                bool? bc_ = context.Operators.In<CqlDateTime>(al_, bb_, "day");
+                bool? bd_ = context.Operators.And(ba_, bc_);
+                return bd_;
             }
 
-            IEnumerable<Procedure> af_ = context.Operators.Where<Procedure>((IEnumerable<Procedure>)ad_, ae_);
-            MedicationAdministration ag_(Procedure FirstBladderCancerStaging) => BCG;
-            IEnumerable<MedicationAdministration> ah_ = context.Operators.Select<Procedure, MedicationAdministration>(af_, ag_);
+            bool? ah_ = context.Operators.WhereAny<Procedure>((IEnumerable<Procedure>)af_, ag_);
             return ah_;
         }
 
-        IEnumerable<MedicationAdministration> h_ = context.Operators.SelectMany<MedicationAdministration, MedicationAdministration>(f_, g_);
+        IEnumerable<MedicationAdministration> h_ = context.Operators.Where<MedicationAdministration>(f_, g_);
 
         bool? i_(MedicationAdministration BCG) {
-            Code<MedicationAdministration.MedicationAdministrationStatusCodes> ec_ = BCG?.StatusElement;
-            MedicationAdministration.MedicationAdministrationStatusCodes? ed_ = ec_?.Value;
-            string ee_ = context.Operators.Convert<string>(ed_);
-            string[] ef_ = [
+            Code<MedicationAdministration.MedicationAdministrationStatusCodes> dm_ = BCG?.StatusElement;
+            MedicationAdministration.MedicationAdministrationStatusCodes? dn_ = dm_?.Value;
+            string do_ = context.Operators.Convert<string>(dn_);
+            string[] dp_ = [
                 "in-progress",
                 "completed",
             ];
-            bool? eg_ = context.Operators.In<string>(ee_, (IEnumerable<string>)ef_);
-            return eg_;
+            bool? dq_ = context.Operators.In<string>(do_, (IEnumerable<string>)dp_);
+            return dq_;
         }
 
         IEnumerable<MedicationAdministration> j_ = context.Operators.Where<MedicationAdministration>(h_, i_);
 
         object k_(MedicationAdministration @this) {
-            DataType eh_ = @this?.Effective;
-            object ei_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eh_);
-            CqlInterval<CqlDateTime> ej_ = QICoreCommon_4_0_000.Instance.toInterval(context, ei_);
-            CqlDateTime ek_ = context.Operators.Start(ej_);
-            return ek_;
+            DataType dr_ = @this?.Effective;
+            object ds_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dr_);
+            CqlInterval<CqlDateTime> dt_ = QICoreCommon_4_0_000.Instance.toInterval(context, ds_);
+            CqlDateTime du_ = context.Operators.Start(dt_);
+            return du_;
         }
 
         IEnumerable<MedicationAdministration> l_ = context.Operators.SortBy<MedicationAdministration>(j_, k_, System.ComponentModel.ListSortDirection.Ascending);

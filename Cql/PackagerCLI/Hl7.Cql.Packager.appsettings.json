@@ -5,15 +5,16 @@
     "Append": false, // --log-append
   },
   "Cql": {
-    "Models": [ "ElmR1", "Fhir401" ],
+    "Models": [ "ElmR1", "Fhir401" ], // any of "ElmR1", "Fhir401", "USCore311", "QICore411", "USCore610" or "QICore600"
+    "ModelInfoFiles": [], // paths of model info XML files to translate against next to "Models", relative to the current directory
     "AmbiguousTypeBehavior": "PreferModel", // "Error", "PreferSystem" or "PreferModel"
     "SystemElmModelUri": "urn:hl7-org:elm-types:r1",
     "SystemElmModelVersion": "1.0.0",
-    "DisableListDemotion": true,
-    "DisableListPromotion": true,
-    "EnableIntervalDemotion": true,
-    "EnableIntervalPromotion": true,
-    "AllowNullIntervals": false,
+    "DisableListDemotion": false,
+    "DisableListPromotion": false,
+    "EnableIntervalDemotion": false,
+    "EnableIntervalPromotion": false,
+    "AllowNullIntervals": true,
     "ValidateIntervals": false,
     "LongsRequireSuffix": true,
     "ValidateLiterals": true
@@ -29,12 +30,21 @@
     ]
   },
   "Packaging": {
-    "JsonPretty": false, // --json-pretty
+    "JsonPretty": false, // --json-pretty : indentation of the FHIR resource JSON that is written out
+    // Formatting of the ELM JSON embedded as the application/elm+json attachment:
+    //   "Passthrough" (default) embeds the ELM as it was read, without reformatting it.
+    //   "Indented"    formats the ELM JSON with indentation.
+    //   "Compact"     formats the ELM JSON without indentation, for a smaller attachment.
+    // All three change formatting only, reusing the JSON a library was read from rather than rebuilding
+    // it from the ELM graph. That reused JSON keeps empty collections and lacks the normalizations
+    // serializing applies (explicit accessLevel, resultTypeSpecifier derived from a legacy "type").
+    // All three normalize line endings to LF so the attachment does not depend on the checkout.
+    "ElmAttachmentFormatting": "Passthrough",
     "ExitOnError": false,
     "CanonicalRootUrl": "https://fire.ly/fhir/", // --canonical-root-url
     "OverrideDate": null, // --override-utc-date-time eg. "2023-10-01T00:00:00Z",
     "FixedLibraryCanonicals": {
-      "FHIRHelpers": "https://fhir.org/guides/cqf/common/Library/FHIRHelpers"
+      "FHIRHelpers": "http://hl7.org/fhir/uv/cql/Library/FHIRHelpers"
     }
   }
 }

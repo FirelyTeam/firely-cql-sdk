@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("SupplementalDataElements", "3.4.000")]
 public partial class SupplementalDataElements_3_4_000 : ILibrary, ISingleton<SupplementalDataElements_3_4_000>
 {
@@ -60,116 +60,105 @@ public partial class SupplementalDataElements_3_4_000 : ILibrary, ISingleton<Sup
 
     private (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? SDE_Ethnicity_Compute(CqlContext context)
     {
+        Patient a_ = this.Patient(context);
+        List<Extension> b_ = a_?.Extension;
 
-        List<Extension> a_() {
-
-            bool j_() {
-                Patient k_ = this.Patient(context);
-                bool l_ = k_ is DomainResource;
-                return l_;
-            }
-
-            if (j_())
-            {
-                Patient m_ = this.Patient(context);
-                return (m_ as DomainResource).Extension;
-            }
-            else
-            {
-                return default;
-            };
+        bool? c_(Extension @this) {
+            FhirUri j_ = @this?.UrlElement;
+            string k_ = FHIRHelpers_4_3_000.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-ethnicity");
+            return l_;
         }
 
-
-        bool? b_(Extension @this) {
-            FhirUri n_ = @this?.UrlElement;
-            string o_ = FHIRHelpers_4_3_000.Instance.ToString(context, n_);
-            bool? p_ = context.Operators.Equal(o_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-ethnicity");
-            return p_;
-        }
-
-        IEnumerable<Extension> c_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(a_()), b_);
-        Extension d_ = context.Operators.SingletonFrom<Extension>(c_);
-        Extension[] e_ = [
-            d_,
+        IEnumerable<Extension> d_ = context.Operators.Where<Extension>((IEnumerable<Extension>)b_, c_);
+        Extension e_ = context.Operators.SingletonFrom<Extension>(d_);
+        Extension[] f_ = [
+            e_,
         ];
 
-        (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? f_(Extension E) {
+        (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? g_(Extension E) {
+            List<Extension> m_ = E?.Extension;
 
-            bool? q_(Extension @this) {
-                FhirUri al_ = @this?.UrlElement;
-                string am_ = FHIRHelpers_4_3_000.Instance.ToString(context, al_);
-                bool? an_ = context.Operators.Equal(am_, "ombCategory");
-                return an_;
+            bool? n_(Extension @this) {
+                FhirUri ae_ = @this?.UrlElement;
+                string af_ = FHIRHelpers_4_3_000.Instance.ToString(context, ae_);
+                bool? ag_ = context.Operators.Equal(af_, "ombCategory");
+                return ag_;
             }
 
-            IEnumerable<Extension> r_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(E is Element
-                ? (E as Element).Extension
-                : default), q_);
 
-            object s_(Extension @this) {
-                DataType ao_ = @this?.Value;
-                return ao_;
+            object o_(Extension @this) {
+                DataType ah_ = @this?.Value;
+                return ah_;
             }
 
-            IEnumerable<object> t_ = context.Operators.Select<Extension, object>(r_, s_);
-            object u_ = context.Operators.SingletonFrom<object>(t_);
-            CqlCode v_ = FHIRHelpers_4_3_000.Instance.ToCode(context, u_ as Coding);
-            CqlCode[] w_ = [
-                v_,
+            IEnumerable<object> p_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, n_, o_);
+            object q_ = context.Operators.SingletonFrom<object>(p_);
+            CqlCode r_ = FHIRHelpers_4_3_000.Instance.ToCode(context, q_ as Coding);
+            CqlCode[] s_ = [
+                r_,
             ];
 
-            bool? x_(Extension @this) {
-                FhirUri ap_ = @this?.UrlElement;
-                string aq_ = FHIRHelpers_4_3_000.Instance.ToString(context, ap_);
-                bool? ar_ = context.Operators.Equal(aq_, "detailed");
-                return ar_;
+            bool? t_(Extension @this) {
+                FhirUri ai_ = @this?.UrlElement;
+                string aj_ = FHIRHelpers_4_3_000.Instance.ToString(context, ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "detailed");
+                return ak_;
             }
 
-            IEnumerable<Extension> y_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(E is Element
-                ? (E as Element).Extension
-                : default), x_);
 
-            object z_(Extension @this) {
-                DataType as_ = @this?.Value;
-                return as_;
+            object u_(Extension @this) {
+                DataType al_ = @this?.Value;
+                return al_;
             }
 
-            IEnumerable<object> aa_ = context.Operators.Select<Extension, object>(y_, z_);
+            IEnumerable<object> v_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, t_, u_);
 
-            CqlCode ab_(object @this) {
-                CqlCode at_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
-                return at_;
+            CqlCode w_(object @this) {
+                CqlCode am_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
+                return am_;
             }
 
-            IEnumerable<CqlCode> ac_ = context.Operators.Select<object, CqlCode>(aa_, ab_);
-            IEnumerable<CqlCode> ad_ = context.Operators.ValueSetUnion((IEnumerable<CqlCode>)w_, ac_);
+            IEnumerable<CqlCode> x_ = context.Operators.Select<object, CqlCode>(v_, w_);
+            IEnumerable<CqlCode> y_ = context.Operators.ValueSetUnion((IEnumerable<CqlCode>)s_, x_);
 
-            bool? ae_(Extension @this) {
-                FhirUri au_ = @this?.UrlElement;
-                string av_ = FHIRHelpers_4_3_000.Instance.ToString(context, au_);
-                bool? aw_ = context.Operators.Equal(av_, "text");
-                return aw_;
+            bool? z_(Extension @this) {
+                FhirUri an_ = @this?.UrlElement;
+                string ao_ = FHIRHelpers_4_3_000.Instance.ToString(context, an_);
+                bool? ap_ = context.Operators.Equal(ao_, "text");
+                return ap_;
             }
 
-            IEnumerable<Extension> af_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(E is Element
-                ? (E as Element).Extension
-                : default), ae_);
 
-            DataType ag_(Extension @this) {
-                DataType ax_ = @this?.Value;
-                return ax_;
+            object aa_(Extension @this) {
+                DataType aq_ = @this?.Value;
+                return aq_ switch
+                {
+                    Base64Binary ar_ => context.Operators.Convert<string>(ar_.Value),
+                    FhirBoolean as_ => as_.Value,
+                    ContactPoint at_ => at_.ValueElement,
+                    Date au_ => context.Operators.ConvertStringToDate(au_.Value),
+                    FhirDateTime av_ => context.Operators.Convert<CqlDateTime>(av_),
+                    FhirDecimal aw_ => aw_.Value,
+                    Identifier ax_ => ax_.ValueElement,
+                    Instant ay_ => context.Operators.Convert<CqlDateTime>(ay_.Value),
+                    Money az_ => az_.ValueElement,
+                    Quantity ba_ => ba_.ValueElement,
+                    Time bb_ => context.Operators.ConvertStringToTime(bb_.Value),
+                    IValue<int?> bc_ => bc_.Value,
+                    UsageContext bd_ => bd_.Value,
+                    IValue<string> be_ => be_.Value,
+                    _ => null,
+                };
             }
 
-            IEnumerable<DataType> ah_ = context.Operators.Select<Extension, DataType>(af_, ag_);
-            DataType ai_ = context.Operators.SingletonFrom<DataType>(ah_);
-            string aj_ = context.Operators.Convert<string>(ai_);
-            (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? ak_ = (CqlTupleMetadata_HPcCiDPXQfZTXIORThMLfTQDR, ad_, aj_);
-            return ak_;
+            IEnumerable<object> ab_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, z_, aa_);
+            object ac_ = context.Operators.SingletonFrom<object>(ab_);
+            (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? ad_ = (CqlTupleMetadata_HPcCiDPXQfZTXIORThMLfTQDR, y_, (string)ac_);
+            return ad_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> g_ = context.Operators.Select<Extension, (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>((IEnumerable<Extension>)e_, f_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> h_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>(g_);
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> h_ = context.Operators.SelectDistinct<Extension, (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>((IEnumerable<Extension>)f_, g_);
         (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? i_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>(h_);
         return i_;
     }
@@ -187,17 +176,16 @@ public partial class SupplementalDataElements_3_4_000 : ILibrary, ISingleton<Sup
         IEnumerable<Coverage> b_ = context.Operators.Retrieve<Coverage>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-coverage"));
 
         (CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)? c_(Coverage Payer) {
-            CodeableConcept f_ = Payer?.Type;
-            CqlConcept g_ = FHIRHelpers_4_3_000.Instance.ToConcept(context, f_);
-            Period h_ = Payer?.Period;
-            CqlInterval<CqlDateTime> i_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, h_);
-            (CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)? j_ = (CqlTupleMetadata_GPRWMPNAYaJRiGDFSTLJOPeIJ, g_, i_);
-            return j_;
+            CodeableConcept e_ = Payer?.Type;
+            CqlConcept f_ = FHIRHelpers_4_3_000.Instance.ToConcept(context, e_);
+            Period g_ = Payer?.Period;
+            CqlInterval<CqlDateTime> h_ = FHIRHelpers_4_3_000.Instance.ToInterval(context, g_);
+            (CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)? i_ = (CqlTupleMetadata_GPRWMPNAYaJRiGDFSTLJOPeIJ, f_, h_);
+            return i_;
         }
 
-        IEnumerable<(CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?> d_ = context.Operators.Select<Coverage, (CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?>(b_, c_);
-        IEnumerable<(CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?> e_ = context.Operators.Distinct<(CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?>(d_);
-        return e_;
+        IEnumerable<(CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?> d_ = context.Operators.SelectDistinct<Coverage, (CqlTupleMetadata, CqlConcept code, CqlInterval<CqlDateTime> period)?>(b_, c_);
+        return d_;
     }
 
 
@@ -209,118 +197,107 @@ public partial class SupplementalDataElements_3_4_000 : ILibrary, ISingleton<Sup
 
     private (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? SDE_Race_Compute(CqlContext context)
     {
+        Patient a_ = this.Patient(context);
+        List<Extension> b_ = a_?.Extension;
 
-        List<Extension> a_() {
-
-            bool j_() {
-                Patient k_ = this.Patient(context);
-                bool l_ = k_ is DomainResource;
-                return l_;
-            }
-
-            if (j_())
-            {
-                Patient m_ = this.Patient(context);
-                return (m_ as DomainResource).Extension;
-            }
-            else
-            {
-                return default;
-            };
+        bool? c_(Extension @this) {
+            FhirUri j_ = @this?.UrlElement;
+            string k_ = FHIRHelpers_4_3_000.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-race");
+            return l_;
         }
 
-
-        bool? b_(Extension @this) {
-            FhirUri n_ = @this?.UrlElement;
-            string o_ = FHIRHelpers_4_3_000.Instance.ToString(context, n_);
-            bool? p_ = context.Operators.Equal(o_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-race");
-            return p_;
-        }
-
-        IEnumerable<Extension> c_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(a_()), b_);
-        Extension d_ = context.Operators.SingletonFrom<Extension>(c_);
-        Extension[] e_ = [
-            d_,
+        IEnumerable<Extension> d_ = context.Operators.Where<Extension>((IEnumerable<Extension>)b_, c_);
+        Extension e_ = context.Operators.SingletonFrom<Extension>(d_);
+        Extension[] f_ = [
+            e_,
         ];
 
-        (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? f_(Extension R) {
+        (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? g_(Extension R) {
+            List<Extension> m_ = R?.Extension;
 
-            bool? q_(Extension @this) {
-                FhirUri ak_ = @this?.UrlElement;
-                string al_ = FHIRHelpers_4_3_000.Instance.ToString(context, ak_);
-                bool? am_ = context.Operators.Equal(al_, "ombCategory");
+            bool? n_(Extension @this) {
+                FhirUri ad_ = @this?.UrlElement;
+                string ae_ = FHIRHelpers_4_3_000.Instance.ToString(context, ad_);
+                bool? af_ = context.Operators.Equal(ae_, "ombCategory");
+                return af_;
+            }
+
+
+            object o_(Extension @this) {
+                DataType ag_ = @this?.Value;
+                return ag_;
+            }
+
+            IEnumerable<object> p_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, n_, o_);
+
+            CqlCode q_(object @this) {
+                CqlCode ah_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
+                return ah_;
+            }
+
+            IEnumerable<CqlCode> r_ = context.Operators.Select<object, CqlCode>(p_, q_);
+
+            bool? s_(Extension @this) {
+                FhirUri ai_ = @this?.UrlElement;
+                string aj_ = FHIRHelpers_4_3_000.Instance.ToString(context, ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "detailed");
+                return ak_;
+            }
+
+
+            object t_(Extension @this) {
+                DataType al_ = @this?.Value;
+                return al_;
+            }
+
+            IEnumerable<object> u_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, s_, t_);
+
+            CqlCode v_(object @this) {
+                CqlCode am_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
                 return am_;
             }
 
-            IEnumerable<Extension> r_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(R is Element
-                ? (R as Element).Extension
-                : default), q_);
+            IEnumerable<CqlCode> w_ = context.Operators.Select<object, CqlCode>(u_, v_);
+            IEnumerable<CqlCode> x_ = context.Operators.ValueSetUnion(r_, w_);
 
-            object s_(Extension @this) {
-                DataType an_ = @this?.Value;
-                return an_;
+            bool? y_(Extension @this) {
+                FhirUri an_ = @this?.UrlElement;
+                string ao_ = FHIRHelpers_4_3_000.Instance.ToString(context, an_);
+                bool? ap_ = context.Operators.Equal(ao_, "text");
+                return ap_;
             }
 
-            IEnumerable<object> t_ = context.Operators.Select<Extension, object>(r_, s_);
 
-            CqlCode u_(object @this) {
-                CqlCode ao_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
-                return ao_;
+            object z_(Extension @this) {
+                DataType aq_ = @this?.Value;
+                return aq_ switch
+                {
+                    Base64Binary ar_ => context.Operators.Convert<string>(ar_.Value),
+                    FhirBoolean as_ => as_.Value,
+                    ContactPoint at_ => at_.ValueElement,
+                    Date au_ => context.Operators.ConvertStringToDate(au_.Value),
+                    FhirDateTime av_ => context.Operators.Convert<CqlDateTime>(av_),
+                    FhirDecimal aw_ => aw_.Value,
+                    Identifier ax_ => ax_.ValueElement,
+                    Instant ay_ => context.Operators.Convert<CqlDateTime>(ay_.Value),
+                    Money az_ => az_.ValueElement,
+                    Quantity ba_ => ba_.ValueElement,
+                    Time bb_ => context.Operators.ConvertStringToTime(bb_.Value),
+                    IValue<int?> bc_ => bc_.Value,
+                    UsageContext bd_ => bd_.Value,
+                    IValue<string> be_ => be_.Value,
+                    _ => null,
+                };
             }
 
-            IEnumerable<CqlCode> v_ = context.Operators.Select<object, CqlCode>(t_, u_);
-
-            bool? w_(Extension @this) {
-                FhirUri ap_ = @this?.UrlElement;
-                string aq_ = FHIRHelpers_4_3_000.Instance.ToString(context, ap_);
-                bool? ar_ = context.Operators.Equal(aq_, "detailed");
-                return ar_;
-            }
-
-            IEnumerable<Extension> x_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(R is Element
-                ? (R as Element).Extension
-                : default), w_);
-
-            object y_(Extension @this) {
-                DataType as_ = @this?.Value;
-                return as_;
-            }
-
-            IEnumerable<object> z_ = context.Operators.Select<Extension, object>(x_, y_);
-
-            CqlCode aa_(object @this) {
-                CqlCode at_ = FHIRHelpers_4_3_000.Instance.ToCode(context, @this as Coding);
-                return at_;
-            }
-
-            IEnumerable<CqlCode> ab_ = context.Operators.Select<object, CqlCode>(z_, aa_);
-            IEnumerable<CqlCode> ac_ = context.Operators.ValueSetUnion(v_, ab_);
-
-            bool? ad_(Extension @this) {
-                FhirUri au_ = @this?.UrlElement;
-                string av_ = FHIRHelpers_4_3_000.Instance.ToString(context, au_);
-                bool? aw_ = context.Operators.Equal(av_, "text");
-                return aw_;
-            }
-
-            IEnumerable<Extension> ae_ = context.Operators.Where<Extension>((IEnumerable<Extension>)(R is Element
-                ? (R as Element).Extension
-                : default), ad_);
-
-            DataType af_(Extension @this) {
-                DataType ax_ = @this?.Value;
-                return ax_;
-            }
-
-            IEnumerable<DataType> ag_ = context.Operators.Select<Extension, DataType>(ae_, af_);
-            DataType ah_ = context.Operators.SingletonFrom<DataType>(ag_);
-            string ai_ = context.Operators.Convert<string>(ah_);
-            (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? aj_ = (CqlTupleMetadata_HPcCiDPXQfZTXIORThMLfTQDR, ac_, ai_);
-            return aj_;
+            IEnumerable<object> aa_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)m_, y_, z_);
+            object ab_ = context.Operators.SingletonFrom<object>(aa_);
+            (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? ac_ = (CqlTupleMetadata_HPcCiDPXQfZTXIORThMLfTQDR, x_, (string)ab_);
+            return ac_;
         }
 
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> g_ = context.Operators.Select<Extension, (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>((IEnumerable<Extension>)e_, f_);
-        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> h_ = context.Operators.Distinct<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>(g_);
+        IEnumerable<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?> h_ = context.Operators.SelectDistinct<Extension, (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>((IEnumerable<Extension>)f_, g_);
         (CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)? i_ = context.Operators.SingletonFrom<(CqlTupleMetadata, IEnumerable<CqlCode> codes, string display)?>(h_);
         return i_;
     }
@@ -334,43 +311,31 @@ public partial class SupplementalDataElements_3_4_000 : ILibrary, ISingleton<Sup
 
     private CqlCode SDE_Sex_Compute(CqlContext context)
     {
-
-        CqlCode a_() {
-
-            bool b_() {
-                Patient d_ = this.Patient(context);
-                Code<AdministrativeGender> e_ = d_?.GenderElement;
-                AdministrativeGender? f_ = e_?.Value;
-                string g_ = context.Operators.Convert<string>(f_);
-                bool? h_ = context.Operators.Equal(g_, "male");
-                return h_ ?? false;
-            }
-
-
-            bool c_() {
-                Patient i_ = this.Patient(context);
-                Code<AdministrativeGender> j_ = i_?.GenderElement;
-                AdministrativeGender? k_ = j_?.Value;
-                string l_ = context.Operators.Convert<string>(k_);
-                bool? m_ = context.Operators.Equal(l_, "female");
-                return m_ ?? false;
-            }
-
-            if (b_())
-            {
-                return new CqlCode("M", "http://hl7.org/fhir/v3/AdministrativeGender", default, "Male");
-            }
-            else if (c_())
+        Patient a_ = this.Patient(context);
+        Code<AdministrativeGender> b_ = a_?.GenderElement;
+        AdministrativeGender? c_ = b_?.Value;
+        string d_ = context.Operators.Convert<string>(c_);
+        bool? e_ = context.Operators.Equal(d_, "male");
+        if (e_ ?? false)
+        {
+            return new CqlCode("M", "http://hl7.org/fhir/v3/AdministrativeGender", default, "Male");
+        }
+        else
+        {
+            Patient f_ = this.Patient(context);
+            Code<AdministrativeGender> g_ = f_?.GenderElement;
+            AdministrativeGender? h_ = g_?.Value;
+            string i_ = context.Operators.Convert<string>(h_);
+            bool? j_ = context.Operators.Equal(i_, "female");
+            if (j_ ?? false)
             {
                 return new CqlCode("F", "http://hl7.org/fhir/v3/AdministrativeGender", default, "Female");
             }
             else
             {
                 return default;
-            };
+            }
         }
-
-        return a_();
     }
 
 

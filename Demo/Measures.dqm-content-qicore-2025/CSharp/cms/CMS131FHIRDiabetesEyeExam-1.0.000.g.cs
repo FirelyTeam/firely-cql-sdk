@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS131FHIRDiabetesEyeExam", "1.0.000")]
 public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CMS131FHIRDiabetesEyeExam_1_0_000>
 {
@@ -213,21 +213,20 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         bool? m_ = context.Operators.And(j_, l_);
         CqlValueSet n_ = this.Diabetes(context);
         IEnumerable<Condition> o_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        object p_(Condition X) => X as object;
-        IEnumerable<object> q_ = context.Operators.Select<Condition, object>(o_, p_);
-        IEnumerable<object> r_ = Status_1_15_000.Instance.verified(context, q_);
+        Condition p_(Condition X) => X;
+        IEnumerable<Condition> q_ = context.Operators.Select<Condition, Condition>(o_, p_);
+        IEnumerable<Condition> r_ = Status_1_15_000.Instance.verified(context, q_);
 
-        bool? s_(object DiabetesDx) {
-            CqlInterval<CqlDateTime> w_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDx);
-            CqlInterval<CqlDateTime> x_ = this.Measurement_Period(context);
-            bool? y_ = context.Operators.Overlaps(w_, x_, "day");
-            return y_;
+        bool? s_(Condition DiabetesDx) {
+            CqlInterval<CqlDateTime> v_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, DiabetesDx);
+            CqlInterval<CqlDateTime> w_ = this.Measurement_Period(context);
+            bool? x_ = context.Operators.Overlaps(v_, w_, "day");
+            return x_;
         }
 
-        IEnumerable<object> t_ = context.Operators.Where<object>(r_, s_);
-        bool? u_ = context.Operators.Exists<object>(t_);
-        bool? v_ = context.Operators.And(m_, u_);
-        return v_;
+        bool? t_ = context.Operators.WhereAny<Condition>(r_, s_);
+        bool? u_ = context.Operators.And(m_, t_);
+        return u_;
     }
 
 
@@ -255,23 +254,21 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         CqlCode a_ = this.Anophthalmos_of_bilateral_eyes__disorder_(context);
         IEnumerable<CqlCode> b_ = context.Operators.ToList<CqlCode>(a_);
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, b_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<CqlCode> e_ = context.Operators.ToList<CqlCode>(a_);
-        IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> g_ = context.Operators.Union<object>(c_ as IEnumerable<object>, f_ as IEnumerable<object>);
-        IEnumerable<object> h_ = Status_1_15_000.Instance.verified(context, g_);
+        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, b_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> e_ = context.Operators.Union<Condition>(c_, d_);
+        IEnumerable<Condition> f_ = Status_1_15_000.Instance.verified(context, e_);
 
-        bool? i_(object BilateralAbsenceEyes) {
-            CqlInterval<CqlDateTime> l_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BilateralAbsenceEyes);
-            CqlDateTime m_ = context.Operators.Start(l_);
-            CqlInterval<CqlDateTime> n_ = this.Measurement_Period(context);
-            CqlDateTime o_ = context.Operators.End(n_);
-            bool? p_ = context.Operators.SameOrBefore(m_, o_, "day");
-            return p_;
+        bool? g_(Condition BilateralAbsenceEyes) {
+            CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BilateralAbsenceEyes);
+            CqlDateTime j_ = context.Operators.Start(i_);
+            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
+            CqlDateTime l_ = context.Operators.End(k_);
+            bool? m_ = context.Operators.SameOrBefore(j_, l_, "day");
+            return m_;
         }
 
-        IEnumerable<object> j_ = context.Operators.Where<object>(h_, i_);
-        bool? k_ = context.Operators.Exists<object>(j_);
-        return k_;
+        bool? h_ = context.Operators.WhereAny<Condition>(f_, g_);
+        return h_;
     }
 
 
@@ -306,20 +303,19 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
     {
         CqlValueSet a_ = this.Diabetic_Retinopathy(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> e_ = context.Operators.Union<object>(b_ as IEnumerable<object>, d_ as IEnumerable<object>);
-        IEnumerable<object> f_ = Status_1_15_000.Instance.verified(context, e_);
+        IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
+        IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
 
-        bool? g_(object Retinopathy) {
-            CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Retinopathy);
-            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
-            bool? l_ = context.Operators.Overlaps(j_, k_, "day");
-            return l_;
+        bool? f_(Condition Retinopathy) {
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Retinopathy);
+            CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
+            bool? j_ = context.Operators.Overlaps(h_, i_, "day");
+            return j_;
         }
 
-        IEnumerable<object> h_ = context.Operators.Where<object>(f_, g_);
-        bool? i_ = context.Operators.Exists<object>(h_);
-        return i_;
+        bool? g_ = context.Operators.WhereAny<Condition>(e_, f_);
+        return g_;
     }
 
 
@@ -336,17 +332,16 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> c_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, b_);
 
         bool? d_(Observation RetinalExam) {
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-            DataType h_ = RetinalExam?.Effective;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.toInterval(context, i_);
-            bool? k_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(g_, j_, "day");
-            return k_;
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            DataType g_ = RetinalExam?.Effective;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlInterval<CqlDateTime> i_ = QICoreCommon_4_0_000.Instance.toInterval(context, h_);
+            bool? j_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(f_, i_, "day");
+            return j_;
         }
 
-        IEnumerable<Observation> e_ = context.Operators.Where<Observation>(c_, d_);
-        bool? f_ = context.Operators.Exists<Observation>(e_);
-        return f_;
+        bool? e_ = context.Operators.WhereAny<Observation>(c_, d_);
+        return e_;
     }
 
 
@@ -363,22 +358,21 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> c_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, b_);
 
         bool? d_(Observation RetinalExam) {
-            CqlInterval<CqlDateTime> g_ = this.Measurement_Period(context);
-            CqlDateTime h_ = context.Operators.Start(g_);
-            CqlQuantity i_ = context.Operators.Quantity(1m, "year");
-            CqlDateTime j_ = context.Operators.Subtract(h_, i_);
-            CqlDateTime l_ = context.Operators.End(g_);
-            CqlInterval<CqlDateTime> m_ = context.Operators.Interval(j_, l_, true, true);
-            DataType n_ = RetinalExam?.Effective;
-            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
-            CqlInterval<CqlDateTime> p_ = QICoreCommon_4_0_000.Instance.toInterval(context, o_);
-            bool? q_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(m_, p_, "day");
-            return q_;
+            CqlInterval<CqlDateTime> f_ = this.Measurement_Period(context);
+            CqlDateTime g_ = context.Operators.Start(f_);
+            CqlQuantity h_ = context.Operators.Quantity(1m, "year");
+            CqlDateTime i_ = context.Operators.Subtract(g_, h_);
+            CqlDateTime j_ = context.Operators.End(f_);
+            CqlInterval<CqlDateTime> k_ = context.Operators.Interval(i_, j_, true, true);
+            DataType l_ = RetinalExam?.Effective;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, n_, "day");
+            return o_;
         }
 
-        IEnumerable<Observation> e_ = context.Operators.Where<Observation>(c_, d_);
-        bool? f_ = context.Operators.Exists<Observation>(e_);
-        return f_;
+        bool? e_ = context.Operators.WhereAny<Observation>(c_, d_);
+        return e_;
     }
 
 
@@ -396,22 +390,21 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, c_);
 
         bool? e_(Observation AutonomousEyeExam) {
-            DataType h_ = AutonomousEyeExam?.Value;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlValueSet j_ = this.Autonomous_Eye_Exam_Result_or_Finding(context);
-            bool? k_ = context.Operators.ConceptInValueSet(i_ as CqlConcept, j_);
-            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
-            DataType m_ = AutonomousEyeExam?.Effective;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
-            bool? p_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(l_, o_, "day");
-            bool? q_ = context.Operators.And(k_, p_);
-            return q_;
+            DataType g_ = AutonomousEyeExam?.Value;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlValueSet i_ = this.Autonomous_Eye_Exam_Result_or_Finding(context);
+            bool? j_ = context.Operators.ConceptInValueSet(h_ as CqlConcept, i_);
+            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
+            DataType l_ = AutonomousEyeExam?.Effective;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, n_, "day");
+            bool? p_ = context.Operators.And(j_, o_);
+            return p_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        return g_;
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        return f_;
     }
 
 
@@ -429,22 +422,21 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, c_);
 
         bool? e_(Observation LeftEyeRetinopathy) {
-            DataType h_ = LeftEyeRetinopathy?.Value;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlValueSet j_ = this.Diabetic_Retinopathy_Severity_Level(context);
-            bool? k_ = context.Operators.ConceptInValueSet(i_ as CqlConcept, j_);
-            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
-            DataType m_ = LeftEyeRetinopathy?.Effective;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
-            bool? p_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(l_, o_, "day");
-            bool? q_ = context.Operators.And(k_, p_);
-            return q_;
+            DataType g_ = LeftEyeRetinopathy?.Value;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlValueSet i_ = this.Diabetic_Retinopathy_Severity_Level(context);
+            bool? j_ = context.Operators.ConceptInValueSet(h_ as CqlConcept, i_);
+            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
+            DataType l_ = LeftEyeRetinopathy?.Effective;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, n_, "day");
+            bool? p_ = context.Operators.And(j_, o_);
+            return p_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        return g_;
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        return f_;
     }
 
 
@@ -462,22 +454,21 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, c_);
 
         bool? e_(Observation RightEyeRetinopathy) {
-            DataType h_ = RightEyeRetinopathy?.Value;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlValueSet j_ = this.Diabetic_Retinopathy_Severity_Level(context);
-            bool? k_ = context.Operators.ConceptInValueSet(i_ as CqlConcept, j_);
-            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
-            DataType m_ = RightEyeRetinopathy?.Effective;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
-            bool? p_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(l_, o_, "day");
-            bool? q_ = context.Operators.And(k_, p_);
-            return q_;
+            DataType g_ = RightEyeRetinopathy?.Value;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlValueSet i_ = this.Diabetic_Retinopathy_Severity_Level(context);
+            bool? j_ = context.Operators.ConceptInValueSet(h_ as CqlConcept, i_);
+            CqlInterval<CqlDateTime> k_ = this.Measurement_Period(context);
+            DataType l_ = RightEyeRetinopathy?.Effective;
+            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
+            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
+            bool? o_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(k_, n_, "day");
+            bool? p_ = context.Operators.And(j_, o_);
+            return p_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        return g_;
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        return f_;
     }
 
 
@@ -495,29 +486,28 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, c_);
 
         bool? e_(Observation RightEyeNoRetinopathy) {
-            DataType h_ = RightEyeNoRetinopathy?.Value;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlCode j_ = this.No_apparent_retinopathy(context);
-            CqlConcept k_ = context.Operators.ConvertCodeToConcept(j_);
-            bool? l_ = context.Operators.Equivalent(i_ as CqlConcept, k_);
-            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
-            CqlDateTime n_ = context.Operators.Start(m_);
-            CqlQuantity o_ = context.Operators.Quantity(1m, "year");
-            CqlDateTime p_ = context.Operators.Subtract(n_, o_);
-            CqlDateTime r_ = context.Operators.End(m_);
-            CqlDateTime t_ = context.Operators.Subtract(r_, o_);
-            CqlInterval<CqlDateTime> u_ = context.Operators.Interval(p_, t_, true, true);
-            DataType v_ = RightEyeNoRetinopathy?.Effective;
-            object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-            CqlInterval<CqlDateTime> x_ = QICoreCommon_4_0_000.Instance.toInterval(context, w_);
-            bool? y_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(u_, x_, "day");
-            bool? z_ = context.Operators.And(l_, y_);
-            return z_;
+            DataType g_ = RightEyeNoRetinopathy?.Value;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlCode i_ = this.No_apparent_retinopathy(context);
+            CqlConcept j_ = context.Operators.ConvertCodeToConcept(i_);
+            bool? k_ = context.Operators.Equivalent(h_ as CqlConcept, j_);
+            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
+            CqlDateTime m_ = context.Operators.Start(l_);
+            CqlQuantity n_ = context.Operators.Quantity(1m, "year");
+            CqlDateTime o_ = context.Operators.Subtract(m_, n_);
+            CqlDateTime p_ = context.Operators.End(l_);
+            CqlDateTime q_ = context.Operators.Subtract(p_, n_);
+            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, true);
+            DataType s_ = RightEyeNoRetinopathy?.Effective;
+            object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+            CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.toInterval(context, t_);
+            bool? v_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(r_, u_, "day");
+            bool? w_ = context.Operators.And(k_, v_);
+            return w_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        return g_;
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        return f_;
     }
 
 
@@ -535,29 +525,28 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isPhysicalExamPerformed(context, c_);
 
         bool? e_(Observation LeftEyeNoRetinopathy) {
-            DataType h_ = LeftEyeNoRetinopathy?.Value;
-            object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-            CqlCode j_ = this.No_apparent_retinopathy(context);
-            CqlConcept k_ = context.Operators.ConvertCodeToConcept(j_);
-            bool? l_ = context.Operators.Equivalent(i_ as CqlConcept, k_);
-            CqlInterval<CqlDateTime> m_ = this.Measurement_Period(context);
-            CqlDateTime n_ = context.Operators.Start(m_);
-            CqlQuantity o_ = context.Operators.Quantity(1m, "year");
-            CqlDateTime p_ = context.Operators.Subtract(n_, o_);
-            CqlDateTime r_ = context.Operators.End(m_);
-            CqlDateTime t_ = context.Operators.Subtract(r_, o_);
-            CqlInterval<CqlDateTime> u_ = context.Operators.Interval(p_, t_, true, true);
-            DataType v_ = LeftEyeNoRetinopathy?.Effective;
-            object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
-            CqlInterval<CqlDateTime> x_ = QICoreCommon_4_0_000.Instance.toInterval(context, w_);
-            bool? y_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(u_, x_, "day");
-            bool? z_ = context.Operators.And(l_, y_);
-            return z_;
+            DataType g_ = LeftEyeNoRetinopathy?.Value;
+            object h_ = FHIRHelpers_4_4_000.Instance.ToValue(context, g_);
+            CqlCode i_ = this.No_apparent_retinopathy(context);
+            CqlConcept j_ = context.Operators.ConvertCodeToConcept(i_);
+            bool? k_ = context.Operators.Equivalent(h_ as CqlConcept, j_);
+            CqlInterval<CqlDateTime> l_ = this.Measurement_Period(context);
+            CqlDateTime m_ = context.Operators.Start(l_);
+            CqlQuantity n_ = context.Operators.Quantity(1m, "year");
+            CqlDateTime o_ = context.Operators.Subtract(m_, n_);
+            CqlDateTime p_ = context.Operators.End(l_);
+            CqlDateTime q_ = context.Operators.Subtract(p_, n_);
+            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(o_, q_, true, true);
+            DataType s_ = LeftEyeNoRetinopathy?.Effective;
+            object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+            CqlInterval<CqlDateTime> u_ = QICoreCommon_4_0_000.Instance.toInterval(context, t_);
+            bool? v_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(r_, u_, "day");
+            bool? w_ = context.Operators.And(k_, v_);
+            return w_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        return g_;
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        return f_;
     }
 
 
@@ -572,13 +561,13 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         bool? a_ = this.Has_Left_Eye_Retinopathy(context);
         bool? b_ = this.Has_Right_Eye_Retinopathy(context);
         bool? c_ = context.Operators.And(a_, b_);
-        bool? e_ = this.Has_Right_Eye_No_Retinopathy_in_Year_Prior(context);
-        bool? f_ = context.Operators.And(a_, e_);
-        bool? g_ = context.Operators.Or(c_, f_);
-        bool? i_ = this.Has_Left_Eye_No_Retinopathy_in_Year_Prior(context);
-        bool? j_ = context.Operators.And(b_, i_);
-        bool? k_ = context.Operators.Or(g_, j_);
-        return k_;
+        bool? d_ = this.Has_Right_Eye_No_Retinopathy_in_Year_Prior(context);
+        bool? e_ = context.Operators.And(a_, d_);
+        bool? f_ = context.Operators.Or(c_, e_);
+        bool? g_ = this.Has_Left_Eye_No_Retinopathy_in_Year_Prior(context);
+        bool? h_ = context.Operators.And(b_, g_);
+        bool? i_ = context.Operators.Or(f_, h_);
+        return i_;
     }
 
 
@@ -608,17 +597,17 @@ public partial class CMS131FHIRDiabetesEyeExam_1_0_000 : ILibrary, ISingleton<CM
         bool? a_ = this.Diabetic_Retinopathy_Overlapping_Measurement_Period(context);
         bool? b_ = this.Retinal_Exam_in_Measurement_Period(context);
         bool? c_ = context.Operators.And(a_, b_);
-        bool? e_ = context.Operators.Not(a_);
-        bool? f_ = this.Retinal_Exam_in_Measurement_Period_or_Year_Prior(context);
-        bool? g_ = context.Operators.And(e_, f_);
-        bool? h_ = context.Operators.Or(c_, g_);
-        bool? i_ = this.Autonomous_Eye_Exam_in_Measurement_Period(context);
-        bool? j_ = context.Operators.Or(h_, i_);
-        bool? k_ = this.Retinal_Exam_Finding_with_Retinopathy_Severity_Level_in_Measurement_Period(context);
-        bool? l_ = context.Operators.Or(j_, k_);
-        bool? m_ = this.Retinal_Exam_Finding_with_No_Retinopathy_Severity_Level_in_Year_Prior(context);
-        bool? n_ = context.Operators.Or(l_, m_);
-        return n_;
+        bool? d_ = context.Operators.Not(a_);
+        bool? e_ = this.Retinal_Exam_in_Measurement_Period_or_Year_Prior(context);
+        bool? f_ = context.Operators.And(d_, e_);
+        bool? g_ = context.Operators.Or(c_, f_);
+        bool? h_ = this.Autonomous_Eye_Exam_in_Measurement_Period(context);
+        bool? i_ = context.Operators.Or(g_, h_);
+        bool? j_ = this.Retinal_Exam_Finding_with_Retinopathy_Severity_Level_in_Measurement_Period(context);
+        bool? k_ = context.Operators.Or(i_, j_);
+        bool? l_ = this.Retinal_Exam_Finding_with_No_Retinopathy_Severity_Level_in_Year_Prior(context);
+        bool? m_ = context.Operators.Or(k_, l_);
+        return m_;
     }
 
 

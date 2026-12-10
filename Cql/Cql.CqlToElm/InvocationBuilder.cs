@@ -53,9 +53,7 @@ namespace Hl7.Cql.CqlToElm
             var expression = ElmFactory.CreateElmNode(systemFunction, null, newArguments);
             if (!result.Compatible)
             {
-                return expression
-                    .AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments))
-                    .WithResultType(SystemTypes.AnyType);
+                return Failed(expression, result, arguments);
             }
             else
             {
@@ -79,8 +77,10 @@ namespace Hl7.Cql.CqlToElm
                 .Select(cr => cr.Result)
                 .ToArray();
             var expression = ElmFactory.CreateElmNode(result.Function, null, newArguments);
+            // An ambiguous or failed match has no result type to offer: result.Function is only the first
+            // candidate, so typing the expression by it would make every later error about the wrong type.
             if (!result.Compatible)
-                expression.AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments));
+                return Failed(expression, result, arguments);
             if (result.Function is SystemFunction systemFunction)
                 expression = systemFunction.Validate(expression);
             var newResultType = ReplaceGenericType(result.Function.ResultTypeSpecifier!, result.GenericInferences);
@@ -105,7 +105,10 @@ namespace Hl7.Cql.CqlToElm
                 .ToArray();
             var expression = ElmFactory.CreateElmNode(function, library, newArguments);
             if (!result.Compatible)
-                expression.AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments));
+                return Failed(expression, result, arguments);
+            // A system function reached by function syntax gets the same validators as one reached by its operator.
+            if (function is SystemFunction sysFn)
+                expression = sysFn.Validate(expression);
             var newResultType = ReplaceGenericType(function.ResultTypeSpecifier!, result.GenericInferences);
             return expression
                 .WithResultType(newResultType);
@@ -124,13 +127,19 @@ namespace Hl7.Cql.CqlToElm
                     return Invoke(result.Function, library, args);
             }
             else
-            {
-                var expression = ElmFactory.CreateElmNode(result.Function, null, args);
-                if (!result.Compatible)
-                    expression.AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, result.Arguments.Select(a => a.Result).ToArray()));
-                return expression;
-            }
+                return Failed(ElmFactory.CreateElmNode(result.Function, null, args), result, args);
         }
+
+        /// <summary>
+        /// Completes the node built for a match that is not compatible (no overload applies, the call is ambiguous,
+        /// or the argument count is wrong): it reports the match's error and is typed <c>Any</c>, so that
+        /// the diagnostics point at this call instead of cascading from a guessed result type.
+        /// The node is not validated, since its operands were never coerced to a signature that applies.
+        /// </summary>
+        private Expression Failed(Expression expression, SignatureMatchResult result, Expression[] arguments) =>
+            expression
+                .AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments))
+                .WithResultType(SystemTypes.AnyType);
 
 
         #region Generic inference
@@ -187,6 +196,35 @@ namespace Hl7.Cql.CqlToElm
                     }
                 }
             }
+            // Also try the implicit conversion targets of each argument as potential type inferences, and keep
+            // whichever inference is cheapest. This handles cases like Equivalent(FHIR.CodeableConcept, Code), where
+            // both can be implicitly converted to Concept but neither can be directly converted to the other, and
+            // Count(ValueSet), where expanding the value set to List<Code> is cheaper than promoting it to
+            // List<ValueSet>.
+            {
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    var argumentType = arguments[i].resultTypeSpecifier;
+                    var operandType = operands[i].operandTypeSpecifier;
+
+                    foreach (var targetType in CoercionProvider.GetImplicitConversionTargets(argumentType))
+                    {
+                        var inferences = InferGenericArgument(targetType, operandType);
+                        if (inferences.Count > 0 && !inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
+                        {
+                            var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
+                            var cost = replaced.Sum(operand => (int)operand.Cost);
+                            if (cost < lowestCost)
+                            {
+                                lowestCost = cost;
+                                newOperands = replaced;
+                                genericInferences = inferences;
+                            }
+                        }
+                    }
+                }
+            }
+
             if (newOperands != null && genericInferences != null)
             {
                 return new SignatureMatchResult(candidate, newOperands, genericInferences, flags, () => null);
@@ -203,11 +241,51 @@ namespace Hl7.Cql.CqlToElm
                 {
                     newOperands[i] = CoercionProvider.Coerce(arguments[i], operandTypes[i]);
                 }
+
+                // An argument that is Any, or a list or interval of Any, is compatible with a generic operand
+                // without binding its parameter (e.g. Interval<Any> demotes to T through Any). Nothing more
+                // specific is known about such a parameter, so it is bound to Any, and the arguments are coerced
+                // again against the bound operand types so that no unbound parameter reaches the ELM.
+                if (newOperands.All(op => op.Cost != CoercionCost.Incompatible)
+                    && arguments.Any(arg => MentionsAny(arg.resultTypeSpecifier)))
+                {
+                    var unbound = operandTypes
+                        .Take(arguments.Length)
+                        .SelectMany(GenericParameterNames)
+                        .Distinct()
+                        .ToDictionary(name => name, _ => (TypeSpecifier)SystemTypes.AnyType);
+                    if (unbound.Count > 0)
+                    {
+                        newOperands = ReplaceGenericArguments(operandTypes, arguments, unbound);
+                        return new SignatureMatchResult(candidate, newOperands, unbound, flags, () => null);
+                    }
+                }
                 string? error = null;
 
                 return new SignatureMatchResult(candidate, newOperands, EmptyInferences, default, ()=>error);
             }
         }
+
+        /// <summary>
+        /// Whether <paramref name="type"/> is <c>Any</c>, or a list or interval of it, at any depth.
+        /// </summary>
+        private static bool MentionsAny(TypeSpecifier? type) => type switch
+        {
+            ListTypeSpecifier list => MentionsAny(list.elementType),
+            IntervalTypeSpecifier interval => MentionsAny(interval.pointType),
+            _ => type == SystemTypes.AnyType,
+        };
+
+        /// <summary>
+        /// The names of the generic parameters that occur in <paramref name="type"/>.
+        /// </summary>
+        private static IEnumerable<string> GenericParameterNames(TypeSpecifier type) => type switch
+        {
+            ParameterTypeSpecifier generic => [generic.parameterName],
+            ListTypeSpecifier list => GenericParameterNames(list.elementType),
+            IntervalTypeSpecifier interval => GenericParameterNames(interval.pointType),
+            _ => [],
+        };
 
         // At present we are not going to consider generics with mulitple type arguments, as those do not exist in any system functions.
         // We'll leave the type as Dictionary for now for future proofing
@@ -293,6 +371,14 @@ namespace Hl7.Cql.CqlToElm
             var compatible = matches
                 .Where(result => result.Compatible)
                 .ToArray();
+            // A generic match that binds all its generic parameters to Any only because some arguments are the null
+            // literal ranks after another generic match that binds them to an actual type, as in the reference
+            // translator: Coalesce({1}, null, {2}) is a List<Integer>, not an Any. An argument that is typed Any but
+            // may hold a value keeps the Any binding in the running, so Coalesce(1 as Any, {2}) stays an Any.
+            // Non-generic matches are left to the cost ranking below. See #1982 for aligning inference itself with
+            // the reference translator.
+            if (compatible.Any(bindsActualType) && arguments.All(argument => argument.resultTypeSpecifier != SystemTypes.AnyType || argument is Null))
+                compatible = compatible.Where(result => !infersAny(result)).ToArray();
             SignatureMatchResult? candidate;
             if (match(compatible, out candidate))
                 return candidate;
@@ -305,9 +391,14 @@ namespace Hl7.Cql.CqlToElm
                 ()=>Messaging.CouldNotResolveFunction(firstMatch.Function.Name, arguments));
             return result;
 
-            //bool infersAny(SignatureMatchResult result) =>
-            //    result.GenericInferences.Count > 0
-            //    && result.GenericInferences.All(kvp => kvp.Value == SystemTypes.AnyType);
+            // Whether every generic parameter of the match is bound to Any.
+            bool infersAny(SignatureMatchResult result) =>
+                result.GenericInferences.Count > 0
+                && result.GenericInferences.All(kvp => kvp.Value == SystemTypes.AnyType);
+
+            // Whether the match is generic and binds at least one of its parameters to something other than Any.
+            bool bindsActualType(SignatureMatchResult result) =>
+                result.GenericInferences.Count > 0 && !infersAny(result);
 
             bool match(SignatureMatchResult[] matches, [NotNullWhen(true)] out SignatureMatchResult? result)
             {
@@ -318,6 +409,10 @@ namespace Hl7.Cql.CqlToElm
                 if (byCost.Length > 0)
                 {
                     var cheapest = byCost[0].ToArray();
+                    // A library's own function takes precedence over a System one it ties with, as
+                    // SymbolTable.TryResolveFunction lets it replace a System overload of the same signature.
+                    if (cheapest.Length > 1 && cheapest.Where(m => m.Function is not SystemFunction).ToArray() is [var libraryFunction])
+                        cheapest = [libraryFunction];
                     if (cheapest.Length == 1)
                     {
                         result = cheapest[0];

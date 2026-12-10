@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("PalliativeCare", "1.18.000")]
 public partial class PalliativeCare_1_18_000 : ILibrary, ISingleton<PalliativeCare_1_18_000>
 {
@@ -97,126 +97,108 @@ public partial class PalliativeCare_1_18_000 : ILibrary, ISingleton<PalliativeCa
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isAssessmentPerformed(context, c_);
 
         bool? e_(Observation PalliativeAssessment) {
-            DataType af_ = PalliativeAssessment?.Effective;
-            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-            CqlInterval<CqlDateTime> ah_ = QICoreCommon_4_0_000.Instance.toInterval(context, ag_);
-            CqlInterval<CqlDateTime> ai_ = this.Measurement_Period(context);
-            bool? aj_ = context.Operators.Overlaps(ah_, ai_, "day");
-            return aj_;
+            DataType aa_ = PalliativeAssessment?.Effective;
+            object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+            CqlInterval<CqlDateTime> ac_ = QICoreCommon_4_0_000.Instance.toInterval(context, ab_);
+            CqlInterval<CqlDateTime> ad_ = this.Measurement_Period(context);
+            bool? ae_ = context.Operators.Overlaps(ac_, ad_, "day");
+            return ae_;
         }
 
-        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
-        bool? g_ = context.Operators.Exists<Observation>(f_);
-        CqlValueSet h_ = this.Palliative_Care_Diagnosis(context);
-        IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, h_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<object> l_ = context.Operators.Union<object>(i_ as IEnumerable<object>, k_ as IEnumerable<object>);
-        IEnumerable<object> m_ = Status_1_15_000.Instance.verified(context, l_);
+        bool? f_ = context.Operators.WhereAny<Observation>(d_, e_);
+        CqlValueSet g_ = this.Palliative_Care_Diagnosis(context);
+        IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
+        IEnumerable<Condition> i_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, g_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+        IEnumerable<Condition> j_ = context.Operators.Union<Condition>(h_, i_);
+        IEnumerable<Condition> k_ = Status_1_15_000.Instance.verified(context, j_);
 
-        bool? n_(object PalliativeDiagnosis) {
-            CqlInterval<CqlDateTime> ak_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, PalliativeDiagnosis);
-            CqlInterval<CqlDateTime> al_ = this.Measurement_Period(context);
-            bool? am_ = context.Operators.Overlaps(ak_, al_, "day");
-            return am_;
+        bool? l_(Condition PalliativeDiagnosis) {
+            CqlInterval<CqlDateTime> af_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, PalliativeDiagnosis);
+            CqlInterval<CqlDateTime> ag_ = this.Measurement_Period(context);
+            bool? ah_ = context.Operators.Overlaps(af_, ag_, "day");
+            return ah_;
         }
 
-        IEnumerable<object> o_ = context.Operators.Where<object>(m_, n_);
-        bool? p_ = context.Operators.Exists<object>(o_);
-        bool? q_ = context.Operators.Or(g_, p_);
-        CqlValueSet r_ = this.Palliative_Care_Encounter(context);
-        IEnumerable<Encounter> s_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, r_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
-        IEnumerable<Encounter> t_ = Status_1_15_000.Instance.isEncounterPerformed(context, s_);
+        bool? m_ = context.Operators.WhereAny<Condition>(k_, l_);
+        bool? n_ = context.Operators.Or(f_, m_);
+        CqlValueSet o_ = this.Palliative_Care_Encounter(context);
+        IEnumerable<Encounter> p_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, o_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
+        IEnumerable<Encounter> q_ = Status_1_15_000.Instance.isEncounterPerformed(context, p_);
 
-        bool? u_(Encounter PalliativeEncounter) {
-            Period an_ = PalliativeEncounter?.Period;
-            CqlInterval<CqlDateTime> ao_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, an_);
-            CqlInterval<CqlDateTime> ap_ = this.Measurement_Period(context);
-            bool? aq_ = context.Operators.Overlaps(ao_, ap_, "day");
-            return aq_;
+        bool? r_(Encounter PalliativeEncounter) {
+            Period ai_ = PalliativeEncounter?.Period;
+            CqlInterval<CqlDateTime> aj_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ai_);
+            CqlInterval<CqlDateTime> ak_ = this.Measurement_Period(context);
+            bool? al_ = context.Operators.Overlaps(aj_, ak_, "day");
+            return al_;
         }
 
-        IEnumerable<Encounter> v_ = context.Operators.Where<Encounter>(t_, u_);
-        bool? w_ = context.Operators.Exists<Encounter>(v_);
-        bool? x_ = context.Operators.Or(q_, w_);
-        CqlValueSet y_ = this.Palliative_Care_Intervention(context);
-        IEnumerable<Procedure> z_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, y_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
-        IEnumerable<Procedure> aa_ = Status_1_15_000.Instance.isInterventionPerformed(context, z_);
+        bool? s_ = context.Operators.WhereAny<Encounter>(q_, r_);
+        bool? t_ = context.Operators.Or(n_, s_);
+        CqlValueSet u_ = this.Palliative_Care_Intervention(context);
+        IEnumerable<Procedure> v_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, u_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
+        IEnumerable<Procedure> w_ = Status_1_15_000.Instance.isInterventionPerformed(context, v_);
 
-        bool? ab_(Procedure PalliativeIntervention) {
-
-            object ar_() {
-
-                bool av_() {
-                    DataType az_ = PalliativeIntervention?.Performed;
-                    object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-                    bool bb_ = ba_ is CqlDateTime;
-                    return bb_;
-                }
-
-
-                bool aw_() {
-                    DataType bc_ = PalliativeIntervention?.Performed;
-                    object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                    bool be_ = bd_ is CqlInterval<CqlDateTime>;
-                    return be_;
-                }
-
-
-                bool ax_() {
-                    DataType bf_ = PalliativeIntervention?.Performed;
-                    object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
-                    bool bh_ = bg_ is CqlQuantity;
-                    return bh_;
-                }
-
-
-                bool ay_() {
-                    DataType bi_ = PalliativeIntervention?.Performed;
-                    object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
-                    bool bk_ = bj_ is CqlInterval<CqlQuantity>;
-                    return bk_;
-                }
-
-                if (av_())
+        bool? x_(Procedure PalliativeIntervention) {
+            object am_;
+            DataType aq_ = PalliativeIntervention?.Performed;
+            object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
+            bool as_ = ar_ is CqlDateTime;
+            if (as_)
+            {
+                DataType at_ = PalliativeIntervention?.Performed;
+                object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
+                am_ = au_ as CqlDateTime;
+            }
+            else
+            {
+                DataType av_ = PalliativeIntervention?.Performed;
+                object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
+                bool ax_ = aw_ is CqlQuantity;
+                if (ax_)
                 {
-                    DataType bl_ = PalliativeIntervention?.Performed;
-                    object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                    return (bm_ as CqlDateTime) as object;
-                }
-                else if (aw_())
-                {
-                    DataType bn_ = PalliativeIntervention?.Performed;
-                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                    return (bo_ as CqlInterval<CqlDateTime>) as object;
-                }
-                else if (ax_())
-                {
-                    DataType bp_ = PalliativeIntervention?.Performed;
-                    object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                    return (bq_ as CqlQuantity) as object;
-                }
-                else if (ay_())
-                {
-                    DataType br_ = PalliativeIntervention?.Performed;
-                    object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-                    return (bs_ as CqlInterval<CqlQuantity>) as object;
+                    DataType ay_ = PalliativeIntervention?.Performed;
+                    object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
+                    am_ = az_ as CqlQuantity;
                 }
                 else
                 {
-                    return null;
-                };
+                    DataType ba_ = PalliativeIntervention?.Performed;
+                    object bb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ba_);
+                    bool bc_ = bb_ is CqlInterval<CqlDateTime>;
+                    if (bc_)
+                    {
+                        DataType bd_ = PalliativeIntervention?.Performed;
+                        object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
+                        am_ = be_ as CqlInterval<CqlDateTime>;
+                    }
+                    else
+                    {
+                        DataType bf_ = PalliativeIntervention?.Performed;
+                        object bg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bf_);
+                        bool bh_ = bg_ is CqlInterval<CqlQuantity>;
+                        if (bh_)
+                        {
+                            DataType bi_ = PalliativeIntervention?.Performed;
+                            object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
+                            am_ = bj_ as CqlInterval<CqlQuantity>;
+                        }
+                        else
+                        {
+                            am_ = null;
+                        }
+                    }
+                }
             }
-
-            CqlInterval<CqlDateTime> as_ = QICoreCommon_4_0_000.Instance.toInterval(context, ar_());
-            CqlInterval<CqlDateTime> at_ = this.Measurement_Period(context);
-            bool? au_ = context.Operators.Overlaps(as_, at_, "day");
-            return au_;
+            CqlInterval<CqlDateTime> an_ = QICoreCommon_4_0_000.Instance.toInterval(context, am_);
+            CqlInterval<CqlDateTime> ao_ = this.Measurement_Period(context);
+            bool? ap_ = context.Operators.Overlaps(an_, ao_, "day");
+            return ap_;
         }
 
-        IEnumerable<Procedure> ac_ = context.Operators.Where<Procedure>(aa_, ab_);
-        bool? ad_ = context.Operators.Exists<Procedure>(ac_);
-        bool? ae_ = context.Operators.Or(x_, ad_);
-        return ae_;
+        bool? y_ = context.Operators.WhereAny<Procedure>(w_, x_);
+        bool? z_ = context.Operators.Or(t_, y_);
+        return z_;
     }
 
 

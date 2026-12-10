@@ -1,19 +1,18 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project>
 
 	<PropertyGroup>
 		<!-- ## Compiler settings -->
 		<Nullable>enable</Nullable>
-		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-		<LangVersion>latest</LangVersion>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<TargetFrameworks>net10.0</TargetFrameworks>
+		<!-- Pinned rather than 'latest': 'latest' is compiler-wide, not per-target-framework, so it
+		     resolves to whatever the installed SDK supports and can differ between machines. Raise
+		     this together with the target framework. A multi-target matrix needs one Condition'd
+		     LangVersion per framework rather than a single value. -->
+		<LangVersion>14.0</LangVersion>
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<!--
-			Keep FirelyNetVersion in sync between cql-base.props and cql-demo.props and README.md
-			The version must be the same as FirelyNetVersion in https://github.com/FirelyTeam/Vonk/blob/develop/src/Vonk.props
-			-->
-		<FirelyNetVersion>6.2.0</FirelyNetVersion>
-
 		<!-- https://hl7.org/fhir/R4/ -->
 		<FhirRelease>R4</FhirRelease>
 		<DefineConstants Condition="'$(FhirRelease)'!=''">$(DefineConstants);FhirRelease$(FhirRelease)</DefineConstants>
@@ -48,7 +47,7 @@
 		metadata, just define 'JETBRAINS_ANNOTATIONS' conditional compilation symbol in your projects.
 		see more: https://www.nuget.org/packages/JetBrains.Annotations/
 		-->
-		<PackageReference Include="JetBrains.Annotations" Version="2024.3.0" />
+		<PackageReference Include="JetBrains.Annotations" />
 	</ItemGroup>
 
 </Project>

@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("NCQAPalliativeCare", "1.0.0")]
 public partial class NCQAPalliativeCare_1_0_0 : ILibrary, ISingleton<NCQAPalliativeCare_1_0_0>
 {
@@ -59,100 +59,93 @@ public partial class NCQAPalliativeCare_1_0_0 : ILibrary, ISingleton<NCQAPalliat
         IEnumerable<Observation> b_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Observation"));
 
         bool? c_(Observation PalliativeAssessment) {
-            DataType ab_ = PalliativeAssessment?.Effective;
-            CqlInterval<CqlDateTime> ac_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, ab_);
-            CqlDateTime ad_ = context.Operators.Start(ac_);
-            CqlDate ae_ = context.Operators.DateFrom(ad_);
-            CqlInterval<CqlDateTime> ag_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, ab_);
-            CqlDateTime ah_ = context.Operators.End(ag_);
-            CqlDate ai_ = context.Operators.DateFrom(ah_);
-            CqlInterval<CqlDate> aj_ = context.Operators.Interval(ae_, ai_, true, true);
-            CqlDateTime ak_ = context.Operators.Start(Period);
-            CqlDate al_ = context.Operators.DateFrom(ak_);
-            CqlDateTime am_ = context.Operators.End(Period);
-            CqlDate an_ = context.Operators.DateFrom(am_);
-            CqlInterval<CqlDate> ao_ = context.Operators.Interval(al_, an_, true, true);
-            bool? ap_ = context.Operators.Overlaps(aj_, ao_, (string)default);
-            return ap_;
+            DataType x_ = PalliativeAssessment?.Effective;
+            CqlInterval<CqlDateTime> y_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, x_);
+            CqlDateTime z_ = context.Operators.Start(y_);
+            CqlDate aa_ = context.Operators.DateFrom(z_);
+            CqlDateTime ab_ = context.Operators.End(y_);
+            CqlDate ac_ = context.Operators.DateFrom(ab_);
+            CqlInterval<CqlDate> ad_ = context.Operators.Interval(aa_, ac_, true, true);
+            CqlDateTime ae_ = context.Operators.Start(Period);
+            CqlDate af_ = context.Operators.DateFrom(ae_);
+            CqlDateTime ag_ = context.Operators.End(Period);
+            CqlDate ah_ = context.Operators.DateFrom(ag_);
+            CqlInterval<CqlDate> ai_ = context.Operators.Interval(af_, ah_, true, true);
+            bool? aj_ = context.Operators.Overlaps(ad_, ai_, (string)default);
+            return aj_;
         }
 
-        IEnumerable<Observation> d_ = context.Operators.Where<Observation>(b_, c_);
-        bool? e_ = context.Operators.Exists<Observation>(d_);
-        CqlValueSet f_ = this.Palliative_Care_Encounter(context);
-        IEnumerable<Encounter> g_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, f_, default, "http://hl7.org/fhir/StructureDefinition/Encounter"));
-        IEnumerable<Encounter> h_ = NCQAStatus_1_0_0.Instance.Finished_Encounter(context, g_);
+        bool? d_ = context.Operators.WhereAny<Observation>(b_, c_);
+        CqlValueSet e_ = this.Palliative_Care_Encounter(context);
+        IEnumerable<Encounter> f_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/StructureDefinition/Encounter"));
+        IEnumerable<Encounter> g_ = NCQAStatus_1_0_0.Instance.Finished_Encounter(context, f_);
 
-        bool? i_(Encounter PalliativeEncounter) {
-            Period aq_ = PalliativeEncounter?.Period;
-            CqlInterval<CqlDateTime> ar_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, aq_ as object);
-            CqlDateTime as_ = context.Operators.Start(ar_);
-            CqlDate at_ = context.Operators.DateFrom(as_);
-            CqlInterval<CqlDateTime> av_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, aq_ as object);
-            CqlDateTime aw_ = context.Operators.End(av_);
-            CqlDate ax_ = context.Operators.DateFrom(aw_);
-            CqlInterval<CqlDate> ay_ = context.Operators.Interval(at_, ax_, true, true);
-            CqlDateTime az_ = context.Operators.Start(Period);
+        bool? h_(Encounter PalliativeEncounter) {
+            Period ak_ = PalliativeEncounter?.Period;
+            CqlInterval<CqlDateTime> al_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, ak_);
+            CqlDateTime am_ = context.Operators.Start(al_);
+            CqlDate an_ = context.Operators.DateFrom(am_);
+            CqlDateTime ao_ = context.Operators.End(al_);
+            CqlDate ap_ = context.Operators.DateFrom(ao_);
+            CqlInterval<CqlDate> aq_ = context.Operators.Interval(an_, ap_, true, true);
+            CqlDateTime ar_ = context.Operators.Start(Period);
+            CqlDate as_ = context.Operators.DateFrom(ar_);
+            CqlDateTime at_ = context.Operators.End(Period);
+            CqlDate au_ = context.Operators.DateFrom(at_);
+            CqlInterval<CqlDate> av_ = context.Operators.Interval(as_, au_, true, true);
+            bool? aw_ = context.Operators.Overlaps(aq_, av_, (string)default);
+            return aw_;
+        }
+
+        bool? i_ = context.Operators.WhereAny<Encounter>(g_, h_);
+        bool? j_ = context.Operators.Or(d_, i_);
+        CqlValueSet k_ = this.Palliative_Care_Intervention(context);
+        IEnumerable<Procedure> l_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, k_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
+        IEnumerable<Procedure> m_ = NCQAStatus_1_0_0.Instance.Completed_or_Ongoing_Procedure(context, l_);
+
+        bool? n_(Procedure PalliativeIntervention) {
+            DataType ax_ = PalliativeIntervention?.Performed;
+            CqlInterval<CqlDateTime> ay_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, ax_);
+            CqlDateTime az_ = context.Operators.Start(ay_);
             CqlDate ba_ = context.Operators.DateFrom(az_);
-            CqlDateTime bb_ = context.Operators.End(Period);
+            CqlDateTime bb_ = context.Operators.End(ay_);
             CqlDate bc_ = context.Operators.DateFrom(bb_);
             CqlInterval<CqlDate> bd_ = context.Operators.Interval(ba_, bc_, true, true);
-            bool? be_ = context.Operators.Overlaps(ay_, bd_, (string)default);
-            return be_;
+            CqlDateTime be_ = context.Operators.Start(Period);
+            CqlDate bf_ = context.Operators.DateFrom(be_);
+            CqlDateTime bg_ = context.Operators.End(Period);
+            CqlDate bh_ = context.Operators.DateFrom(bg_);
+            CqlInterval<CqlDate> bi_ = context.Operators.Interval(bf_, bh_, true, true);
+            bool? bj_ = context.Operators.Overlaps(bd_, bi_, (string)default);
+            return bj_;
         }
 
-        IEnumerable<Encounter> j_ = context.Operators.Where<Encounter>(h_, i_);
-        bool? k_ = context.Operators.Exists<Encounter>(j_);
-        bool? l_ = context.Operators.Or(e_, k_);
-        CqlValueSet m_ = this.Palliative_Care_Intervention(context);
-        IEnumerable<Procedure> n_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, m_, default, "http://hl7.org/fhir/StructureDefinition/Procedure"));
-        IEnumerable<Procedure> o_ = NCQAStatus_1_0_0.Instance.Completed_or_Ongoing_Procedure(context, n_);
+        bool? o_ = context.Operators.WhereAny<Procedure>(m_, n_);
+        bool? p_ = context.Operators.Or(j_, o_);
+        CqlCode q_ = this.Encounter_for_palliative_care(context);
+        IEnumerable<CqlCode> r_ = context.Operators.ToList<CqlCode>(q_);
+        IEnumerable<Condition> s_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, r_, "http://hl7.org/fhir/StructureDefinition/Condition"));
+        IEnumerable<Condition> t_ = NCQAStatus_1_0_0.Instance.Active_Condition(context, s_);
 
-        bool? p_(Procedure PalliativeIntervention) {
-            DataType bf_ = PalliativeIntervention?.Performed;
-            CqlInterval<CqlDateTime> bg_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, bf_);
-            CqlDateTime bh_ = context.Operators.Start(bg_);
-            CqlDate bi_ = context.Operators.DateFrom(bh_);
-            CqlInterval<CqlDateTime> bk_ = NCQAFHIRBase_1_0_0.Instance.Normalize_Interval(context, bf_);
-            CqlDateTime bl_ = context.Operators.End(bk_);
+        bool? u_(Condition PalliativeDiagnosis) {
+            CqlInterval<CqlDateTime> bk_ = NCQAFHIRBase_1_0_0.Instance.Prevalence_Period(context, PalliativeDiagnosis);
+            CqlDateTime bl_ = context.Operators.Start(bk_);
             CqlDate bm_ = context.Operators.DateFrom(bl_);
-            CqlInterval<CqlDate> bn_ = context.Operators.Interval(bi_, bm_, true, true);
-            CqlDateTime bo_ = context.Operators.Start(Period);
-            CqlDate bp_ = context.Operators.DateFrom(bo_);
-            CqlDateTime bq_ = context.Operators.End(Period);
+            CqlDateTime bn_ = context.Operators.End(bk_);
+            CqlDate bo_ = context.Operators.DateFrom(bn_);
+            CqlInterval<CqlDate> bp_ = context.Operators.Interval(bm_, bo_, true, true);
+            CqlDateTime bq_ = context.Operators.Start(Period);
             CqlDate br_ = context.Operators.DateFrom(bq_);
-            CqlInterval<CqlDate> bs_ = context.Operators.Interval(bp_, br_, true, true);
-            bool? bt_ = context.Operators.Overlaps(bn_, bs_, (string)default);
-            return bt_;
+            CqlDateTime bs_ = context.Operators.End(Period);
+            CqlDate bt_ = context.Operators.DateFrom(bs_);
+            CqlInterval<CqlDate> bu_ = context.Operators.Interval(br_, bt_, true, true);
+            bool? bv_ = context.Operators.Overlaps(bp_, bu_, (string)default);
+            return bv_;
         }
 
-        IEnumerable<Procedure> q_ = context.Operators.Where<Procedure>(o_, p_);
-        bool? r_ = context.Operators.Exists<Procedure>(q_);
-        bool? s_ = context.Operators.Or(l_, r_);
-        CqlCode t_ = this.Encounter_for_palliative_care(context);
-        IEnumerable<CqlCode> u_ = context.Operators.ToList<CqlCode>(t_);
-        IEnumerable<Condition> v_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, u_, "http://hl7.org/fhir/StructureDefinition/Condition"));
-        IEnumerable<Condition> w_ = NCQAStatus_1_0_0.Instance.Active_Condition(context, v_);
-
-        bool? x_(Condition PalliativeDiagnosis) {
-            CqlInterval<CqlDateTime> bu_ = NCQAFHIRBase_1_0_0.Instance.Prevalence_Period(context, PalliativeDiagnosis);
-            CqlDateTime bv_ = context.Operators.Start(bu_);
-            CqlDate bw_ = context.Operators.DateFrom(bv_);
-            CqlDateTime by_ = context.Operators.End(bu_);
-            CqlDate bz_ = context.Operators.DateFrom(by_);
-            CqlInterval<CqlDate> ca_ = context.Operators.Interval(bw_, bz_, true, true);
-            CqlDateTime cb_ = context.Operators.Start(Period);
-            CqlDate cc_ = context.Operators.DateFrom(cb_);
-            CqlDateTime cd_ = context.Operators.End(Period);
-            CqlDate ce_ = context.Operators.DateFrom(cd_);
-            CqlInterval<CqlDate> cf_ = context.Operators.Interval(cc_, ce_, true, true);
-            bool? cg_ = context.Operators.Overlaps(ca_, cf_, (string)default);
-            return cg_;
-        }
-
-        IEnumerable<Condition> y_ = context.Operators.Where<Condition>(w_, x_);
-        bool? z_ = context.Operators.Exists<Condition>(y_);
-        bool? aa_ = context.Operators.Or(s_, z_);
-        return aa_;
+        bool? v_ = context.Operators.WhereAny<Condition>(t_, u_);
+        bool? w_ = context.Operators.Or(p_, v_);
+        return w_;
     }
 
 

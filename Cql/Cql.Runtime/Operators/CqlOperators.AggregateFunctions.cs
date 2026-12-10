@@ -15,6 +15,19 @@ namespace Hl7.Cql.Operators
 {
     internal partial class CqlOperators
     {
+        /// <summary>
+        /// Reports quantities whose units the aggregate does not bring to a common unit, and answers null: "a CQL
+        /// implementation must respect units and return null if it is not capable of normalizing the quantities
+        /// involved in a given expression to a common unit. Implementations should issue a run-time warning in these
+        /// cases as well" (CQL 1.5.3 Errata 2, Chapter 2 - Author's Guide, section "Clinical Operators", "Quantity
+        /// Operators").
+        /// </summary>
+        private CqlQuantity? InconsistentUnits(object source, string code, string operation)
+        {
+            Message(source, code, "Warning", $"Ignored inconsistent units errors from {operation}, returned null.");
+            return null;
+        }
+
         #region AllTrue
         public bool? AllTrue(IEnumerable<bool?> argument)
         {
@@ -69,24 +82,76 @@ namespace Hl7.Cql.Operators
 
         #region Avg
 
-        public decimal? Avg(IEnumerable<decimal?>? argument)
+        public decimal? Avg(IEnumerable<decimal?>? argument) =>
+            argument == null ? null : Average(argument, new { argument }, "type decimal average");
+
+        public CqlQuantity? Avg(IEnumerable<CqlQuantity?>? argument)
         {
             if (argument == null)
                 return null;
-            else
+
+            if (CommonUnitValues(argument, "CqlOperators.AggregateFunctions.Avg", "type CqlQuantity average") is not var (values, unit))
+                return null;
+            return Average(values, new { argument }, "type CqlQuantity average") is { } average
+                ? new CqlQuantity(average, unit)
+                : null;
+        }
+
+        /// <summary>
+        /// The average of the values that are not null, or <see langword="null"/> when there are none or when the
+        /// total or the average cannot be represented, which is reported for <paramref name="source"/>.
+        /// </summary>
+        private decimal? Average(IEnumerable<decimal?> values, object source, string operation)
+        {
+            // One walk of the source: the emptiness test, the total and the count all come out of the same pass.
+            decimal total = 0;
+            var count = 0;
+            foreach (var value in values)
             {
-                var noNulls = argument
-                    .Where(x => x.HasValue)
-                    .Select(x => x!.Value);
-
-                if (!noNulls.Any())
-                    return null;
-
-                decimal total = 0;
-                foreach (decimal val in noNulls)
-                    total += val;
-                return total / noNulls.Count();
+                if (value.HasValue)
+                {
+                    if (OverflowGuard.Add(total, value.Value) is not { } next)
+                        return Overflowed<decimal?>(source, "CqlOperators.AggregateFunctions.Avg", operation);
+                    total = next;
+                    count++;
+                }
             }
+
+            if (count == 0)
+                return null;
+
+            // The quotient of a total by a count of at least one is no larger than the total, so it cannot
+            // overflow; a nonzero quotient too small in magnitude to represent underflows.
+            return OverflowGuard.Divide(total, count)
+                ?? Overflowed<decimal?>(source, "CqlOperators.AggregateFunctions.Avg", operation);
+        }
+
+        /// <summary>
+        /// The values of the quantities that have one, and the unit they share; or <see langword="null"/> when there
+        /// are none, or when their units differ, which is reported as a warning. A quantity without a unit has the
+        /// unit <c>'1'</c>.
+        /// </summary>
+        private (List<decimal?> Values, string Unit)? CommonUnitValues(IEnumerable<CqlQuantity?> source, string code, string operation)
+        {
+            var values = new List<decimal?>();
+            string? unit = null;
+            foreach (var quantity in source)
+            {
+                if (quantity is not { value: { } value, unit: var quantityUnit })
+                    continue;
+
+                quantityUnit ??= "1";
+                unit ??= quantityUnit;
+                if (unit != quantityUnit)
+                {
+                    InconsistentUnits(new { source }, code, operation);
+                    return null;
+                }
+
+                values.Add(value);
+            }
+
+            return unit is null ? null : (values, unit);
         }
 
         #endregion
@@ -94,7 +159,7 @@ namespace Hl7.Cql.Operators
         #region Count
 
         public int? Count<T>(IEnumerable<T>? source) =>
-            source == null ? null : source.Where(t => t != null).Count();
+            source == null ? 0 : source.Where(t => t != null).Count();
 
         #endregion
 
@@ -105,22 +170,40 @@ namespace Hl7.Cql.Operators
             if (argument == null) return null;
             else
             {
-                decimal product = 0;
-                bool AllNull = true;
+                // Seeding with the multiplicative identity keeps a genuine 0 element in the product. The previous
+                // "product == 0 means uninitialized" idiom dropped such an element while still counting it, so a
+                // list containing a zero got a non-zero geometric mean.
+                decimal product = 1m;
+                var nonNullCount = 0;
                 foreach (decimal? d in argument)
                 {
                     if (d != null)
                     {
-                        if (product == 0) product = d.Value;
-                        else product *= d.Value;
-                        AllNull = false;
+                        // A product outside Decimal's range, or a product of nonzero values too small in magnitude to
+                        // represent, means Product(X) cannot be represented and neither can Power of it. Per the spec (§9.B) Power: if the result cannot be represented, the result is
+                        // null. The geometric mean of such a list can still be representable - the product is
+                        // accumulated in Decimal - so the warning keeps the null visible in the evaluation log rather
+                        // than letting it pass as an ordinary result.
+                        if (OverflowGuard.Multiply(product, d.Value) is not { } next)
+                            return Overflowed<decimal?>(new { argument }, "CqlOperators.AggregateFunctions.GeometricMean", "decimal geometric mean product");
+                        product = next;
+                        nonNullCount++;
                     }
                 }
-                if (AllNull == true) return null;
+                if (nonNullCount == 0) return null;
                 else
                 {
-                    double count = 1.0 / argument.Count();
-                    return (decimal)Math.Pow((double)product, count);
+                    // The spec (§9.B) defines this as Power(Product(X), 1 / Count(X)), and CQL's Count is the number
+                    // of non-null elements - which the loop above already has, where reading argument.Count() here
+                    // both walked the source a second time and counted the nulls the product skipped.
+                    double count = 1.0 / nonNullCount;
+                    double result = Math.Pow((double)product, count);
+                    // Per the spec (§9.B) Power: if the result cannot be represented, the result is null. A negative
+                    // product under a fractional root has no real value (Math.Pow gives NaN), and a result outside
+                    // Decimal's range is not representable either; both are null rather than an OverflowException
+                    // out of the cast.
+                    return OverflowGuard.ToDecimal(result)
+                        ?? Overflowed<decimal?>(new { argument, product, result }, "CqlOperators.AggregateFunctions.GeometricMean", "decimal geometric mean result");
                 }
             }
         }
@@ -181,121 +264,94 @@ namespace Hl7.Cql.Operators
 
 
 
+        // The three overloads share one shape: collect the non-null values in a single pass, sort them into a new
+        // list, and read the middle out of that sorted list by index. Reading the odd-length median out of the
+        // original source instead - as this used to - walks the source a second time and indexes into a sequence
+        // that is neither sorted nor stripped of its nulls, so it returns an arbitrary element rather than the
+        // median. The even-count midpoint of the Integer and Long overloads is taken in a wider type: summing the
+        // two middle values first overflows for values near the type's maximum, which wraps silently in C#'s
+        // default unchecked context and turns the median of two large values into a negative one.
+
         public decimal? Median(IEnumerable<decimal?> source)
         {
             if (source == null)
-            {
                 return null;
-            }
-            else
-            {
-                var nonNull = source.Where(d => d.HasValue).ToList();
-                if (nonNull.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    var sortedList = nonNull
-                        .Select(d => d!.Value)
-                        .OrderBy(d => d)
-                        .ToList();
-                    // check if the 1 bit is set or not.  if not, number is even
-                    var isEven = (sortedList.Count & 1) == 0;
-                    // shift by 1 to divide by 2
-                    var middle = sortedList.Count() >> 1;
-                    if (isEven)
-                    {
-                        var a = sortedList.ElementAt(middle);
-                        var b = sortedList.ElementAt(middle - 1);
-                        // can't shift decimals so use division
-                        return (a + b) / 2m;
-                    }
-                    else
-                    {
-                        return source.ElementAt(middle);
-                    }
 
-                }
-            }
+            var sorted = SortedNonNullValues(source);
+            if (sorted.Count == 0)
+                return null;
+
+            // check if the 1 bit is set or not.  if not, number is even
+            var isEven = (sorted.Count & 1) == 0;
+            // shift by 1 to divide by 2
+            var middle = sorted.Count >> 1;
+            return isEven ? Midpoint(sorted[middle - 1], sorted[middle]) : sorted[middle];
         }
+
+        /// <summary>
+        /// The midpoint of two decimals, <paramref name="low"/> not above <paramref name="high"/>. Two values whose sum
+        /// leaves the Decimal range have the same sign, so their difference fits, and the midpoint is taken from the lower
+        /// value instead; it lies between the two values and so is always representable.
+        /// </summary>
+        private static decimal Midpoint(decimal low, decimal high) =>
+            OverflowGuard.Add(low, high) is { } sum ? sum / 2m : low + (high - low) / 2m;
 
         public int? Median(IEnumerable<int?> source)
         {
             if (source == null)
-            {
                 return null;
-            }
-            else
-            {
-                var nonNull = source.Where(d => d.HasValue).ToList();
-                if (nonNull.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    var sortedList = nonNull
-                        .Select(d => d!.Value)
-                        .OrderBy(d => d)
-                        .ToList();
-                    // check if the 1 bit is set or not.  if not, number is even
-                    var isEven = (sortedList.Count & 1) == 0;
-                    // shift by 1 to divide by 2
-                    var middle = sortedList.Count() >> 1;
-                    if (isEven)
-                    {
-                        var a = sortedList.ElementAt(middle);
-                        var b = sortedList.ElementAt(middle - 1);
-                        // can't shift decimals so use division
-                        return (a + b) / 2;
-                    }
-                    else
-                    {
-                        return source.ElementAt(middle);
-                    }
 
-                }
-            }
+            var sorted = SortedNonNullValues(source);
+            if (sorted.Count == 0)
+                return null;
+
+            var isEven = (sorted.Count & 1) == 0;
+            var middle = sorted.Count >> 1;
+            // long holds the sum of any two int values, so the midpoint truncates towards zero exactly as an int
+            // division of a non-overflowing sum does.
+            return isEven ? (int)(((long)sorted[middle] + sorted[middle - 1]) / 2L) : sorted[middle];
         }
 
         public long? Median(IEnumerable<long?> source)
         {
             if (source == null)
-            {
                 return null;
-            }
-            else
-            {
-                var nonNull = source.Where(d => d.HasValue).ToList();
-                if (nonNull.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    var sortedList = nonNull
-                        .Select(d => d!.Value)
-                        .OrderBy(d => d)
-                        .ToList();
-                    // check if the 1 bit is set or not.  if not, number is even
-                    var isEven = (sortedList.Count & 1) == 0;
-                    // shift by 1 to divide by 2
-                    var middle = sortedList.Count() >> 1;
-                    if (isEven)
-                    {
-                        var a = sortedList.ElementAt(middle);
-                        var b = sortedList.ElementAt(middle - 1);
-                        // can't shift decimals so use division
-                        return (a + b) / 2L;
-                    }
-                    else
-                    {
-                        return source.ElementAt(middle);
-                    }
 
-                }
+            var sorted = SortedNonNullValues(source);
+            if (sorted.Count == 0)
+                return null;
+
+            var isEven = (sorted.Count & 1) == 0;
+            var middle = sorted.Count >> 1;
+            // decimal holds the sum of any two long values exactly, and the cast back truncates towards zero exactly
+            // as a long division of a non-overflowing sum does.
+            return isEven ? (long)(((decimal)sorted[middle] + sorted[middle - 1]) / 2m) : sorted[middle];
+        }
+
+        public CqlQuantity? Median(IEnumerable<CqlQuantity?>? source)
+        {
+            if (source == null)
+                return null;
+
+            if (CommonUnitValues(source, "CqlOperators.AggregateFunctions.Median", "type CqlQuantity median") is not var (values, unit))
+                return null;
+            return Median(values) is { } median ? new CqlQuantity(median, unit) : null;
+        }
+
+        private static List<T> SortedNonNullValues<T>(IEnumerable<T?> source)
+            where T : struct, IComparable<T>
+        {
+            var values = new List<T>();
+            foreach (var value in source)
+            {
+                if (value.HasValue)
+                    values.Add(value.Value);
             }
+
+            // OrderBy rather than List<T>.Sort: the in-place sort is unstable, and for decimals two equal values
+            // can differ in scale (1.0m vs 1.000m), so an unstable sort could change which representation the
+            // median reports depending on input size and layout.
+            return values.OrderBy(static v => v).ToList();
         }
 
 
@@ -358,6 +414,7 @@ namespace Hl7.Cql.Operators
             {
                 var nonNull = source
                     .Where(d => d.HasValue)
+                    .Select(d => d!.Value)
                     .ToList();
                 if (nonNull.Count == 0)
                 {
@@ -366,16 +423,10 @@ namespace Hl7.Cql.Operators
                 else
                 {
                     // Formula: Sqrt( summation(each value from population - population mean)^2 / size of population)
-                    var mean = Avg(nonNull)!.Value;
-                    var summation = nonNull
-                        .Select(d => d!.Value)
-                        .Sum(d =>
-                        {
-                            var a = d - mean;
-                            return a * a;
-                        });
-                    var overCount = (double)(summation / nonNull.Count);
-                    var result = (decimal)Math.Sqrt(overCount);
+                    if (PopulationVarianceOf(nonNull) is not { } overCount)
+                        return Overflowed<decimal?>(new { source }, "CqlOperators.AggregateFunctions.PopulationStdDev", "type decimal population standard deviation");
+                    // The root of a value in the Decimal range is within that range.
+                    var result = (decimal)Math.Sqrt((double)overCount);
                     return result;
                 }
 
@@ -402,22 +453,53 @@ namespace Hl7.Cql.Operators
                 {
                     var unit = nonNull.Select(q => q!.unit).FirstOrDefault() ?? "1";
                     // Formula: Sqrt( summation(each value from population - population mean)^2 / size of population)
-                    var mean = Avg(nonNull.Select(q => q!.value));
-                    var summation = nonNull
-                        .Select(q => q!.value)
-                        .Sum(d =>
-                        {
-                            var a = d - mean;
-                            return a * a;
-                        });
-                    var overCount = (double)(summation! / nonNull.Count);
-                    var result = (decimal)Math.Sqrt(overCount);
+                    if (PopulationVarianceOf(nonNull.Select(q => q!.value!.Value).ToList()) is not { } overCount)
+                        return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationStdDev", "type CqlQuantity population standard deviation");
+                    // The root of a value in the Decimal range is within that range.
+                    var result = (decimal)Math.Sqrt((double)overCount);
                     return new CqlQuantity(result, unit);
                 }
             }
         }
 
+        /// <summary>
+        /// The mean of the squared deviations of <paramref name="values"/> from their mean, or <see langword="null"/>
+        /// when their total, a deviation, its square, the sum of the squares or their mean cannot be represented.
+        /// </summary>
+        private static decimal? PopulationVarianceOf(List<decimal> values)
+        {
+            decimal total = 0;
+            foreach (var value in values)
+            {
+                if (OverflowGuard.Add(total, value) is not { } nextTotal)
+                    return null;
+                total = nextTotal;
+            }
 
+            // A mean too small to represent rounds to zero, which moves each deviation by less than the smallest
+            // Decimal step, so it is not an underflow of the variance.
+            var mean = total / values.Count;
+            decimal summation = 0;
+            foreach (var value in values)
+            {
+                if (OverflowGuard.Subtract(value, mean) is not { } deviation
+                    || Square(deviation) is not { } square
+                    || OverflowGuard.Add(summation, square) is not { } nextSummation)
+                    return null;
+                summation = nextSummation;
+            }
+
+            // The mean of the squares cannot overflow; a nonzero mean too small in magnitude to represent underflows.
+            return OverflowGuard.Divide(summation, values.Count);
+        }
+
+        /// <summary>
+        /// The square of a deviation, or <see langword="null"/> when it is outside the Decimal range. A deviation below
+        /// one in magnitude cannot overflow, and a square too small to represent adds nothing to the sum of squares, so
+        /// it counts as zero.
+        /// </summary>
+        private static decimal? Square(decimal deviation) =>
+            Math.Abs(deviation) < 1m ? deviation * deviation : OverflowGuard.Multiply(deviation, deviation);
 
         #endregion
 
@@ -433,6 +515,7 @@ namespace Hl7.Cql.Operators
             {
                 var nonNull = source
                     .Where(d => d.HasValue)
+                    .Select(d => d!.Value)
                     .ToList();
                 if (nonNull.Count == 0)
                 {
@@ -440,17 +523,9 @@ namespace Hl7.Cql.Operators
                 }
                 else
                 {
-                    // Formula: Sqrt( summation(each value from population - population mean)^2 / size of population)
-                    var mean = Avg(nonNull)!.Value;
-                    var summation = nonNull
-                        .Select(d => d!.Value)
-                        .Sum(d =>
-                        {
-                            var a = d - mean;
-                            return a * a;
-                        });
-                    decimal result = summation / nonNull.Count;
-                    return result;
+                    // Formula: summation(each value from population - population mean)^2 / size of population
+                    return PopulationVarianceOf(nonNull)
+                        ?? Overflowed<decimal?>(new { source }, "CqlOperators.AggregateFunctions.PopulationVariance", "type decimal population variance");
                 }
             }
         }
@@ -475,14 +550,8 @@ namespace Hl7.Cql.Operators
                 {
                     var unit = nonNull.Select(q => q!.unit).FirstOrDefault() ?? "1";
 
-                    decimal mean = Avg(nonNull.Select(q => q!.value))!.Value;
-                    var summation = nonNull
-                        .Sum(d =>
-                        {
-                            decimal a = d!.value!.Value - mean;
-                            return a * a;
-                        });
-                    var result = summation / nonNull!.Count;
+                    if (PopulationVarianceOf(nonNull.Select(q => q!.value!.Value).ToList()) is not { } result)
+                        return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationVariance", "type CqlQuantity population variance");
                     return new CqlQuantity(result, unit);
                 }
             }
@@ -492,65 +561,11 @@ namespace Hl7.Cql.Operators
 
         #region Product
 
-        public int? Product(IEnumerable<int?>? argument)
-        {
-            if (argument == null)
-                return null;
-            int product = 1;
+        public int? Product(IEnumerable<int?>? argument) => Multiplied(argument, "type integer product");
 
-            bool @null = true;
-            foreach (var v in argument)
-            {
-                if (v.HasValue)
-                {
-                    @null = false;
-                    product *= v.Value;
-                }
-            }
-            if (@null)
-                return null;
-            return product;
-        }
+        public long? Product(IEnumerable<long?>? argument) => Multiplied(argument, "type long product");
 
-        public long? Product(IEnumerable<long?>? argument)
-        {
-            if (argument == null)
-                return null;
-            long product = 1;
-
-            bool @null = true;
-            foreach (var v in argument)
-            {
-                if (v.HasValue)
-                {
-                    @null = false;
-                    product *= v.Value;
-                }
-            }
-            if (@null)
-                return null;
-            return product;
-        }
-
-        public decimal? Product(IEnumerable<decimal?>? argument)
-        {
-            if (argument == null)
-                return null;
-            decimal product = 1m;
-
-            bool @null = true;
-            foreach (var v in argument)
-            {
-                if (v.HasValue)
-                {
-                    @null = false;
-                    product *= v.Value;
-                }
-            }
-            if (@null)
-                return null;
-            return product;
-        }
+        public decimal? Product(IEnumerable<decimal?>? argument) => Multiplied(argument, "type decimal product");
 
         public CqlQuantity? Product(IEnumerable<CqlQuantity?>? argument)
         {
@@ -561,16 +576,42 @@ namespace Hl7.Cql.Operators
                 .ToArray();
             if (nonNull.Length == 0)
                 return null;
-            decimal? product = 1;
+            decimal product = 1;
             string? unit = null;
             foreach (var v in nonNull)
             {
-                unit ??= (v!.unit ?? "1");
-                if (unit != v!.unit)
-                    throw new NotSupportedException("Unlike units are not supported.");
-                product *= v.value!.Value;
+                var quantityUnit = v!.unit ?? "1";
+                unit ??= quantityUnit;
+                if (unit != quantityUnit)
+                    return InconsistentUnits(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
+                if (OverflowGuard.Multiply(product, v.value!.Value) is not { } next)
+                    return Overflowed<CqlQuantity>(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
+                product = next;
             }
             return new CqlQuantity(product, unit ?? "1");
+        }
+
+        /// <summary>
+        /// The product of the values that are not null, or <see langword="null"/> when there are none or when a partial
+        /// product cannot be represented.
+        /// </summary>
+        private T? Multiplied<T>(IEnumerable<T?>? values, string operation) where T : struct, INumberBase<T>
+        {
+            if (values == null)
+                return null;
+
+            T? product = null;
+            foreach (var value in values)
+            {
+                if (value is not { } factor)
+                    continue;
+
+                if (OverflowGuard.Multiply(product ?? T.One, factor) is not { } next)
+                    return Overflowed<T?>(new { values }, "CqlOperators.AggregateFunctions.Product", operation);
+                product = next;
+            }
+
+            return product;
         }
 
         #endregion
@@ -581,134 +622,127 @@ namespace Hl7.Cql.Operators
         {
             if (argument is null) return null;
 
-            double result = 0;
             var nonNull = argument
                 .Where(d => d != null)
                 .Select(d => (double)d!.Value)
                 .ToArray();
             if (nonNull.Length == 0)
                 return null;
-            double average = nonNull.Average();
-            var sum = nonNull.Sum(d => Math.Pow(d - average, 2));
-            result = Math.Sqrt((sum) / (nonNull.Count() - 1));
-            return (decimal)result;
+            if (SampleStdDev(nonNull) is not { } result)
+                return null;
+            return OverflowGuard.ToDecimal(result)
+                ?? Overflowed<decimal?>(new { argument }, "CqlOperators.AggregateFunctions.StdDev", "type decimal standard deviation");
         }
 
         public CqlQuantity? StdDev(IEnumerable<CqlQuantity?>? argument)
         {
             if (argument is null) return null;
 
+            if (QuantityValues(argument, "CqlOperators.AggregateFunctions.StdDev", "type CqlQuantity standard deviation") is not var (values, unit))
+                return null;
+            if (SampleStdDev(values) is not { } result)
+                return null;
+            return OverflowGuard.ToDecimal(result) is { } value
+                ? new CqlQuantity(value, unit)
+                : Overflowed<CqlQuantity>(new { argument }, "CqlOperators.AggregateFunctions.StdDev", "type CqlQuantity standard deviation");
+        }
+
+        /// <summary>
+        /// The sample standard deviation, or <see langword="null"/> for fewer than two values: it divides by one less
+        /// than the number of values, and "operations that cause arithmetic overflow or underflow, or otherwise cannot
+        /// be performed (such as division by 0) will result in null" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
+        /// section "Arithmetic Operators").
+        /// </summary>
+        private static double? SampleStdDev(double[] values)
+        {
+            if (values.Length < 2)
+                return null;
+
+            var average = values.Average();
+            var sum = values.Sum(d => Math.Pow(d - average, 2));
+            return Math.Sqrt(sum / (values.Length - 1));
+        }
+
+        /// <summary>
+        /// The values of the quantities that have one, as doubles, and their common unit; or <see langword="null"/>
+        /// when there are none, or when their units differ, which is reported as a warning.
+        /// </summary>
+        private (double[] Values, string Unit)? QuantityValues(IEnumerable<CqlQuantity?> argument, string code, string operation)
+        {
             var nonNull = argument
                 .Where(d => d != null && d.value != null)
                 .ToArray();
             if (nonNull.Length == 0)
                 return null;
-            var values = nonNull
-                .Select(q => (double)q!.value!.Value);
             var units = nonNull
                 .Select(q => q!.unit ?? "1")
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             if (units.Length != 1)
-                throw new NotSupportedException("Mixed units are not supported.");
+            {
+                InconsistentUnits(new { argument }, code, operation);
+                return null;
+            }
 
-            var average = values.Average();
-            var sum = values.Sum(d => Math.Pow(d - average, 2));
-            var result = (decimal)Math.Sqrt((sum) / (nonNull.Count() - 1));
-            return new CqlQuantity(result, units[0]);
+            return (nonNull.Select(q => (double)q!.value!.Value).ToArray(), units[0]);
         }
 
         #endregion
 
         #region Sum
 
-        public int? Sum(IEnumerable<int?>? values)
-        {
-            try
-            {
-                return values.CqlSum();
-            }
-            catch (OverflowException e)
-            {
-                Message(new { values, e }, "CqlOperators.AggregateFunctions.Sum", "Warning", "Ignored overflow errors from type integer summation, returned null.");
-                return null;
-            }
-        }
+        public int? Sum(IEnumerable<int?>? values) => Total(values, "type integer summation");
 
-        public long? Sum(IEnumerable<long?>? values)
-        {
-            try
-            {
-                return values.CqlSum();
-            }
-            catch (OverflowException e)
-            {
-                Message(new { values, e }, "CqlOperators.AggregateFunctions.Sum", "Warning", "Ignored overflow errors from type long summation, returned null.");
-                return null;
-            }
-        }
+        public long? Sum(IEnumerable<long?>? values) => Total(values, "type long summation");
 
-        public decimal? Sum(IEnumerable<decimal?>? values)
-        {
-            try
-            {
-                return values.CqlSum();
-            }
-            catch (OverflowException e)
-            {
-                Message(new { values, e }, "CqlOperators.AggregateFunctions.Sum", "Warning", "Ignored overflow errors from type decimal summation, returned null.");
-                return null;
-            }
-        }
+        public decimal? Sum(IEnumerable<decimal?>? values) => Total(values, "type decimal summation");
 
         public CqlQuantity? Sum(IEnumerable<CqlQuantity?>? values)
         {
+            if (values == null)
+                return null;
+
             string? unit = null;
-
-            (bool hasValue, decimal value) GetValueAndCheckUnit(CqlQuantity? quantity)
+            decimal? sum = null;
+            foreach (var quantity in values)
             {
-                switch (quantity)
-                {
-                    case { value: { } v, unit: var u }:
-                        u ??= "1"; // default unit if none specified
-                        unit ??= u; // set the unit once, if not already set
-                        if (unit != u)
-                            throw new NotSupportedException("Inconsistent units are not supported.");
+                if (quantity is not { value: { } value, unit: var quantityUnit })
+                    continue;
 
-                        return (true, value: v);
+                quantityUnit ??= "1"; // default unit if none specified
+                unit ??= quantityUnit; // set the unit once, if not already set
+                if (unit != quantityUnit)
+                    return InconsistentUnits(new { values }, "CqlOperators.AggregateFunctions.Sum", "type CqlQuantity summation");
 
-                    default:
-                        return default;
-                }
+                if (OverflowGuard.Add(sum ?? 0m, value) is not { } next)
+                    return Overflowed<CqlQuantity>(new { values }, "CqlOperators.AggregateFunctions.Sum", "type CqlQuantity summation");
+                sum = next;
             }
 
-            decimal? Aggregate(decimal? quantityAcc, decimal quantityValue)
-            {
-                checked
-                {
-                    return (quantityAcc ?? 0m) + quantityValue;
-                }
-            }
+            return sum is { } total ? new CqlQuantity(total, unit ?? "1") : null;
+        }
 
-            try
-            {
-                decimal? initialAccumulate = null;
-                return values.CqlAggregate(GetValueAndCheckUnit, Aggregate, initialAccumulate) switch
-                {
-                    null    => null,
-                    { } sum => new CqlQuantity(sum, unit ?? "1")
-                };
-            }
-            catch (NotSupportedException e)
-            {
-                Message(new { values, e }, "CqlOperators.AggregateFunctions.Sum", "Warning", "Ignored inconsistent units errors from type CqlQuantity summation, returned null.");
+        /// <summary>
+        /// The sum of the values that are not null, or <see langword="null"/> when there are none or when a partial sum
+        /// cannot be represented.
+        /// </summary>
+        private T? Total<T>(IEnumerable<T?>? values, string operation) where T : struct, INumberBase<T>
+        {
+            if (values == null)
                 return null;
-            }
-            catch (OverflowException e)
+
+            T? sum = null;
+            foreach (var value in values)
             {
-                Message(new { values, e }, "CqlOperators.AggregateFunctions.Sum", "Warning", "Ignored overflow errors from type CqlQuantity summation, returned null.");
-                return null;
+                if (value is not { } addend)
+                    continue;
+
+                if (OverflowGuard.Add(sum ?? T.Zero, addend) is not { } next)
+                    return Overflowed<T?>(new { values }, "CqlOperators.AggregateFunctions.Sum", operation);
+                sum = next;
             }
+
+            return sum;
         }
 
         #endregion
@@ -717,60 +751,38 @@ namespace Hl7.Cql.Operators
 
         public decimal? Variance(IEnumerable<decimal?>? argument)
         {
-            var stdDev = StdDev(argument);
-            if (stdDev == null) return null;
-            return (decimal)Math.Pow((double)stdDev.Value, 2);
+            if (argument is null) return null;
+
+            var nonNull = argument
+                .Where(d => d != null)
+                .Select(d => (double)d!.Value)
+                .ToArray();
+            if (nonNull.Length == 0 || SampleStdDev(nonNull) is not { } stdDev)
+                return null;
+            return SquareOfStdDev(stdDev)
+                ?? Overflowed<decimal?>(new { argument }, "CqlOperators.AggregateFunctions.Variance", "type decimal variance");
         }
 
         public CqlQuantity? Variance(IEnumerable<CqlQuantity?>? argument)
         {
-            var stdDev = StdDev(argument);
-            if (stdDev == null || stdDev.value == null)
-                return null;
+            if (argument is null) return null;
 
-            var varianceVal = (decimal)Math.Pow((double)stdDev!.value!.Value, 2);
-            return new CqlQuantity(varianceVal, stdDev.unit);
+            if (QuantityValues(argument, "CqlOperators.AggregateFunctions.Variance", "type CqlQuantity variance") is not var (values, unit)
+                || SampleStdDev(values) is not { } stdDev)
+                return null;
+            return SquareOfStdDev(stdDev) is { } varianceVal
+                ? new CqlQuantity(varianceVal, unit)
+                : Overflowed<CqlQuantity>(new { argument }, "CqlOperators.AggregateFunctions.Variance", "type CqlQuantity variance");
         }
+
+        /// <summary>
+        /// The square of a standard deviation taken to Decimal, or <see langword="null"/> when the standard deviation or
+        /// its square is outside the Decimal range or is nonzero and too small in magnitude to represent.
+        /// </summary>
+        private static decimal? SquareOfStdDev(double stdDev) =>
+            OverflowGuard.ToDecimal(stdDev) is { } value ? OverflowGuard.ToDecimal(Math.Pow((double)value, 2)) : null;
 
         #endregion
-    }
-}
-
-
-file static class CqlMath
-{
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TNumber? CqlSum<TNumber>(
-        this IEnumerable<TNumber?>? values)
-        where TNumber : struct, INumberBase<TNumber> =>
-        CqlAggregate<TNumber?, TNumber, TNumber?>(
-            values,
-            v => v.HasValue ? (true, v.Value) : default,
-            (acc, value) => checked((acc ?? TNumber.Zero) + value));
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TAccumulate? CqlAggregate<TSource, TValue, TAccumulate>(
-        this IEnumerable<TSource?>? values,
-        Func<TSource?, (bool hasValue, TValue value)> hasValue,
-        Func<TAccumulate?, TValue, TAccumulate> aggregator,
-        TAccumulate? initialAccumulate = default)
-    {
-        if (values == null)
-            return default;
-
-        bool any = false;
-        TAccumulate? acc = initialAccumulate;
-
-        foreach (var v in values)
-        {
-            if (hasValue(v) is (true, var value))
-            {
-                any = true;
-                acc = aggregator(acc, value);
-            }
-        }
-
-        return any ? acc : default;
     }
 }
 

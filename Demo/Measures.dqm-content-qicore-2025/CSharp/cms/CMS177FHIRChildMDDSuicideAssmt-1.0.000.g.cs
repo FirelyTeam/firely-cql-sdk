@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.1.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS177FHIRChildMDDSuicideAssmt", "1.0.000")]
 public partial class CMS177FHIRChildMDDSuicideAssmt_1_0_000 : ILibrary, ISingleton<CMS177FHIRChildMDDSuicideAssmt_1_0_000>
 {
@@ -208,25 +208,25 @@ public partial class CMS177FHIRChildMDDSuicideAssmt_1_0_000 : ILibrary, ISinglet
             IEnumerable<Condition> aj_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, ai_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
 
             bool? ak_(Condition MDDConditionProb) {
-                List<ResourceReference> at_ = ValidEncounter?.ReasonReference;
-                bool? au_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)at_, MDDConditionProb);
-                return au_;
+                List<ResourceReference> as_ = ValidEncounter?.ReasonReference;
+                bool? at_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)as_, MDDConditionProb);
+                return at_;
             }
 
             IEnumerable<Condition> al_ = context.Operators.Where<Condition>(aj_, ak_);
-            IEnumerable<Condition> an_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, ai_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
+            IEnumerable<Condition> am_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, ai_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
 
-            bool? ao_(Condition MDDEncDx) {
-                List<ResourceReference> av_ = ValidEncounter?.ReasonReference;
-                bool? aw_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)av_, MDDEncDx);
-                return aw_;
+            bool? an_(Condition MDDEncDx) {
+                List<ResourceReference> au_ = ValidEncounter?.ReasonReference;
+                bool? av_ = QICoreCommon_4_0_000.Instance.references(context, (IEnumerable<ResourceReference>)au_, MDDEncDx);
+                return av_;
             }
 
-            IEnumerable<Condition> ap_ = context.Operators.Where<Condition>(an_, ao_);
-            IEnumerable<object> aq_ = context.Operators.Union<object>(al_ as IEnumerable<object>, ap_ as IEnumerable<object>);
-            bool? ar_ = context.Operators.Exists<object>(aq_);
-            bool? as_ = context.Operators.And(ah_, ar_);
-            return as_;
+            IEnumerable<Condition> ao_ = context.Operators.Where<Condition>(am_, an_);
+            IEnumerable<Condition> ap_ = context.Operators.Union<Condition>(al_, ao_);
+            bool? aq_ = context.Operators.Exists<Condition>(ap_);
+            bool? ar_ = context.Operators.And(ah_, aq_);
+            return ar_;
         }
 
         IEnumerable<Encounter> y_ = context.Operators.Where<Encounter>(w_, x_);
@@ -330,15 +330,9 @@ public partial class CMS177FHIRChildMDDSuicideAssmt_1_0_000 : ILibrary, ISinglet
             CqlDate j_ = context.Operators.DateFrom(i_);
             int? k_ = context.Operators.CalculateAgeAt(g_, j_, "year");
             bool? l_ = context.Operators.GreaterOrEqual(k_, 6);
-            Date n_ = d_?.BirthDateElement;
-            string o_ = n_?.Value;
-            CqlDate p_ = context.Operators.ConvertStringToDate(o_);
-            CqlDateTime r_ = context.Operators.Start(h_);
-            CqlDate s_ = context.Operators.DateFrom(r_);
-            int? t_ = context.Operators.CalculateAgeAt(p_, s_, "year");
-            bool? u_ = context.Operators.LessOrEqual(t_, 16);
-            bool? v_ = context.Operators.And(l_, u_);
-            return v_;
+            bool? m_ = context.Operators.LessOrEqual(k_, 16);
+            bool? n_ = context.Operators.And(l_, m_);
+            return n_;
         }
 
         IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
@@ -369,95 +363,79 @@ public partial class CMS177FHIRChildMDDSuicideAssmt_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = this.Major_Depressive_Disorder_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter MDDEncounter) {
+        bool? b_(Encounter MDDEncounter) {
             CqlCode d_ = this.Suicide_risk_assessment__procedure_(context);
             IEnumerable<CqlCode> e_ = context.Operators.ToList<CqlCode>(d_);
             IEnumerable<Procedure> f_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
             bool? g_(Procedure SuicideRiskAssessmentProcedure) {
-                Code<EventStatus> k_ = SuicideRiskAssessmentProcedure?.StatusElement;
-                EventStatus? l_ = k_?.Value;
-                string m_ = context.Operators.Convert<string>(l_);
-                bool? n_ = context.Operators.Equal(m_, "completed");
-                Period o_ = MDDEncounter?.Period;
-                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
-
-                object q_() {
-
-                    bool u_() {
-                        DataType y_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                        bool aa_ = z_ is CqlDateTime;
-                        return aa_;
-                    }
-
-
-                    bool v_() {
-                        DataType ab_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                        bool ad_ = ac_ is CqlInterval<CqlDateTime>;
-                        return ad_;
-                    }
-
-
-                    bool w_() {
-                        DataType ae_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                        bool ag_ = af_ is CqlQuantity;
-                        return ag_;
-                    }
-
-
-                    bool x_() {
-                        DataType ah_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
-                        bool aj_ = ai_ is CqlInterval<CqlQuantity>;
-                        return aj_;
-                    }
-
-                    if (u_())
+                Code<EventStatus> i_ = SuicideRiskAssessmentProcedure?.StatusElement;
+                EventStatus? j_ = i_?.Value;
+                string k_ = context.Operators.Convert<string>(j_);
+                bool? l_ = context.Operators.Equal(k_, "completed");
+                Period m_ = MDDEncounter?.Period;
+                CqlInterval<CqlDateTime> n_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, m_);
+                object o_;
+                DataType s_ = SuicideRiskAssessmentProcedure?.Performed;
+                object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                bool u_ = t_ is CqlDateTime;
+                if (u_)
+                {
+                    DataType v_ = SuicideRiskAssessmentProcedure?.Performed;
+                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                    o_ = w_ as CqlDateTime;
+                }
+                else
+                {
+                    DataType x_ = SuicideRiskAssessmentProcedure?.Performed;
+                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
+                    bool z_ = y_ is CqlQuantity;
+                    if (z_)
                     {
-                        DataType ak_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                        return (al_ as CqlDateTime) as object;
-                    }
-                    else if (v_())
-                    {
-                        DataType am_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object an_ = FHIRHelpers_4_4_000.Instance.ToValue(context, am_);
-                        return (an_ as CqlInterval<CqlDateTime>) as object;
-                    }
-                    else if (w_())
-                    {
-                        DataType ao_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
-                        return (ap_ as CqlQuantity) as object;
-                    }
-                    else if (x_())
-                    {
-                        DataType aq_ = SuicideRiskAssessmentProcedure?.Performed;
-                        object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                        return (ar_ as CqlInterval<CqlQuantity>) as object;
+                        DataType aa_ = SuicideRiskAssessmentProcedure?.Performed;
+                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                        o_ = ab_ as CqlQuantity;
                     }
                     else
                     {
-                        return null;
-                    };
+                        DataType ac_ = SuicideRiskAssessmentProcedure?.Performed;
+                        object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                        bool ae_ = ad_ is CqlInterval<CqlDateTime>;
+                        if (ae_)
+                        {
+                            DataType af_ = SuicideRiskAssessmentProcedure?.Performed;
+                            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                            o_ = ag_ as CqlInterval<CqlDateTime>;
+                        }
+                        else
+                        {
+                            DataType ah_ = SuicideRiskAssessmentProcedure?.Performed;
+                            object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
+                            bool aj_ = ai_ is CqlInterval<CqlQuantity>;
+                            if (aj_)
+                            {
+                                DataType ak_ = SuicideRiskAssessmentProcedure?.Performed;
+                                object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
+                                o_ = al_ as CqlInterval<CqlQuantity>;
+                            }
+                            else
+                            {
+                                o_ = null;
+                            }
+                        }
+                    }
                 }
-
-                CqlInterval<CqlDateTime> r_ = QICoreCommon_4_0_000.Instance.toInterval(context, q_());
-                bool? s_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(p_, r_, (string)default);
-                bool? t_ = context.Operators.And(n_, s_);
-                return t_;
+                CqlInterval<CqlDateTime> p_ = QICoreCommon_4_0_000.Instance.toInterval(context, o_);
+                bool? q_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(n_, p_, (string)default);
+                bool? r_ = context.Operators.And(l_, q_);
+                return r_;
             }
 
-            IEnumerable<Procedure> h_ = context.Operators.Where<Procedure>(f_, g_);
-            Encounter i_(Procedure SuicideRiskAssessmentProcedure) => MDDEncounter;
-            IEnumerable<Encounter> j_ = context.Operators.Select<Procedure, Encounter>(h_, i_);
-            return j_;
+            bool? h_ = context.Operators.AnyRelated<Procedure>(f_, g_);
+            return h_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
@@ -472,40 +450,38 @@ public partial class CMS177FHIRChildMDDSuicideAssmt_1_0_000 : ILibrary, ISinglet
     {
         IEnumerable<Encounter> a_ = this.Major_Depressive_Disorder_Encounter(context);
 
-        IEnumerable<Encounter> b_(Encounter MDDEncounter) {
+        bool? b_(Encounter MDDEncounter) {
             CqlCode d_ = this.Suicide_risk_assessment__procedure_(context);
             IEnumerable<CqlCode> e_ = context.Operators.ToList<CqlCode>(d_);
             IEnumerable<Observation> f_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-screening-assessment"));
-            IEnumerable<CqlCode> h_ = context.Operators.ToList<CqlCode>(d_);
-            IEnumerable<Observation> i_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, h_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-clinical-result"));
-            IEnumerable<object> j_ = context.Operators.Union<object>(f_ as IEnumerable<object>, i_ as IEnumerable<object>);
+            IEnumerable<Observation> g_ = context.Operators.Retrieve<Observation>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-observation-clinical-result"));
+            IEnumerable<Observation> h_ = context.Operators.Union<Observation>(f_, g_);
 
-            bool? k_(object ObservationSuicideRiskAssmt) {
-                Period o_ = MDDEncounter?.Period;
-                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
-                object q_ = context.Operators.LateBoundProperty<object>(ObservationSuicideRiskAssmt, "effective");
-                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
-                CqlInterval<CqlDateTime> s_ = QICoreCommon_4_0_000.Instance.toInterval(context, r_);
-                bool? t_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(p_, s_, (string)default);
-                object u_ = context.Operators.LateBoundProperty<object>(ObservationSuicideRiskAssmt, "status");
-                string v_ = context.Operators.LateBoundProperty<string>(u_, "value");
-                string[] w_ = [
+            bool? i_(Observation ObservationSuicideRiskAssmt) {
+                Period k_ = MDDEncounter?.Period;
+                CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
+                DataType m_ = ObservationSuicideRiskAssmt?.Effective;
+                object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
+                CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
+                bool? p_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(l_, o_, (string)default);
+                Code<ObservationStatus> q_ = ObservationSuicideRiskAssmt?.StatusElement;
+                ObservationStatus? r_ = q_?.Value;
+                string s_ = context.Operators.Convert<string>(r_);
+                string[] t_ = [
                     "final",
                     "corrected",
                     "amended",
                 ];
-                bool? x_ = context.Operators.In<string>(v_, (IEnumerable<string>)w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
+                bool? u_ = context.Operators.In<string>(s_, (IEnumerable<string>)t_);
+                bool? v_ = context.Operators.And(p_, u_);
+                return v_;
             }
 
-            IEnumerable<object> l_ = context.Operators.Where<object>(j_, k_);
-            Encounter m_(object ObservationSuicideRiskAssmt) => MDDEncounter;
-            IEnumerable<Encounter> n_ = context.Operators.Select<object, Encounter>(l_, m_);
-            return n_;
+            bool? j_ = context.Operators.AnyRelated<Observation>(h_, i_);
+            return j_;
         }
 
-        IEnumerable<Encounter> c_ = context.Operators.SelectMany<Encounter, Encounter>(a_, b_);
+        IEnumerable<Encounter> c_ = context.Operators.Where<Encounter>(a_, b_);
         return c_;
     }
 
