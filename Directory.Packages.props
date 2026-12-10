@@ -51,7 +51,7 @@
 		<MicrosoftExtensionsVersion>10.0.9</MicrosoftExtensionsVersion>
 		<MSTestVersion>3.8.3</MSTestVersion>
 		<BenchmarkDotNetVersion>0.14.0</BenchmarkDotNetVersion>
-		<SystemCommandLineVersion>2.0.0-beta4.22272.1</SystemCommandLineVersion>
+		<SystemCommandLineVersion>3.0.1</SystemCommandLineVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -87,7 +87,6 @@
 		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
 		<PackageVersion Include="System.CodeDom" Version="8.0.0" />
 		<PackageVersion Include="System.CommandLine" Version="$(SystemCommandLineVersion)" />
-		<PackageVersion Include="System.CommandLine.NamingConventionBinder" Version="$(SystemCommandLineVersion)" />
 	</ItemGroup>
 
 </Project>
