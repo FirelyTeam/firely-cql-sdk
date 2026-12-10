@@ -9,8 +9,6 @@
 		<DemoLibrarySetDir>$(CqlSolutionDir)/LibrarySets/Demo/</DemoLibrarySetDir>
 		<NcqaBuildArtifactsDir>$(CqlSolutionDir)/submodules/Ncqa.DQIC/BuildArtifacts/</NcqaBuildArtifactsDir>
 		<Hedis2025StagingDir>D:/firely-dqm-libraries/workspace/HEDIS/2025/staging</Hedis2025StagingDir>
-		<MeasuresAuthoringDemoDir>$(CqlSolutionDir)/Demo/Measures.Authoring/</MeasuresAuthoringDemoDir>
-		<MeasuresDemoDir>$(CqlSolutionDir)/Demo/Measures.Demo/</MeasuresDemoDir>
 		<MeasuresDqmContentQiCoreDemoDir>$(CqlSolutionDir)/Demo/Measures.dqm-content-qicore-2025/</MeasuresDqmContentQiCoreDemoDir>
 		<CoreTestsDir>$(CqlSolutionDir)/Cql/CoreTests/</CoreTestsDir>
 
@@ -42,7 +40,6 @@
 		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="Hl7.Fhir.R4" />
 		<PackageReference Include="System.CommandLine" />
-		<PackageReference Include="System.CommandLine.NamingConventionBinder" />
 		<PackageReference Remove="Microsoft.CodeAnalysis.PublicApiAnalyzers" />
 	</ItemGroup>
 
