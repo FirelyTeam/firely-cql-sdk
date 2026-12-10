@@ -21,6 +21,7 @@ namespace Hl7.Cql.Primitives
     [CqlPrimitiveType(CqlPrimitiveType.DateTime)]
     public class CqlDateTime :
         ICqlComparable<CqlDateTime>,
+        IEquatable<CqlDateTime>,
         IEquivalentable<CqlDateTime>,
         IAdditionOperators<CqlDateTime?, CqlQuantity?, CqlDateTime?>,
         ISubtractionOperators<CqlDateTime?, CqlQuantity?, CqlDateTime?>
@@ -346,8 +347,11 @@ namespace Hl7.Cql.Primitives
                 // to the timezone offset of the evaluation request timestamp, but only when the comparison precision is hours, minutes, seconds, or milliseconds.
                 // https://cql.hl7.org/09-b-cqlreference.html#before
                 // It doesn't actually have to be the request timezone; the dates just have to be in the same (any) timezone.
-                // Tests demonstrate that when one datetime has a timezone specified and the other does not,
-                // the timezone should be ignored.  Functionally, this means don't normalize.
+                // CqlOperators.DateTime and ConvertStringToDateTime default an absent offset to the evaluation request's offset whenever an hour is
+                // present, so DateTimes constructed by CQL always carry an offset at these precisions and take the
+                // normalized path. Exactly one side lacks an offset only for values built outside CQL evaluation, which
+                // cannot see the evaluation request here; for those, comparing wall-clock components is the only
+                // choice that does not invent an offset, so the four arms below keep doing that.
                 case DateTimePrecision.Hour:
                     {
                         var left = selfInUtc;
@@ -510,11 +514,22 @@ namespace Hl7.Cql.Primitives
         public override string ToString() => Value.ToString();
 
         /// <summary>
+        /// Whether <paramref name="other"/> holds the same <see cref="Value"/>. This is the equality of .NET, which
+        /// sets and dictionaries use; it is not the CQL <c>=</c> operator.
+        /// </summary>
+        /// <param name="other">The value to compare with.</param>
+        /// <returns><see langword="true"/> if equal.</returns>
+        public bool Equals(CqlDateTime? other) =>
+            other is not null
+            && other.GetType() == GetType()
+            && Value.Equals(other.Value);
+
+        /// <summary>
         /// Compares this object to <paramref name="obj"/> for equality.
         /// </summary>
         /// <param name="obj">The object to compare against this value.</param>
         /// <returns><see langword="true"/> if equal.</returns>
-        public override bool Equals(object? obj) => Value.Equals((obj as CqlDateTime)?.Value!);
+        public override bool Equals(object? obj) => Equals(obj as CqlDateTime);
 
         /// <summary>
         /// Gets the value of <see cref="DateTimeIso8601.GetHashCode"/> for <see cref="Value"/>.

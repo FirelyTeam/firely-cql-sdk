@@ -240,12 +240,9 @@ namespace Hl7.Cql.Operators
             Func<CqlInterval<T?>?, CqlInterval<T?>?, string?, bool?> meets, Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
         {
             if (intervals == null) return null;
-            // The type tests this replaced asked about IList<T>/T[] - the point type, not the CqlInterval<T?>
-            // element type the sequence actually holds - so they could never match and were dead code. Count()
-            // already short-circuits on ICollection<T>, so this is a readability fix, not a faster path.
-            if (!intervals.TryGetNonEnumeratedCount(out var count))
-                count = intervals.Count();
-            if (count == 0)
+            // The input is enumerated once, also when it is a deferred sequence such as the result of a sort.
+            var items = intervals as IReadOnlyCollection<CqlInterval<T?>?> ?? intervals.ToList();
+            if (items.Count == 0)
                 return new CqlInterval<T?>[0];
 
             // Sorted on the effective low boundary, because TryCombine below assumes the interval it merges
@@ -254,7 +251,7 @@ namespace Hl7.Cql.Operators
             // the effective ones do not, which would otherwise hand TryCombine its operands the wrong way
             // round and drop the earlier part of the range.
             // need null check on i because i!.low! causes HL7 unit test TestCollapseNull_Test to fail since i is null
-            var sorted = SortBy(intervals, i => i == null ? null! : toClosed(i)!.low!, ListSortDirection.Ascending)?.ToList();
+            var sorted = SortBy(items, i => i == null ? null! : toClosed(i)!.low!, ListSortDirection.Ascending)?.ToList();
             if (sorted is null || sorted.Count == 0) return null;
 
             CqlInterval<T?>? TryCombine(CqlInterval<T?>? x, CqlInterval<T?>? y)
@@ -265,17 +262,50 @@ namespace Hl7.Cql.Operators
                 // In other words, adjacent intervals within a sorted list are merged if they either overlap or meet.
                 if ((meets(x, y, precision) ?? false) || (OverlapsHelper(x, y, precision, toClosed) ?? false))
                 {
-                    if  (IntervalIncludesInterval(x, y, precision!) ?? false)
+                    // The sort puts x no later than y, so the merged interval starts where x starts, and it
+                    // ends where x ends when x includes y and where y ends otherwise.
+                    var highFromX = IntervalIncludesInterval(x, y, precision!) ?? false;
+                    var (low, lowClosed) = (x.low, x.lowClosed);
+                    var (high, highClosed) = highFromX ? (x.high, x.highClosed) : (y.high, y.highClosed);
+
+                    // Two intervals can have a boundary at the same point, one written open and one closed,
+                    // as Interval(1, 7] and Interval[2, 7] do for the Integer 2. The specification does not
+                    // say which form the result has. It takes the closed one, so that which of the two
+                    // intervals comes first in the list does not decide it. Two boundaries are the same
+                    // point here when their values compare as equal at their full precision; two values of
+                    // different precision do not.
+                    // The step of a Quantity is in the unit of the boundary, so the same point written in
+                    // another unit can meet other intervals; a boundary is only replaced by one in its own unit.
+                    // The effective boundaries are only needed, and only computed, when one of the two
+                    // intervals has the boundary open and the other has it closed.
+                    var (otherHigh, otherHighClosed) = highFromX ? (y.high, y.highClosed) : (x.high, x.highClosed);
+                    var lowMayTie = lowClosed != true && y.lowClosed == true && haveTheSameUnit(low, y.low);
+                    var highMayTie = highClosed != true && otherHighClosed == true && haveTheSameUnit(high, otherHigh);
+                    var lowFromX = true;
+                    if (lowMayTie || highMayTie)
                     {
-                        return x;
+                        var closedX = toClosed(x)!;
+                        var closedY = toClosed(y)!;
+                        if (lowMayTie && IsSame(Boundary<T?>.LowOf(closedX), Boundary<T?>.LowOf(closedY), null) == true)
+                        {
+                            (low, lowClosed) = (y.low, y.lowClosed);
+                            lowFromX = false;
+                        }
+
+                        if (highMayTie && IsSame(Boundary<T?>.HighOf(closedX), Boundary<T?>.HighOf(closedY), null) == true)
+                        {
+                            (high, highClosed) = (otherHigh, otherHighClosed);
+                            highFromX = !highFromX;
+                        }
                     }
-                    else
-                    {
-                        return new CqlInterval<T?>(x.low, y.high, x.lowClosed, y.highClosed);
-                    }
+
+                    return lowFromX && highFromX ? x : new CqlInterval<T?>(low, high, lowClosed, highClosed);
                 }
                 else return null;
             };
+
+            static bool haveTheSameUnit(T? left, T? right) =>
+                left is not CqlQuantity leftQuantity || right is not CqlQuantity rightQuantity || leftQuantity.unit == rightQuantity.unit;
 
             // Walk the sorted intervals front to back, merging into the interval most recently added to the
             // result. Taking them off the front of the list instead shifts every remaining element down one slot
@@ -2170,6 +2200,35 @@ namespace Hl7.Cql.Operators
                 : first;
 
             return new CqlInterval<T>(first.low, highSide.high, first.lowClosed, highSide.highClosed);
+        }
+
+        #endregion
+
+        #region Size
+
+        // Size is (end of argument - start of argument) + point-size (§9.B Size), the point-size being the step from a
+        // value to its successor: 1 for Integer and Long, and the Decimal minimum precision for Decimal and Quantity.
+        // Start and End give a closed null boundary the type's minimum or maximum and an open null boundary null, so
+        // the size is null for a null interval, an open null boundary, or a result the type cannot represent.
+
+        public int? Size(CqlInterval<int?>? argument) => Add(Subtract(End(argument), Start(argument)), 1);
+
+        public long? Size(CqlInterval<long?>? argument) => Add(Subtract(End(argument), Start(argument)), 1L);
+
+        public decimal? Size(CqlInterval<decimal?>? argument) =>
+            Add(Subtract(End(argument), Start(argument)), MinDecimalPrecisionValue);
+
+        public CqlQuantity? Size(CqlInterval<CqlQuantity?>? argument)
+        {
+            if (Start(argument) is not { } start || End(argument) is not { } end)
+                return null;
+
+            // The minimum and maximum Quantity have unit '1'; a closed null boundary takes the other boundary's unit.
+            var unit = argument!.low?.unit ?? argument.high?.unit;
+            if (argument.low is null) start = new CqlQuantity(start.value, unit);
+            if (argument.high is null) end = new CqlQuantity(end.value, unit);
+
+            return Subtract(end, start) is { } width ? Add(width, new CqlQuantity(MinDecimalPrecisionValue, width.unit)) : null;
         }
 
         #endregion

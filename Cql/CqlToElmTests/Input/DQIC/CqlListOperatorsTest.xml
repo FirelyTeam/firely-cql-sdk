@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<tests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://hl7.org/fhirpath/tests" xsi:schemaLocation="http://hl7.org/fhirpath/tests ../../testSchema/testSchema.xsd"
+<tests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://hl7.org/fhirpath/tests" xsi:schemaLocation="http://hl7.org/fhirpath/tests ../testSchema.xsd"
 	name="CqlListOperatorsTest" reference="https://cql.hl7.org/09-b-cqlreference.html#list-operators-2" version="1.0">
 	<capability code="list-operators" />
 	<group name="Sort" version="1.0">
@@ -102,6 +102,60 @@
 			<expression>null as List&lt;String&gt; contains 'a'</expression>
 			<output>false</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#contains-1 -->
+		<test name="ContainsIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } contains 5</expression>
+			<output>true</output>
+		</test>
+		<test name="ContainsIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } contains 4</expression>
+			<output>false</output>
+		</test>
+		<test name="ContainsIsAlsoFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>null contains 4</expression>
+			<output>false</output>
+		</test>
+		<test name="ContainsNullIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } contains null</expression>
+			<output>false</output>
+		</test>
+	</group>
+	<group name="EquivalentContains" version="2.0" reference="https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains">
+		<!-- ~contains was introduced in CQL 2.0 with trial-use status; converse of ~in -->
+		<capability code="list-operators" />
+		<test name="EquivalentContainsIsTrue" version="2.0">
+			<capability code="list-operators" />
+			<!-- equivalent semantics: case-insensitive string equivalence; per CQL spec "EquivalentContains" (https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains) -->
+			<expression>{ 'A', 'B', 'C' } ~contains 'a'</expression>
+			<output>true</output>
+		</test>
+		<test name="EquivalentContainsIsFalse" version="2.0">
+			<capability code="list-operators" />
+			<expression>{ 'B', 'C' } ~contains 'a'</expression>
+			<output>false</output>
+		</test>
+		<test name="EquivalentContainsNullLeftIsFalse" version="2.0">
+			<capability code="list-operators" />
+			<!-- if the first argument is null, the result is false; per CQL spec "EquivalentContains" (https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains) -->
+			<expression>(null as List&lt;String&gt;) ~contains 'a'</expression>
+			<output>false</output>
+		</test>
+		<test name="EquivalentContainsNullIsFalse" version="2.0">
+			<capability code="list-operators" />
+			<!-- second argument null, no null elements => false; per CQL spec "EquivalentContains" (https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains) -->
+			<expression>{ 'A', 'B', 'C' } ~contains (null as String)</expression>
+			<output>false</output>
+		</test>
+		<test name="EquivalentContainsNullIsTrue" version="2.0">
+			<capability code="list-operators" />
+			<!-- second argument null, list contains a null element => true; per CQL spec "EquivalentContains" (https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains) -->
+			<expression>{ 'A', 'B', 'C', null } ~contains (null as String)</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="Descendents" version="1.0">
 		<capability code="list-operators" />
@@ -159,6 +213,18 @@
 			<expression>distinct { @T15:59:59.999, @T20:59:59.999 }</expression>
 			<output>{ @T15:59:59.999, @T20:59:59.999 }</output>
 		</test>
+		<test name="DistinctNull" version="1.0">
+			<capability code="list-operators" />
+			<!-- null argument => null; per CQL spec "Distinct" (https://cql.hl7.org/09-b-cqlreference.html#distinct) -->
+			<expression>distinct (null as List&lt;Integer&gt;)</expression>
+			<output>null</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#distinct -->
+		<test name="DistinctIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>distinct null</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Equal" version="1.0">
 		<capability code="list-operators" />
@@ -194,7 +260,8 @@
 		</test>
 		<test name="EqualABCAnd123" version="1.0">
 			<capability code="list-operators" />
-			<expression>{ 'a', 'b', 'c' } as List&lt;Any&gt; ~ { 1, 2, 3 } as List&lt;Any&gt;</expression>
+			<!-- corrected: was using ~ (equivalent) inside the Equal group; = for lists of different element values => false; per CQL spec "Equal" (https://cql.hl7.org/09-b-cqlreference.html#equal-2) -->
+			<expression>{ 'a', 'b', 'c' } as List&lt;Any&gt; = { 1, 2, 3 } as List&lt;Any&gt;</expression>
 			<output>false</output>
 		</test>
 		<test name="Equal123AndABC" version="1.0">
@@ -242,6 +309,22 @@
 			<expression>{ @T15:59:59.999, @T20:59:59.999, @T20:59:59.999 } = { @T10:59:59.999, @T20:59:59.999, @T20:59:59.999 }</expression>
 			<output>false</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#equal-2 -->
+		<test name="EqualIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } = { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="EqualIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } = { 1, 3, 5 }</expression>
+			<output>false</output>
+		</test>
+		<test name="EqualIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } = null</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Except" version="1.0">
 		<capability code="list-operators" />
@@ -274,6 +357,24 @@
 			<capability code="list-operators" />
 			<expression>{ 1, 4 } except null</expression>
 			<output>{1, 4}</output>
+		</test>
+		<test name="ExceptNullLeft" version="1.0">
+			<capability code="list-operators" />
+			<!-- if the first argument is null, the result is null; per CQL spec "Except" (https://cql.hl7.org/09-b-cqlreference.html#except-1) -->
+			<expression>(null as List&lt;Integer&gt;) except { 1, 3, 5 }</expression>
+			<output>null</output>
+		</test>
+		<test name="ExceptWithNull" version="1.0">
+			<capability code="list-operators" />
+			<!-- null elements are considered equal for the difference; per CQL spec "Except" (https://cql.hl7.org/09-b-cqlreference.html#except-1) -->
+			<expression>{ 1, 3, 5, 7, null } except { 1, 3, null }</expression>
+			<output>{ 5, 7 }</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#except-1 -->
+		<test name="ExceptIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>null except { 1, 3, 5 }</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Exists" version="1.0">
@@ -313,6 +414,33 @@
 			<expression>Exists(null)</expression>
 			<output>false</output>
 		</test>
+		<test name="ExistsListWithNullAndNonNull" version="1.0">
+			<capability code="list-operators" />
+			<!-- exists returns true if the list contains any non-null elements: https://cql.hl7.org/09-b-cqlreference.html#exists -->
+			<expression>exists { 7, null, 11 }</expression>
+			<output>true</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#exists -->
+		<test name="ExistsIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>exists { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="ExistsIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>exists { }</expression>
+			<output>false</output>
+		</test>
+		<test name="ExistsIsAlsoFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>exists { null }</expression>
+			<output>false</output>
+		</test>
+		<test name="ExistsIsAlsoAlsoFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>exists null</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="Flatten" version="1.0">
 		<capability code="list-operators" />
@@ -340,6 +468,41 @@
 			<capability code="list-operators" />
 			<expression>Flatten({ {@T15:59:59.999}, {@T20:59:59.999} })</expression>
 			<output>{ @T15:59:59.999, @T20:59:59.999 }</output>
+		</test>
+		<test name="FlattenNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>Flatten(null as List&lt;List&lt;Integer&gt;&gt;)</expression>
+			<output>null</output>
+		</test>
+		<test name="FlattenNullListLast" version="1.0">
+			<capability code="list-operators" />
+			<!-- Flatten returns a list of the elements, and only a null argument gives null (https://cql.hl7.org/09-b-cqlreference.html#flatten), so a null list in the argument contributes no elements -->
+			<expression>Flatten({ {1, 2}, null as List&lt;Integer&gt; })</expression>
+			<output>{1, 2}</output>
+		</test>
+		<test name="FlattenNullListFirst" version="1.0">
+			<capability code="list-operators" />
+			<!-- Flatten returns a list of the elements, and only a null argument gives null (https://cql.hl7.org/09-b-cqlreference.html#flatten), so a null list in the argument contributes no elements -->
+			<expression>Flatten({ null as List&lt;Integer&gt;, {1, 2} })</expression>
+			<output>{1, 2}</output>
+		</test>
+		<test name="FlattenNullListBetween" version="1.0">
+			<capability code="list-operators" />
+			<!-- Flatten returns a list of the elements, and only a null argument gives null (https://cql.hl7.org/09-b-cqlreference.html#flatten), so a null list in the argument contributes no elements -->
+			<expression>Flatten({ {1}, null as List&lt;Integer&gt;, {2} })</expression>
+			<output>{1, 2}</output>
+		</test>
+		<test name="FlattenOnlyNullLists" version="1.0">
+			<capability code="list-operators" />
+			<!-- Flatten returns a list of the elements, and only a null argument gives null (https://cql.hl7.org/09-b-cqlreference.html#flatten), so a null list in the argument contributes no elements -->
+			<expression>Flatten({ null as List&lt;Integer&gt;, null as List&lt;Integer&gt; })</expression>
+			<output>{}</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#flatten -->
+		<test name="FlattenIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>flatten null</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="First" version="1.0">
@@ -373,6 +536,22 @@
 			<capability code="list-operators" />
 			<expression>First({ @T15:59:59.999, @T20:59:59.999 })</expression>
 			<output>@T15:59:59.999</output>
+		</test>
+		<test name="FirstNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>First(null as List&lt;Integer&gt;)</expression>
+			<output>null</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#first -->
+		<test name="First1" version="1.0">
+			<capability code="list-operators" />
+			<expression>First({ 1, 2, 5 })</expression>
+			<output>1</output>
+		</test>
+		<test name="FirstIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>First(null)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="In" version="1.0">
@@ -421,6 +600,54 @@
 			<capability code="list-operators" />
 			<expression>@T16:59:59.999 in { @T02:29:15.156, @T15:59:59.999, @T20:59:59.999 }</expression>
 			<output>false</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#in-1 -->
+		<test name="InIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>5 in { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="InIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>5 in { 1, 3 }</expression>
+			<output>false</output>
+		</test>
+		<test name="InIsAlsoFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>5 in null</expression>
+			<output>false</output>
+		</test>
+		<test name="NullInIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>null in { 1, 3, 5, null }</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="EquivalentIn" version="2.0" reference="https://cql.hl7.org/09-b-cqlreference.html#equivalentin">
+		<!-- ~in was introduced in CQL 2.0 with trial-use status -->
+		<capability code="list-operators" />
+		<test name="EquivalentInIsTrue" version="2.0">
+			<capability code="list-operators" />
+			<!-- equivalent semantics: case-insensitive string equivalence; per CQL spec "EquivalentIn" (https://cql.hl7.org/09-b-cqlreference.html#equivalentin) -->
+			<expression>'a' ~in { 'A', 'B', 'C' }</expression>
+			<output>true</output>
+		</test>
+		<test name="EquivalentInIsFalse" version="2.0">
+			<capability code="list-operators" />
+			<expression>'a' ~in { 'B', 'C' }</expression>
+			<output>false</output>
+		</test>
+		<test name="EquivalentInNullRightIsFalse" version="2.0">
+			<capability code="list-operators" />
+			<!-- if the second argument is null, the result is false; per CQL spec "EquivalentIn" (https://cql.hl7.org/09-b-cqlreference.html#equivalentin) -->
+			<expression>'a' ~in (null as List&lt;String&gt;)</expression>
+			<output>false</output>
+		</test>
+		<test name="NullEquivalentInIsTrue" version="2.0">
+			<capability code="list-operators" />
+			<!-- first argument null, list contains a null element => true; per CQL spec "EquivalentIn" (https://cql.hl7.org/09-b-cqlreference.html#equivalentin) -->
+			<expression>null ~in { 1, 3, 5, null }</expression>
+			<output>true</output>
 		</test>
 	</group>
 	<group name="Includes" version="1.0">
@@ -480,6 +707,17 @@
 			<expression>{'s', 'a', 'm'} includes null as List&lt;String&gt;</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#includes-1 -->
+		<test name="IncludesIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } includes 5</expression>
+			<output>true</output>
+		</test>
+		<test name="IncludesIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3 } includes { 1, 3, 5 }</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="IncludedIn" version="1.0">
 		<capability code="list-operators" />
@@ -538,6 +776,17 @@
 			<expression>{'s', 'a', 'm'} included in null as List&lt;String&gt;</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#included-in-1 -->
+		<test name="IncludedInIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>5 included in { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="IncludedInIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 } included in { 1, 3 }</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="Indexer" version="1.0">
 		<capability code="list-operators" />
@@ -576,6 +825,22 @@
 			<capability code="list-operators" />
 			<expression>{ @T02:29:15.156, @T15:59:59.999, @T20:59:59.999 }[1]</expression>
 			<output>@T15:59:59.999</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#indexer-1 -->
+		<test name="Indexer" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 }[1]</expression>
+			<output>3</output>
+		</test>
+		<test name="IndexerIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 }[-1]</expression>
+			<output>null</output>
+		</test>
+		<test name="IndexerIsAlsoNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>(null as List&lt;Integer&gt;)[0]</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="IndexOf" version="1.0">
@@ -620,6 +885,22 @@
 			<expression>IndexOf({ @T02:29:15.156, @T15:59:59.999, @T20:59:59.999 }, @T15:59:59.999)</expression>
 			<output>1</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#indexof -->
+		<test name="IndexOfFound" version="1.0">
+			<capability code="list-operators" />
+			<expression>IndexOf({ 1, 3, 5, 7 }, 5)</expression>
+			<output>2</output>
+		</test>
+		<test name="IndexOfNotFound" version="1.0">
+			<capability code="list-operators" />
+			<expression>IndexOf({ 1, 3, 5, 7 }, 4)</expression>
+			<output>-1</output>
+		</test>
+		<test name="IndexOfIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>IndexOf(null, 4)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Intersect" version="1.0">
 		<capability code="list-operators" />
@@ -647,6 +928,24 @@
 			<capability code="list-operators" />
 			<expression>{ @T02:29:15.156, @T15:59:59.999, @T20:59:59.999 } intersect { @T01:29:15.156, @T15:59:59.999, @T20:59:59.999 }</expression>
 			<output>{@T15:59:59.999, @T20:59:59.999}</output>
+		</test>
+		<test name="IntersectNull" version="1.0">
+			<capability code="list-operators" />
+			<!-- if either argument is null, the result is null; per CQL spec "Intersect" (https://cql.hl7.org/09-b-cqlreference.html#intersect-1) -->
+			<expression>{ 1, 3, 5 } intersect (null as List&lt;Integer&gt;)</expression>
+			<output>null</output>
+		</test>
+		<test name="IntersectWithNull" version="1.0">
+			<capability code="list-operators" />
+			<!-- null elements are considered equal for the intersection; per CQL spec "Intersect" (https://cql.hl7.org/09-b-cqlreference.html#intersect-1) -->
+			<expression>{ null, 1, 3, 5 } intersect { null, 3, 5, 7 }</expression>
+			<output>{ null, 3, 5 }</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#intersect-1 -->
+		<test name="IntersectIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 } intersect null</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Last" version="1.0">
@@ -680,6 +979,17 @@
 			<capability code="list-operators" />
 			<expression>Last({ @T15:59:59.999, @T20:59:59.999 })</expression>
 			<output>@T20:59:59.999</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#last -->
+		<test name="Last5" version="1.0">
+			<capability code="list-operators" />
+			<expression>Last({ 1, 3, 5 })</expression>
+			<output>5</output>
+		</test>
+		<test name="LastIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>Last(null)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Length" version="1.0">
@@ -718,6 +1028,12 @@
 			<capability code="list-operators" />
 			<expression>Length(null as List&lt;Any&gt;)</expression>
 			<output>0</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#length-1 -->
+		<test name="Length3" version="1.0">
+			<capability code="list-operators" />
+			<expression>Length({ 1, 3, 5 })</expression>
+			<output>3</output>
 		</test>
 	</group>
 	<group name="Equivalent" version="1.0">
@@ -785,6 +1101,27 @@
 			<expression>{ @T15:59:59.999, @T20:59:59.999 } ~ { @T15:59:59.999, @T20:59:59.995 }</expression>
 			<output>false</output>
 		</test>
+		<test name="EquivalentEmptyAndNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>{} ~ null</expression>
+			<output>false</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#equivalent-2 -->
+		<test name="EquivalentIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } ~ { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="EquivalentIsAlsoTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, null } ~ { 1, 3, 5, null }</expression>
+			<output>true</output>
+		</test>
+		<test name="EquivalentIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } ~ { 1, 3, 5 }</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="NotEqual" version="1.0">
 		<capability code="list-operators" />
@@ -833,12 +1170,58 @@
 		</test>
 		<test name="NotEqualTimeTrue" version="1.0">
 			<capability code="list-operators" />
-			<expression>{ @T15:59:59.999, @T20:59:59.999 } = { @T15:59:59.999, @T20:59:59.999 }</expression>
+			<!-- corrected: was using = instead of !=; != is negation of =, lists differ => true; per CQL spec "Not Equal" (https://cql.hl7.org/09-b-cqlreference.html#not-equal-2) -->
+			<expression>{ @T15:59:59.999, @T20:59:59.999 } != { @T15:59:59.999, @T20:59:49.999 }</expression>
 			<output>true</output>
 		</test>
 		<test name="NotEqualTimeFalse" version="1.0">
 			<capability code="list-operators" />
-			<expression>{ @T15:59:59.999, @T20:59:59.999 } = { @T15:59:59.999, @T20:59:49.999 }</expression>
+			<expression>{ @T15:59:59.999, @T20:59:59.999 } != { @T15:59:59.999, @T20:59:59.999 }</expression>
+			<output>false</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#not-equal-2 -->
+		<test name="NotEqualIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } != { 1, 3, 5, 7 }</expression>
+			<output>false</output>
+		</test>
+		<test name="NotEqualIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } != { 1, 3, 5 }</expression>
+			<output>true</output>
+		</test>
+		<test name="NotEqualIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } != null</expression>
+			<output>null</output>
+		</test>
+	</group>
+	<group name="NotEquivalent" version="1.0" reference="https://cql.hl7.org/09-b-cqlreference.html#not-equivalent-2">
+		<capability code="list-operators" />
+		<test name="NotEquivalentIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } !~ { 1, 3, 5, 7 }</expression>
+			<output>false</output>
+		</test>
+		<test name="NotEquivalentWithNullIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<!-- !~ negates ~, and nulls are equivalent; per CQL spec "Not Equivalent" (https://cql.hl7.org/09-b-cqlreference.html#not-equivalent-2) -->
+			<expression>{ 1, 3, 5, null } !~ { 1, 3, 5, null }</expression>
+			<output>false</output>
+		</test>
+		<test name="NotEquivalentIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } !~ { 1, 3, 5 }</expression>
+			<output>true</output>
+		</test>
+		<test name="NotEquivalentTimeTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ @T15:59:59.999, @T20:59:59.999 } !~ { @T15:59:59.999, @T20:59:59.995 }</expression>
+			<output>true</output>
+		</test>
+		<test name="NotEquivalentTimeFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ @T15:59:59.999, @T20:59:59.999 } !~ { @T15:59:59.999, @T20:59:59.999 }</expression>
 			<output>false</output>
 		</test>
 	</group>
@@ -1040,6 +1423,22 @@
 			<expression>null as List&lt;Integer&gt; properly includes {2}</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#properly-includes-1 -->
+		<test name="ProperlyIncludesIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, 7 } properly includes { 1, 3, 5 }</expression>
+			<output>true</output>
+		</test>
+		<test name="ProperlyIncludesIsAlsoTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5, null } properly includes null</expression>
+			<output>true</output>
+		</test>
+		<test name="ProperlyIncludesIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 } properly includes { 1, 3, 5 }</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="ProperlyIncludedIn" version="1.0">
 		<capability code="list-operators" />
@@ -1093,6 +1492,17 @@
 			<expression>{'s', 'u', 'n'} properly included in null as List&lt;String&gt;</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#properly-included-in-1 -->
+		<test name="ProperlyIncludedInIsTrue" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 } properly included in { 1, 3, 5, 7 }</expression>
+			<output>true</output>
+		</test>
+		<test name="ProperlyIncludedInIsFalse" version="1.0">
+			<capability code="list-operators" />
+			<expression>{ 1, 3, 5 } properly included in { 1, 3, 5 }</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="SingletonFrom" version="1.0">
 		<capability code="list-operators" />
@@ -1114,7 +1524,7 @@
 		<test name="SingletonFrom12" version="1.0">
 			<capability code="list-operators" />
 			<expression invalid="true">singleton from { 1, 2 }</expression>
-			<!-- EXPECT: Expected a list with at most one element, but found a list with multiple elements. -->
+			<!-- invalid: more than one element => run-time error; per CQL spec "Singleton From" (https://cql.hl7.org/09-b-cqlreference.html#singleton-from): "If the list contains more than one element, a run-time error is thrown" -->
 		</test>
 		<test name="SingletonFromDateTime" version="1.0">
 			<capability code="list-operators" />
@@ -1125,6 +1535,11 @@
 			<capability code="list-operators" />
 			<expression>singleton from { @T15:59:59.999 }</expression>
 			<output>@T15:59:59.999</output>
+		</test>
+		<test name="SingletonFromNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>singleton from (null as List&lt;Integer&gt;)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Skip" version="1.0">
@@ -1153,6 +1568,24 @@
 			<capability code="list-operators" />
 			<expression>Skip({1,2,3,4,5}, 5)</expression>
 			<output>{}</output>
+		</test>
+		<test name="SkipNullNumber" version="1.0">
+			<capability code="list-operators" />
+			<!-- null number => no elements skipped, entire list returned; per CQL spec "Skip" (https://cql.hl7.org/09-b-cqlreference.html#skip) -->
+			<expression>Skip({ 1, 2, 3 }, null as Integer)</expression>
+			<output>{ 1, 2, 3 }</output>
+		</test>
+		<test name="SkipNegative" version="1.0">
+			<capability code="list-operators" />
+			<!-- number less than zero => empty list; per CQL spec "Skip" (https://cql.hl7.org/09-b-cqlreference.html#skip) -->
+			<expression>Skip({ 1, 2, 3 }, -1)</expression>
+			<output>{ }</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#skip -->
+		<test name="SkipIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>Skip(null, 2)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Slice" version="2.0" reference="http://cql.hl7.org/09-b-cqlreference.html#slice">
@@ -1238,7 +1671,7 @@
 	</group>
 	<group name="Take" version="1.0">
 		<capability code="list-operators" />
-		<test name="TakeNull">
+		<test name="TakeNull" version="1.0">
 			<capability code="list-operators" />
 			<expression>Take(null, 3)</expression>
 			<output>null</output>
@@ -1267,6 +1700,24 @@
 			<capability code="list-operators" />
 			<expression>Take({1,2,3,4}, 4)</expression>
 			<output>{1, 2, 3, 4}</output>
+		</test>
+		<test name="TakeTooMany" version="1.0">
+			<capability code="list-operators" />
+			<!-- fewer than number elements => result only contains the elements in the list; per CQL spec "Take" (https://cql.hl7.org/09-b-cqlreference.html#take) -->
+			<expression>Take({1, 2}, 3)</expression>
+			<output>{1, 2}</output>
+		</test>
+		<test name="TakeNegative" version="1.0">
+			<capability code="list-operators" />
+			<!-- number 0 or less => empty list; per CQL spec "Take" (https://cql.hl7.org/09-b-cqlreference.html#take) -->
+			<expression>Take({1, 2, 3, 4}, -1)</expression>
+			<output>{}</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#take -->
+		<test name="TakeIsNull" version="1.0">
+			<capability code="list-operators" />
+			<expression>Take(null, 2)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Union" version="1.0">
