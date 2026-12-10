@@ -142,5 +142,26 @@ namespace Hl7.Cql.CqlToElm.Test
 
             AssertNullResult(coalesce);
         }
+
+        /// <summary>The null branch as a <c>Null</c> that carries the Integer type itself.</summary>
+        [TestMethod]
+        public void Integer_NullOfTypeInteger_IsNullWhenTheConditionDoesNotHold()
+        {
+            var ifThenElse = IfThenIntegerElseNull("Length('a') = 2");
+            ifThenElse.@else = new Null().WithResultType(SystemTypes.IntegerType);
+
+            AssertNullResult(ifThenElse);
+        }
+
+        /// <summary>The null branch as an operator that is null for its null argument.</summary>
+        [TestMethod]
+        public void Integer_OperatorOverNull_IsNullWhenTheConditionDoesNotHold()
+        {
+            var library = CreateCqlToolkit().MakeLibraryFromExpression(
+                "if Length('a') = 2 then 43 else Width(null as Interval<Any>)");
+            var ifThenElse = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<If>();
+
+            AssertNullResult(ifThenElse);
+        }
     }
 }

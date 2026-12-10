@@ -1441,20 +1441,48 @@ public class CSharpEmitterTests
     }
 
     /// <summary>
-    /// A constant holding the default value of a struct prints as <c>default</c> too, and is that value, not null:
-    /// it takes the type of its sibling as before.
+    /// A constant holding the default value of a struct prints as <c>default</c> too, and is that value, not
+    /// null: beside a nullable operand a bare <c>default</c> would be null.
     /// </summary>
     [TestMethod]
-    public void Conditional_DefaultStructValueBranch_PrintsABareDefault()
+    public void Conditional_DefaultStructValueBranch_PrintsADefaultOfTheStruct()
     {
         var c = new CodeLocal(typeof(bool), "c");
-        var d = new CodeLocal(typeof(DateTime), "d");
-        var conditional = new CodeConditional(c, d, new CodeConstant(default(DateTime), typeof(DateTime)), typeof(DateTime));
+        var d = new CodeLocal(typeof(DateTime?), "d");
+        var conditional = new CodeConditional(
+            c, d, new CodeConstant(default(DateTime), typeof(DateTime?)), typeof(DateTime?));
 
         var emitted = EmitBody(new CodeLambda([c, d], conditional));
 
-        Assert.AreEqual("{\n    return (c\n        ? d\n        : default);\n}", emitted);
-        Assert.AreEqual(default(DateTime), Evaluate(emitted, "bool c, DateTime d", "DateTime", false, DateTime.UnixEpoch));
+        Assert.AreEqual("{\n    return (c\n        ? d\n        : default(DateTime));\n}", emitted);
+        Assert.AreEqual(default(DateTime), Evaluate(emitted, "bool c, DateTime? d", "DateTime?", false, DateTime.UnixEpoch));
+    }
+
+    /// <summary>
+    /// <c>if c then 43 else Coalesce(null, null)</c>: a coalesce with a null on the left prints as its right
+    /// operand alone, here a bare <c>default</c>.
+    /// </summary>
+    [TestMethod]
+    public void Conditional_BranchIsACoalesceThatPrintsAsItsNullRightOperand_PrintsATypedDefault()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            foreach (var left in new CodeExpression[] { new CodeConstant(null, typeof(int?)), new CodeDefault(typeof(int?)) })
+            {
+                var c = new CodeLocal(typeof(bool), "c");
+                var x = new CodeLocal(typeof(int?), "x");
+                var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, left, @null);
+
+                var branch = EmitBody(new CodeLambda([c], new CodeConditional(
+                    c, new CodeConstant(43, typeof(int?)), coalesce, typeof(int?))));
+                Assert.AreEqual("{\n    return (c\n        ? 43\n        : default(int?));\n}", branch);
+                Assert.IsNull(Evaluate(branch, "bool c", "int?", false));
+
+                var rightOperand = EmitBody(new CodeLambda([x], new CodeBinary(CodeBinaryOp.Coalesce, x, coalesce)));
+                Assert.AreEqual("{\n    return x ?? default(int?);\n}", rightOperand);
+                Assert.IsNull(Evaluate(rightOperand, "int? x", "int?", [null]));
+            }
+        }
     }
 
     /// <summary>

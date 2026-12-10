@@ -8,5 +8,6 @@
   as an `As` with a type name over a `Null`, as the reference translator writes it, a `Null` that carries the type
   itself, and the null an operator such as `Width` reduces to for a null argument. Integer, Long, Decimal and Boolean
   were affected, and a tuple on the right side of `Coalesce`; String, Quantity, Date and the other types that are
-  classes in the generated C# were not. This changes CQL evaluation results for those expressions, so regenerate
+  classes in the generated C# were not, and neither was a `null` literal in ELM written by this SDK's translator,
+  which prints as `null as int?`. This changes CQL evaluation results for the affected expressions, so regenerate
   the C#. `GeneratorToolVersion` `6.5.0.0` → `6.5.1.0`. (#2082)

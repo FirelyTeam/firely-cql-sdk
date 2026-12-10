@@ -287,8 +287,8 @@ internal partial class CSharpEmitter
     }
 
     /// <summary>
-    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> that stands for a
-    /// null of a C# value type written with its type, such as <c>default(int?)</c>.
+    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> of a C# value type
+    /// written with its type, such as <c>default(int?)</c>.
     /// </summary>
     /// <remarks>
     /// For an operand whose C# type its sibling decides: a branch of a conditional, an arm of a switch expression,
@@ -297,22 +297,27 @@ internal partial class CSharpEmitter
     /// <c>default</c> of a C# reference type is null whatever its sibling.
     /// </remarks>
     private string WithTypedDefault(string code, CodeExpression node) =>
-        code is "default" && BareNullType(node) is { } type && PrintsAsValueType(type)
-            ? $"default({_typeToCSharpConverter.ToCSharp(type)})"
+        code is "default" && PrintsAsValueType(BareDefaultType(node))
+            ? $"default({_typeToCSharpConverter.ToCSharp(BareDefaultType(node))})"
             : code;
 
     /// <summary>
-    /// The type of the null that <paramref name="node"/> prints as a bare <c>default</c> or <c>null</c>, or
-    /// <see langword="null"/> when it prints anything else: a null constant, an <c>as</c> or a cast of one, which
-    /// prints as a null constant of its own type, and any of those under a cast to object, which prints nothing.
+    /// The type of the value a bare <c>default</c> stands for, given that <paramref name="node"/> printed as one.
     /// </summary>
-    private static Type? BareNullType(CodeExpression node) =>
+    /// <remarks>
+    /// Follows the node to the part of it that printed: past a constant test, a cast to object, which prints
+    /// nothing, and a coalesce that printed as one operand alone. There, a constant that holds a value is the
+    /// default of that value's type; anything else is a null of the node's type.
+    /// </remarks>
+    private static Type BareDefaultType(CodeExpression node) =>
         FoldConstantTest(node) switch
         {
-            CodeConstant { Value: null } constant => constant.Type,
+            CodeConstant { Value: { } value } => value.GetType(),
             CodeCast { Operand: CodeConstant { Value: null } } cast => cast.Type,
-            CodeCast cast when cast.Type == typeof(object) => BareNullType(cast.Operand),
-            _ => null,
+            CodeCast cast when cast.Type == typeof(object) => BareDefaultType(cast.Operand),
+            CodeBinary { Op: CodeBinaryOp.Coalesce } coalesce => BareDefaultType(
+                CoalesceLeft(coalesce) is CodeConstant { Value: not null } left ? left : coalesce.Right),
+            var printed => printed.Type,
         };
 
     /// <summary>
@@ -550,10 +555,7 @@ internal partial class CSharpEmitter
 
         if (binary.Op == CodeBinaryOp.Coalesce)
         {
-            leftExpression = binary.Left is CodeCast leftCast
-                && Nullable.GetUnderlyingType(leftCast.Type) == leftCast.Operand.Type
-                    ? leftCast.Operand
-                    : SimplifyCoalesceLeft(binary.Left);
+            leftExpression = CoalesceLeft(binary);
 
             if (!CodeTypeRules.IsNullAssignable(leftExpression.Type))
                 return child(leftExpression).Code;
@@ -641,6 +643,13 @@ internal partial class CSharpEmitter
             _ => false,
         };
 
+    /// <summary>The left operand of a coalesce as it prints: without a cast that only makes it nullable, and
+    /// with the coalesces it holds folded.</summary>
+    private static CodeExpression CoalesceLeft(CodeBinary coalesce) =>
+        coalesce.Left is CodeCast leftCast && Nullable.GetUnderlyingType(leftCast.Type) == leftCast.Operand.Type
+            ? leftCast.Operand
+            : SimplifyCoalesceLeft(coalesce.Left);
+
     private static CodeExpression SimplifyCoalesceLeft(CodeExpression expression)
     {
         while (expression is CodeBinary { Op: CodeBinaryOp.Coalesce } coalesce)
@@ -713,8 +722,8 @@ internal partial class CSharpEmitter
         // ...and both branches print as target-typed literals contributing no nullable type.
         && PrintsAsBareLiteral(conditional.IfTrue) && PrintsAsBareLiteral(conditional.IfFalse);
 
-    // Judges the branch as it prints: with a constant test folded away, and a null of a value type written with
-    // its nullable type (see WithTypedDefault).
+    // A constant test is folded away before a branch prints, and a null constant of a value type prints with its
+    // nullable type (see WithTypedDefault).
     private bool PrintsAsBareLiteral(CodeExpression node) => FoldConstantTest(node) switch
     {
         CodeConstant { Value: ValueType } => true,
