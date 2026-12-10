@@ -297,8 +297,8 @@ internal partial class CSharpEmitter
     /// <c>default</c> of a C# reference type is null whatever its sibling.
     /// </remarks>
     private string WithTypedDefault(string code, CodeExpression node) =>
-        code is "default" && PrintsAsValueType(BareDefaultType(node))
-            ? $"default({_typeToCSharpConverter.ToCSharp(BareDefaultType(node))})"
+        code is "default" && BareDefaultType(node) is var type && PrintsAsValueType(type)
+            ? $"default({_typeToCSharpConverter.ToCSharp(type)})"
             : code;
 
     /// <summary>
