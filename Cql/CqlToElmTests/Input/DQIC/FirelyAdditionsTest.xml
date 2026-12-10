@@ -25,6 +25,34 @@
 			<output>false</output>
 		</test>
 	</group>
+	<group name="Matches" version="1.0">
+		<capability code="string-operators" />
+		<test name="MatchesPartialTrue2" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('http://example.com/Library/test', 'Library')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesPartialFalse2" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('http://example.com/test', 'Library')</expression>
+			<output>false</output>
+		</test>
+		<test name="MatchesExplicitAnchorsTrue" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('ABC', '^ABC$')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesExplicitAnchorsFalse" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('XABCY', '^ABC$')</expression>
+			<output>false</output>
+		</test>
+		<test name="MatchesUnanchoredPatternBehavior" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('ABC', 'ABC')</expression>
+			<output>true</output>
+		</test>
+	</group>
 	<group name="Split">
 		<test name="SplitMultiCharacterSeparator">
 			<expression>Split('A--B--C', '--')</expression>
