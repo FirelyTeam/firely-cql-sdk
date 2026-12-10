@@ -10,4 +10,4 @@
   were affected, and a tuple on the right side of `Coalesce`; String, Quantity, Date and the other types that are
   classes in the generated C# were not, and neither was a `null` literal in ELM written by this SDK's translator,
   which prints as `null as int?`. This changes CQL evaluation results for the affected expressions, so regenerate
-  the C#. `GeneratorToolVersion` `6.5.0.0` → `6.5.1.0`. (#2082)
+  the C#. `GeneratorToolVersion` `6.5.0.0` → `6.5.1.0`. (#2082) (#2083)
