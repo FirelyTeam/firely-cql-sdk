@@ -429,6 +429,7 @@ global.json
 *.lock
 *.lock.d/
 LibrarySets/Demo/ElmOut/
+LibrarySets/Demo/CSharp/
 
 # Example output directories
 Examples/**/output/

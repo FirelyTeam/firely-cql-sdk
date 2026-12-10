@@ -1,12 +1,14 @@
 # Demo Projects
 
-The `Demo/` folder contains a set of MSBuild projects that demonstrate the complete CQL-to-measure pipeline: from CQL source files through Java-based ELM generation, through the .NET PackagerCLI, and on to packaged FHIR `Library` resources and runnable .NET assemblies.
+The demo projects live in their own repository, [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos). They run CQL measures through the SDK the way a consumer does, on the SDK's NuGet packages: a command-line runner, the demo measures, a small authoring sandbox, and tests that evaluate a demo measure. That repository's README covers building them, running a measure and adding one.
 
-This document describes the Demo project structure, the pipeline stages, and how to configure a measure project. For details on the build scripts, MSBuild props/targets files, and Java tooling, see [CQL Build Pipeline](build-pipeline.md).
+The `Demo/` folder in this repository holds what the SDK's own build still needs: the MSBuild tooling that runs the CQL-to-measure pipeline (CQL to ELM through the Java translator, ELM to C# and FHIR `Library` resources through the .NET PackagerCLI), and the project that runs that pipeline over the `dqm-content-qicore-2025` library set.
 
-## Prerequisites
+This document describes the `Demo/` folder, the pipeline stages, and how a measure project is configured. For details on the build scripts, MSBuild props/targets files, and Java tooling, see [CQL Build Pipeline](build-pipeline.md).
 
-Before building the Demo projects you need:
+## 1. Prerequisites
+
+Before building the `Demo/` projects you need:
 
 | Tool | Minimum version | Notes |
 |------|-----------------|-------|
@@ -17,13 +19,12 @@ Before building the Demo projects you need:
 
 > **Note:** JDK and Maven are only required if you want to regenerate ELM from CQL source. The repository already contains pre-generated ELM files, so a plain `dotnet build` works without Java.
 
-## Demo Project Structure
+## 2. Structure
 
-```
+```text
 Demo/
-├── cql-demo.props              # Shared MSBuild properties for all Demo projects
-├── CLI/                        # Demo entry-point console app (loads FHIR resources, runs CQL)
-├── Cql/                        # Library set project: CQL → ELM (Java-based)
+├── cql-demo.props              # Shared MSBuild properties for the Demo projects
+├── Cql/                        # MSBuild tooling project: CQL → ELM (Java) and ELM → C# + FHIR (PackagerCLI)
 │   └── Build/
 │       ├── CqlTooling.Targets.xml          # MSBuild target: invoke Java CQL-to-ELM CLI
 │       ├── ElmTooling.Targets.xml          # MSBuild target: invoke PackagerCLI (ELM → C# + FHIR)
@@ -31,17 +32,14 @@ Demo/
 │       ├── Java-Dependencies-Vars.ps1/sh  # Version constants (CQL CLI version, paths)
 │       ├── Java-Dependencies-Download.ps1/sh # Downloads JARs via Maven (mutex-protected)
 │       └── Java-Dependencies-Clean.ps1/sh    # Removes downloaded JARs
-├── Elm/                        # Legacy project referencing ELM Targets
-├── Measures/                   # Older measures project
-├── Measures.Authoring/         # Example of authoring CQL measures with local CQL/Elm directories
-├── Measures.Demo/              # Demo measures using the LibrarySets/Demo library set
-├── Measures.dqm-content-qicore-2025/  # CMS DQM Content QICore 2025 measures
-└── Test.Measures.Demo/         # Integration tests for the demo measures
+└── Measures.dqm-content-qicore-2025/  # CMS DQM Content QICore 2025 measures
 ```
+
+`Measures.dqm-content-qicore-2025` writes its C# into its own `CSharp/` folder, and its FHIR `Library` and `Measure` resources into the integration runner submodule (`submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/`), which runs them.
 
 Source CQL and pre-generated ELM files live outside the Demo projects, under `LibrarySets/`:
 
-```
+```text
 LibrarySets/
 ├── Demo/
 │   ├── Cql/      # CQL source files
@@ -52,11 +50,13 @@ LibrarySets/
     └── Elm/
 ```
 
-## The Pipeline
+`LibrarySets/Demo` is the CQL and ELM of the demo measures. No project in `Demo/` builds it any more; the SDK's tests (`CoreTests`, the translator census in `CqlToElmTests`) and `Examples/CqlSdkExamples` read it as input.
 
-The Demo projects implement a three-stage pipeline, each stage optionally gated by an MSBuild property:
+## 3. The Pipeline
 
-```
+The pipeline has three stages, each optionally gated by an MSBuild property:
+
+```text
 CQL source files
       │  (CqlToolingEnabled=true → Java CQL-to-ELM CLI)
       ▼
@@ -71,7 +71,7 @@ C# source files + FHIR Library resources
 
 Stages 2 and 3 are always active: the C# files and FHIR resources are committed to the repository, and the assembly is built by the normal MSBuild compilation step. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C# + FHIR) requires the PackagerCLI binary.
 
-## Build Scripts and Tooling
+## 4. Build Scripts and Tooling
 
 The pipeline is driven by two cross-platform build scripts at the repository root (`build.ps1` / `build.sh`) and a set of MSBuild props/targets files. Full details — script parameters, examples, two-phase build behaviour, all target file properties, and the Maven `pom.xml` — are documented in [CQL Build Pipeline](build-pipeline.md).
 
@@ -85,9 +85,9 @@ Quick reference:
 ./build.sh --framework net10.0 --enable-cql-tooling --enable-elm-tooling
 ```
 
-## Configuring a Measure Project
+## 5. Configuring a Measure Project
 
-Each measure project (e.g. `Measures.Demo`) follows the same pattern:
+A measure project (here `Measures.dqm-content-qicore-2025`) follows this pattern:
 
 ```xml
 <!-- 1. Import shared properties FIRST -->
@@ -95,12 +95,13 @@ Each measure project (e.g. `Measures.Demo`) follows the same pattern:
 
 <!-- 2. Declare library-set-specific paths -->
 <PropertyGroup>
-  <LibrarySet>Demo</LibrarySet>
+  <LibrarySet>dqm-content-qicore-2025</LibrarySet>
   <LibrarySetRoot>$(CqlSolutionDir)LibrarySets/$(LibrarySet)</LibrarySetRoot>
   <CqlDirectory>$(LibrarySetRoot)/Cql</CqlDirectory>
   <ElmDirectory>$(LibrarySetRoot)/Elm</ElmDirectory>
   <CSharpDirectory>$(MSBuildProjectDirectory)/CSharp</CSharpDirectory>
-  <ResourcesDirectory>$(LibrarySetRoot)/Resources</ResourcesDirectory>
+  <LibrariesDirectory>$(CqlSolutionDir)/submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/libraries</LibrariesDirectory>
+  <MeasuresDirectory>$(CqlSolutionDir)/submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/measures</MeasuresDirectory>
 </PropertyGroup>
 
 <!-- 3. Import tooling targets LAST -->
@@ -113,18 +114,11 @@ The `PackagerCLI` project reference ensures the packager binary is built before 
 <ProjectReference Include="..\..\Cql\PackagerCLI\PackagerCLI.csproj" />
 ```
 
-## Running the Demo CLI
+To run a measure and print its results, use the command-line runner in [firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos).
 
-After building, run the `Demo/CLI` console app to load FHIR Library resources, execute CQL, and print results:
+## 6. Further Reading
 
-```bash
-dotnet run --project Demo/CLI -- --fhir LibrarySets/Demo/Resources
-```
-
-The CLI project (`Demo/CLI/CLI.csproj`) references `Hl7.Cql.Invocation` and `Hl7.Cql.Packaging` to load the pre-packaged FHIR resources and invoke the measure logic through the Invocation Toolkit.
-
-## Further Reading
-
+- [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos) — the demo projects, on the SDK's NuGet packages
 - [Getting Started](getting-started.md) — prerequisites, building the SDK, and the invocation toolkit
 - [CQL Build Pipeline](build-pipeline.md) — build scripts, MSBuild targets, and Java tooling details
 - [CQL Engine Architecture](cql-engine-architecture.md) — internal design and the compilation pipeline

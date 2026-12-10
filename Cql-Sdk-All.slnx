@@ -64,16 +64,7 @@
     <Project Path="Demo/Cql/Cql.csproj" />
   </Folder>
   <Folder Name="/Demo/10 Demo Projects/">
-    <Project Path="Demo/Measures.Authoring/Measures.Authoring.csproj">
-      <BuildDependency Project="Cql/PackagerCLI/PackagerCLI.csproj" />
-    </Project>
-    <Project Path="Demo/Measures.Demo/Measures.Demo.csproj">
-      <BuildDependency Project="Cql/PackagerCLI/PackagerCLI.csproj" />
-    </Project>
     <Project Path="Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj" />
-  </Folder>
-  <Folder Name="/Demo/20 Demo CLI/">
-    <Project Path="Demo/CLI/CLI.csproj" />
   </Folder>
   <Folder Name="/Examples/">
     <File Path="Examples/CqlSdkExamplesCodeGeneration.targets" />
@@ -97,10 +88,6 @@
     </Project>
     <Project Path="Cql/CqlToElmTests/CqlToElmTests.csproj">
       <BuildDependency Project="Cql/PackagerCLI/PackagerCLI.csproj" />
-    </Project>
-    <Project Path="Demo/Test.Measures.Demo/Test.Measures.Demo.csproj">
-      <BuildDependency Project="Cql/PackagerCLI/PackagerCLI.csproj" />
-      <BuildDependency Project="Demo/Measures.Demo/Measures.Demo.csproj" />
     </Project>
   </Folder>
   <Properties Name="ExtensibilityGlobals" Scope="PostLoad">
