@@ -70,7 +70,9 @@ public class Program
         Disclaimer;
 
 
-    public static int Main(string[] args)
+    public static int Main(string[] args) => CreateRootCommand().Parse(args).Invoke();
+
+    internal static RootCommand CreateRootCommand()
     {
         var rootCommand =
             new RootCommand(Description) { HelpName = ApplicationName }
@@ -82,6 +84,6 @@ public class Program
         rootCommand.Subcommands.Add(ExtractLibraryAttachmentsCommand.CreateCommand());
         rootCommand.Subcommands.Add(ReplaceLibraryAttachmentsCommand.CreateCommand());
 
-        return rootCommand.Parse(args).Invoke();
+        return rootCommand;
     }
 }

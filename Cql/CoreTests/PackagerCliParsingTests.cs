@@ -53,7 +53,7 @@ public class PackagerCliParsingTests
     {
         var cql = Dir("cql");
 
-        var result = Invoke<CqlToFhirCommand>(CqlToFhirCommand.Name, CqlToFhirCommand.Options, "cql", "--cql", cql);
+        var result = Invoke<CqlToFhirCommand>("cql", "--cql", cql);
 
         result.ExitCode.Should().Be(0);
         var c = result.Command!;
@@ -75,7 +75,6 @@ public class PackagerCliParsingTests
             fhir = Dir("fhir"), libraries = Dir("libraries"), measures = Dir("measures");
 
         var result = Invoke<CqlToFhirCommand>(
-            CqlToFhirCommand.Name, CqlToFhirCommand.Options,
             "cql",
             "--cql", cql, "--elm", elm, "--cs", cs, "--dll", dll, "--pdb", pdb,
             "--fhir", fhir, "--libraries", libraries, "--measures", measures,
@@ -110,7 +109,7 @@ public class PackagerCliParsingTests
     public void Cql_BoolOptionWithExplicitFalse_BindsFalse()
     {
         var result = Invoke<CqlToFhirCommand>(
-            CqlToFhirCommand.Name, CqlToFhirCommand.Options, "cql", "--cql", Dir("cql"), "--json-pretty", "false");
+             "cql", "--cql", Dir("cql"), "--json-pretty", "false");
 
         result.ExitCode.Should().Be(0);
         result.Command!.JsonPretty.Should().BeFalse();
@@ -119,7 +118,7 @@ public class PackagerCliParsingTests
     [TestMethod]
     public void Cql_RequiredOptionMissing_FailsWithoutRunning()
     {
-        var result = Invoke<CqlToFhirCommand>(CqlToFhirCommand.Name, CqlToFhirCommand.Options, "cql", "--elm", Dir("elm"));
+        var result = Invoke<CqlToFhirCommand>("cql", "--elm", Dir("elm"));
 
         result.ExitCode.Should().NotBe(0);
         result.Command.Should().BeNull();
@@ -128,7 +127,7 @@ public class PackagerCliParsingTests
     [TestMethod]
     public void Cql_InputDirectoryMissing_FailsWithoutRunning()
     {
-        var result = Invoke<CqlToFhirCommand>(CqlToFhirCommand.Name, CqlToFhirCommand.Options, "cql", "--cql", MissingPath("cql"));
+        var result = Invoke<CqlToFhirCommand>("cql", "--cql", MissingPath("cql"));
 
         result.ExitCode.Should().NotBe(0);
         result.Command.Should().BeNull();
@@ -139,7 +138,7 @@ public class PackagerCliParsingTests
     {
         var elm = Dir("elm");
 
-        var result = Invoke<ElmToFhirCommand>(ElmToFhirCommand.Name, ElmToFhirCommand.Options, "elm", "--elm", elm);
+        var result = Invoke<ElmToFhirCommand>("elm", "--elm", elm);
 
         result.ExitCode.Should().Be(0);
         var c = result.Command!;
@@ -158,7 +157,6 @@ public class PackagerCliParsingTests
         string cql = Dir("cql"), elm = Dir("elm"), fhir = Dir("fhir");
 
         var result = Invoke<ElmToFhirCommand>(
-            ElmToFhirCommand.Name, ElmToFhirCommand.Options,
             "elm", "--elm", elm, "--cql", cql, "--fhir", fhir, "--debug-symbols", "Embedded", "--cs-namespace", "N");
 
         result.ExitCode.Should().Be(0);
@@ -176,7 +174,6 @@ public class PackagerCliParsingTests
         string library = File("Library-A.json"), cql = Dir("cql"), elm = Dir("elm"), cs = Dir("cs"), dll = Dir("dll"), pdb = Dir("pdb");
 
         var result = Invoke<ExtractLibraryAttachmentsCommand>(
-            ExtractLibraryAttachmentsCommand.Name, ExtractLibraryAttachmentsCommand.Options,
             "extract-library-attachments",
             "--library-file", library, "--cql-dir", cql, "--elm-dir", elm, "--csharp-dir", cs, "--dll-dir", dll, "--pdb-dir", pdb);
 
@@ -194,7 +191,6 @@ public class PackagerCliParsingTests
     public void ExtractLibraryAttachments_LibraryFileMissing_FailsWithoutRunning()
     {
         var result = Invoke<ExtractLibraryAttachmentsCommand>(
-            ExtractLibraryAttachmentsCommand.Name, ExtractLibraryAttachmentsCommand.Options,
             "extract-library-attachments", "--library-file", MissingPath("Library-A.json"), "--cql-dir", Dir("cql"));
 
         result.ExitCode.Should().NotBe(0);
@@ -209,7 +205,6 @@ public class PackagerCliParsingTests
         var outFile = Path.Combine(_tempDir.FullName, "Library-A.out.json");
 
         var result = Invoke<ReplaceLibraryAttachmentsCommand>(
-            ReplaceLibraryAttachmentsCommand.Name, ReplaceLibraryAttachmentsCommand.Options,
             "replace-library-attachments",
             "--library-file", library, "--library-out-file", outFile, "--cql-file", cql, "--elm-file", elm,
             "--csharp-file", cs, "--dll-file", dll, "--pdb-file", pdb, "--json-pretty");
@@ -230,7 +225,6 @@ public class PackagerCliParsingTests
     public void ReplaceLibraryAttachments_OptionsNotGiven_BindAsNull()
     {
         var result = Invoke<ReplaceLibraryAttachmentsCommand>(
-            ReplaceLibraryAttachmentsCommand.Name, ReplaceLibraryAttachmentsCommand.Options,
             "replace-library-attachments", "--library-file", File("Library-A.json"));
 
         result.ExitCode.Should().Be(0);
@@ -245,7 +239,6 @@ public class PackagerCliParsingTests
         var logFile = Path.Combine(_tempDir.FullName, "packager.log");
 
         var result = Invoke<CqlToFhirCommand>(
-            CqlToFhirCommand.Name, CqlToFhirCommand.Options,
             "cql", "--cql", Dir("cql"),
             "--log-append", "--console-log-level", "Debug", "--file-log-level", "Warning", "--log-file", logFile,
             "--profile", "MyProfile");
@@ -263,7 +256,6 @@ public class PackagerCliParsingTests
     public void GlobalOptions_BeforeTheCommand_BindTheirValues()
     {
         var result = Invoke<CqlToFhirCommand>(
-            CqlToFhirCommand.Name, CqlToFhirCommand.Options,
             "--console-log-level", "Error", "--profile", "Other", "cql", "--cql", Dir("cql"));
 
         result.ExitCode.Should().Be(0);
@@ -282,28 +274,25 @@ public class PackagerCliParsingTests
     private sealed record InvokeResult<TCommand>(int ExitCode, LoggingCommand? Logging, GlobalCommand? Global, TCommand? Command);
 
     /// <summary>
-    /// Builds a root command the way <see cref="Program"/> does, with one subcommand whose handler captures what was bound.
+    /// Builds the root command <see cref="Program"/> runs, with the action of every subcommand replaced by one that
+    /// captures what was bound.
     /// </summary>
-    private static InvokeResult<TCommand> Invoke<TCommand>(string name, Option[] options, params string[] args)
+    private static InvokeResult<TCommand> Invoke<TCommand>(params string[] args)
         where TCommand : class
     {
         LoggingCommand? logging = null;
         GlobalCommand? global = null;
         TCommand? command = null;
 
-        var root = new RootCommand()
-            .AddGlobalOptions(LoggingCommand.Options)
-            .AddGlobalOptions(GlobalCommand.Options);
-        root.Subcommands.Add(
-            new Command(name)
-                .AddOptions(options)
-                .SetHandler(parseResult =>
-                {
-                    logging = LoggingCommand.Bind(parseResult);
-                    global = GlobalCommand.Bind(parseResult);
-                    command = (TCommand)Binders[typeof(TCommand)](parseResult);
-                    return 0;
-                }));
+        var root = Program.CreateRootCommand();
+        foreach (var subcommand in root.Subcommands)
+            subcommand.SetHandler(parseResult =>
+            {
+                logging = LoggingCommand.Bind(parseResult);
+                global = GlobalCommand.Bind(parseResult);
+                command = Binders[typeof(TCommand)](parseResult) as TCommand;
+                return 0;
+            });
 
         var exitCode = root.Parse(args).Invoke(new InvocationConfiguration { Output = TextWriter.Null, Error = TextWriter.Null });
         return new(exitCode, logging, global, command);
