@@ -334,6 +334,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<TimezoneOffsetFrom> TimezoneOffsetFrom = unary<TimezoneOffsetFrom>(DateTimeType, DecimalType);
         public static SystemFunction<TimeOfDay> TimeOfDay = nullary<TimeOfDay>(TimeType);
         public static OverloadedFunctionDef ToBoolean = unary<ToBoolean>(T, BooleanType).For(T, IntegerType, LongType, DecimalType, StringType);
+        public static SystemFunction<ToChars> ToChars = unary<ToChars>(StringType, StringType.ToListType());
         public static OverloadedFunctionDef ToConcept = unary<ToConcept>(T, ConceptType).For(T, CodeType, CodeType.ToListType());
         public static OverloadedFunctionDef ToDate = unary<ToDate>(T, DateType).For(T, DateTimeType, StringType);
         public static OverloadedFunctionDef ToDateTime = unary<ToDateTime>(T, DateTimeType).For(T, DateType, StringType);

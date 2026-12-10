@@ -4,7 +4,7 @@ The XML files in this folder drive `XmlTest` in `CqlToElmTests`. It runs every `
 
 ## 1.1. Source
 
-All files except the two listed in [1.2](#12-firelys-own-files) are unmodified copies of `tests/cql/*.xml` from the HL7 CQL conformance suite, [cqframework/cql-tests](https://github.com/cqframework/cql-tests), taken from its `main` branch at commit `0a8f7d32809cd1b8f595b89e415bcfc855913b28`.
+All files except the two listed in [1.2](#12-firelys-own-files) are unmodified copies of `tests/cql/*.xml` from the HL7 CQL conformance suite, [cqframework/cql-tests](https://github.com/cqframework/cql-tests), taken from its `main` branch at commit `79139fcc69e16dc4e8a4546e608889f4fee61961`.
 
 A test that does not hold for this SDK is listed in `../../(tests)/SkippedTests.cs` with the reason, not edited here.
 

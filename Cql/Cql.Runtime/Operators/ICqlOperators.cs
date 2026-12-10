@@ -584,6 +584,7 @@ namespace Hl7.Cql.Operators
         CqlTime?                                 TimeComponent(CqlDateTime? argument);
         CqlTime?                                 TimeOfDay();
         decimal?                                 TimezoneOffsetFrom(CqlDateTime? argument);
+        IEnumerable<string>?                     ToChars(string? argument);
         CqlInterval<CqlDate?>?                   ToClosed(CqlInterval<CqlDate?>? interval);
         CqlInterval<CqlDateTime?>?               ToClosed(CqlInterval<CqlDateTime?>? interval);
         CqlInterval<CqlQuantity?>?               ToClosed(CqlInterval<CqlQuantity?>? interval);

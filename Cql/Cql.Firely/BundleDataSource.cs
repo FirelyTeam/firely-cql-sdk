@@ -47,7 +47,8 @@ namespace Hl7.Cql.Fhir
             _codeComparer = codeComparer ?? DefaultStringComparer.Value;
             _systemComparer = systemComparer ?? DefaultStringComparer.Value;
             _usesDefaultComparers = ReferenceEquals(_codeComparer, DefaultStringComparer.Value) && ReferenceEquals(_systemComparer, DefaultStringComparer.Value);
-            _profileFilter = profileFilter ?? QICoreRetrieveProfileFilter.Default;
+            _profileFilter = profileFilter ?? CompositeRetrieveProfileFilter.Default;
+            _resolvedProfiles = new();
             Bundle = bundle is not null ? new IndexedBundle(bundle.Entry) : throw new ArgumentNullException(nameof(bundle));
         }
 
@@ -62,6 +63,7 @@ namespace Hl7.Cql.Fhir
             _systemComparer = source._systemComparer;
             _usesDefaultComparers = source._usesDefaultComparers;
             _profileFilter = profileFilter ?? source._profileFilter;
+            _resolvedProfiles = ReferenceEquals(_profileFilter, source._profileFilter) ? source._resolvedProfiles : new();
             Bundle = source.Bundle;
         }
 
@@ -143,20 +145,80 @@ namespace Hl7.Cql.Fhir
         /// </remarks>
         public IEnumerable<T> Retrieve<T>(RetrieveParameters? parameters) where T : class
         {
-            var result = parameters switch
+            var templateId = parameters?.TemplateId;
+            var profile = templateId is null ? null : ResolveProfile(templateId);
+
+            Predicate<Coding>? codeFilter = parameters switch
             {
-                null => Bundle.FilterByType<T>(),
-                { Codes: { } codes }   => RetrieveByCodes<T>(codes, parameters.CodeProperty),
-                { ValueSet: { } valueSet } => RetrieveByValueSet<T>(valueSet, parameters.CodeProperty),
-                _ => Bundle.FilterByType<T>()
+                { Codes: { } codes } => BuildCodesFilter(codes),
+                { ValueSet.id: { } valueSetId } => c => c.Code is { } code && ValueSets.IsCodeInValueSet(valueSetId, code, c.System),
+                _ => null
             };
 
-            return ApplyProfileFilter(result, parameters?.TemplateId);
+            if (codeFilter is null)
+            {
+                // Without a code filter the result depends only on the bundle and the profile, so it is cached.
+                return profile is null
+                    ? Bundle.FilterByType<T>()
+                    : Bundle.FilterByProfile(_profileFilter, templateId!, profile, static (bundle, profile) => FilterByProfile<T>(bundle, profile));
+            }
+
+            var codeProperty = parameters!.CodeProperty;
+            if (codeProperty is not null)
+                return RetrieveByCodeProperty<T>(codeFilter, codeProperty, profile);
+
+            if (!typeof(T).IsAssignableTo(typeof(ICoded)))
+                throw new InvalidOperationException($"When retrieving with a code filter, a primary code path must exist for {typeof(T)}. None is defined.");
+
+            // The retrieve's codes and the profile's fixed code are both tested on the cached primary codings.
+            return profile?.PrimaryCode is { } primaryCode
+                ? ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter, primaryCode), profile.Remainder)
+                : ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter), profile?.Filter);
         }
 
-        private IReadOnlyList<T> ApplyProfileFilter<T>(IReadOnlyList<T> source, string? templateId) where T : class
+        private IReadOnlyList<T> RetrieveByCodeProperty<T>(Predicate<Coding> codeFilter, PropertyInfo codeProperty, ResolvedProfile? profile)
+            where T : class
         {
-            if (templateId is null || _profileFilter.GetFilter(templateId) is not { } filter)
+            var getValue = CompiledPropertyAccessor.For(codeProperty);
+
+            return ApplyResourceFilter(Bundle.FilterByType<T>(codeFilter, codeProperty, getCodedValues), profile?.Filter);
+
+            IEnumerable<Coding> getCodedValues(T instance) =>
+                getValue(instance) switch
+                {
+                    IEnumerable<DataType> idt => idt.ToCodings(),
+                    DataType dt => dt.ToCodings(),
+                    _ => []
+                };
+        }
+
+        /// <summary>
+        /// A profile filter resolved for one template id. When the profile fixes the primary code, that test is held
+        /// separately in <see cref="PrimaryCode"/>, and <see cref="Remainder"/> holds the rest of the constraint.
+        /// </summary>
+        private sealed record ResolvedProfile(Predicate<Resource> Filter, Predicate<Coding>? PrimaryCode, Predicate<Resource>? Remainder);
+
+        // The profile filter's answer for each template id, kept per source so that it is asked once. Shared with the sources created
+        // through WithValueSets that keep this source's filter.
+        private readonly ConcurrentDictionary<string, ResolvedProfile?> _resolvedProfiles;
+
+        private ResolvedProfile? ResolveProfile(string templateId) =>
+            _resolvedProfiles.GetOrAdd(templateId, static (id, profileFilter) =>
+                profileFilter.GetFilter(id) is not { } filter
+                    ? null
+                    : profileFilter is IRetrieveProfileCodeFilter codeFilter && codeFilter.TryGetPrimaryCodeFilter(id, out var primaryCode, out var remainder)
+                        ? new ResolvedProfile(filter, primaryCode, remainder)
+                        : new ResolvedProfile(filter, null, null),
+                _profileFilter);
+
+        private static IReadOnlyList<T> FilterByProfile<T>(IndexedBundle bundle, ResolvedProfile profile) =>
+            profile.PrimaryCode is { } primaryCode
+                ? ApplyResourceFilter(bundle.FilterByType<T>(primaryCode), profile.Remainder)
+                : ApplyResourceFilter(bundle.FilterByType<T>(), profile.Filter);
+
+        private static IReadOnlyList<T> ApplyResourceFilter<T>(IReadOnlyList<T> source, Predicate<Resource>? filter)
+        {
+            if (filter is null)
                 return source;
 
             List<T>? kept = null;
@@ -169,17 +231,14 @@ namespace Hl7.Cql.Fhir
             return (IReadOnlyList<T>?)kept ?? [];
         }
 
-        /// <inheritdoc/>
-        private IReadOnlyList<T> RetrieveByCodes<T>(IEnumerable<CqlCode?> allowedCodes, PropertyInfo? codeProperty = null) where T : class
+        private Predicate<Coding> BuildCodesFilter(IEnumerable<CqlCode?> allowedCodes)
         {
-            Predicate<Coding> filter = allowedCodes switch
+            return allowedCodes switch
             {
                 IValueSetFacade valueSet => c => c.Code is { } code && valueSet.IsCodeInValueSet(code, c.System),
                 _ when _usesDefaultComparers => BuildSetFilter(allowedCodes),
                 _ => listFilter
             };
-
-            return ExecuteFilter<T>(filter, codeProperty);
 
             bool listFilter(Coding l) => allowedCodes.Any(allowed =>
                 allowed is not null &&
@@ -230,37 +289,5 @@ namespace Hl7.Cql.Fhir
                 );
         }
 
-        /// <inheritdoc/>
-        private IReadOnlyList<T> RetrieveByValueSet<T>(CqlValueSet valueSet, PropertyInfo? codeProperty = null) where T : class
-        {
-            return valueSet.id != null ?
-                       ExecuteFilter<T>(c => c.Code is {} code && ValueSets.IsCodeInValueSet(valueSet.id, code, c.System), codeProperty) :
-                       Bundle.FilterByType<T>();
-        }
-
-        private IReadOnlyList<T> ExecuteFilter<T>(Predicate<Coding> filter, PropertyInfo? codeProperty) where T : class
-        {
-            if (codeProperty is null)
-            {
-                if (!typeof(T).IsAssignableTo(typeof(ICoded)))
-                    throw new InvalidOperationException($"When retrieving with a code filter, a primary code path must exist for {typeof(T)}. None is defined.");
-
-                return Bundle.FilterByType<T>(filter);
-            }
-            else
-            {
-                var getValue = CompiledPropertyAccessor.For(codeProperty);
-
-                return Bundle.FilterByType<T>(filter, codeProperty, getCodedValues);
-
-                IEnumerable<Coding> getCodedValues(T instance) =>
-                    getValue(instance) switch
-                    {
-                        IEnumerable<DataType> idt => idt.ToCodings(),
-                        DataType dt => dt.ToCodings(),
-                        _ => []
-                    };
-            }
-        }
     }
 }

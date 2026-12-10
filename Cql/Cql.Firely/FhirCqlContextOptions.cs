@@ -113,8 +113,8 @@ namespace Hl7.Cql.Fhir
         public IMetricService? MetricService { get; init; }
 
         /// <summary>
-        /// The default <see cref="IRetrieveProfileFilter"/> to use is <see cref="QICoreRetrieveProfileFilter.Default"/>,
-        /// unless otherwise overridden here. Provide an implementation returning <see langword="null"/> for every
+        /// The default <see cref="IRetrieveProfileFilter"/> to use is <see cref="CompositeRetrieveProfileFilter.Default"/>
+        /// (the QICore, US Core and US Quality Core profiles), unless otherwise overridden here. Provide an implementation returning <see langword="null"/> for every
         /// template id to disable profile-based retrieve filtering.
         /// </summary>
         public IRetrieveProfileFilter? OverrideRetrieveProfileFilter { get; init; }

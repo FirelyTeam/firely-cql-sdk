@@ -137,7 +137,9 @@ namespace Hl7.Cql.Fhir
         /// built and supports any number of concurrent readers.</para>
         /// <para><b>Memory contract:</b> the returned source retains both the index and the coding caches derived
         /// from it for its entire lifetime. The caches grow with the number of distinct retrieve shapes executed
-        /// against the source; they are never trimmed. A host that caches sources should scope the cache to the
+        /// against the source; they are never trimmed. The results of retrieves filtered by a profile only are the
+        /// exception: they are kept per <see cref="IRetrieveProfileFilter"/> instance and released once that filter is
+        /// no longer referenced elsewhere. A host that caches sources should scope the cache to the
         /// subject or request (not a process-lifetime dictionary). See
         /// <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/1460">GitHub issue #1460</see> for background on
         /// process-lifetime retention in this area.</para>
