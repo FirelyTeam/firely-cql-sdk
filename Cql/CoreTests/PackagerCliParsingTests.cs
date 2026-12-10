@@ -263,6 +263,28 @@ public class PackagerCliParsingTests
         result.Global!.Profile.Should().Be("Other");
     }
 
+    [TestMethod]
+    public void PackagerConsole_TakesTheInvocationsOutputAndErrorWriters()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        PackagerConsole? console = null;
+
+        var root = Program.CreateRootCommand();
+        foreach (var subcommand in root.Subcommands)
+            subcommand.SetHandler(parseResult =>
+            {
+                console = PackagerConsole.From(parseResult);
+                return 0;
+            });
+
+        var exitCode = root.Parse(["cql", "--cql", Dir("cql")]).Invoke(new InvocationConfiguration { Output = output, Error = error });
+
+        exitCode.Should().Be(0);
+        console!.Out.Should().BeSameAs(output);
+        console.Error.Should().BeSameAs(error);
+    }
+
     private static readonly Dictionary<Type, Func<ParseResult, object>> Binders = new()
     {
         [typeof(CqlToFhirCommand)] = CqlToFhirCommand.Bind,
