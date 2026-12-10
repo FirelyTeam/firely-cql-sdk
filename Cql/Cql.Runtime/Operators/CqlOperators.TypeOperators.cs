@@ -458,27 +458,36 @@ namespace Hl7.Cql.Operators
         // types. A .NET type test cannot decide this for a generic type, because a CqlInterval<int?> is not a
         // CqlInterval<object>, nor a List<int?> an IEnumerable<object>.
         public bool? Is<T>(object? argument) =>
-            argument is T || (argument is not null && IsCqlSubtype(argument.GetType(), typeof(T)));
+            argument is not null && IsCqlSubtype(argument.GetType(), typeof(T));
 
-        private static readonly ConcurrentDictionary<(Type Subtype, Type Supertype), bool> CqlSubtypes = new();
+        private readonly ConcurrentDictionary<(Type Subtype, Type Supertype), bool> _cqlSubtypes = new();
 
-        private static bool IsCqlSubtype(Type subtype, Type supertype) =>
-            CqlSubtypes.GetOrAdd((subtype, supertype), static key => ComputeIsCqlSubtype(key.Subtype, key.Supertype));
+        private bool IsCqlSubtype(Type subtype, Type supertype) =>
+            _cqlSubtypes.GetOrAdd((subtype, supertype), key => ComputeIsCqlSubtype(key.Subtype, key.Supertype));
 
-        private static bool ComputeIsCqlSubtype(Type subtype, Type supertype)
+        private bool ComputeIsCqlSubtype(Type subtype, Type supertype)
         {
             subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
             supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
-            if (supertype == typeof(object) || supertype.IsAssignableFrom(subtype))
+            if (supertype == typeof(object))
                 return true;
             if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)
                 return GenericArgumentOf(subtype, typeof(CqlInterval<>)) is { } subPoint
                        && IsCqlSubtype(subPoint, superPoint);
-            // A string is a sequence of characters to .NET, but not a list to CQL.
-            if (GenericArgumentOf(supertype, typeof(IEnumerable<>)) is { } superElement && subtype != typeof(string))
-                return EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement));
-            return false;
+            if (GenericArgumentOf(supertype, typeof(IEnumerable<>)) is { } superElement)
+                return IsCqlList(subtype)
+                       && EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement));
+            return supertype.IsAssignableFrom(subtype);
         }
+
+        // Whether a value of the type is a CQL list. The type resolver decides which enumerable types are lists, as it
+        // does for the compiler: a string, a sequence of characters to .NET, is not one, nor is a FHIR type. Nor are
+        // a byte array, the .NET value of a FHIR base64Binary, which CQL sees as a String, and a dictionary, a sequence
+        // of key-value pairs, which no CQL value is.
+        private bool IsCqlList(Type type) =>
+            type != typeof(byte[])
+            && !EnumerableElementTypes(type).Any(element => element.IsGenericType && element.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
+            && TypeResolver.IsListType(type);
 
         private static Type? GenericArgumentOf(Type type, Type genericTypeDefinition) =>
             type.IsGenericType && type.GetGenericTypeDefinition() == genericTypeDefinition

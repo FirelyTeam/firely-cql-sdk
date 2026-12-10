@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -59,6 +57,31 @@ public class IsOperatorTests
     [TestMethod]
     public void String_IsNotListOfAny() =>
         Assert.AreEqual(false, Operators().Is<IEnumerable<object>>("abc"));
+
+    /// <summary>A byte array is the .NET value of a FHIR base64Binary, which CQL sees as a String.</summary>
+    [TestMethod]
+    public void ByteArray_IsNotListOfAny() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<object>>(new byte[] { 1 }));
+
+    [TestMethod]
+    public void Dictionary_IsNotListOfAny() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<object>>(new Dictionary<string, int> { ["a"] = 1 }));
+
+    [TestMethod]
+    public void FhirPrimitive_IsNotListOfAny() =>
+        Assert.AreEqual(false, Operators().Is<IEnumerable<object>>(new Hl7.Fhir.Model.FhirString("abc")));
+
+    [TestMethod]
+    public void LazilyProducedList_IsListOfAny() =>
+        Assert.AreEqual(true, Operators().Is<IEnumerable<object>>(new[] { 1, 2, 3 }.Select(i => (int?)i).Where(i => i > 1)));
+
+    [TestMethod]
+    public void EmptyListOfInteger_IsListOfAny() =>
+        Assert.AreEqual(true, Operators().Is<IEnumerable<object>>(new List<int?>()));
+
+    [TestMethod]
+    public void ListOfFhirElements_IsListOfAny() =>
+        Assert.AreEqual(true, Operators().Is<IEnumerable<object>>(new List<Hl7.Fhir.Model.HumanName> { new() }));
 
     [TestMethod]
     public void Integer_IsNotIntervalOfAny() =>
