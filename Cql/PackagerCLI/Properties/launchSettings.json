@@ -37,63 +37,63 @@
     },
     "PackageCLI cql (Demo CQL->FHIR)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo CQL->DLL with PDB in separate folder->FHIR)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo CQL->DLL with PDB in DLL folder->FHIR)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo CQL->DLL with embedded PDB->FHIR)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols Embedded --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols Embedded --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI elm (Demo ELM->FHIR)": {
       "commandName": "Project",
-      "commandLineArgs": "elm --cql \"$(DemoLibrarySetDir)/Cql\" --elm \"$(DemoLibrarySetDir)/Elm\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --log-file packager.log",
+      "commandLineArgs": "elm --cql \"$(DemoLibrarySetDir)/Cql\" --elm \"$(DemoLibrarySetDir)/Elm\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI elm (Demo ELM->FHIR, Command Line Args overriding AppSettings)": {
       "commandName": "Project",
-      "commandLineArgs": "elm --cql \"$(DemoLibrarySetDir)/Cql\" --elm \"$(DemoLibrarySetDir)/Elm\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --json-pretty --override-utc-date-time \"2000-01-01T00:00:00.000Z\" --console-log-level \"Debug\" --log-append --canonical-root-url \"https://fire.ly/acme/\" --log-file packager.log",
+      "commandLineArgs": "elm --cql \"$(DemoLibrarySetDir)/Cql\" --elm \"$(DemoLibrarySetDir)/Elm\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --json-pretty --override-utc-date-time \"2000-01-01T00:00:00.000Z\" --console-log-level \"Debug\" --log-append --canonical-root-url \"https://fire.ly/acme/\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo ExitCode:PdbDirSpecifiedButDebugSymbolsIsNotPortablePdb)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols None --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols None --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo ExitCode:PdbOrFhirDirNotSpecifiedButDebugSymbolsIsPortablePdb)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --dll \"$(DemoLibrarySetDir)/Assemblies\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (Demo ExitCode:DllDirIsRequiredWhenPdbDirIsSpecified)": {
       "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(MeasuresDemoDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
+      "commandLineArgs": "cql --cql \"$(DemoLibrarySetDir)/Cql\" --fhir \"$(DemoLibrarySetDir)/Resources\" --pdb \"$(DemoLibrarySetDir)/DebugSymbols\" --cs \"$(DemoLibrarySetDir)/CSharp\" --debug-symbols PortablePdb --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "Demo"
       }
@@ -103,13 +103,6 @@
       "commandLineArgs": "cql --cql \"$(CoreTestsDir)/Input/ELM/HL7\" --cs \"$(CoreTestsDir)/CSharp\" --log-file packager.log",
       "environmentVariables": {
         "CQLPACKAGE_PROFILE": "CoreTests"
-      }
-    },
-    "PackageCLI elm (Measures.Authoring)": {
-      "commandName": "Project",
-      "commandLineArgs": "elm --cql \"$(MeasuresAuthoringDemoDir)/Input/cql\" --elm \"$(MeasuresAuthoringDemoDir)/Elm\" --fhir \"$(MeasuresAuthoringDemoDir)/Resources\" --cs \"$(MeasuresAuthoringDemoDir)/CSharp\" --log-file packager.log",
-      "environmentVariables": {
-        "CQLPACKAGE_PROFILE": "Demo"
       }
     },
     "PackageCLI cql (RR23 CQL->FHIR)": {
