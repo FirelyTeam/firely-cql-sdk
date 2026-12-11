@@ -458,14 +458,32 @@ namespace Hl7.Cql.Operators
         // types. A .NET type test cannot decide this for a generic type, because a CqlInterval<int?> is not a
         // CqlInterval<object>, nor a List<int?> an IEnumerable<object>.
         public bool? Is<T>(object? argument) =>
-            argument is not null && IsCqlSubtype(argument.GetType(), typeof(T));
+            argument is not null && CqlSubtypesOf<T>.For(TypeResolver).Contains(argument.GetType());
 
-        private readonly ConcurrentDictionary<(Type Subtype, Type Supertype), bool> _cqlSubtypes = new();
+        // The run-time types that are subtypes of T, as far as they have been asked for. The answers depend on the type
+        // resolver, which decides what a list is, so there is one set of answers per type resolver, shared by every
+        // context that has that type resolver.
+        private sealed class CqlSubtypesOf<T>(TypeResolver typeResolver)
+        {
+            private static readonly ConditionalWeakTable<TypeResolver, CqlSubtypesOf<T>> ByTypeResolver = new();
 
-        private bool IsCqlSubtype(Type subtype, Type supertype) =>
-            _cqlSubtypes.GetOrAdd((subtype, supertype), key => ComputeIsCqlSubtype(key.Subtype, key.Supertype));
+            private readonly ConcurrentDictionary<Type, bool> _answers = new();
 
-        private bool ComputeIsCqlSubtype(Type subtype, Type supertype)
+            public static CqlSubtypesOf<T> For(TypeResolver typeResolver) =>
+                ByTypeResolver.GetValue(typeResolver, static typeResolver => new(typeResolver));
+
+            public bool Contains(Type type)
+            {
+                if (_answers.TryGetValue(type, out var isSubtype))
+                    return isSubtype;
+
+                isSubtype = IsCqlSubtype(type, typeof(T), typeResolver);
+                _answers.TryAdd(type, isSubtype);
+                return isSubtype;
+            }
+        }
+
+        private static bool IsCqlSubtype(Type subtype, Type supertype, TypeResolver typeResolver)
         {
             subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
             supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
@@ -473,10 +491,10 @@ namespace Hl7.Cql.Operators
                 return true;
             if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)
                 return GenericArgumentOf(subtype, typeof(CqlInterval<>)) is { } subPoint
-                       && IsCqlSubtype(subPoint, superPoint);
+                       && IsCqlSubtype(subPoint, superPoint, typeResolver);
             if (GenericArgumentOf(supertype, typeof(IEnumerable<>)) is { } superElement)
-                return IsCqlList(subtype)
-                       && EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement));
+                return IsCqlList(subtype, typeResolver)
+                       && EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement, typeResolver));
             return supertype.IsAssignableFrom(subtype);
         }
 
@@ -484,10 +502,10 @@ namespace Hl7.Cql.Operators
         // does for the compiler: a string, a sequence of characters to .NET, is not one, nor is a FHIR type. Nor are
         // a byte array, the .NET value of a FHIR base64Binary, which CQL sees as a String, and a dictionary, a sequence
         // of key-value pairs, which no CQL value is.
-        private bool IsCqlList(Type type) =>
+        private static bool IsCqlList(Type type, TypeResolver typeResolver) =>
             type != typeof(byte[])
             && !EnumerableElementTypes(type).Any(element => element.IsGenericType && element.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
-            && TypeResolver.IsListType(type);
+            && typeResolver.IsListType(type);
 
         private static Type? GenericArgumentOf(Type type, Type genericTypeDefinition) =>
             type.IsGenericType && type.GetGenericTypeDefinition() == genericTypeDefinition

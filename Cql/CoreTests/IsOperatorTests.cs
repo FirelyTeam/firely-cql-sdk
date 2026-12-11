@@ -91,5 +91,28 @@ public class IsOperatorTests
     public void Null_IsNotListOfAny() =>
         Assert.AreEqual(false, Operators().Is<IEnumerable<object>>(null));
 
+    /// <summary>Contexts that share a type resolver share the subtype answers, so a later context gives the same ones.</summary>
+    [TestMethod]
+    public void LaterContext_GivesTheSameAnswers()
+    {
+        for (var context = 0; context < 3; context++)
+        {
+            var operators = Operators();
+            Assert.AreEqual(true, operators.Is<CqlInterval<object>>(IntervalOfIntegerAsObject()));
+            Assert.AreEqual(false, operators.Is<CqlInterval<decimal?>>(IntervalOfIntegerAsObject()));
+            Assert.AreEqual(true, operators.Is<IEnumerable<object>>(new List<int?> { 1, 2 }));
+            Assert.AreEqual(false, operators.Is<IEnumerable<object>>("abc"));
+        }
+    }
+
+    [TestMethod]
+    public void ContextsOnSeveralThreads_GiveTheSameAnswers() =>
+        Parallel.For(0, 64, _ =>
+        {
+            var operators = Operators();
+            Assert.AreEqual(true, operators.Is<IEnumerable<CqlInterval<object>>>(new List<CqlInterval<long?>> { new(1L, 2L, true, true) }));
+            Assert.AreEqual(false, operators.Is<IEnumerable<CqlInterval<object>>>(new List<long?> { 1L }));
+        });
+
     private static object IntervalOfIntegerAsObject() => IntegerInterval;
 }
