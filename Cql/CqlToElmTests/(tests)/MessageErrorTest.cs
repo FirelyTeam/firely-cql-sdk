@@ -81,5 +81,27 @@ namespace Hl7.Cql.CqlToElm.Test
                 new object?[] { 2, 3 },
                 context.MessageErrors.Select(e => e.Source).ToArray());
         }
+
+        [TestMethod]
+        public void Error_InASortKey_IsReportedWhenTheResultIsRead()
+        {
+            var (result, context) = Evaluate(
+                "({ 3, 1, 2 }) N sort by Message($this, $this > 2, 'big', 'Error', 'too big')");
+
+            var sorted = ((IEnumerable<int?>)result!).ToArray();
+
+            CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, sorted);
+            Assert.AreEqual("big", context.MessageErrors.Single().Code);
+        }
+
+        [TestMethod]
+        public void Error_InABranchNotTaken_IsNotRecorded()
+        {
+            var (result, context) = Evaluate(
+                "if 1 = 1 then 7 else Message(8, true, '400', 'Error', 'not reached')");
+
+            Assert.AreEqual(7, result);
+            Assert.IsFalse(context.HasMessageErrors);
+        }
     }
 }

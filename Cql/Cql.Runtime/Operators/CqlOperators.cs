@@ -124,24 +124,32 @@ namespace Hl7.Cql.Operators
 
         public bool? EnumEqualsString(object? @enum, string? value) => EnumComparer.Equals(@enum!, value!, null);
 
-        private ConcurrentQueue<CqlMessageError>? _messageErrors;
+        private const string ErrorSeverity = "Error";
+
+        /// <summary>
+        /// The largest number of errors <see cref="MessageErrors"/> keeps. Errors reported beyond it are dropped,
+        /// so that a <c>Message</c> reached once per resource cannot keep an unbounded number of sources alive.
+        /// </summary>
+        internal const int MaxRecordedMessageErrors = 1000;
+
+        private MessageErrorStore? _messageErrors;
 
         /// <summary>
         /// Whether a <c>Message</c> of severity <c>Error</c> was reported through these operators.
         /// </summary>
-        public bool HasMessageErrors => Volatile.Read(ref _messageErrors) is { IsEmpty: false };
+        internal bool HasMessageErrors => Volatile.Read(ref _messageErrors) is not null;
 
         /// <summary>
         /// The <c>Message</c> calls of severity <c>Error</c> reported through these operators, in the order they
-        /// were reported. Each read takes a snapshot.
+        /// were reported, up to <see cref="MaxRecordedMessageErrors"/>. Each read takes a snapshot.
         /// </summary>
-        public IReadOnlyCollection<CqlMessageError> MessageErrors =>
-            Volatile.Read(ref _messageErrors) is { IsEmpty: false } errors ? errors.ToArray() : [];
+        internal IReadOnlyCollection<CqlMessageError> MessageErrors =>
+            Volatile.Read(ref _messageErrors) is { } store ? store.Errors.ToArray() : [];
 
         /// <summary>
         /// Forgets the errors in <see cref="MessageErrors"/>.
         /// </summary>
-        public void ClearMessageErrors() => Volatile.Write(ref _messageErrors, null);
+        internal void ClearMessageErrors() => Volatile.Write(ref _messageErrors, null);
 
         /// <summary>
         /// Implements the CQL <c>Message</c> operator for a condition that is true: reports the message to
@@ -166,17 +174,34 @@ namespace Hl7.Cql.Operators
             return source;
         }
 
-        private const string ErrorSeverity = "Error";
-
         private void RecordMessageError(CqlMessageError error)
         {
-            var errors = Volatile.Read(ref _messageErrors);
-            if (errors is null)
+            var store = Volatile.Read(ref _messageErrors);
+            if (store is null)
             {
-                var created = new ConcurrentQueue<CqlMessageError>();
-                errors = Interlocked.CompareExchange(ref _messageErrors, created, null) ?? created;
+                var created = new MessageErrorStore();
+                store = Interlocked.CompareExchange(ref _messageErrors, created, null) ?? created;
             }
-            errors.Enqueue(error);
+            store.Add(error);
+        }
+
+        /// <summary>
+        /// The errors of one evaluation. It exists from the first error on, so its presence alone says that an
+        /// error was reported.
+        /// </summary>
+        private sealed class MessageErrorStore
+        {
+            private int _reported;
+
+            public ConcurrentQueue<CqlMessageError> Errors { get; } = new();
+
+            public void Add(CqlMessageError error)
+            {
+                // The counter stops at the limit, so that it cannot overflow on a long evaluation.
+                if (Volatile.Read(ref _reported) < MaxRecordedMessageErrors
+                    && Interlocked.Increment(ref _reported) <= MaxRecordedMessageErrors)
+                    Errors.Enqueue(error);
+            }
         }
 
         public IEnumerable<R>? Select<T, R>(IEnumerable<T?>? source, Func<T?, R> select) =>

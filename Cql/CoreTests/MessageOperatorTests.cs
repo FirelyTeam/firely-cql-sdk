@@ -158,7 +158,7 @@ public class MessageOperatorTests
     public void Errors_ReportedFromSeveralThreads_AreAllRecorded()
     {
         const int threads = 8;
-        const int perThread = 500;
+        const int perThread = 100;
         var context = Context();
 
         Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, t =>
@@ -181,6 +181,119 @@ public class MessageOperatorTests
         ICqlError error = context.MessageErrors.Single();
 
         Assert.IsInstanceOfType<ICqlEvaluationError>(error);
+    }
+
+    [TestMethod]
+    [DataRow("", "no code", "no code")]
+    [DataRow(null, "no code", "no code")]
+    [DataRow("400", null, "400: ")]
+    [DataRow(null, null, "")]
+    public void GetMessage_LeavesOutAMissingCode(string? code, string? message, string expected)
+    {
+        var context = Context();
+        context.Operators.Message(1, code!, "Error", message!);
+
+        Assert.AreEqual(expected, context.MessageErrors.Single().GetMessage());
+    }
+
+    [TestMethod]
+    public void MessageErrors_KeepsAtMostTheMaximum()
+    {
+        var context = Context();
+
+        for (var i = 0; i < CqlContext.MaxRecordedMessageErrors + 10; i++)
+            context.Operators.Message(i, $"{i}", "Error", "many");
+
+        var errors = context.MessageErrors;
+        Assert.IsTrue(context.HasMessageErrors);
+        Assert.AreEqual(CqlContext.MaxRecordedMessageErrors, errors.Count);
+        Assert.AreEqual("0", errors.First().Code);
+        Assert.AreEqual($"{CqlContext.MaxRecordedMessageErrors - 1}", errors.Last().Code);
+    }
+
+    [TestMethod]
+    public void UseNewCache_ForgetsTheErrors()
+    {
+        var context = Context();
+        context.Operators.Message(1, "first", "Error", "a");
+
+        context.UseNewCache();
+
+        Assert.IsFalse(context.HasMessageErrors);
+    }
+
+    [TestMethod]
+    public void DontUseCaching_ForgetsTheErrors()
+    {
+        var context = Context();
+        context.Operators.Message(1, "first", "Error", "a");
+
+        context.DontUseCaching();
+
+        Assert.IsFalse(context.HasMessageErrors);
+    }
+
+    [TestMethod]
+    public void CachedDefinition_ReportsItsErrorOnce_AndAgainAfterUseNewCache()
+    {
+        var context = Context();
+        context.UseNewCache();
+        ICqlContextInternals internals = context;
+        int Guard() => internals.GetOrCompute(42L, c => c.Operators.Message(4, "guard", "Error", "bad data"));
+
+        Guard();
+        Guard();
+        Assert.AreEqual(1, context.MessageErrors.Count);
+
+        // Clearing the errors alone leaves the cached result: the definition is not evaluated again.
+        context.ClearMessageErrors();
+        Guard();
+        Assert.IsFalse(context.HasMessageErrors);
+
+        context.UseNewCache();
+        Guard();
+        Assert.AreEqual("guard", context.MessageErrors.Single().Code);
+    }
+
+    [TestMethod]
+    [DataRow("Expected {low} to {high}")]
+    [DataRow("unit {cells}")]
+    [DataRow("bad json {\"a\":1}")]
+    [DataRow("unbalanced { brace")]
+    [DataRow("positional {0} {1}")]
+    public void AddMessageLogging_WritesAMessageWithBracesAsItIs(string message)
+    {
+        var logger = new RecordingLogger();
+        var context = Context().AddMessageLogging(logger);
+
+        context.Operators.Message("source", "code", "Warning", message);
+
+        CollectionAssert.AreEqual(new[] { message }, logger.Texts);
+    }
+
+    [TestMethod]
+    public void AddMessageLogging_WithoutSeverity_LogsAtInformation()
+    {
+        var logger = new RecordingLogger();
+        var context = Context().AddMessageLogging(logger);
+
+        context.Operators.Message(1, "code", null!, "text");
+
+        CollectionAssert.AreEqual(new[] { LogLevel.Information }, logger.Levels);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("Info")]
+    [DataRow(" Error")]
+    public void AddMessageLogging_WithAnUnknownSeverity_LogsAtNone(string severity)
+    {
+        var logger = new RecordingLogger();
+        var context = Context().AddMessageLogging(logger);
+
+        context.Operators.Message(1, "code", severity, "text");
+
+        CollectionAssert.AreEqual(new[] { LogLevel.None }, logger.Levels);
     }
 
     [TestMethod]
@@ -207,6 +320,8 @@ public class MessageOperatorTests
     {
         public List<LogLevel> Levels { get; } = [];
 
+        public List<string> Texts { get; } = [];
+
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
@@ -216,7 +331,10 @@ public class MessageOperatorTests
             EventId eventId,
             TState state,
             Exception? exception,
-            Func<TState, Exception?, string> formatter) =>
+            Func<TState, Exception?, string> formatter)
+        {
             Levels.Add(logLevel);
+            Texts.Add(formatter(state, exception));
+        }
     }
 }

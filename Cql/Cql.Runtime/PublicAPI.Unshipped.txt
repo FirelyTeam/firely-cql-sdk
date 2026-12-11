@@ -1,15 +1,19 @@
 ﻿#nullable enable
 Hl7.Cql.Operators.ICqlOperators.Is<T>(object? argument) -> bool?
 Hl7.Cql.Operators.ICqlOperators.ToChars(string? argument) -> System.Collections.Generic.IEnumerable<string!>?
-Hl7.Cql.Operators.CqlOperators.ClearMessageErrors() -> void
-Hl7.Cql.Operators.CqlOperators.HasMessageErrors.get -> bool
-Hl7.Cql.Operators.CqlOperators.MessageErrors.get -> System.Collections.Generic.IReadOnlyCollection<Hl7.Cql.Operators.Errors.CqlMessageError>!
 Hl7.Cql.Operators.Errors.CqlMessageError
 Hl7.Cql.Operators.Errors.CqlMessageError.Code.get -> string?
 Hl7.Cql.Operators.Errors.CqlMessageError.CqlMessageError() -> void
+Hl7.Cql.Operators.Errors.CqlMessageError.Equals(Hl7.Cql.Operators.Errors.CqlMessageError other) -> bool
 Hl7.Cql.Operators.Errors.CqlMessageError.GetMessage() -> string!
 Hl7.Cql.Operators.Errors.CqlMessageError.Message.get -> string?
 Hl7.Cql.Operators.Errors.CqlMessageError.Source.get -> object?
 Hl7.Cql.Runtime.CqlContext.ClearMessageErrors() -> void
 Hl7.Cql.Runtime.CqlContext.HasMessageErrors.get -> bool
 Hl7.Cql.Runtime.CqlContext.MessageErrors.get -> System.Collections.Generic.IReadOnlyCollection<Hl7.Cql.Operators.Errors.CqlMessageError>!
+const Hl7.Cql.Runtime.CqlContext.MaxRecordedMessageErrors = 1000 -> int
+override Hl7.Cql.Operators.Errors.CqlMessageError.GetHashCode() -> int
+static Hl7.Cql.Operators.Errors.CqlMessageError.operator !=(Hl7.Cql.Operators.Errors.CqlMessageError left, Hl7.Cql.Operators.Errors.CqlMessageError right) -> bool
+static Hl7.Cql.Operators.Errors.CqlMessageError.operator ==(Hl7.Cql.Operators.Errors.CqlMessageError left, Hl7.Cql.Operators.Errors.CqlMessageError right) -> bool
+~override Hl7.Cql.Operators.Errors.CqlMessageError.Equals(object obj) -> bool
+~override Hl7.Cql.Operators.Errors.CqlMessageError.ToString() -> string

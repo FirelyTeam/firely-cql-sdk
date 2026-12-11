@@ -93,9 +93,17 @@ namespace Hl7.Cql.Runtime
         /// Whether the evaluation over this context reported a CQL <c>Message</c> of severity <c>Error</c>.
         /// </summary>
         /// <remarks>
-        /// Such a message does not interrupt the evaluation: definitions still return a value. Check this
-        /// property after invoking definitions, and treat their results as failed when it is
-        /// <see langword="true"/>; <see cref="MessageErrors"/> holds the messages.
+        /// <para>The CQL specification (§9.B, Message) has such a message stop the evaluation. This SDK does not
+        /// interrupt it: no exception is thrown and definitions still return a value. The error is handed to the
+        /// calling environment through this property and <see cref="MessageErrors"/> instead, and the host
+        /// treats the results as failed when this property is <see langword="true"/>.</para>
+        /// <para>Read it once the results have been read to the end: a list result can be computed while it is
+        /// enumerated, as the result of a <c>sort</c> is, and its messages are only reported then.</para>
+        /// <para>The severity is compared without regard to casing. An operand of <c>and</c> or <c>or</c> can
+        /// be evaluated even where the other operand decides the result, and a <c>Message</c> in it is then
+        /// reported; the branches of <c>if</c> and <c>case</c> that are not taken report nothing.</para>
+        /// <para>Only a context created by the SDK, such as those of <c>FhirCqlContext</c>, records errors. One
+        /// built over another <see cref="ICqlOperators"/> implementation reports none.</para>
         /// </remarks>
         public bool HasMessageErrors => Operators is CqlOperators { HasMessageErrors: true };
 
@@ -104,16 +112,32 @@ namespace Hl7.Cql.Runtime
         /// in the order they were reported. Each read takes a snapshot.
         /// </summary>
         /// <remarks>
-        /// The severity is compared without regard to casing. A message is recorded each time its <c>Message</c>
-        /// call is evaluated, which for a call inside a query is once per element that reaches it. Only messages
-        /// reported through <see cref="CqlOperators"/> are recorded.
+        /// <para>The number of entries says little about the number of failures. A <c>Message</c> inside a query
+        /// is reported for each element that reaches it; identical calls within one expression can be reported
+        /// once; a definition whose result is cached reports its messages once, and one that is evaluated again,
+        /// by a second thread or without a cache, reports them again. At most
+        /// <see cref="MaxRecordedMessageErrors"/> errors are kept, and those reported after that are dropped.
+        /// Use <see cref="HasMessageErrors"/> for the decision and this list for the explanation.</para>
+        /// <para>Each entry refers to the <c>source</c> value of its call, which stays alive as long as the
+        /// entry does.</para>
         /// </remarks>
         public IReadOnlyCollection<CqlMessageError> MessageErrors =>
             Operators is CqlOperators operators ? operators.MessageErrors : [];
 
         /// <summary>
-        /// Forgets the errors in <see cref="MessageErrors"/>, for a context that is used for another evaluation.
+        /// The largest number of errors <see cref="MessageErrors"/> keeps.
         /// </summary>
+        public const int MaxRecordedMessageErrors = CqlOperators.MaxRecordedMessageErrors;
+
+        /// <summary>
+        /// Forgets the errors in <see cref="MessageErrors"/> and leaves the definition cache as it is.
+        /// </summary>
+        /// <remarks>
+        /// A definition whose result is cached is not evaluated again and so does not report its messages again.
+        /// To use a context for another evaluation, call <see cref="UseNewCache(int)"/> instead, which forgets
+        /// the cached results and the errors together. Call this method only while no evaluation runs over the
+        /// context: an error reported during the call can be lost.
+        /// </remarks>
         public void ClearMessageErrors() => (Operators as CqlOperators)?.ClearMessageErrors();
 
         /// <summary>
@@ -165,7 +189,7 @@ namespace Hl7.Cql.Runtime
         /// <see cref="MinimumCacheInitialCapacity"/>.</exception>
         /// <remarks>Call this method to clear any cached data and ensure that future operations do not use stale
         /// information. This is useful when the underlying data source has changed and the cache needs to be
-        /// refreshed.
+        /// refreshed. It also forgets the errors in <see cref="MessageErrors"/>, so read those first.
         /// <para>The cache is created for sequential evaluation. To size it for evaluation spread over several
         /// threads, use <see cref="UseNewCache(int,int)"/>.</para></remarks>
         // RS0027 wants the overload carrying optional parameters to be the one with the most parameters. This
@@ -191,7 +215,7 @@ namespace Hl7.Cql.Runtime
         /// [<see cref="SequentialCacheConcurrencyLevel"/>, <see cref="MaximumCacheConcurrencyLevel"/>].</exception>
         /// <remarks>
         /// <para>Call this method to clear any cached data and ensure that future operations do not use stale
-        /// information.</para>
+        /// information. It also forgets the errors in <see cref="MessageErrors"/>, so read those first.</para>
         /// <para><paramref name="concurrencyLevel"/> determines how many internal locks the cache spreads its
         /// writes over. Reads never take a lock, whatever the value, so this only affects the cost of caching a
         /// newly computed value: with the sequential level of <see cref="SequentialCacheConcurrencyLevel"/> all
@@ -227,6 +251,7 @@ namespace Hl7.Cql.Runtime
             _cache = new ConcurrentDictionary<long, object?>(concurrencyLevel, capacity: initialCapacity);
             _cacheCallCount = 0;
             _cacheFactoryInvocations = 0;
+            ClearMessageErrors();
         }
 
         /// <summary>
@@ -262,12 +287,14 @@ namespace Hl7.Cql.Runtime
         /// Disables caching for subsequent operations by resetting the cache state.
         /// </summary>
         /// <remarks>Call this method to ensure that future operations do not use any previously cached data. This
-        /// may impact performance if caching is typically used to improve efficiency.</remarks>
+        /// may impact performance if caching is typically used to improve efficiency. It also forgets the errors
+        /// in <see cref="MessageErrors"/>, so read those first.</remarks>
         public void DontUseCaching()
         {
             _cache = null;
             _cacheCallCount = 0;
             _cacheFactoryInvocations = 0;
+            ClearMessageErrors();
         }
     }
 }
