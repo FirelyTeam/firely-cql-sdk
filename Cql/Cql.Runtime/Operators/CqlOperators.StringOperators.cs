@@ -118,7 +118,7 @@ namespace Hl7.Cql.Operators
         public bool? Matches(string source, string pattern) =>
             source == null || pattern == null
                 ? null
-                : Regex.IsMatch(source, pattern, RegexOptions.CultureInvariant);
+                : Regex.IsMatch(source, pattern, RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
         #endregion
 
