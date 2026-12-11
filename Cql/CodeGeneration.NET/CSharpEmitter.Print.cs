@@ -598,9 +598,10 @@ internal partial class CSharpEmitter
             // "is null" can't match), unlike "==" which target-types the literal against the
             // nullable operand. IsNull(<non-null-constant>) is always false and
             // IsNull(<null constant>) is always true, so these fold directly to the boolean
-            // literal instead of emitting the (potentially illegal) pattern text. This is only
-            // reachable from IsNull (the sole builder of CodeBinaryOp.Equal), so binary.Left is
-            // never a boxing-cast-wrapped constant here.
+            // literal instead of emitting the (potentially illegal) pattern text. Of the builders
+            // of CodeBinaryOp.Equal, only IsNull compares against null or default (Is compares a
+            // call to ICqlOperators.Is with true), so binary.Left is never a boxing-cast-wrapped
+            // constant here.
             CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: ValueType } => "false",
             CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: null } => "true",
             // A coalesce that reaches a value-type literal is never null. The check prints as

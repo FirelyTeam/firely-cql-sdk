@@ -178,7 +178,7 @@ The tool includes comprehensive unit tests validating all features:
 
 **XsdToCSharpConverterTests** (`tools/XsdToCSharpConverterTests/`):
 - Round-trip JSON serialization/deserialization tests
-- Tests loading from LibrarySets/Demo/Elm directory
+- Tests loading from Cql/CoreTests/Input/LibrarySets/Demo/Elm directory
 - Validates default value initialization
 
 **ElmSerializerTests** (`Cql/CoreTests/`):

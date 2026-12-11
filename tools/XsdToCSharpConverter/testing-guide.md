@@ -306,7 +306,7 @@ Elm.g.cs-Generate-xsd2cs.cmd
 1. Regenerate Elm.g.cs: `cd Cql\Elm && Elm.g.cs-Generate-xsd2cs.cmd`
 2. Rebuild solution: `dotnet build Cql-Sdk.slnf`
 3. Check test output for specific failure details
-4. Verify LibrarySets/Demo/Elm directory exists and contains files
+4. Verify Cql/CoreTests/Input/LibrarySets/Demo/Elm directory exists and contains files
 
 ### Issue: Generated Code Doesn't Compile
 

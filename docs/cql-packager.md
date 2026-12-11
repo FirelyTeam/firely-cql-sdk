@@ -200,7 +200,7 @@ cql-package replace-library-attachments \
 
 A FHIR `Measure-*.json` resource is generated for a library when its CQL carries measure
 annotations — `@name: value` tags in comment blocks that the CQL-to-ELM translator copies into the
-ELM `annotation` element. See `LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
+ELM `annotation` element. See `Cql/CoreTests/Input/LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
 
 | Tag | On | Effect |
 |-----|----|--------|

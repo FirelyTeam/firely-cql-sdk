@@ -45,6 +45,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- The library sets are test input, read from the source tree through LibrarySetsDirs; their checked-in C# is a golden file, not part of this project. -->
+		<Compile Remove="Input\LibrarySets\**" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<None Include="Input\ELM\HL7\*.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>

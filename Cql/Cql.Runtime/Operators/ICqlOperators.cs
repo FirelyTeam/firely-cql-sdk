@@ -324,6 +324,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 IntervalSize(CqlInterval<decimal?>? argument);
         int?                                     IntervalSize(CqlInterval<int?>? argument);
         long?                                    IntervalSize(CqlInterval<long?>? argument);
+        bool?                                    Is<T>(object? argument);
 
         /// <summary>
         /// Determines whether the argument evaluates to false.

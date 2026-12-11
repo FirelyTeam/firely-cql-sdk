@@ -14,11 +14,11 @@ The library set lives in [dqm-content-qicore-2025/](dqm-content-qicore-2025/):
 |--------|----------|
 | `Cql/` | One `.cql` file per library, copied from the source repository's `input/cql` tree, with the patches listed under [1.3. Modifications](#13-modifications) applied. Each patched line carries a `Modified by sync-dqm-2025.ps1` comment, and some patched files also keep their unpatched copy next to them as `<name>.cql.original`. |
 | `Elm/` | One ELM JSON file per library in `Cql/`, flat, named after the library (`<name>.json`). `sync-dqm-2025.ps1` compiles them from `Cql/` with the Java reference translator. There are no subfolders. |
-| `Replaced/` | The packaged `CMS56FHIRFuncStatHipReplacement` FHIR Library resource that the packager's `extract-library-attachments` and [`replace-library-attachments`](../docs/cql-packager.md#replace-library-attachments--update-a-fhir-library) launch profiles in [launchSettings.json](../Cql/PackagerCLI/Properties/launchSettings.json) read. `.json.original` is the same resource with its original `contained` parameters. |
-| `Extracted/` | The CQL, ELM and C# attachments of that resource, unpacked by the packager's [`extract-library-attachments`](../docs/cql-packager.md#extract-library-attachments--unpack-a-fhir-library) command. `Extracted/CSharp/` is the golden file for `CSharpGenerationGoldenTests` in `Cql/CoreTests`. |
+| `Replaced/` | The packaged `CMS56FHIRFuncStatHipReplacement` FHIR Library resource that the packager's `extract-library-attachments` and [`replace-library-attachments`](../../../../docs/cql-packager.md#replace-library-attachments--update-a-fhir-library) launch profiles in [launchSettings.json](../../../PackagerCLI/Properties/launchSettings.json) read. `.json.original` is the same resource with its original `contained` parameters. |
+| `Extracted/` | The CQL, ELM and C# attachments of that resource, unpacked by the packager's [`extract-library-attachments`](../../../../docs/cql-packager.md#extract-library-attachments--unpack-a-fhir-library) command. `Extracted/CSharp/` is the golden file for `CSharpGenerationGoldenTests` in `Cql/CoreTests`. |
 
 Consumers read `Cql/` and `Elm/`:
-[Demo/Measures.dqm-content-qicore-2025](../Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj)
+[Demo/Measures.dqm-content-qicore-2025](../../../../Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj)
 includes `Cql/*` and `Elm/*`, and the `Cql/CoreTests` tests load libraries from `Elm/` by name.
 
 `sync-dqm-2025.ps1` deletes and recreates the whole `dqm-content-qicore-2025/` folder, so it
