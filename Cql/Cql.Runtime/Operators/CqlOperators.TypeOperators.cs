@@ -496,6 +496,75 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        // See: https://cql.hl7.org/09-b-cqlreference.html#is
+        #region Is
+
+        // Tests the run-time type of the argument against T under the CQL subtype rules (Developer's Guide, Types,
+        // Subtyping): every type is a subtype of Any, and List and Interval are covariant in their element and point
+        // types. A .NET type test cannot decide this for a generic type, because a CqlInterval<int?> is not a
+        // CqlInterval<object>, nor a List<int?> an IEnumerable<object>.
+        public bool? Is<T>(object? argument) =>
+            argument is not null && CqlSubtypesOf<T>.For(TypeResolver).Contains(argument.GetType());
+
+        // The run-time types that are subtypes of T, as far as they have been asked for. The answers depend on the type
+        // resolver, which decides what a list is, so there is one set of answers per type resolver, shared by every
+        // context that has that type resolver.
+        private sealed class CqlSubtypesOf<T>(TypeResolver typeResolver)
+        {
+            private static readonly ConditionalWeakTable<TypeResolver, CqlSubtypesOf<T>> ByTypeResolver = new();
+
+            private readonly ConcurrentDictionary<Type, bool> _answers = new();
+
+            public static CqlSubtypesOf<T> For(TypeResolver typeResolver) =>
+                ByTypeResolver.GetValue(typeResolver, static typeResolver => new(typeResolver));
+
+            public bool Contains(Type type)
+            {
+                if (_answers.TryGetValue(type, out var isSubtype))
+                    return isSubtype;
+
+                isSubtype = IsCqlSubtype(type, typeof(T), typeResolver);
+                _answers.TryAdd(type, isSubtype);
+                return isSubtype;
+            }
+        }
+
+        private static bool IsCqlSubtype(Type subtype, Type supertype, TypeResolver typeResolver)
+        {
+            subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
+            supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
+            if (supertype == typeof(object))
+                return true;
+            if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)
+                return GenericArgumentOf(subtype, typeof(CqlInterval<>)) is { } subPoint
+                       && IsCqlSubtype(subPoint, superPoint, typeResolver);
+            if (GenericArgumentOf(supertype, typeof(IEnumerable<>)) is { } superElement)
+                return IsCqlList(subtype, typeResolver)
+                       && EnumerableElementTypes(subtype).Any(subElement => IsCqlSubtype(subElement, superElement, typeResolver));
+            return supertype.IsAssignableFrom(subtype);
+        }
+
+        // Whether a value of the type is a CQL list. The type resolver decides which enumerable types are lists, as it
+        // does for the compiler: a string, a sequence of characters to .NET, is not one, nor is a FHIR type. Nor are
+        // a byte array, the .NET value of a FHIR base64Binary, which CQL sees as a String, and a dictionary, a sequence
+        // of key-value pairs, which no CQL value is.
+        private static bool IsCqlList(Type type, TypeResolver typeResolver) =>
+            type != typeof(byte[])
+            && !EnumerableElementTypes(type).Any(element => element.IsGenericType && element.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
+            && typeResolver.IsListType(type);
+
+        private static Type? GenericArgumentOf(Type type, Type genericTypeDefinition) =>
+            type.IsGenericType && type.GetGenericTypeDefinition() == genericTypeDefinition
+                ? type.GetGenericArguments()[0]
+                : null;
+
+        private static IEnumerable<Type> EnumerableElementTypes(Type type) =>
+            (type.IsInterface ? type.GetInterfaces().Append(type) : type.GetInterfaces())
+            .Select(@interface => GenericArgumentOf(@interface, typeof(IEnumerable<>)))
+            .OfType<Type>();
+
+        #endregion
+
         #region ToList
 
         public IEnumerable<T> ToList<T>(T item)

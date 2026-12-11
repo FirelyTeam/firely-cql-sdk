@@ -1,2 +1,3 @@
 ﻿#nullable enable
+Hl7.Cql.Operators.ICqlOperators.Is<T>(object? argument) -> bool?
 Hl7.Cql.Operators.ICqlOperators.ToChars(string? argument) -> System.Collections.Generic.IEnumerable<string!>?
