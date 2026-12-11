@@ -53,10 +53,7 @@ public class CSharpGenerationGoldenTests
                 return elmToolkit
                     .GetElmToCSharpResults()
                     .ToDictionary(t => t.libraryIdentifier.ToString()!, t => t.cSharp);
-            },
-            // Only the top library's C# is checked in (extracted from the packaged FHIR Library
-            // resource); its dependencies are generated but have no golden counterpart.
-            goldenCorpusIsComplete: false);
+            });
 
         Assert.IsNotNull(elmToolkitCapture);
         var assemblyResults = elmToolkitCapture!.GetElmToAssemblyResults().ToList();
@@ -69,14 +66,15 @@ public class CSharpGenerationGoldenTests
         DirectoryInfo elmDir,
         string topLibraryName,
         DirectoryInfo goldenCSharpDir,
-        Func<LibrarySet, Dictionary<string, string>> generate,
-        bool goldenCorpusIsComplete = true)
+        Func<LibrarySet, Dictionary<string, string>> generate)
     {
         LibrarySet librarySet = new();
         librarySet.LoadLibraryAndDependencies(elmDir, topLibraryName);
 
         var generatedByIdentifier = generate(librarySet);
 
+        // Only the top library's C# is checked in (extracted from the packaged FHIR Library resource);
+        // its dependencies are generated but have no golden counterpart, so extra generated libraries are expected.
         var goldenFiles = goldenCSharpDir.GetFiles("*.g.cs");
         Assert.AreNotEqual(0, goldenFiles.Length, $"No golden .g.cs files found in {goldenCSharpDir.FullName}.");
 
@@ -89,18 +87,6 @@ public class CSharpGenerationGoldenTests
 
             var golden = File.ReadAllText(goldenFile.FullName);
             AssertEqualCSharp(golden, generated!, libraryIdentifier, goldenFile.FullName);
-        }
-
-        if (goldenCorpusIsComplete)
-        {
-            // Guard against the generator emitting libraries that have no golden counterpart:
-            // a complete corpus must match the generated set exactly.
-            var goldenIdentifiers = goldenFiles.Select(f => f.Name[..^".g.cs".Length]);
-            var extraGenerated = generatedByIdentifier.Keys.Except(goldenIdentifiers).ToList();
-            Assert.AreEqual(
-                0,
-                extraGenerated.Count,
-                $"C# was generated for libraries without a checked-in golden file: {string.Join(", ", extraGenerated)}.");
         }
     }
 
