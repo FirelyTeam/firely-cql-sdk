@@ -74,9 +74,9 @@ public class ToOperatorTests
     /// <summary>
     /// "The operator expects the string to be formatted using the ISO-8601 date representation: YYYY-MM-DD [...] Note
     /// that the operator can take datetime formatted strings and will ignore the time portions." A string that is not
-    /// a valid date, nor a date time with an hour whose components are each in range, gives null. The date is the one written,
-    /// so it is given even when the instant the date time names, once its offset is applied, falls outside
-    /// <c>0001-01-01</c> to <c>9999-12-31</c>.
+    /// a valid date, nor a date time whose components are each in range, gives null, and so does a date followed by a
+    /// <c>T</c> with no hour after it. The date is the one written, so it is given even when the instant the date time
+    /// names, once its offset is applied, falls outside <c>0001-01-01</c> to <c>9999-12-31</c>.
     /// </summary>
     internal static IEnumerable<object?[]> ToDateCases =>
     [
@@ -97,6 +97,9 @@ public class ToOperatorTests
         ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
         ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
         ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
+        ["A date followed by a T and a positive offset '2014-01-01T+05:00'", "2014-01-01T+05:00", null],
+        ["A date followed by a T and a minute '2014-01-01T:30'", "2014-01-01T:30", null],
+        ["A date followed by a T and a one-digit hour '2014-01-01T1'", "2014-01-01T1", null],
         ["DateTime at hour precision '2014-01-01T12'", "2014-01-01T12", "2014-01-01"],
     ];
 
@@ -145,6 +148,9 @@ public class ToOperatorTests
         ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
         ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
         ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
+        ["A date followed by a T and a positive offset '2014-01-01T+05:00'", "2014-01-01T+05:00", null],
+        ["A date followed by a T and a minute '2014-01-01T:30'", "2014-01-01T:30", null],
+        ["A date followed by a T and a one-digit hour '2014-01-01T1'", "2014-01-01T1", null],
     ];
 
     [TestMethod]
@@ -408,8 +414,6 @@ public class ToOperatorTests
         ["2000-01-01T15:25Z", "2000-01-01T15:25+00:00"],
         ["2000-01-01T15:Z", "2000-01-01T15+00:00"],
         ["2000-01-01T15Z", "2000-01-01T15+00:00"],
-        ["2000-01-01TZ", "2000-01-01"],
-        ["2000-01-01T", "2000-01-01"],
         ["2000-01-01", "2000-01-01"],
     ];
 

@@ -93,4 +93,42 @@
 			<output>@T23:59:59.123</output>
 		</test>
 	</group>
+	<group name="DateFollowedByTWithoutHour">
+		<test name="ToDateNoTimeAfterT">
+			<expression>ToDate('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateOffsetAfterT">
+			<expression>ToDate('2014-01-01T-05:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateHourAfterT">
+			<expression>ToDate('2014-01-01T12')</expression>
+			<output>@2014-01-01</output>
+		</test>
+		<test name="ToDateTimeNoTimeAfterT">
+			<expression>ToDateTime('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeOffsetAfterT">
+			<expression>ToDateTime('2014-01-01T-05:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeZAfterT">
+			<expression>ToDateTime('2014-01-01TZ')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertToDateTimeNoTimeAfterT">
+			<expression>convert '2014-01-01T' to DateTime</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertsToDateNoTimeAfterT">
+			<expression>ConvertsToDate('2014-01-01T')</expression>
+			<output>false</output>
+		</test>
+		<test name="ConvertsToDateTimeNoTimeAfterT">
+			<expression>ConvertsToDateTime('2014-01-01T')</expression>
+			<output>false</output>
+		</test>
+	</group>
 </tests>
