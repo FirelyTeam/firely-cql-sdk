@@ -32,12 +32,15 @@ namespace Hl7.Cql.Logging
             return ctx;
         }
 
+        // §9.B Message: the severity is one of Trace, Message, Warning or Error. CQL compares strings exactly, but a
+        // host should not lose a message to its case, so the names are matched ignoring case. Information and Debug
+        // are not CQL severities and are kept for messages a host raises itself.
         private static LogLevel Level(MessageEventArgs args) =>
-            args.Severity switch
+            args.Severity?.ToLowerInvariant() switch
             {
                 "error" => LogLevel.Error,
                 "warning" => LogLevel.Warning,
-                "information" => LogLevel.Information,
+                "message" or "information" => LogLevel.Information,
                 "debug" => LogLevel.Debug,
                 "trace" => LogLevel.Trace,
                 _ => LogLevel.None,
