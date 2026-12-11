@@ -186,16 +186,12 @@ internal sealed class ExtractLibraryAttachmentsProgram
         }
     }
 
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        ExtractLibraryAttachmentsCommand extractAttachmentsCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<ExtractLibraryAttachmentsProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            extractAttachmentsCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            ExtractLibraryAttachmentsCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<ExtractLibraryAttachmentsOptions>());
 }

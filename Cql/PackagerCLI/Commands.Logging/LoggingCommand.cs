@@ -15,32 +15,48 @@ public record LoggingCommand(
     LogLevel? FileLogLevel,
     FileInfo? LogFile) {
 
-    public static readonly Option[] Options =
-    [
+    private static readonly Option<bool> LogAppendOption =
         Option<bool>(
             "--log-append",
             """
             Append to existing log file, instead of clearing
-            """),
+            """);
 
+    private static readonly Option<LogLevel?> ConsoleLogLevelOption =
         Option<LogLevel?>(
             "--console-log-level",
             """
             The minimum log level to output to the console
-            """),
+            """);
 
+    private static readonly Option<LogLevel> FileLogLevelOption =
         Option<LogLevel>(
             "--file-log-level",
             """
             The minimum log level to output to file
-            """),
+            """);
 
+    private static readonly Option<FileInfo?> LogFileOption =
         Option<FileInfo?>(
             "--log-file",
             """
             The path of the log file. If not specified, no file logging is performed.
-            """),
+            """);
+
+    public static readonly Option[] Options =
+    [
+        LogAppendOption,
+        ConsoleLogLevelOption,
+        FileLogLevelOption,
+        LogFileOption,
     ];
+
+    internal static LoggingCommand Bind(ParseResult parseResult) =>
+        new(
+            LogAppend: parseResult.GetValueIfGiven(LogAppendOption),
+            ConsoleLogLevel: parseResult.GetValue(ConsoleLogLevelOption),
+            FileLogLevel: parseResult.GetValueIfGiven(FileLogLevelOption),
+            LogFile: parseResult.GetValue(LogFileOption));
 
     public IEnumerable<(object? value, string[] sectionPath)> GetConfigMapping() =>
     [

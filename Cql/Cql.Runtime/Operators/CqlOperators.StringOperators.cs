@@ -113,12 +113,12 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Matches
-        public bool? Matches(string source, string pattern)
-        {
-            if (source == null || pattern == null) return null;
-            Regex rx = new(pattern, RegexOptions.Singleline | RegexOptions.CultureInvariant);
-            return rx.IsMatch(source);
-        }
+        // §9.B Matches: the pattern uses partial matching, and ^ and $ can be used to match the entire string.
+        // Matching is culture-invariant, as the same section requires.
+        public bool? Matches(string source, string pattern) =>
+            source == null || pattern == null
+                ? null
+                : Regex.IsMatch(source, pattern, RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
         #endregion
 
@@ -127,8 +127,8 @@ namespace Hl7.Cql.Operators
         {
             if (source == null || pattern == null || substitution == null)
                 return null;
-            var result = Regex.Replace(source, pattern, substitution);
-            return result;
+            // Matching is culture-invariant, as §9.B ReplaceMatches requires.
+            return Regex.Replace(source, pattern, substitution, RegexOptions.CultureInvariant);
         }
         #endregion
 

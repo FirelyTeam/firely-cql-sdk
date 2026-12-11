@@ -76,7 +76,7 @@ define "Matches.MatchesAllTrue": Matches('Not all who wander are lost', '.*')
 
 define "Matches.MatchesWordsAndSpacesTrue": Matches('Not all who wander are lost', '[\\w|\\s]+')
 
-define "Matches.MatchesWordsAndSpacesFalse": Matches('Not all who wander are lost - circa 2017', '[\\w]+')
+define "Matches.MatchesWordsAndSpacesFalse": Matches('Not all who wander are lost - circa 2017', '^[\\w\\s]+$')
 
 define "Matches.MatchesNotWords": Matches('   ', '\\W+')
 

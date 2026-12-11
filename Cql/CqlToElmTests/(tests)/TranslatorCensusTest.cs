@@ -75,8 +75,8 @@ public class TranslatorCensusTest
         yield return [new CensusCorpus("demo", "LibrarySets/Demo/Cql", [])];
         yield return [new CensusCorpus("rr23", "LibrarySets/RR23/Cql", [])];
         yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [])];
-        yield return [new CensusCorpus("authoring", "Demo/Measures.Authoring/Input/cql", [])];
-        yield return [new CensusCorpus("authoring-qicore-4.1.1", "Demo/Measures.Authoring/Input/cql", QiCore411)];
+        yield return [new CensusCorpus("authoring", "Cql/CqlToElmTests/Input/Census/authoring", [])];
+        yield return [new CensusCorpus("authoring-qicore-4.1.1", "Cql/CqlToElmTests/Input/Census/authoring", QiCore411)];
         yield return [new CensusCorpus("dqm-qicore-2025", "LibrarySets/dqm-content-qicore-2025/Cql", [])];
         yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "LibrarySets/dqm-content-qicore-2025/Cql", QiCore600)];
         yield return [new CensusCorpus("hedis-2025", "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql", [], CountsOnly: true, InconclusiveWhenAbsent: true)];
