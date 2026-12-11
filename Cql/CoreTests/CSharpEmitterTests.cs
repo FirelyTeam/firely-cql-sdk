@@ -955,66 +955,88 @@ public class CSharpEmitterTests
             EmitBody(new CodeLambda([], castOfDefault)));
     }
 
-    private static int? Twice(int? value) => value * 2;
-
-    private static readonly MethodInfo TwiceMethod =
-        ReflectionUtility.MethodOf(() => Twice(default));
-
     /// <summary>A null as ELM from the reference translator gives it: a cast, to the type an <c>As</c> names, of
     /// the null constant.</summary>
     private static CodeCast NullOf(Type type) =>
         new(new CodeConstant(null, typeof(object)), type, CodeCastKind.As);
 
-    [TestMethod]
-    public void Cast_OfNullConstant_AsAnArgument_CarriesTheParameterType()
+    /// <summary><c>NullOf(type) ?? NullOf(type)</c>, which prints as its right operand alone.</summary>
+    private static CodeBinary CoalesceOfNulls(Type type) =>
+        new(CodeBinaryOp.Coalesce, NullOf(type), NullOf(type));
+
+    private static readonly MethodInfo ConcatStrings =
+        ReflectionUtility.MethodOf(() => string.Concat(default(string), default(string)));
+
+    /// <summary>
+    /// <c>string.Concat</c> has overloads that a bare <c>default</c> fits as well, so the call compiles only when
+    /// each null carries the parameter's type.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(false, DisplayName = "the cast itself")]
+    [DataRow(true, DisplayName = "a coalesce that prints as a null")]
+    public void NullOfNamedType_AsAnArgument_CarriesTheParameterType(bool throughCoalesce)
     {
-        Assert.AreEqual(
-            "{\n    int? a_ = CSharpEmitterTests.Twice((int?)default);\n    return a_;\n}",
-            EmitBody(new CodeLambda([], new CodeInvoke(null, TwiceMethod, NullOf(typeof(int?))))));
+        CodeExpression @null = throughCoalesce ? CoalesceOfNulls(typeof(string)) : NullOf(typeof(string));
+        var emitted = EmitBody(new CodeLambda([], new CodeInvoke(null, ConcatStrings, @null, @null)));
+
+        Assert.AreEqual("{\n    string a_ = string.Concat((string)default, (string)default);\n    return a_;\n}", emitted);
+        AssertCompiles(emitted, "", "string");
     }
 
     [TestMethod]
-    public void Cast_OfNullConstant_UpcastToObject_AsAnArgument_CarriesTheParameterType()
+    public void NullOfNamedType_UpcastToObject_AsAnArgument_CarriesTheParameterType()
     {
         var referenceEquals = ReflectionUtility.MethodOf(() => ReferenceEquals(null, null));
         var upcast = new CodeCast(NullOf(typeof(string)), typeof(object), CodeCastKind.Cast);
+        var emitted = EmitBody(new CodeLambda([], new CodeInvoke(null, referenceEquals, upcast, upcast)));
 
-        StringAssert.Contains(
-            EmitBody(new CodeLambda([], new CodeInvoke(null, referenceEquals, upcast, upcast))),
-            "ReferenceEquals((object)default, (object)default)");
+        Assert.AreEqual("{\n    bool a_ = object.ReferenceEquals((object)default, (object)default);\n    return a_;\n}", emitted);
+        AssertCompiles(emitted, "", "bool");
     }
 
     [TestMethod]
-    public void Cast_OfNullConstant_LeftOfACoalesce_FoldsToTheRight()
+    public void NullOfNamedType_LeftOfACoalesce_FoldsToTheRight()
     {
         var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, NullOf(typeof(string)), new CodeConstant("a", typeof(string)));
+        var emitted = EmitBody(new CodeLambda([], coalesce));
 
-        Assert.AreEqual("{\n    return \"a\";\n}", EmitBody(new CodeLambda([], coalesce)));
+        Assert.AreEqual("{\n    return \"a\";\n}", emitted);
+        AssertCompiles(emitted, "", "string");
     }
 
     [TestMethod]
-    public void Cast_OfNullConstant_AsTheTestOfAConditional_FoldsToTheElseBranch()
+    public void NullOfNamedType_AsTheTestOfAConditional_FoldsToTheElseBranch()
     {
         var test = new CodeBinary(CodeBinaryOp.Coalesce, NullOf(typeof(bool?)), new CodeConstant(false, typeof(bool)));
         var conditional = new CodeConditional(test, new CodeConstant(1, typeof(int?)), new CodeConstant(2, typeof(int?)), typeof(int?));
+        var emitted = EmitBody(new CodeLambda([], conditional));
 
-        Assert.AreEqual("{\n    return 2;\n}", EmitBody(new CodeLambda([], conditional)));
+        Assert.AreEqual("{\n    return 2;\n}", emitted);
+        AssertCompiles(emitted, "", "int?");
     }
 
-    [TestMethod]
-    public void Cast_OfNullConstant_ComparedWithNull_FoldsToTrue()
+    [DataTestMethod]
+    [DataRow(false, DisplayName = "the cast itself")]
+    [DataRow(true, DisplayName = "a coalesce that prints as a null")]
+    public void NullOfNamedType_ComparedWithNull_FoldsToTrue(bool throughCoalesce)
     {
-        var isNull = new CodeBinary(CodeBinaryOp.Equal, NullOf(typeof(int?)), new CodeConstant(null, typeof(int?)));
+        CodeExpression @null = throughCoalesce ? CoalesceOfNulls(typeof(int?)) : NullOf(typeof(int?));
+        var emitted = EmitBody(new CodeLambda([], new CodeBinary(CodeBinaryOp.Equal, @null, new CodeConstant(null, typeof(int?)))));
 
-        Assert.AreEqual("{\n    return true;\n}", EmitBody(new CodeLambda([], isNull)));
+        Assert.AreEqual("{\n    return true;\n}", emitted);
+        AssertCompiles(emitted, "", "bool");
     }
 
-    [TestMethod]
-    public void Cast_OfNullConstant_AsAPropertyReceiver_PrintsWithItsType()
+    [DataTestMethod]
+    [DataRow(false, DisplayName = "the cast itself")]
+    [DataRow(true, DisplayName = "a coalesce that prints as a null")]
+    public void NullOfNamedType_AsAPropertyReceiver_PrintsWithItsType(bool throughCoalesce)
     {
-        var length = new CodeProperty(NullOf(typeof(string)), StringLength);
+        CodeExpression @null = throughCoalesce ? CoalesceOfNulls(typeof(string)) : NullOf(typeof(string));
+        var emitted = EmitBody(new CodeLambda([], new CodeProperty(@null, StringLength, nullConditional: true)));
 
-        Assert.AreEqual("{\n    return default(string).Length;\n}", EmitBody(new CodeLambda([], length)));
+        Assert.AreEqual("{\n    int? a_ = default(string)?.Length;\n    return a_;\n}", emitted);
+        AssertCompiles(emitted, "", "int?");
     }
 
     [TestMethod]

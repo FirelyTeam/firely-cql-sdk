@@ -155,6 +155,27 @@ namespace Hl7.Cql.CqlToElm.Test
                 true);
 
         [TestMethod]
+        public void IsNull_CoalesceOfNulls_IsTrue()
+        {
+            var coalesce = CreateCqlToolkit().Expression("Coalesce(null as Integer, null as Integer)").Should().BeOfType<Coalesce>().Subject;
+            coalesce.operand[0] = NullAsNamedType(coalesce.operand[0]);
+            coalesce.operand[1] = NullAsNamedType(coalesce.operand[1]);
+
+            AssertResult(new IsNull { operand = coalesce }.WithResultType(SystemTypes.BooleanType), true);
+        }
+
+        [TestMethod]
+        public void Property_OfCoalesceOfNulls_IsNull()
+        {
+            var property = CreateCqlToolkit().Expression("Coalesce(null as Quantity, null as Quantity).value").Should().BeOfType<Property>().Subject;
+            var coalesce = property.source.Should().BeOfType<Coalesce>().Subject;
+            coalesce.operand[0] = NullAsNamedType(coalesce.operand[0]);
+            coalesce.operand[1] = NullAsNamedType(coalesce.operand[1]);
+
+            AssertNullResult(property);
+        }
+
+        [TestMethod]
         public void Property_OfNullQuantity_IsNull()
         {
             var property = CreateCqlToolkit().Expression("(null as Quantity).value").Should().BeOfType<Property>().Subject;
