@@ -110,9 +110,10 @@ internal partial class CSharpEmitter
         var arguments = string.Join(", ", call.Arguments.Select((a, i) =>
         {
             var code = child(a).Code;
-            // Null/default arguments carry a cast to the parameter type so overload intent
-            // stays visible — the old writer's BuildArguments rule.
-            if ((a is CodeConstant { Value: null } or CodeDefault || IsCastOfNullConstant(a)) && code is "null" or "default")
+            // An argument that prints as a bare null or default carries a cast to the parameter
+            // type, whatever node it printed from: the literal alone has no type, so it would
+            // leave the overload open (CS0121) where the bound method has a sibling.
+            if (code is "null" or "default")
                 return $"({_typeToCSharpConverter.ToCSharp(parameters[i].ParameterType)}){code}";
             return code;
         }));
@@ -328,7 +329,7 @@ internal partial class CSharpEmitter
         // (its property sources were always already-hoisted locals), so this exact shape wasn't
         // reachable there; this is a genuinely new corner case in the IR pipeline (CodeConstant is
         // always print-inlined, never hoisted to a local first) rather than a parity fix.
-        var target = receiver is CodeConstant { Value: null }
+        var target = receiver is CodeConstant { Value: null } || IsCastOfNullConstant(receiver)
             ? $"default({_typeToCSharpConverter.ToCSharp(receiver.Type)})"
             : child(receiver).Code.ParenthesizeIfNeeded();
 
@@ -346,8 +347,8 @@ internal partial class CSharpEmitter
 
     /// <summary>
     /// Whether <paramref name="node"/> is a cast of a null constant, which <see cref="PrintCast"/> prints as the
-    /// null constant of the cast's type. Such a node takes the rules for a null constant: the type it is given
-    /// as an argument, and the folds of a coalesce and of a constant test.
+    /// null constant of the cast's type. Such a node takes the rules for a null constant: the folds of a
+    /// coalesce, of a constant test and of a null check, and the type it is given as the receiver of a property.
     /// </summary>
     private static bool IsCastOfNullConstant(CodeExpression node) =>
         node is CodeCast { Operand: CodeConstant { Value: null } };
@@ -573,7 +574,8 @@ internal partial class CSharpEmitter
             // call to ICqlOperators.Is with true), so binary.Left is never a boxing-cast-wrapped
             // constant here.
             CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: ValueType } => "false",
-            CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: null } => "true",
+            CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is var tested
+                && (tested is CodeConstant { Value: null } || IsCastOfNullConstant(tested)) => "true",
             // A coalesce that reaches a value-type literal is never null. The check prints as
             // "false" only when the coalesce reads nothing but locals and literals; a call in it
             // may raise an error, so that coalesce is evaluated and NullPatternOperand keeps the

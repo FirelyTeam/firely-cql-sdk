@@ -939,9 +939,7 @@ public class CSharpEmitterTests
         // is the shape produced by the old As() branch that resolves a plain type NAME (as
         // opposed to a nested type-specifier): its operand goes through the ordinary ELM Null
         // dispatch ("Null e => NullExpression.ForType(TypeFor(e)!)", a real ConstantExpression),
-        // not the asTypeSpecifier branch's special-cased Expression.Default(type). Found via the
-        // HEDIS 2025 corpus (a parameter's "Interval[3, null]" default value:
-        // "context.Operators.Interval(3, default, true, true)").
+        // not the asTypeSpecifier branch's special-cased Expression.Default(type).
         var castOfNullConstant = new CodeCast(new CodeConstant(null, typeof(object)), typeof(int?), CodeCastKind.As);
         Assert.AreEqual(
             "{\n    return default;\n}",
@@ -955,6 +953,68 @@ public class CSharpEmitterTests
         Assert.AreEqual(
             "{\n    return null as int?;\n}",
             EmitBody(new CodeLambda([], castOfDefault)));
+    }
+
+    private static int? Twice(int? value) => value * 2;
+
+    private static readonly MethodInfo TwiceMethod =
+        ReflectionUtility.MethodOf(() => Twice(default));
+
+    /// <summary>A null as ELM from the reference translator gives it: a cast, to the type an <c>As</c> names, of
+    /// the null constant.</summary>
+    private static CodeCast NullOf(Type type) =>
+        new(new CodeConstant(null, typeof(object)), type, CodeCastKind.As);
+
+    [TestMethod]
+    public void Cast_OfNullConstant_AsAnArgument_CarriesTheParameterType()
+    {
+        Assert.AreEqual(
+            "{\n    int? a_ = CSharpEmitterTests.Twice((int?)default);\n    return a_;\n}",
+            EmitBody(new CodeLambda([], new CodeInvoke(null, TwiceMethod, NullOf(typeof(int?))))));
+    }
+
+    [TestMethod]
+    public void Cast_OfNullConstant_UpcastToObject_AsAnArgument_CarriesTheParameterType()
+    {
+        var referenceEquals = ReflectionUtility.MethodOf(() => ReferenceEquals(null, null));
+        var upcast = new CodeCast(NullOf(typeof(string)), typeof(object), CodeCastKind.Cast);
+
+        StringAssert.Contains(
+            EmitBody(new CodeLambda([], new CodeInvoke(null, referenceEquals, upcast, upcast))),
+            "ReferenceEquals((object)default, (object)default)");
+    }
+
+    [TestMethod]
+    public void Cast_OfNullConstant_LeftOfACoalesce_FoldsToTheRight()
+    {
+        var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, NullOf(typeof(string)), new CodeConstant("a", typeof(string)));
+
+        Assert.AreEqual("{\n    return \"a\";\n}", EmitBody(new CodeLambda([], coalesce)));
+    }
+
+    [TestMethod]
+    public void Cast_OfNullConstant_AsTheTestOfAConditional_FoldsToTheElseBranch()
+    {
+        var test = new CodeBinary(CodeBinaryOp.Coalesce, NullOf(typeof(bool?)), new CodeConstant(false, typeof(bool)));
+        var conditional = new CodeConditional(test, new CodeConstant(1, typeof(int?)), new CodeConstant(2, typeof(int?)), typeof(int?));
+
+        Assert.AreEqual("{\n    return 2;\n}", EmitBody(new CodeLambda([], conditional)));
+    }
+
+    [TestMethod]
+    public void Cast_OfNullConstant_ComparedWithNull_FoldsToTrue()
+    {
+        var isNull = new CodeBinary(CodeBinaryOp.Equal, NullOf(typeof(int?)), new CodeConstant(null, typeof(int?)));
+
+        Assert.AreEqual("{\n    return true;\n}", EmitBody(new CodeLambda([], isNull)));
+    }
+
+    [TestMethod]
+    public void Cast_OfNullConstant_AsAPropertyReceiver_PrintsWithItsType()
+    {
+        var length = new CodeProperty(NullOf(typeof(string)), StringLength);
+
+        Assert.AreEqual("{\n    return default(string).Length;\n}", EmitBody(new CodeLambda([], length)));
     }
 
     [TestMethod]

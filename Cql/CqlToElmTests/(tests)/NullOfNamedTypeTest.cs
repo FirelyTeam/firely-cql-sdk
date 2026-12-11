@@ -129,6 +129,40 @@ namespace Hl7.Cql.CqlToElm.Test
                     "Interval[@2020-01-01, @2020-12-31] = Interval[null, null]", SystemTypes.DateType, closed: true),
                 false);
 
+        /// <summary>
+        /// <c>before</c> binds to an overload that takes its operands as objects, so each null reaches the call
+        /// through an upcast.
+        /// </summary>
+        [TestMethod]
+        public void Before_NullDate_NullDate_IsNull() =>
+            AssertNullResult(Binary<Before>("(null as Date) before (null as Date)", 0, 1));
+
+        [TestMethod]
+        public void And_CoalesceOfNulls_True_IsNull()
+        {
+            var and = CreateCqlToolkit().Expression("Coalesce(null as Boolean, null as Boolean) and true").Should().BeOfType<And>().Subject;
+            var coalesce = and.operand[0].Should().BeOfType<Coalesce>().Subject;
+            coalesce.operand[0] = NullAsNamedType(coalesce.operand[0]);
+            coalesce.operand[1] = NullAsNamedType(coalesce.operand[1]);
+
+            AssertNullResult(and);
+        }
+
+        [TestMethod]
+        public void IsNull_NullInteger_IsTrue() =>
+            AssertResult(
+                new IsNull { operand = NullAsNamedType(SystemTypes.IntegerType) }.WithResultType(SystemTypes.BooleanType),
+                true);
+
+        [TestMethod]
+        public void Property_OfNullQuantity_IsNull()
+        {
+            var property = CreateCqlToolkit().Expression("(null as Quantity).value").Should().BeOfType<Property>().Subject;
+            property.source = NullAsNamedType(property.source);
+
+            AssertNullResult(property);
+        }
+
         [TestMethod]
         public void Coalesce_NullString_String_IsTheString()
         {
