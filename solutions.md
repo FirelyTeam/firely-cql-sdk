@@ -8,7 +8,7 @@ The repository contains the following solution files:
 
 1. **Cql-Sdk-All.slnx** - Complete solution including all projects (requires submodule access)
 2. **Cql-Sdk.slnf** - Solution filter for core SDK projects (recommended for building)
-3. **Cql-Sdk-Demos-Examples.slnf** - Solution filter including SDK, demos, and examples
+3. **Cql-Sdk-Demos-Examples.slnf** - Solution filter including SDK, the `Demo/` projects, and examples
 4. **IntegrationRunner.slnf** - Integration test runner (submodule)
 5. **IntegrationRunner-All.sln** - Complete integration runner solution (submodule)
 
@@ -34,14 +34,8 @@ The repository contains the following solution files:
 | | PackagerCLI | Cql/PackagerCLI/PackagerCLI.csproj | net10.0 | Executable |
 | **Cql-Sdk-Demos-Examples.slnf** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
 | | Benchmarks | Cql/Benchmarks/Benchmarks.csproj | net10.0 | Executable |
-| | CLI | Demo/CLI/CLI.csproj | net10.0 | Executable |
 | | Cql (Demo) | Demo/Cql/Cql.csproj | net10.0 | Library |
-| | Measures.Authoring | Demo/Measures.Authoring/Measures.Authoring.csproj | net10.0 | Library |
-| | Measures.Demo | Demo/Measures.Demo/Measures.Demo.csproj | net10.0 | Library |
-| | Measures.ecqm-content-cms-2025 | Demo/Measures.ecqm-content-cms-2025/Measures.ecqm-content-cms-2025.csproj | net10.0 | Library |
-| | Measures.ecqm-content-qicore-2024 | Demo/Measures.ecqm-content-qicore-2024/Measures.ecqm-content-qicore-2024.csproj | net10.0 | Library |
-| | Measures.ecqm-content-qicore-2025 | Demo/Measures.ecqm-content-qicore-2025/Measures.ecqm-content-qicore-2025.csproj | net10.0 | Library |
-| | Test.Measures.Demo | Demo/Test.Measures.Demo/Test.Measures.Demo.csproj | net10.0 | Test |
+| | Measures.dqm-content-qicore-2025 | Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj | net10.0 | Library |
 | | CqlSdkExamplesPreview | Examples/CqlSdkExamplesPreview/CqlSdkExamplesPreview.csproj | net10.0 | Executable |
 | | CqlSdkExamples | Examples/CqlSdkExamples/CqlSdkExamples.csproj | net10.0 | Executable |
 | **IntegrationRunner.slnf** | IntegrationRunner | submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj | net10.0 | Test |
@@ -61,7 +55,7 @@ The following projects target both .NET 8 and .NET 10:
 
 ### .NET 10 Only
 The following projects target .NET 10 only:
-- All Demo projects (CLI, Measures.*, etc.)
+- The `Demo/` projects (Cql, Measures.dqm-content-qicore-2025)
 - Benchmarks
 - Tools (XsdToCSharpConverter, XsdToCSharpConverterTests)
 - Integration test projects (IntegrationRunner, CodeGen)
@@ -69,12 +63,13 @@ The following projects target .NET 10 only:
 ## Build Recommendations
 
 1. **For SDK development**: Use `Cql-Sdk.slnf` - includes core SDK projects only
-2. **For demos and examples**: Use `Cql-Sdk-Demos-Examples.slnf` - includes SDK + demos + examples
+2. **For the `Demo/` projects and examples**: Use `Cql-Sdk-Demos-Examples.slnf` - includes SDK + `Demo/` projects + examples
 3. **For integration testing**: Use `IntegrationRunner.slnf` in the submodules/Firely.Cql.Sdk.Integration.Runner directory
 4. **Complete build**: Use `Cql-Sdk-All.slnx` (requires submodule access)
 
 ## Notes
 
+- **Demo projects**: the demo projects (CLI, Measures.Demo, Measures.Authoring, their tests) live in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos), on the SDK's NuGet packages
 - **Submodules**: The complete solution includes git submodules that may require separate access
 - **Build Command**: Always use `dotnet build Cql-Sdk.slnf` for SDK-only builds
 - **Target framework**: every project targets `net10.0`

@@ -45,9 +45,9 @@ public class PackagerCliCommandBindingTests
             var command =
                 new Command("cql")
                     .AddOptions(CqlToFhirCommand.Options)
-                    .SetHandler(CaptureCqlCommand);
+                    .SetHandler(parseResult => CaptureCqlCommand(CqlToFhirCommand.Bind(parseResult)));
 
-            var exitCode = command.Invoke(["--cql", cqlInputDirPath, "--cs-namespace", namespaceValue]);
+            var exitCode = command.Parse(["--cql", cqlInputDirPath, "--cs-namespace", namespaceValue]).Invoke();
 
             exitCode.Should().Be(0);
             capturedCqlCommand.Should().NotBeNull();
@@ -77,9 +77,9 @@ public class PackagerCliCommandBindingTests
             var command =
                 new Command("elm")
                     .AddOptions(ElmToFhirCommand.Options)
-                    .SetHandler(CaptureElmCommand);
+                    .SetHandler(parseResult => CaptureElmCommand(ElmToFhirCommand.Bind(parseResult)));
 
-            var exitCode = command.Invoke(["--elm", elmInputDirPath, "--cs-namespace", namespaceValue]);
+            var exitCode = command.Parse(["--elm", elmInputDirPath, "--cs-namespace", namespaceValue]).Invoke();
 
             exitCode.Should().Be(0);
             capturedElmCommand.Should().NotBeNull();
@@ -122,9 +122,9 @@ public class PackagerCliCommandBindingTests
             var optionNames = options
                 .Select(option =>
                 {
-                    var longAliases = option.Aliases.Where(a => a.StartsWith("--", StringComparison.Ordinal)).ToArray();
-                    longAliases.Should().ContainSingle($"option aliases on {commandType.Name} should include exactly one long alias");
-                    return NormalizeName(longAliases[0]);
+                    option.Name.Should().StartWith("--", $"options on {commandType.Name} are named by their long form");
+                    option.Aliases.Should().BeEmpty($"options on {commandType.Name} have no aliases");
+                    return NormalizeName(option.Name);
                 })
                 .ToHashSet(StringComparer.Ordinal);
 
