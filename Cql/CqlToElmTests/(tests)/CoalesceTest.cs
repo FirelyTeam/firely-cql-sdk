@@ -89,5 +89,22 @@ namespace Hl7.Cql.CqlToElm.Test
 
             Run<object>(coalesce, library).Should().Be(1);
         }
+
+        /// <summary>
+        /// A null Integer argument as the reference translator writes it: an <c>As</c> that names its type, over a
+        /// <c>Null</c> typed Any.
+        /// </summary>
+        [TestMethod]
+        public void Coalesce_Of_Null_Integers_Evaluates_To_Null()
+        {
+            var coalesce = (Coalesce)CreateCqlToolkit().Expression("Coalesce(First(List<Integer>{}), 1)");
+            coalesce.operand[1] = new As
+            {
+                operand = new Null().WithResultType(SystemTypes.AnyType),
+                asType = SystemTypes.IntegerType.name,
+            };
+
+            AssertNullResult(coalesce);
+        }
     }
 }
