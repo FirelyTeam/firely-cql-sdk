@@ -9,9 +9,9 @@
   call. `UseNewCache` and `DontUseCaching` forget the errors together with the cached results, so read the errors
   before preparing a context for another evaluation; `CqlContext.ClearMessageErrors()` forgets the errors alone.
   Only contexts created by the SDK record errors. Before, such a message only reached `MessageReceived`
-  listeners. (#2070)
+  listeners. (#2097)
 - **Runtime** — `AddMessageLogging` compares the severity of a `Message` without regard to casing, logs the
   severity `Message` and a missing severity at `Information`, and writes the message text as it is. Before, only
   the lowercase forms `error`, `warning`, `information`, `debug` and `trace` were logged, so the specification's
   `Error`, `Warning`, `Message` and `Trace` were dropped, and a text containing braces was read as a logging
-  template, which fails for an unbalanced or positional brace. (#2070)
+  template, which fails for an unbalanced or positional brace. (#2097)
