@@ -162,4 +162,83 @@ public class StringOperatorTests
     }
 
     #endregion
+
+    #region Matches
+
+    /// <summary>
+    /// §9.B Matches: regular expressions "use partial matching", and "the start/end of line markers ^ and $ can be
+    /// used to match the entire string". The Reference of CQL 1.5.3 gives <c>Matches('1,2three', '\\w+')</c> as an
+    /// example of false, which its own text contradicts; CQL 2.0 writes that example with <c>^</c> and <c>$</c>.
+    /// </summary>
+    [TestMethod]
+    [DataRow("abc", "b", true, DisplayName = "a pattern matching part of the string")]
+    [DataRow("abc", "^b$", false, DisplayName = "an anchored pattern matching only part of the string")]
+    [DataRow("abc", "^abc$", true, DisplayName = "an anchored pattern matching the whole string")]
+    [DataRow("1,2three", @"\d,\d\w+", true, DisplayName = "the Reference's MatchesTrue")]
+    [DataRow("1,2three", @"\w+", true, DisplayName = "the Reference's MatchesFalse as CQL 1.5.3 writes it")]
+    [DataRow("1,2three", @"^\w+$", false, DisplayName = "the Reference's MatchesFalse as CQL 2.0 writes it")]
+    [DataRow("http://fhir.org/guides/cqf/common/Library/FHIR-ModelInfo|4.0.1", "Library", true, DisplayName = "the Reference's MatchesTrue2")]
+    [DataRow("abc", "B", false, DisplayName = "case-sensitive")]
+    [DataRow("abc", "(?i)B", true, DisplayName = "an inline option on a pattern matching part of the string")]
+    [DataRow("abz", "a|z", true, DisplayName = "an alternation with both alternatives present")]
+    [DataRow("xbx", "a|z", false, DisplayName = "an alternation with neither alternative present")]
+    [DataRow("AXX", "^A|B$", true, DisplayName = "anchors bind to one alternative each")]
+    [DataRow("AXX", "^(?:A|B)$", false, DisplayName = "a group anchors the whole alternation")]
+    [DataRow("abc", "", true, DisplayName = "an empty pattern")]
+    [DataRow("", "a", false, DisplayName = "an empty string")]
+    public void Matches_UsesPartialMatching(string argument, string pattern, bool expected) =>
+        Assert.AreEqual(expected, Operators().Matches(argument, pattern));
+
+    [TestMethod]
+    public void Matches_OfANullArgument_IsNull()
+    {
+        Assert.IsNull(Operators().Matches(null!, "a"));
+        Assert.IsNull(Operators().Matches("a", null!));
+    }
+
+    /// <summary>
+    /// §9.B Matches: regular expressions "should function consistently, regardless of any culture- and
+    /// locale-specific settings in the environment". Under the Turkish culture, i and I are not each other's case
+    /// variants.
+    /// </summary>
+    [TestMethod]
+    public void Matches_IgnoresTheCurrentCulture()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.AreEqual(true, Operators().Matches("I", "(?i)i"));
+            Assert.AreEqual(true, Operators().Matches("i", "(?i)I"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    #endregion
+
+    #region ReplaceMatches
+
+    /// <summary>
+    /// §9.B ReplaceMatches: regular expressions "should function consistently, regardless of any culture- and
+    /// locale-specific settings in the environment".
+    /// </summary>
+    [TestMethod]
+    public void ReplaceMatches_IgnoresTheCurrentCulture()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.AreEqual("x", Operators().ReplaceMatches("I", "(?i)i", "x"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    #endregion
 }

@@ -25,6 +25,20 @@
 			<output>false</output>
 		</test>
 	</group>
+	<group name="Matches">
+		<test name="MatchesPartialTrue">
+			<expression>Matches('abc', 'b')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesPartialAnchoredFalse">
+			<expression>Matches('abc', '^b$')</expression>
+			<output>false</output>
+		</test>
+		<test name="MatchesAlternationPartialTrue">
+			<expression>Matches('abz', 'a|z')</expression>
+			<output>true</output>
+		</test>
+	</group>
 	<group name="Split">
 		<test name="SplitMultiCharacterSeparator">
 			<expression>Split('A--B--C', '--')</expression>
