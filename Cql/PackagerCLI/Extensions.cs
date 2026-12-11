@@ -31,7 +31,7 @@ internal static class Extensions
         }
         catch (Exception e)
         {
-            var console = rootServices.GetService<IConsole>();
+            var console = rootServices.GetService<PackagerConsole>();
             var logger = rootServices.GetService<ILogger<Program>>();
             logger?.LogError(e, "An error occurred while running PackagerCLI.");
             console?.Error.WriteLine("An error occurred while running PackagerCLI. Consult the build.log file for more detail.");
@@ -46,13 +46,7 @@ internal static class Extensions
 
     public static Option<T> IsRequired<T>(this Option<T> option)
     {
-        option.IsRequired = true;
-        return option;
-    }
-
-    public static Option<T> HasDefaultValue<T>(this Option<T> option, T value)
-    {
-        option.SetDefaultValue(value);
+        option.Required = true;
         return option;
     }
 
@@ -62,7 +56,7 @@ internal static class Extensions
         where TCommand : Command
     {
         foreach (var option in options)
-            command.AddOption(option);
+            command.Options.Add(option);
         return command;
     }
 
@@ -72,16 +66,28 @@ internal static class Extensions
         where TCommand : Command
     {
         foreach (var option in options)
-            command.AddGlobalOption(option);
+        {
+            option.Recursive = true;
+            command.Options.Add(option);
+        }
         return command;
     }
 
     public static TCommand SetHandler<TCommand>(
         this TCommand command,
-        Delegate handler)
+        Func<ParseResult, int> handler)
         where TCommand : Command
     {
-        command.Handler = CommandHandler.Create(handler);
+        command.SetAction(handler);
         return command;
     }
+
+    /// <summary>
+    /// The value of <paramref name="option"/>, or <see langword="null"/> when the command line does not give it.
+    /// A <see langword="null"/> leaves the configured value in place. A value the option takes by default, such as
+    /// <see langword="false"/> for a <see cref="bool"/> option, is not given.
+    /// </summary>
+    public static T? GetValueIfGiven<T>(this ParseResult parseResult, Option<T> option)
+        where T : struct =>
+        parseResult.GetResult(option) is { Implicit: false } ? parseResult.GetValue(option) : null;
 }

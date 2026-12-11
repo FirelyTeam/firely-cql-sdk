@@ -16,8 +16,9 @@ namespace CoreTests;
 
 /// <summary>
 /// Spec §9.B, Type Operators: the String overloads of ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity
-/// and ToTime, and the number overloads of ToBoolean and ToInteger. Each conversion gives the value the
-/// specification describes for an argument in its format, and null, never an exception, for any other argument.
+/// and ToTime, the number overloads of ToBoolean and ToInteger, and ToString of a DateTime. Each conversion gives the
+/// value the specification describes for an argument in its format, and null, never an exception, for any other
+/// argument.
 /// </summary>
 /// <remarks>
 /// Each table holds the forms a conversion accepts, followed by the forms it rejects.
@@ -358,6 +359,81 @@ public class ToOperatorTests
     [Ignore("The unit designator is not yet checked against UCUM or the calendar duration keywords (#1782).")]
     public void ToQuantity_OfAStringWithAUnitThatIsNotUcum_IsNull() =>
         Operators().ConvertStringToQuantity("5 'foo'").Should().BeNull();
+
+    #endregion
+
+    #region ToString
+
+    /// <summary>
+    /// ToString gives a DateTime as YYYY-MM-DDThh:mm:ss.fff(+|-)hh:mm, cut off at the precision of the value: an offset
+    /// is written with a sign, hours and minutes, a zero offset as +00:00 rather than the ISO 8601 Z.
+    /// </summary>
+    private static IEnumerable<object?[]> ToStringOfADateTimeCases =>
+    [
+        ["offset 0", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 0, 0), "2000-01-01T15:25:25.300+00:00"],
+        ["offset +05:30", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 5, 30), "2000-01-01T15:25:25.300+05:30"],
+        ["offset -07:00", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, -7, 0), "2000-01-01T15:25:25.300-07:00"],
+        ["offset -00:30", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 0, -30), "2000-01-01T15:25:25.300-00:30"],
+        ["offset 0, minute precision", new CqlDateTime(2000, 1, 1, 15, 25, null, null, 0, 0), "2000-01-01T15:25+00:00"],
+        ["offset 0, hour precision", new CqlDateTime(2000, 1, 1, 15, null, null, null, 0, 0), "2000-01-01T15+00:00"],
+        ["day precision", new CqlDateTime(2000, 1, 1, null, null, null, null, null, null), "2000-01-01"],
+        ["month precision", new CqlDateTime(2000, 1, null, null, null, null, null, null, null), "2000-01"],
+        ["year precision", new CqlDateTime(2000, null, null, null, null, null, null, null, null), "2000"],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(ToStringOfADateTimeCases))]
+    public void ToString_OfADateTime_WritesTheOffsetAsHoursAndMinutes(
+        string argumentDescription, CqlDateTime argument, string expected)
+    {
+        var text = Operators().ConvertDateTimeToString(argument);
+        Assert.AreEqual(expected, text, argumentDescription);
+        AssertReadsBackAs(argument, text, argumentDescription);
+    }
+
+    /// <summary>
+    /// A DateTime that ToDateTime read from a string is written in the same format as any other, whichever way the
+    /// string wrote its offset and its fraction of a second.
+    /// </summary>
+    private static IEnumerable<object?[]> ToStringOfAParsedDateTimeCases =>
+    [
+        ["2000-01-01T15:25:25.300Z", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300+00:00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300-00:00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300+00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300-07", "2000-01-01T15:25:25.300-07:00"],
+        ["2000-01-01T15:25:25.300+05:30", "2000-01-01T15:25:25.300+05:30"],
+        ["2000-01-01T15:25:25.3Z", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.123456Z", "2000-01-01T15:25:25.123+00:00"],
+        ["2000-01-01T15:25Z", "2000-01-01T15:25+00:00"],
+        ["2000-01-01T15:Z", "2000-01-01T15+00:00"],
+        ["2000-01-01T15Z", "2000-01-01T15+00:00"],
+        ["2000-01-01TZ", "2000-01-01"],
+        ["2000-01-01T", "2000-01-01"],
+        ["2000-01-01", "2000-01-01"],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(ToStringOfAParsedDateTimeCases))]
+    public void ToString_OfADateTimeReadFromAString_WritesTheSameFormat(string source, string expected)
+    {
+        var argument = Operators().ConvertStringToDateTime(source);
+        Assert.IsNotNull(argument, source);
+        var text = Operators().ConvertDateTimeToString(argument);
+        Assert.AreEqual(expected, text, source);
+        AssertReadsBackAs(argument, text, source);
+    }
+
+    /// <summary>
+    /// ToDateTime reads <paramref name="text"/> back as <paramref name="expected"/>: the same components at the same
+    /// precision, the offset included.
+    /// </summary>
+    private static void AssertReadsBackAs(CqlDateTime expected, string? text, string message) =>
+        Assert.AreEqual(expected.Value, Operators().ConvertStringToDateTime(text)?.Value, message);
+
+    [TestMethod]
+    public void ToString_OfANullDateTime_IsNull() =>
+        Assert.IsNull(Operators().ConvertDateTimeToString(null));
 
     #endregion
 

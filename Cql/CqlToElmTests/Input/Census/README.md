@@ -19,8 +19,8 @@ The test has one row per corpus run:
 | `demo` | `LibrarySets/Demo/Cql` | none |
 | `rr23` | `LibrarySets/RR23/Cql` | none |
 | `coretests-hl7` | `Cql/CoreTests/Input/ELM/HL7` | none |
-| `authoring` | `Demo/Measures.Authoring/Input/cql` | none |
-| `authoring-qicore-4.1.1` | `Demo/Measures.Authoring/Input/cql` | QICore 4.1.1, US Core 3.1.1 |
+| `authoring` | `Cql/CqlToElmTests/Input/Census/authoring` | none |
+| `authoring-qicore-4.1.1` | `Cql/CqlToElmTests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 |
 | `dqm-qicore-2025` | `LibrarySets/dqm-content-qicore-2025/Cql` | none |
 | `dqm-qicore-2025-qicore-6.0.0` | `LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 |
 | `hedis-2025` | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql` | none |
