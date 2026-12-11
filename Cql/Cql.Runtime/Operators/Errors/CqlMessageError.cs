@@ -41,5 +41,8 @@ public readonly record struct CqlMessageError : ICqlEvaluationError
     public string? Message { get; }
 
     /// <inheritdoc/>
-    public string GetMessage() => string.IsNullOrEmpty(Code) ? Message ?? string.Empty : $"{Code}: {Message}";
+    public string GetMessage() =>
+        string.IsNullOrEmpty(Code) ? Message ?? string.Empty
+        : string.IsNullOrEmpty(Message) ? Code
+        : $"{Code}: {Message}";
 }

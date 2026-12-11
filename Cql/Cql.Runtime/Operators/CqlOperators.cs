@@ -137,7 +137,7 @@ namespace Hl7.Cql.Operators
         /// <summary>
         /// Whether a <c>Message</c> of severity <c>Error</c> was reported through these operators.
         /// </summary>
-        internal bool HasMessageErrors => Volatile.Read(ref _messageErrors) is not null;
+        internal bool HasMessageErrors => Volatile.Read(ref _messageErrors) is { Errors.IsEmpty: false };
 
         /// <summary>
         /// The <c>Message</c> calls of severity <c>Error</c> reported through these operators, in the order they
@@ -186,8 +186,8 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
-        /// The errors of one evaluation. It exists from the first error on, so its presence alone says that an
-        /// error was reported.
+        /// The errors of one evaluation. It is published before its first error is added, so a reader checks
+        /// <see cref="Errors"/> for content, not the store for presence.
         /// </summary>
         private sealed class MessageErrorStore
         {

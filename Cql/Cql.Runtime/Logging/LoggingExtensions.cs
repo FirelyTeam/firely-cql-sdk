@@ -33,16 +33,16 @@ namespace Hl7.Cql.Logging
             return ctx;
         }
 
-        // Spec §9.B, Message: "If no severity is supplied, a default severity of Message is assumed."
+        // Spec §9.B, Message: "If no severity is supplied, a default severity of Message is assumed." A severity
+        // the specification does not name is logged like Message, so that a misspelt one is not dropped.
         private static LogLevel Level(MessageEventArgs args) =>
             args.Severity?.ToLowerInvariant() switch
             {
                 "error" => LogLevel.Error,
                 "warning" => LogLevel.Warning,
-                null or "message" or "information" => LogLevel.Information,
                 "debug" => LogLevel.Debug,
                 "trace" => LogLevel.Trace,
-                _ => LogLevel.None,
+                _ => LogLevel.Information,
             };
     }
 }

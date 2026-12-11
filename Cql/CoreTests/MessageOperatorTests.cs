@@ -186,7 +186,8 @@ public class MessageOperatorTests
     [TestMethod]
     [DataRow("", "no code", "no code")]
     [DataRow(null, "no code", "no code")]
-    [DataRow("400", null, "400: ")]
+    [DataRow("400", null, "400")]
+    [DataRow("400", "", "400")]
     [DataRow(null, null, "")]
     public void GetMessage_LeavesOutAMissingCode(string? code, string? message, string expected)
     {
@@ -212,29 +213,69 @@ public class MessageOperatorTests
     }
 
     [TestMethod]
-    public void UseNewCache_ForgetsTheErrors()
+    public void MessageErrors_ReportedFromSeveralThreadsBeyondTheMaximum_KeepsExactlyTheMaximum()
+    {
+        const int threads = 8;
+        var context = Context();
+
+        Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, t =>
+        {
+            for (var i = 0; i < CqlContext.MaxRecordedMessageErrors; i++)
+                context.Operators.Message(i, $"{t}-{i}", "Error", "concurrent");
+        });
+
+        Assert.AreEqual(CqlContext.MaxRecordedMessageErrors, context.MessageErrors.Count);
+    }
+
+    [TestMethod]
+    public void HasMessageErrors_IsNeverTrueWhileMessageErrorsIsEmpty()
+    {
+        for (var round = 0; round < 20_000; round++)
+        {
+            var context = Context();
+            var emptyWhileReported = false;
+            using var start = new Barrier(2);
+            var reader = Task.Run(() =>
+            {
+                start.SignalAndWait();
+                for (var i = 0; i < 50; i++)
+                {
+                    if (context.HasMessageErrors && context.MessageErrors.Count == 0)
+                        emptyWhileReported = true;
+                }
+            });
+            start.SignalAndWait();
+            context.Operators.Message(1, "first", "Error", "a");
+            reader.Wait();
+
+            Assert.IsFalse(emptyWhileReported, $"round {round}");
+        }
+    }
+
+    [TestMethod]
+    public void UseNewCache_KeepsTheErrors()
     {
         var context = Context();
         context.Operators.Message(1, "first", "Error", "a");
 
         context.UseNewCache();
 
-        Assert.IsFalse(context.HasMessageErrors);
+        Assert.AreEqual("first", context.MessageErrors.Single().Code);
     }
 
     [TestMethod]
-    public void DontUseCaching_ForgetsTheErrors()
+    public void DontUseCaching_KeepsTheErrors()
     {
         var context = Context();
         context.Operators.Message(1, "first", "Error", "a");
 
         context.DontUseCaching();
 
-        Assert.IsFalse(context.HasMessageErrors);
+        Assert.AreEqual("first", context.MessageErrors.Single().Code);
     }
 
     [TestMethod]
-    public void CachedDefinition_ReportsItsErrorOnce_AndAgainAfterUseNewCache()
+    public void CachedDefinition_ReportsItsErrorOnce_AndAgainOnceTheCacheIsReplaced()
     {
         var context = Context();
         context.UseNewCache();
@@ -250,6 +291,7 @@ public class MessageOperatorTests
         Guard();
         Assert.IsFalse(context.HasMessageErrors);
 
+        context.ClearMessageErrors();
         context.UseNewCache();
         Guard();
         Assert.AreEqual("guard", context.MessageErrors.Single().Code);
@@ -286,14 +328,15 @@ public class MessageOperatorTests
     [DataRow("")]
     [DataRow("Info")]
     [DataRow(" Error")]
-    public void AddMessageLogging_WithAnUnknownSeverity_LogsAtNone(string severity)
+    public void AddMessageLogging_WithAnUnknownSeverity_LogsAtInformation(string severity)
     {
         var logger = new RecordingLogger();
         var context = Context().AddMessageLogging(logger);
 
         context.Operators.Message(1, "code", severity, "text");
 
-        CollectionAssert.AreEqual(new[] { LogLevel.None }, logger.Levels);
+        CollectionAssert.AreEqual(new[] { LogLevel.Information }, logger.Levels);
+        Assert.IsFalse(context.HasMessageErrors);
     }
 
     [TestMethod]

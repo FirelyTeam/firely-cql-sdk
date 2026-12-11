@@ -88,6 +88,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var (result, context) = Evaluate(
                 "({ 3, 1, 2 }) N sort by Message($this, $this > 2, 'big', 'Error', 'too big')");
 
+            Assert.IsFalse(context.HasMessageErrors, "the sort key is computed when the result is read");
             var sorted = ((IEnumerable<int?>)result!).ToArray();
 
             CollectionAssert.AreEqual(new int?[] { 1, 2, 3 }, sorted);
