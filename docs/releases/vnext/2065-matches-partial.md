@@ -7,11 +7,10 @@
   around an alternation, where `^A|B$` means "starts with A or ends with B". Also changed:
   - an alternation is no longer anchored one alternative at a time: `Matches('abz', 'a|z')` gave `false` (two
     matches) and now gives `true`;
-  - an inline option at the start of the pattern, as in `(?i)b`, no longer ends up behind the added `^`, so
-    `Matches('abc', '(?i)B')` gave `false` and now gives `true`;
   - an empty pattern matches every string, where it threw `IndexOutOfRangeException`;
   - a pattern that is only valid with the added anchors, such as `*` or a single `\`, now throws the regular
     expression parse error;
-  - matching no longer depends on the current culture, so `Matches('I', '(?i)i')` is `true` under `tr-TR` too.
+  - matching no longer depends on the current culture, so `Matches('I', '(?i)i')` is `true` under `tr-TR` too. The
+    same holds for `ReplaceMatches`: `ReplaceMatches('I', '(?i)i', 'x')` gives `'x'` under every culture.
 
   `GeneratorToolVersion` is unchanged (#2065).

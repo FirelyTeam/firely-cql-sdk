@@ -127,8 +127,8 @@ namespace Hl7.Cql.Operators
         {
             if (source == null || pattern == null || substitution == null)
                 return null;
-            var result = Regex.Replace(source, pattern, substitution);
-            return result;
+            // Matching is culture-invariant, as §9.B ReplaceMatches requires.
+            return Regex.Replace(source, pattern, substitution, RegexOptions.CultureInvariant);
         }
         #endregion
 

@@ -167,7 +167,8 @@ public class StringOperatorTests
 
     /// <summary>
     /// §9.B Matches: regular expressions "use partial matching", and "the start/end of line markers ^ and $ can be
-    /// used to match the entire string".
+    /// used to match the entire string". The Reference of CQL 1.5.3 gives <c>Matches('1,2three', '\\w+')</c> as an
+    /// example of false, which its own text contradicts; CQL 2.0 writes that example with <c>^</c> and <c>$</c>.
     /// </summary>
     [TestMethod]
     [DataRow("abc", "b", true, DisplayName = "a pattern matching part of the string")]
@@ -209,6 +210,29 @@ public class StringOperatorTests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
             Assert.AreEqual(true, Operators().Matches("I", "(?i)i"));
             Assert.AreEqual(true, Operators().Matches("i", "(?i)I"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    #endregion
+
+    #region ReplaceMatches
+
+    /// <summary>
+    /// §9.B ReplaceMatches: regular expressions "should function consistently, regardless of any culture- and
+    /// locale-specific settings in the environment".
+    /// </summary>
+    [TestMethod]
+    public void ReplaceMatches_IgnoresTheCurrentCulture()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.AreEqual("x", Operators().ReplaceMatches("I", "(?i)i", "x"));
         }
         finally
         {
