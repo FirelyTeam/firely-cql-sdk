@@ -16,8 +16,9 @@ namespace CoreTests;
 
 /// <summary>
 /// Spec §9.B, Type Operators: the String overloads of ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity
-/// and ToTime, and the number overloads of ToBoolean and ToInteger. Each conversion gives the value the
-/// specification describes for an argument in its format, and null, never an exception, for any other argument.
+/// and ToTime, the number overloads of ToBoolean and ToInteger, and ToString of a DateTime. Each conversion gives the
+/// value the specification describes for an argument in its format, and null, never an exception, for any other
+/// argument.
 /// </summary>
 /// <remarks>
 /// Each table holds the forms a conversion accepts, followed by the forms it rejects.
@@ -73,9 +74,9 @@ public class ToOperatorTests
     /// <summary>
     /// "The operator expects the string to be formatted using the ISO-8601 date representation: YYYY-MM-DD [...] Note
     /// that the operator can take datetime formatted strings and will ignore the time portions." A string that is not
-    /// a valid date, nor a date time whose components are each in range, gives null. The date is the one written,
-    /// so it is given even when the instant the date time names, once its offset is applied, falls outside
-    /// <c>0001-01-01</c> to <c>9999-12-31</c>.
+    /// a valid date, nor a date time whose components are each in range, gives null, and so does a date followed by a
+    /// <c>T</c> with no hour after it. The date is the one written, so it is given even when the instant the date time
+    /// names, once its offset is applied, falls outside <c>0001-01-01</c> to <c>9999-12-31</c>.
     /// </summary>
     internal static IEnumerable<object?[]> ToDateCases =>
     [
@@ -93,6 +94,13 @@ public class ToOperatorTests
         ["DateTime with hour 25 '2014-01-01T25:00:00'", "2014-01-01T25:00:00", null],
         ["DateTime with offset -13:30 '2014-01-01T10:00:00-13:30'", "2014-01-01T10:00:00-13:30", null],
         ["'abc'", "abc", null],
+        ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
+        ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
+        ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
+        ["A date followed by a T and a positive offset '2014-01-01T+05:00'", "2014-01-01T+05:00", null],
+        ["A date followed by a T and a minute '2014-01-01T:30'", "2014-01-01T:30", null],
+        ["A date followed by a T and a one-digit hour '2014-01-01T1'", "2014-01-01T1", null],
+        ["DateTime at hour precision '2014-01-01T12'", "2014-01-01T12", "2014-01-01"],
     ];
 
     [TestMethod]
@@ -137,6 +145,12 @@ public class ToOperatorTests
         ["February 30 '2014-02-30T10:00:00'", "2014-02-30T10:00:00", null],
         ["Slashes '2014/01/01T12:05:05.955Z'", "2014/01/01T12:05:05.955Z", null],
         ["'abc'", "abc", null],
+        ["A date followed by a T alone '2014-01-01T'", "2014-01-01T", null],
+        ["A date followed by a T and an offset '2014-01-01T-05:00'", "2014-01-01T-05:00", null],
+        ["A date followed by a T and Z '2014-01-01TZ'", "2014-01-01TZ", null],
+        ["A date followed by a T and a positive offset '2014-01-01T+05:00'", "2014-01-01T+05:00", null],
+        ["A date followed by a T and a minute '2014-01-01T:30'", "2014-01-01T:30", null],
+        ["A date followed by a T and a one-digit hour '2014-01-01T1'", "2014-01-01T1", null],
     ];
 
     [TestMethod]
@@ -351,6 +365,79 @@ public class ToOperatorTests
     [Ignore("The unit designator is not yet checked against UCUM or the calendar duration keywords (#1782).")]
     public void ToQuantity_OfAStringWithAUnitThatIsNotUcum_IsNull() =>
         Operators().ConvertStringToQuantity("5 'foo'").Should().BeNull();
+
+    #endregion
+
+    #region ToString
+
+    /// <summary>
+    /// ToString gives a DateTime as YYYY-MM-DDThh:mm:ss.fff(+|-)hh:mm, cut off at the precision of the value: an offset
+    /// is written with a sign, hours and minutes, a zero offset as +00:00 rather than the ISO 8601 Z.
+    /// </summary>
+    private static IEnumerable<object?[]> ToStringOfADateTimeCases =>
+    [
+        ["offset 0", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 0, 0), "2000-01-01T15:25:25.300+00:00"],
+        ["offset +05:30", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 5, 30), "2000-01-01T15:25:25.300+05:30"],
+        ["offset -07:00", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, -7, 0), "2000-01-01T15:25:25.300-07:00"],
+        ["offset -00:30", new CqlDateTime(2000, 1, 1, 15, 25, 25, 300, 0, -30), "2000-01-01T15:25:25.300-00:30"],
+        ["offset 0, minute precision", new CqlDateTime(2000, 1, 1, 15, 25, null, null, 0, 0), "2000-01-01T15:25+00:00"],
+        ["offset 0, hour precision", new CqlDateTime(2000, 1, 1, 15, null, null, null, 0, 0), "2000-01-01T15+00:00"],
+        ["day precision", new CqlDateTime(2000, 1, 1, null, null, null, null, null, null), "2000-01-01"],
+        ["month precision", new CqlDateTime(2000, 1, null, null, null, null, null, null, null), "2000-01"],
+        ["year precision", new CqlDateTime(2000, null, null, null, null, null, null, null, null), "2000"],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(ToStringOfADateTimeCases))]
+    public void ToString_OfADateTime_WritesTheOffsetAsHoursAndMinutes(
+        string argumentDescription, CqlDateTime argument, string expected)
+    {
+        var text = Operators().ConvertDateTimeToString(argument);
+        Assert.AreEqual(expected, text, argumentDescription);
+        AssertReadsBackAs(argument, text, argumentDescription);
+    }
+
+    /// <summary>
+    /// A DateTime that ToDateTime read from a string is written in the same format as any other, whichever way the
+    /// string wrote its offset and its fraction of a second.
+    /// </summary>
+    private static IEnumerable<object?[]> ToStringOfAParsedDateTimeCases =>
+    [
+        ["2000-01-01T15:25:25.300Z", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300+00:00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300-00:00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300+00", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.300-07", "2000-01-01T15:25:25.300-07:00"],
+        ["2000-01-01T15:25:25.300+05:30", "2000-01-01T15:25:25.300+05:30"],
+        ["2000-01-01T15:25:25.3Z", "2000-01-01T15:25:25.300+00:00"],
+        ["2000-01-01T15:25:25.123456Z", "2000-01-01T15:25:25.123+00:00"],
+        ["2000-01-01T15:25Z", "2000-01-01T15:25+00:00"],
+        ["2000-01-01T15:Z", "2000-01-01T15+00:00"],
+        ["2000-01-01T15Z", "2000-01-01T15+00:00"],
+        ["2000-01-01", "2000-01-01"],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(ToStringOfAParsedDateTimeCases))]
+    public void ToString_OfADateTimeReadFromAString_WritesTheSameFormat(string source, string expected)
+    {
+        var argument = Operators().ConvertStringToDateTime(source);
+        Assert.IsNotNull(argument, source);
+        var text = Operators().ConvertDateTimeToString(argument);
+        Assert.AreEqual(expected, text, source);
+        AssertReadsBackAs(argument, text, source);
+    }
+
+    /// <summary>
+    /// ToDateTime reads <paramref name="text"/> back as <paramref name="expected"/>: the same components at the same
+    /// precision, the offset included.
+    /// </summary>
+    private static void AssertReadsBackAs(CqlDateTime expected, string? text, string message) =>
+        Assert.AreEqual(expected.Value, Operators().ConvertStringToDateTime(text)?.Value, message);
+
+    [TestMethod]
+    public void ToString_OfANullDateTime_IsNull() =>
+        Assert.IsNull(Operators().ConvertDateTimeToString(null));
 
     #endregion
 

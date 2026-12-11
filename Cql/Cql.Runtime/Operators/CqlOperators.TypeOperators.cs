@@ -195,10 +195,16 @@ namespace Hl7.Cql.Operators
                 return null;
             else if (CqlDate.TryParse(s, out CqlDate? value))
                 return value;
-            else if (DateTimeIso8601.TryParseDate(s, out DateIso8601? date))
+            else if (!HasTimeDesignatorWithoutHour(s) && DateTimeIso8601.TryParseDate(s, out DateIso8601? date))
                 return new CqlDate(date);
             else return null;
         }
+
+        // In ISO 8601 the time designator T begins a time, which has at least an hour. A date followed by a T and no
+        // hour, as in '2014-01-01T' or '2014-01-01T-05:00', is a CQL DateTime literal but not an ISO 8601 string, so
+        // ToDate and ToDateTime, which expect ISO 8601, give null for it.
+        private static bool HasTimeDesignatorWithoutHour(string s) =>
+            s.IndexOf('T') is var t && t >= 0 && (t + 1 >= s.Length || !char.IsAsciiDigit(s[t + 1]));
 
         public CqlDateTime? ConvertStringToDateTime(string? s) => WithEvaluationRequestOffset(ConvertStringToDateTimeImpl(s));
 
@@ -217,7 +223,7 @@ namespace Hl7.Cql.Operators
         {
             if (s == null)
                 return null;
-            else if (CqlDateTime.TryParse(s, out CqlDateTime? value))
+            else if (!HasTimeDesignatorWithoutHour(s) && CqlDateTime.TryParse(s, out CqlDateTime? value))
                 return value;
             else return null;
         }
@@ -238,7 +244,47 @@ namespace Hl7.Cql.Operators
         public CqlDateTime? ConvertDateToDateTime(CqlDate? d) => d == null ? null : new CqlDateTime(d!);
 
 
-        public string? ConvertDateTimeToString(CqlDateTime? d) => d?.ToString();
+        // §9.B ToString gives a DateTime as YYYY-MM-DDThh:mm:ss.fff(+|-)hh:mm, cut off at the precision of the value.
+        // The text is built from the components of the value, because the ISO 8601 text of a DateTime writes a zero
+        // offset as Z, and a DateTime read from a string keeps that string as its text.
+        public string? ConvertDateTimeToString(CqlDateTime? d)
+        {
+            if (d is null)
+                return null;
+
+            var value = d.Value;
+            var text = new StringBuilder(29);
+            text.Append(CultureInfo.InvariantCulture, $"{value.Year:D4}");
+            if (value.Month is not { } month)
+                return text.ToString();
+            text.Append(CultureInfo.InvariantCulture, $"-{month:D2}");
+            if (value.Day is not { } day)
+                return text.ToString();
+            text.Append(CultureInfo.InvariantCulture, $"-{day:D2}");
+            if (value.Hour is not { } hour)
+                return text.ToString();
+            text.Append(CultureInfo.InvariantCulture, $"T{hour:D2}");
+            if (value.Minute is { } minute)
+            {
+                text.Append(CultureInfo.InvariantCulture, $":{minute:D2}");
+                if (value.Second is { } second)
+                {
+                    text.Append(CultureInfo.InvariantCulture, $":{second:D2}");
+                    if (value.Millisecond is { } millisecond)
+                        text.Append(CultureInfo.InvariantCulture, $".{millisecond:D3}");
+                }
+            }
+
+            // The offset is signed as a whole: either component can carry the sign, and a zero offset is positive.
+            if (value.OffsetHour is { } offsetHour)
+            {
+                var offsetMinute = value.OffsetMinute ?? 0;
+                var sign = offsetHour < 0 || offsetMinute < 0 ? '-' : '+';
+                text.Append(CultureInfo.InvariantCulture, $"{sign}{Math.Abs(offsetHour):D2}:{Math.Abs(offsetMinute):D2}");
+            }
+
+            return text.ToString();
+        }
         public CqlDate? ConvertDateTimeToDate(CqlDateTime? d) => d == null ? null : new CqlDate(d!);
 
 
