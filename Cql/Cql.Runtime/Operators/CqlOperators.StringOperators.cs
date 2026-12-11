@@ -114,8 +114,11 @@ namespace Hl7.Cql.Operators
 
         #region Matches
         // §9.B Matches: the pattern uses partial matching, and ^ and $ can be used to match the entire string.
+        // Matching is culture-invariant, as the same section requires.
         public bool? Matches(string source, string pattern) =>
-            source == null || pattern == null ? null : Regex.IsMatch(source, pattern);
+            source == null || pattern == null
+                ? null
+                : Regex.IsMatch(source, pattern, RegexOptions.CultureInvariant);
 
         #endregion
 
