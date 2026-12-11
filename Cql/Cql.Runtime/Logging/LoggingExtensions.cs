@@ -26,21 +26,23 @@ namespace Hl7.Cql.Logging
             ctx.MessageReceived += (sender, args) =>
             {
                 var level = Level(args);
-                logger.Log(level, new EventId(default, args.Code), args.Message, args.Source);
+                // The text is passed as an argument, never as the template: CQL authors write braces in messages.
+                logger.Log(level, new EventId(default, args.Code), "{Message}", args.Message);
             };
 
             return ctx;
         }
 
+        // Spec §9.B, Message: "If no severity is supplied, a default severity of Message is assumed." A severity
+        // the specification does not name is logged like Message, so that a misspelt one is not dropped.
         private static LogLevel Level(MessageEventArgs args) =>
-            args.Severity switch
+            args.Severity?.ToLowerInvariant() switch
             {
                 "error" => LogLevel.Error,
                 "warning" => LogLevel.Warning,
-                "information" => LogLevel.Information,
                 "debug" => LogLevel.Debug,
                 "trace" => LogLevel.Trace,
-                _ => LogLevel.None,
+                _ => LogLevel.Information,
             };
     }
 }
