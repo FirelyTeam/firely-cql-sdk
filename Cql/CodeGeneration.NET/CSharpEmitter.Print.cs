@@ -112,7 +112,7 @@ internal partial class CSharpEmitter
             var code = child(a).Code;
             // Null/default arguments carry a cast to the parameter type so overload intent
             // stays visible — the old writer's BuildArguments rule.
-            if (a is CodeConstant { Value: null } or CodeDefault && code is "null" or "default")
+            if ((a is CodeConstant { Value: null } or CodeDefault || IsCastOfNullConstant(a)) && code is "null" or "default")
                 return $"({_typeToCSharpConverter.ToCSharp(parameters[i].ParameterType)}){code}";
             return code;
         }));
@@ -168,7 +168,7 @@ internal partial class CSharpEmitter
                 || Nullable.GetUnderlyingType(coalesce.Left.Type) is not null;
 
             // default ?? x => x / null_constant ?? x => x
-            if ((coalesce.Left is CodeDefault || coalesce.Left is CodeConstant { Value: null }) && isNullableType)
+            if ((coalesce.Left is CodeDefault or CodeConstant { Value: null } || IsCastOfNullConstant(coalesce.Left)) && isNullableType)
             {
                 test = coalesce.Right;
                 continue;
@@ -343,6 +343,14 @@ internal partial class CSharpEmitter
             || _typeToCSharpConverter.ShouldUseTupleType(receiver.Type);
         return $"{target}{(nullConditional ? "?." : ".")}{property.Member.Name}";
     }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is a cast of a null constant, which <see cref="PrintCast"/> prints as the
+    /// null constant of the cast's type. Such a node takes the rules for a null constant: the type it is given
+    /// as an argument, and the folds of a coalesce and of a constant test.
+    /// </summary>
+    private static bool IsCastOfNullConstant(CodeExpression node) =>
+        node is CodeCast { Operand: CodeConstant { Value: null } };
 
     private string PrintCast(CodeCast cast, Func<CodeExpression, Atom> child)
     {
@@ -539,7 +547,7 @@ internal partial class CSharpEmitter
                 return child(binary.Right).Code;
 
             // null_constant ?? x => x
-            if (leftExpression is CodeConstant { Value: null } && isNullableType)
+            if ((leftExpression is CodeConstant { Value: null } || IsCastOfNullConstant(leftExpression)) && isNullableType)
                 return child(binary.Right).Code;
         }
 
@@ -645,7 +653,7 @@ internal partial class CSharpEmitter
             return true;
         }
 
-        if (binary.Left is CodeConstant { Value: null } && isNullableType)
+        if ((binary.Left is CodeConstant { Value: null } || IsCastOfNullConstant(binary.Left)) && isNullableType)
         {
             folded = binary.Right;
             return true;
