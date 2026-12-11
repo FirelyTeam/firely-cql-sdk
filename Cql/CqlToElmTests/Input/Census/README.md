@@ -16,13 +16,12 @@ The test has one row per corpus run:
 
 | Run | Directory | Additional models |
 |---|---|---|
-| `demo` | `LibrarySets/Demo/Cql` | none |
-| `rr23` | `LibrarySets/RR23/Cql` | none |
+| `demo` | `Cql/CoreTests/Input/LibrarySets/Demo/Cql` | none |
 | `coretests-hl7` | `Cql/CoreTests/Input/ELM/HL7` | none |
 | `authoring` | `Cql/CqlToElmTests/Input/Census/authoring` | none |
 | `authoring-qicore-4.1.1` | `Cql/CqlToElmTests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 |
-| `dqm-qicore-2025` | `LibrarySets/dqm-content-qicore-2025/Cql` | none |
-| `dqm-qicore-2025-qicore-6.0.0` | `LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 |
+| `dqm-qicore-2025` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | none |
+| `dqm-qicore-2025-qicore-6.0.0` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 |
 | `hedis-2025` | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql` | none |
 
 Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore runs add the QICore and US Core model infos bundled in `Hl7.Cql.Model`, selected through `CqlToolkitConfig.Models` (see [`Cql/Cql.Model/README.md`](../../../Cql.Model/README.md)). The QICore corpora run both without and with them, so the effect of the model infos stays visible.

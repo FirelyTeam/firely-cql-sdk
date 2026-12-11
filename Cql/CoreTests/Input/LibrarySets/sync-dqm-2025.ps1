@@ -6,7 +6,7 @@ integration runner's value set corpus from the VSAC FHIR terminology service.
 .DESCRIPTION
 Without switches this script:
   1. clones cqframework/dqm-content-qicore-2025, copies its CQL files into
-     LibrarySets/dqm-content-qicore-2025 and applies the documented patches
+     Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025 and applies the documented patches
   2. compiles the CQL to ELM with the Java reference compiler
   3. repairs the integration runner's value set corpus (see -ValueSetsOnly)
 
@@ -47,7 +47,7 @@ $repoUrl      = "https://github.com/cqframework/dqm-content-qicore-2025.git"
 $tempPath     = Join-Path $scriptPath "dqm-content-qicore-2025-temp"
 $repoCommitId = "c89ea1a7a6ac80e42609b55eafc05a86448bdea4"  # Set to specific commit hash, or leave as $null for latest
 
-$repoRoot        = Split-Path -Parent $scriptPath
+$repoRoot        = (Resolve-Path (Join-Path $scriptPath "../../../..")).Path
 $testDataFolder  = Join-Path $repoRoot (Join-Path "submodules" (Join-Path "Firely.Cql.Sdk.Integration.Runner" (Join-Path "IntegrationRunner" "Test Data")))
 $valueSetsFolder = Join-Path $testDataFolder "Value Sets"
 $measuresFolder  = Join-Path $testDataFolder "Measures"
@@ -419,7 +419,7 @@ if (Test-Path $cms832File) {
 
 # Paths
 $javaExe      = "java"
-$classpath    = "../Demo/Cql/Build/target/dependency/*"
+$classpath    = Join-Path $repoRoot "Demo/Cql/Build/target/dependency/*"
 $inputFolder  = Join-Path $finalRoot "cql"  # using the folder we just populated
 $outputFolder = "$finalRoot/Elm"
 

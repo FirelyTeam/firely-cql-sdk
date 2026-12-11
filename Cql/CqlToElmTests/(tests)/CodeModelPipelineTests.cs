@@ -207,7 +207,7 @@ public class CodeModelPipelineTests : Base
     [TestMethod]
     public void PropertyAccessOverChoice_EmitsTheDispatchOfJavaTranslatedElm()
     {
-        // The definition from the RR23 corpus, whose ELM was produced by the Java translator.
+        // The definition from the RR23 library in CoreTests' Input/ELM/HL7, whose ELM was produced by the Java translator.
         const string definition = "Injury due to falling rock within measurement period";
         var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($"""
             library RR23 version '1.0.0'

@@ -91,6 +91,6 @@
     </Project>
   </Folder>
   <Properties Name="ExtensibilityGlobals" Scope="PostLoad">
-    <Property Name="FileExplorer" Value="build\|docs\|LibrarySets\|" />
+    <Property Name="FileExplorer" Value="build\|docs\|" />
   </Properties>
 </Solution>
