@@ -15,7 +15,7 @@ using Hl7.Cql.Compiler;
 namespace CoreTests;
 
 /// <summary>
-/// Golden-file tests: regenerate C# from the checked-in ELM corpora under <c>LibrarySets\</c>
+/// Golden-file tests: regenerate C# from the checked-in ELM corpora under <c>Cql/CoreTests/Input/LibrarySets/</c>
 /// and verify the output is identical to the checked-in <c>.g.cs</c> files, modulo line-ending
 /// differences and a trailing newline (git may rewrite line endings on checkout, so the
 /// comparison normalizes those before asserting equality).
@@ -34,14 +34,14 @@ public class CSharpGenerationGoldenTests
     /// generation.
     /// </summary>
     [TestMethod]
-    public void RR23_CSharp_Matches_CheckedInFiles()
+    public void DqmQiCore2025_CMS56_CSharp_Matches_CheckedInFiles()
     {
         ElmToolkit? elmToolkitCapture = null;
 
         AssertGeneratedCSharpMatchesGoldenFiles(
-            LibrarySetsDirs.RR23.ElmDir,
-            "RR23",
-            LibrarySetsDirs.RR23.CSharpDir,
+            LibrarySetsDirs.DqmQiCore2025.ElmDir,
+            "CMS56FHIRFuncStatHipReplacement",
+            LibrarySetsDirs.DqmQiCore2025.ExtractedCSharpDir,
             librarySet =>
             {
                 var elmToolkit =
@@ -54,8 +54,9 @@ public class CSharpGenerationGoldenTests
                     .GetElmToCSharpResults()
                     .ToDictionary(t => t.libraryIdentifier.ToString()!, t => t.cSharp);
             },
-            version: "1.0.0",
-            goldenCorpusIsComplete: true);
+            // Only the top library's C# is checked in (extracted from the packaged FHIR Library
+            // resource); its dependencies are generated but have no golden counterpart.
+            goldenCorpusIsComplete: false);
 
         Assert.IsNotNull(elmToolkitCapture);
         var assemblyResults = elmToolkitCapture!.GetElmToAssemblyResults().ToList();
@@ -64,39 +65,15 @@ public class CSharpGenerationGoldenTests
             Assert.IsNotNull(assemblyBinary, $"AssemblyBinary was null for library {libraryIdentifier}.");
     }
 
-    [TestMethod]
-    public void DqmQiCore2025_CMS56_CSharp_Matches_CheckedInFiles() =>
-        AssertGeneratedCSharpMatchesGoldenFiles(
-            LibrarySetsDirs.DqmQiCore2025.ElmDir,
-            "CMS56FHIRFuncStatHipReplacement",
-            LibrarySetsDirs.DqmQiCore2025.ExtractedCSharpDir,
-            GenerateWithToolkit,
-            // Only the top library's C# is checked in (extracted from the packaged FHIR Library
-            // resource); its dependencies are generated but have no golden counterpart.
-            goldenCorpusIsComplete: false);
-
-    private static Dictionary<string, string> GenerateWithToolkit(LibrarySet librarySet)
-    {
-        var elmToolkit =
-            new ElmToolkit()
-                .AddElmLibraries(librarySet)
-                .CompileToAssemblies();
-
-        return elmToolkit
-            .GetElmToCSharpResults()
-            .ToDictionary(t => t.libraryIdentifier.ToString()!, t => t.cSharp);
-    }
-
     private static void AssertGeneratedCSharpMatchesGoldenFiles(
         DirectoryInfo elmDir,
         string topLibraryName,
         DirectoryInfo goldenCSharpDir,
         Func<LibrarySet, Dictionary<string, string>> generate,
-        string version = "",
         bool goldenCorpusIsComplete = true)
     {
         LibrarySet librarySet = new();
-        librarySet.LoadLibraryAndDependencies(elmDir, topLibraryName, version);
+        librarySet.LoadLibraryAndDependencies(elmDir, topLibraryName);
 
         var generatedByIdentifier = generate(librarySet);
 

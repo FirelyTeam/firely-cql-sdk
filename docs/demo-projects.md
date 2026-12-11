@@ -37,10 +37,10 @@ Demo/
 
 `Measures.dqm-content-qicore-2025` writes its C# into its own `CSharp/` folder, and its FHIR `Library` and `Measure` resources into the integration runner submodule (`submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/`), which runs them.
 
-Source CQL and pre-generated ELM files live outside the Demo projects, under `LibrarySets/`:
+Source CQL and pre-generated ELM files live outside the Demo projects, under `Cql/CoreTests/Input/LibrarySets/`:
 
 ```text
-LibrarySets/
+Cql/CoreTests/Input/LibrarySets/
 ├── Demo/
 │   ├── Cql/      # CQL source files
 │   ├── Elm/      # Pre-generated ELM JSON files (checked in)
@@ -50,7 +50,7 @@ LibrarySets/
     └── Elm/
 ```
 
-`LibrarySets/Demo` is the CQL and ELM of the demo measures. No project in `Demo/` builds it any more; the SDK's tests (`CoreTests`, the translator census in `CqlToElmTests`) and `Examples/CqlSdkExamples` read it as input.
+`Cql/CoreTests/Input/LibrarySets/Demo` is the CQL and ELM of the demo measures. No project in `Demo/` builds it any more; the SDK's tests (`CoreTests`, the translator census in `CqlToElmTests`) and `Examples/CqlSdkExamples` read it as input.
 
 ## 3. The Pipeline
 
@@ -96,7 +96,7 @@ A measure project (here `Measures.dqm-content-qicore-2025`) follows this pattern
 <!-- 2. Declare library-set-specific paths -->
 <PropertyGroup>
   <LibrarySet>dqm-content-qicore-2025</LibrarySet>
-  <LibrarySetRoot>$(CqlSolutionDir)LibrarySets/$(LibrarySet)</LibrarySetRoot>
+  <LibrarySetRoot>$(CqlSolutionDir)Cql/CoreTests/Input/LibrarySets/$(LibrarySet)</LibrarySetRoot>
   <CqlDirectory>$(LibrarySetRoot)/Cql</CqlDirectory>
   <ElmDirectory>$(LibrarySetRoot)/Elm</ElmDirectory>
   <CSharpDirectory>$(MSBuildProjectDirectory)/CSharp</CSharpDirectory>

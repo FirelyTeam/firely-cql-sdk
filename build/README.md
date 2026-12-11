@@ -201,15 +201,15 @@ The build stage produces two separate artifacts for the test stage:
 
 Several test projects locate test data by walking up the directory tree from the working directory to find the solution root:
 
-- **CoreTests**: `LibrarySetsDirs` walks up to the solution directory, then accesses `LibrarySets/dqm-content-qicore-2025/Elm/` and `LibrarySets/Demo/` for ELM test data.
+- **CoreTests**: `LibrarySetsDirs` walks up to the solution directory, then accesses `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm/` and `Cql/CoreTests/Input/LibrarySets/Demo/` for ELM test data.
 - **IntegrationRunner**: `CqlLibraryFactoryFactory` calls `FindParentDirectoryContaining("IntegrationRunner")` to locate `CMS Resources/` containing ~80 FHIR Library JSON files.
 
-Because of this, all test jobs use `checkout: self` to ensure the source tree (including `LibrarySets/` and submodule directories) is present at runtime, even though the actual test binaries come from pre-built artifacts.
+Because of this, all test jobs use `checkout: self` to ensure the source tree (including `Cql/CoreTests/Input/LibrarySets/` and submodule directories) is present at runtime, even though the actual test binaries come from pre-built artifacts.
 
 **Test Stage** (three parallel jobs):
 
 **Job 1: TestNet10**
-- Checks out source tree (for `LibrarySets/` directory access)
+- Checks out source tree (for `Cql/CoreTests/Input/LibrarySets/` directory access)
 - Installs only .NET 10 SDK
 - Downloads `TestPublishOutput` artifact (published DLLs)
 - Runs `dotnet test` on `*Tests.dll` for .NET 10

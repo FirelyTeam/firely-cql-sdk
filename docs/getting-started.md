@@ -23,7 +23,7 @@ This repository contains deeply nested file paths that exceed Windows' default 2
 ### Repository tooling
 
 Building and using the SDK needs nothing but the .NET SDK (the projects target `net10.0`). The
-maintenance scripts under [tools/](../tools/README.md) and [LibrarySets/](../LibrarySets/) are a
+maintenance scripts under [tools/](../tools/README.md) and [Cql/CoreTests/Input/LibrarySets/](../Cql/CoreTests/Input/LibrarySets/) are a
 separate matter, and each brings its own toolchain — none of which is required to build, test or
 consume the SDK itself:
 
@@ -31,7 +31,7 @@ consume the SDK itself:
 |---|---|
 | [tools/condense_spec/](../tools/condense_spec/README.md) — CQL/FHIR spec condensing<br>[tools/dqic_sync/](../tools/dqic_sync/README.md) — conformance-suite comparison | **Python 3**, standard library only — no `pip install` step |
 | [tools/mermaid/](../tools/mermaid/README.md) — rendering diagrams to SVG | **Node.js** (the scripts call `npx -y @mermaid-js/mermaid-cli`, so nothing is installed globally) and **PowerShell** or bash, whichever half of the script pair you run |
-| [LibrarySets/sync-dqm-2025.ps1](../LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
+| [Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1](../Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
 | [tools/XsdToCSharpConverter/](../tools/XsdToCSharpConverter/README.md) — XSD to C# generation | nothing extra; it is a .NET project |
 
 Python was chosen for the scripts that parse or emit structured data — a JSON or XML tool wants a

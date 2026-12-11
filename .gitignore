@@ -407,7 +407,7 @@ VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/results/*.json
 /Demo/Cql/Build/target/**/*.*
 
 # We don't include Resources, because compiling the same C# code does not generate a deterministic binary, so it becomes very noise when they are included in the Resources
-/LibrarySets/**/Resources/**/*.*
+/Cql/CoreTests/Input/LibrarySets/**/Resources/**/*.*
 *.bak
 *.dat
 
@@ -424,8 +424,8 @@ global.json
 # remove lock files and directories
 *.lock
 *.lock.d/
-LibrarySets/Demo/ElmOut/
-LibrarySets/Demo/CSharp/
+/Cql/CoreTests/Input/LibrarySets/Demo/ElmOut/
+/Cql/CoreTests/Input/LibrarySets/Demo/CSharp/
 
 # Example output directories
 Examples/**/output/
