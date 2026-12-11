@@ -32,7 +32,7 @@ Read this before searching. Build `Cql-Sdk.slnf`; SDK and test projects target `
 
 **Tests.** `Cql-Sdk.slnf` builds two test projects, both MSTest, under `Cql/`; other suites live beside what they test (`tools/XsdToCSharpConverterTests`).
 
-- `CoreTests`: unit tests for runtime, compiler, primitives and FHIR binding, one file per concern (`CqlDateTests.cs`, `AggregateOperatorTests.cs`, …). `CSharp/*.g.cs` are golden files checked by `CSharpGenerationGoldenTests`; `Input/ELM/` holds the ELM they are generated from.
+- `CoreTests`: unit tests for runtime, compiler, primitives and FHIR binding, one file per concern (`CqlDateTests.cs`, `AggregateOperatorTests.cs`, …). `CSharp/*.g.cs` are generated library classes compiled into CoreTests and exercised by unit tests; `Input/ELM/` contains test fixtures, including ELM in `Input/ELM/HL7/` used to generate those classes. `CSharpGenerationGoldenTests` compares generated C# for the dqm-content-qicore-2025 top library against the checked-in file in `Input/LibrarySets/dqm-content-qicore-2025/Extracted/CSharp`.
 - `CqlToElmTests`: translator tests, one `(tests)/<Operator>Test.cs` per operator. `(tests)/XmlTest.cs` is the CQL conformance suite: it translates, evaluates and checks every case in `Input/DQIC/*.xml`. Those files are unmodified copies of cqframework/cql-tests and are never edited, except `CqlAgeTest.xml` and `FirelyAdditionsTest.xml`, which are Firely's own and where SDK-only cases go (see [their README](Cql/CqlToElmTests/Input/DQIC/README.md)). A case that does not hold for this SDK is listed with its reason in `(tests)/SkippedTests.cs` (`DoesNotCompile`, `DoesNotMatchExpectation`).
 - `Benchmarks`: BenchmarkDotNet micro-benchmarks.
 
