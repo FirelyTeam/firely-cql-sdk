@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Operators;
+using Hl7.Cql.Operators.Errors;
 
 namespace Hl7.Cql.Runtime
 {
@@ -87,6 +88,33 @@ namespace Hl7.Cql.Runtime
             add => Operators.MessageReceived += value;
             remove => Operators.MessageReceived -= value;
         }
+
+        /// <summary>
+        /// Whether the evaluation over this context reported a CQL <c>Message</c> of severity <c>Error</c>.
+        /// </summary>
+        /// <remarks>
+        /// Such a message does not interrupt the evaluation: definitions still return a value. Check this
+        /// property after invoking definitions, and treat their results as failed when it is
+        /// <see langword="true"/>; <see cref="MessageErrors"/> holds the messages.
+        /// </remarks>
+        public bool HasMessageErrors => Operators is CqlOperators { HasMessageErrors: true };
+
+        /// <summary>
+        /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context reported,
+        /// in the order they were reported. Each read takes a snapshot.
+        /// </summary>
+        /// <remarks>
+        /// The severity is compared without regard to casing. A message is recorded each time its <c>Message</c>
+        /// call is evaluated, which for a call inside a query is once per element that reaches it. Only messages
+        /// reported through <see cref="CqlOperators"/> are recorded.
+        /// </remarks>
+        public IReadOnlyCollection<CqlMessageError> MessageErrors =>
+            Operators is CqlOperators operators ? operators.MessageErrors : [];
+
+        /// <summary>
+        /// Forgets the errors in <see cref="MessageErrors"/>, for a context that is used for another evaluation.
+        /// </summary>
+        public void ClearMessageErrors() => (Operators as CqlOperators)?.ClearMessageErrors();
 
         /// <summary>
         /// Notifies subscribers when a generic event is raised in the engine.

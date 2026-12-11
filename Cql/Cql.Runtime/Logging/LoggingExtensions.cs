@@ -33,11 +33,11 @@ namespace Hl7.Cql.Logging
         }
 
         private static LogLevel Level(MessageEventArgs args) =>
-            args.Severity switch
+            args.Severity?.ToLowerInvariant() switch
             {
                 "error" => LogLevel.Error,
                 "warning" => LogLevel.Warning,
-                "information" => LogLevel.Information,
+                "message" or "information" => LogLevel.Information,
                 "debug" => LogLevel.Debug,
                 "trace" => LogLevel.Trace,
                 _ => LogLevel.None,
