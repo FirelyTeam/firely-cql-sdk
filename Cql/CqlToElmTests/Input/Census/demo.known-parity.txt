@@ -1,6 +1,7 @@
 # Statements of the libraries in Cql/CoreTests/Input/LibrarySets/Demo/Cql whose .NET-translated ELM matches the reference ELM
-# in Cql/CoreTests/Input/LibrarySets/Demo/Elm after normalization, one per line as <library>|<statement>; <library>|(library)
-# covers everything outside the statements. Functions are named with their operand types as the reference has them.
+# in Cql/CoreTests/Input/LibrarySets/Demo/Elm after normalization, one per line as <library>|<definition>. A statement is named as the
+# reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;
+# <library>|(library) covers the attributes of the library itself.
 # Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AdultOutpatientEncountersFHIR4-2.2.000|Patient

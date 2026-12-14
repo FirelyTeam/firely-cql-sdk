@@ -77,7 +77,18 @@ public class KnownDifferencesTest
         var inner = $$"""{ "type": "As", "operand": {{Effective(Choice("dateTime", "Period"))}}, "asTypeSpecifier": {{Named("Period")}} }""";
         var outer = $$"""{ "type": "As", "operand": {{inner}}, "asTypeSpecifier": {{Choice("Period", "Range")}} }""";
 
+        ElmStructuralDiff.Compare(Library(Call(outer)), Library(Call(inner))).Should().NotBeEmpty();
         Compare(Call(outer), Call(inner)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void A_Cast_That_Narrows_Another_Cast_Without_A_Result_Type_Is_Kept()
+    {
+        // The inner cast's type is the choice it casts to; a cast to one of its alternatives can fail.
+        var inner = $$"""{ "type": "As", "operand": {{Effective(Choice("dateTime", "Period", "Range"))}}, "asTypeSpecifier": {{Choice("Period", "Range")}} }""";
+        var outer = $$"""{ "type": "As", "operand": {{inner}}, "asTypeSpecifier": {{Named("Period")}} }""";
+
+        Compare(Call(outer), Call(inner)).Should().ContainSingle().Which.Kind.Should().Be(DivergenceKind.ConversionPlacement);
     }
 
     [TestMethod]
@@ -87,6 +98,7 @@ public class KnownDifferencesTest
         var effective = Effective(Named("Period"));
         var cast = $$"""{ "type": "As", "operand": {{effective}}, "asTypeSpecifier": {{Choice("Period", "Range")}} }""";
 
+        ElmStructuralDiff.Compare(Library(Call(effective)), Library(Call(cast))).Should().NotBeEmpty();
         Compare(Call(effective), Call(cast)).Should().BeEmpty();
     }
 

@@ -40,7 +40,7 @@ internal static class KnownDifferences
             return null;
         if (node["operand"] is not JsonObject operand || node["asTypeSpecifier"] is not JsonObject target)
             return null;
-        // A cast the reference translator inserts itself carries no result type: its type is the type it casts to.
+        // A cast without a result type, as the reference translator writes the casts it inserts, has the type it casts to.
         var source = operand["resultTypeSpecifier"] as JsonObject
                      ?? ((string?)operand["type"] == "As" ? operand["asTypeSpecifier"] as JsonObject : null);
         if (source is null)

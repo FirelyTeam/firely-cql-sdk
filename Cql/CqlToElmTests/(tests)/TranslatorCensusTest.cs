@@ -87,6 +87,15 @@ public class TranslatorCensusTest
         public bool GatesParity => ReferenceElmDirectory is not null && !CountsOnly;
 
         /// <summary>
+        /// Throws when a run that gates parity does not say which translator its reference ELM must come from, since
+        /// the check of its reference would then be skipped.
+        /// </summary>
+        public CensusCorpus Validated() =>
+            GatesParity && ReferenceTranslatorVersion is null
+                ? throw new InvalidOperationException($"Census run '{Name}' gates parity, so it must set {nameof(ReferenceTranslatorVersion)}.")
+                : this;
+
+        /// <summary>
         /// The committed file listing, per statement, the definitions whose ELM matches the reference ELM.
         /// </summary>
         public string ParityBaselineFileName => $"{Name}.known-parity.txt";
@@ -137,6 +146,7 @@ public class TranslatorCensusTest
     [DynamicData(nameof(Corpora), DynamicDataSourceType.Method, DynamicDataDisplayName = nameof(DisplayName))]
     public void TranslatorCensus(CensusCorpus corpus)
     {
+        corpus = corpus.Validated();
         var repositoryRoot = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining(RepositoryRootMarker)
                              ?? throw new InvalidOperationException($"Could not find a parent directory of '{AppContext.BaseDirectory}' containing '{RepositoryRootMarker}'.");
         var corpusDirectory = new DirectoryInfo(Path.Combine(repositoryRoot.FullName, corpus.RelativeDirectory));
@@ -255,7 +265,7 @@ public class TranslatorCensusTest
     {
         var outcome = CheckParity(ReadBaselineLines(baselinePath), comparison.ByStatement, comparison.ComparisonErrors);
         if (outcome.Promoted > 0)
-            TestContext.WriteLine($"WARNING: {outcome.Promoted} statements of {corpus.Name} now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}; copy the candidate file into Input/Census.");
+            TestContext.WriteLine($"WARNING: {outcome.Promoted} definitions of {corpus.Name} now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}; copy the candidate file into Input/Census.");
 
         if (outcome.Failures.Count > 0)
             Assert.Fail($"{corpus.Name}: statements listed in {corpus.ParityBaselineFileName} no longer match their reference ELM."
@@ -308,8 +318,9 @@ public class TranslatorCensusTest
     {
         var file = new StringBuilder();
         file.AppendLine($"# Statements of the libraries in {corpus.RelativeDirectory} whose .NET-translated ELM matches the reference ELM");
-        file.AppendLine($"# in {corpus.ReferenceElmDirectory} after normalization, one per line as <library>|<statement>; <library>|{ElmStructuralDiff.LibraryKey}");
-        file.AppendLine("# covers everything outside the statements. Functions are named with their operand types as the reference has them.");
+        file.AppendLine($"# in {corpus.ReferenceElmDirectory} after normalization, one per line as <library>|<definition>. A statement is named as the");
+        file.AppendLine("# reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;");
+        file.AppendLine($"# <library>|{ElmStructuralDiff.LibraryKey} covers the attributes of the library itself.");
         if (corpus.Models.Length > 0)
             file.AppendLine($"# With models {string.Join(", ", corpus.Models)}.");
         file.AppendLine("# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.");
@@ -736,7 +747,7 @@ public class TranslatorCensusTest
     /// because their ELM could not be written.</param>
     /// <param name="ComparisonErrors">The clean libraries whose comparison threw, with the exception.</param>
     /// <param name="ByStatement">The divergences of each compared library per statement, keyed as in the
-    /// known-parity file (see <see cref="ParityKey"/>), with an entry for every statement.</param>
+    /// known-parity file (see <see cref="ParityKey"/>), with an entry for every definition.</param>
     /// <param name="OracleMismatches">The reference files that the expected Java translator did not produce with the
     /// expected options, with what their <c>CqlToElmInfo</c> annotation records instead.</param>
     private sealed record ReferenceComparison(
@@ -758,13 +769,14 @@ public class TranslatorCensusTest
             + $"{Divergences.Values.Sum(list => list.Count)} divergences ("
             + string.Join(", ", Enum.GetValues<DivergenceKind>().Select(kind => $"{kind} {Total(kind)}"))
             + $"); {NoReference.Count} without reference ELM, {NotCompared} not clean or not written, "
-            + $"{ComparisonErrors.Count} failed to compare; {MatchingStatements} of {ByStatement.Count} statements match";
+            + $"{ComparisonErrors.Count} failed to compare; {MatchingStatements} of {ByStatement.Count} definitions match";
     }
 
     /// <summary>
-    /// The key of a statement in a known-parity file: the library and the statement as the reference names them
-    /// (<see cref="ElmNormalizer.DisplayKey"/>), or <see cref="ElmStructuralDiff.LibraryKey"/> for everything outside
-    /// the statements.
+    /// The key of a definition in a known-parity file: the library and the definition as
+    /// <see cref="ElmStructuralDiff.CompareByDefinition"/> names it: a statement as the reference names it
+    /// (<see cref="ElmNormalizer.DisplayKey"/>), any other definition after its section, or
+    /// <see cref="ElmStructuralDiff.LibraryKey"/> for the attributes of the library itself.
     /// </summary>
     private static string ParityKey(string libraryId, string statement) => $"{libraryId}|{statement}".Trim();
 
@@ -796,7 +808,11 @@ public class TranslatorCensusTest
                 var perStatement = ElmStructuralDiff.CompareByDefinition(actual, reference);
                 divergences.Add(result.Id, perStatement.Values.SelectMany(d => d).ToList());
                 foreach (var (statement, statementDivergences) in perStatement)
-                    byStatement[ParityKey(result.Id, statement)] = statementDivergences;
+                {
+                    // Two definitions can share a key; their divergences are merged, so a divergence is never lost.
+                    var key = ParityKey(result.Id, statement);
+                    byStatement[key] = byStatement.TryGetValue(key, out var earlier) ? [.. earlier, .. statementDivergences] : statementDivergences;
+                }
             }
             catch (Exception e)
             {
@@ -872,7 +888,7 @@ public class TranslatorCensusTest
         AppendCheckFailures(report, withErrors);
 
         report.AppendLine();
-        report.AppendLine("## Structural comparison with the reference ELM (a report, not a gate)");
+        report.AppendLine("## Structural comparison with the reference ELM (gated per definition by the known-parity file, where the run has one)");
         if (comparison is null)
         {
             report.AppendLine("This corpus has no reference ELM.");

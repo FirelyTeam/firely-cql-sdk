@@ -2,9 +2,9 @@
 
 The translator census ([`TranslatorCensusTest`](../(tests)/TranslatorCensusTest.cs), described in [its README](../Input/Census/README.md)) compares the ELM the .NET translator emits with the reference ELM the Java translator produced for the same library. This folder holds the three steps of that comparison:
 
-1. [`ElmNormalizer`](ElmNormalizer.cs) removes differences in spelling: in how ELM is written, never in what it means. Section [1.5.2. of the census README](../Input/Census/README.md#152-structural-comparison-with-the-reference-elm-a-gate-per-statement) lists its rules.
+1. [`ElmNormalizer`](ElmNormalizer.cs) removes differences in spelling: in how ELM is written, never in what it means. Section [1.5.2. of the census README](../Input/Census/README.md#152-structural-comparison-with-the-reference-elm-a-gate-per-definition) lists its rules.
 2. [`KnownDifferences`](KnownDifferences.cs) rewrites the known differences: shapes that differ, but mean the same. They are listed below.
-3. [`ElmStructuralDiff`](ElmStructuralDiff.cs) compares what is left, per statement, and classifies every difference.
+3. [`ElmStructuralDiff`](ElmStructuralDiff.cs) compares what is left, per definition, and classifies every difference.
 
 ## 1.1. Known differences
 
@@ -14,13 +14,13 @@ Every known difference has a unit test in [`KnownDifferencesTest`](../(tests)/Kn
 
 | Known difference | Shapes | Why they mean the same | Tests in [`KnownDifferencesTest`](../%28tests%29/KnownDifferencesTest.cs) |
 |---|---|---|---|
-| [`WideningAs`](KnownDifferences.cs) | `As` of a value to a type it already has, to a choice type that includes its type, or to `System.Any`; and the value without the cast | The cast always succeeds and leaves the value as it is. A strict cast, and a cast to a narrower type, can fail, and are kept. The type of the value is its result type, or, for a cast the reference translator inserted without one, the type that cast casts to. | `A_Cast_To_A_Wider_Choice_Is_The_Same_As_No_Cast`, `A_Cast_To_The_Same_Type_Is_The_Same_As_No_Cast`, `A_Cast_To_Any_Is_The_Same_As_No_Cast`, `A_Cast_That_Widens_Another_Cast_Without_A_Result_Type_Is_The_Same_As_That_Cast`, `A_Cast_Is_Applied_To_The_Reference_Side_Too`, `A_Cast_To_A_Narrower_Type_Is_Kept`, `A_Strict_Cast_Is_Kept` |
+| [`WideningAs`](KnownDifferences.cs) | `As` of a value to a type it already has, to a choice type that includes its type, or to `System.Any`; and the value without the cast | The cast always succeeds and leaves the value as it is. A strict cast, and a cast to a narrower type, can fail, and are kept. The type of the value is its result type, or, for a cast written without one (as the reference translator writes the casts it inserts), the type that cast casts to. | `A_Cast_To_A_Wider_Choice_Is_The_Same_As_No_Cast`, `A_Cast_To_The_Same_Type_Is_The_Same_As_No_Cast`, `A_Cast_To_Any_Is_The_Same_As_No_Cast`, `A_Cast_That_Widens_Another_Cast_Without_A_Result_Type_Is_The_Same_As_That_Cast`, `A_Cast_That_Narrows_Another_Cast_Without_A_Result_Type_Is_Kept`, `A_Cast_Is_Applied_To_The_Reference_Side_Too`, `A_Cast_To_A_Narrower_Type_Is_Kept`, `A_Strict_Cast_Is_Kept` |
 
 ### 1.1.1. What a known difference cannot see
 
 A rewrite looks at one node at a time, so two things stay out of its sight:
 
-- **Which overload a call binds to.** The normalizer drops `signature`, which the reference often writes empty. When `WideningAs` removes a cast from an argument, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. A different result type is still compared. No statement listed in a known-parity file has such overloads today.
+- **Which overload a call binds to.** The normalizer drops `signature`, which the reference often writes empty. When `WideningAs` removes a cast from an argument, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. A different result type is still compared.
 - **A result type on one side only.** `WideningAs` trusts each side's own result type for the value it casts, and the comparison does not compare a result type that only one side writes, which the reference often leaves out. A cast whose value is typed wrongly on this translator's side can therefore be removed without the type difference being seen.
 
 ## 1.2. Adding a known difference

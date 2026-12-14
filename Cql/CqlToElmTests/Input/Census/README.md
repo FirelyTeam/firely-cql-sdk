@@ -49,7 +49,7 @@ The compile stage (see [1.6.](#16-compiling)) has a baseline of its own, with th
 
 ### 1.2.4. Known-parity files
 
-The structural comparison with the reference ELM (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-statement)) has a baseline per statement rather than per library, so that one statement that differs does not take the rest of its library out of the check. `<run>.known-parity.txt` lists the statements whose ELM matches the reference ELM, one per line as `<library>|<statement>`:
+The structural comparison with the reference ELM (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-definition)) has a baseline per definition rather than per library, so that one definition that differs does not take the rest of its library out of the check. `<run>.known-parity.txt` lists the definitions whose ELM matches the reference ELM, one per line as `<library>|<definition>`:
 
 ```text
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
@@ -98,9 +98,9 @@ The ELM of every library that does not crash is written as JSON and checked by t
 
 A clean library that fails either check **fails** the test. A library with translation errors carries placeholders where translation failed, so its findings are listed in the report but do not fail the test.
 
-### 1.5.2. Structural comparison with the reference ELM (a gate per statement)
+### 1.5.2. Structural comparison with the reference ELM (a gate per definition)
 
-When the run has reference ELM (see the table in [1.1.](#11-what-the-test-measures)), the ELM of every clean library is compared with the reference ELM of the same library, found by the identifier the reference declares. Every statement listed in the run's known-parity file (see [1.2.4.](#124-known-parity-files)) must match; the other differences are reported, to show where the two translators disagree and how that changes from one change to the next.
+When the run has reference ELM (see the table in [1.1.](#11-what-the-test-measures)), the ELM of every clean library is compared with the reference ELM of the same library, found by the identifier the reference declares. Every definition listed in the run's known-parity file (see [1.2.4.](#124-known-parity-files)) must match; the other differences are reported, to show where the two translators disagree and how that changes from one change to the next.
 
 Both sides are first normalized ([`ElmNormalizer`](../../ElmComparison/ElmNormalizer.cs)), which removes differences in spelling only: source locators, local identifiers, annotations and signatures are dropped; a type named by a qualified name becomes the equivalent type specifier; absent and empty collections, and absent attributes and their schema defaults (including the ones that differ per node, such as `distinct` on a return clause and on an aggregate clause), count as the same; the members of a choice type and of a tuple type, and the definitions of the library, are sorted. Operands keep their order.
 
@@ -108,7 +108,7 @@ Then the known differences are rewritten on both sides ([`KnownDifferences`](../
 
 The reference ELM is the ELM checked in for each corpus, produced by the Java translator. For a run with a known-parity file, every reference file must record, in its `CqlToElmInfo` annotation, the translator version the run expects (in `TranslatorCensusTest`) and the options `EnableLocators,EnableResultTypes` with signature level `All`. A file produced otherwise fails the test, because the known-parity file describes the reference as it was: regenerating the reference ELM is a change to the oracle, made on purpose together with the known-parity file. The HEDIS run has no known-parity file, so its reference is not checked.
 
-The comparison ([`ElmStructuralDiff`](../../ElmComparison/ElmStructuralDiff.cs)) matches definitions by name, functions by name and operand types, and everything else by position. A function left over is matched with the one function of the same name and number of operands left on the other side, so that a function whose operand types differ is compared, and fails on its type, rather than being reported as missing on one side and extra on the other. Every difference is classified:
+The comparison ([`ElmStructuralDiff`](../../ElmComparison/ElmStructuralDiff.cs)) matches definitions by name (usings and includes by their local identifier), functions by name and operand types, and everything else by position. A function left over is matched with the one function of the same name and number of operands left on the other side, so that a function whose operand types differ is compared, and fails on its type, rather than being reported as missing on one side and extra on the other. Every difference is classified:
 
 | Kind | Meaning |
 |---|---|
