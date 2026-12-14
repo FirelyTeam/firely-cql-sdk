@@ -186,8 +186,41 @@ namespace Hl7.Cql.CqlToElm.Test
             var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
                                             .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
 
-            library.GetErrors().Should().NotContain(error);
+            library.GetErrors().Should().NotContain(error)
+                   .And.ContainSingle(e => e.message.Contains("Z") && e.message.Contains("'P'"));
             error.libraryId.Should().BeNull();
+        }
+
+        [TestMethod]
+        public void An_Error_On_A_Choice_Alternative_Of_Another_Library_Does_Not_Hide_Its_Members()
+        {
+            // The error on the Quantity alternative is the reference library's: navigating into the choice still
+            // finds Quantity.value, and the error keeps the position the ELM gives it, which is none.
+            var quantity = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Quantity") }
+                .AddError("An error in the reference library.");
+            var error = quantity.annotation.OfType<CqlToElmError>().Single();
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                statements = [new ExpressionDef
+                {
+                    name = "P",
+                    accessLevel = AccessModifier.Public,
+                    resultTypeSpecifier = new ChoiceTypeSpecifier(quantity, SystemTypes.IntegerType),
+                }],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '1.0.0'
+                define X: Z.P.value
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            library.statements.Single(s => s.name == "X").resultTypeSpecifier.Should().Be(SystemTypes.DecimalType);
+            error.libraryId.Should().Be("Z");
+            error.HasPosition().Should().BeFalse();
         }
 
         [DataTestMethod]

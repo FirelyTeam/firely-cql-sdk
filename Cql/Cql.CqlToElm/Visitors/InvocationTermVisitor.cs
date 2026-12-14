@@ -240,7 +240,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var members = alternatives
                 .Where(alternative => alternative is not Elm.ListTypeSpecifier)
                 .Select(alternative => (alternative, member: probeMember(alternative, memberName)))
-                .Select(probed => (probed.alternative, probed.member, errors: probed.member.GetErrors()))
+                .Select(probed => (probed.alternative, probed.member, errors: navigationErrors(probed.member)))
                 .Where(probed => probed.errors.Length == 0 || declaresMember(probed.alternative, memberName))
                 .ToArray();
             var memberTypes = members
@@ -266,6 +266,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression probeMember(Elm.TypeSpecifier type, string memberName) =>
             navigateIntoType(new AliasRef { name = "$this" }.WithResultType(type), memberName);
 
+        // The errors navigation put on a probed member itself. The errors on the types it reaches belong to
+        // whoever declared those types, such as another library, and say nothing about the navigation.
+        private static CqlToElmError[] navigationErrors(Expression member) =>
+            member.annotation?.OfType<CqlToElmError>().ToArray() ?? [];
+
         // Whether the member can be reached from the type at all, looking through lists and choices.
         // A class or tuple type that declares the member has it, even when the member's type cannot be
         // resolved; for any other type, an error from the probe means the member is absent.
@@ -274,7 +279,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             Elm.ListTypeSpecifier list => hasMember(list.elementType, memberName),
             Elm.ChoiceTypeSpecifier choice => ElmFactory.FlattenChoice(choice).Any(alternative => hasMember(alternative, memberName)),
             Elm.NamedTypeSpecifier or Elm.TupleTypeSpecifier => declaresMember(type, memberName),
-            _ => probeMember(type, memberName).GetErrors().Length == 0,
+            _ => navigationErrors(probeMember(type, memberName)).Length == 0,
         };
 
         /// <summary>

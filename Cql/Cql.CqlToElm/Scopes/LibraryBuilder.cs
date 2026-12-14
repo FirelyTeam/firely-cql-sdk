@@ -29,7 +29,9 @@ namespace Hl7.Cql.CqlToElm
         /// the signatures of the definitions, without their expressions. A statement whose ELM declares no result type, or a
         /// function with an operand whose ELM declares no type, cannot be referenced with a type, so it is left out, and a
         /// reference to it does not resolve. The names of definitions that clash with a definition added before them, which
-        /// a reference could not tell apart, are returned in <paramref name="conflictingNames"/>.
+        /// a reference could not tell apart, are returned in <paramref name="conflictingNames"/>; a builder with conflicting
+        /// names must not be used. Otherwise, the errors in <paramref name="library"/> that name no library are named
+        /// after it, as a library that references its definitions can reach them.
         /// </remarks>
         public static LibraryBuilder CreateReference(
             Library library,
