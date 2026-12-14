@@ -100,6 +100,10 @@ namespace Hl7.Cql.Fhir
         /// <para>Conversion results are the same with and without this option. An element whose value or
         /// <c>time-precision</c> extension changed is converted again. Two conversions of one element return the
         /// same CQL value instance, so treat a converted value as immutable.</para>
+        /// <para>Only these four types are held because only their conversion parses text: a FHIR date or time keeps
+        /// its value as ISO 8601 text, which every conversion parses again. A <c>Coding</c>, <c>CodeableConcept</c>
+        /// or <c>Quantity</c> converts by copying values that the FHIR parser already made, and a <c>Period</c>
+        /// converts its <c>start</c> and <c>end</c> elements, which this option holds.</para>
         /// <para>Changing this value, will create a new <see cref="TypeConverter"/>, unless a custom one was
         /// provided in <see cref="OverrideTypeConverter"/>. A custom converter decides for itself: create it with
         /// <see cref="FhirTypeConverter.Create(ModelInspector,Nullable{TimeSpan},bool)"/> to hold values.</para>
