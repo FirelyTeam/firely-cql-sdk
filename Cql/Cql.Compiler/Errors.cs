@@ -21,9 +21,32 @@ internal readonly record struct LibraryHasDuplicateDefinition(Library Library, I
     public string GetMessage() => $"Library has multiple {Def.GetType()}s with the same name. Library Identifier: '{Library}', Name: '{Def.Name}'.";
 }
 
-internal readonly record struct LibraryHasConflictingOverloads(Library Library, FunctionDef First, FunctionDef Second) : ILibraryError
+internal readonly record struct LibraryHasConflictingOverloads(Library Library, FunctionDef First, FunctionDef Second, OverloadDifference Difference) : ILibraryError
 {
-    public string GetMessage() => $"Library declares two functions with the same name and operand types but different bodies, so a call cannot choose between them. Library Identifier: '{Library}', Functions: '{First}' at {First.locator ?? "an unknown location"} and '{Second}' at {Second.locator ?? "an unknown location"}.";
+    public string GetMessage() => $"Library declares two functions with the same name and operand types but a different {DifferenceText}, so a call cannot choose between them. Library Identifier: '{Library}', Functions: '{First}' at {First.locator ?? "an unknown location"} and '{Second}' at {Second.locator ?? "an unknown location"}.";
+
+    private string DifferenceText => Difference switch
+    {
+        OverloadDifference.AccessLevel => "access level",
+        OverloadDifference.Context => "context",
+        OverloadDifference.Fluent => "fluentness",
+        OverloadDifference.External => "external flag",
+        OverloadDifference.ResultType => "result type",
+        _ => "body",
+    };
+}
+
+/// <summary>
+/// What differs between two functions of a library with the same name and operand types.
+/// </summary>
+internal enum OverloadDifference
+{
+    Body,
+    AccessLevel,
+    Context,
+    Fluent,
+    External,
+    ResultType,
 }
 
 internal readonly record struct LibraryDefinitionHasNoName(Library Library, IDefinitionElement Def) : ILibraryError
