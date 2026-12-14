@@ -24,8 +24,9 @@ partial class Program
 
         var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        // Add CQL libraries from directory. The .NET translator cannot translate every one of them yet:
-        // SetIgnoreEnumerationExceptions logs a warning for those and carries on with the rest.
+        // Add CQL libraries from directory. The .NET translator cannot translate BCSEHEDISMY2022,
+        // NCQAAdvancedIllnessandFrailty and NCQAClaims yet ("Element codes does not have a type specifier"):
+        // SetIgnoreEnumerationExceptions logs a warning for each and carries on with the other nine.
         var cqlDirectory = new DirectoryInfo(Path.Combine(DemoInputDirectory, "Cql"));
         var cqlToolkit = new CqlToolkit(loggerFactory);
         cqlToolkit.SetIgnoreEnumerationExceptions();

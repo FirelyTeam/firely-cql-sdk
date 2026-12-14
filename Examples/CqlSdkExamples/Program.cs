@@ -48,7 +48,7 @@ internal partial class Program
 
     private static readonly string InitialCurrentDirectory = Environment.CurrentDirectory;
 
-    // The BCSEHEDISMY2022 demo measure and the libraries it includes, as CQL and ELM, copied to the
-    // output directory with the rest of input/.
+    // The BCSEHEDISMY2022 demo measure and the libraries it includes, as CQL and ELM, under input/ in
+    // the directory the examples start in: the project folder, or the output directory, which gets a copy.
     private static readonly string DemoInputDirectory = Path.Combine(InitialCurrentDirectory, "input", "Demo");
 }
