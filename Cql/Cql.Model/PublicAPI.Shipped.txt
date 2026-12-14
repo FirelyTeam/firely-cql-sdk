@@ -331,3 +331,5 @@ static readonly Hl7.Cql.Model.QualifiedName.QualifiedNameRegEx -> System.Text.Re
 ~Hl7.Cql.Model.TypeParameterInfo.name.set -> void
 ~Hl7.Cql.Model.TypeParameterInfo.typeSpecifier.get -> Hl7.Cql.Model.TypeSpecifier
 ~Hl7.Cql.Model.TypeParameterInfo.typeSpecifier.set -> void
+static Hl7.Cql.Model.ModelInfo.LoadFromFile(string! path) -> Hl7.Cql.Model.ModelInfo!
+static Hl7.Cql.Model.ModelInfo.LoadFromStream(System.IO.Stream! stream) -> Hl7.Cql.Model.ModelInfo!
