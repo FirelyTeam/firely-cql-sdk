@@ -288,6 +288,15 @@ internal static class ElmStructuralDiff
             if (key == "type")
                 continue;
             var childPath = $"{path}.{key}";
+            if (key == "signature")
+            {
+                // The signature names the overload a call binds to, so it is compared where both sides write one. The
+                // reference leaves it out of calls to a function with a single definition; that is not a difference.
+                if (actual[key] is { } actualSignature && reference[key] is { } referenceSignature && !JsonNode.DeepEquals(actualSignature, referenceSignature))
+                    divergences.Add(new(DivergenceKind.TypeDifference, childPath,
+                        $"({string.Join(", ", (actualSignature as JsonArray ?? []).Select(TypeText))}) vs ({string.Join(", ", (referenceSignature as JsonArray ?? []).Select(TypeText))})"));
+                continue;
+            }
             if (IsTypeProperty(key))
             {
                 var at = actual[key];

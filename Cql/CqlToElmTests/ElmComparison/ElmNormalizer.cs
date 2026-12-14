@@ -16,8 +16,9 @@ namespace Hl7.Cql.CqlToElm.Test.ElmComparison;
 /// structure differs, not where they spell the same structure differently. Every rule removes a difference in
 /// spelling, never one in meaning:
 /// <list type="bullet">
-/// <item>Source positions, identifiers and annotations (<c>locator</c>, <c>localId</c>, <c>annotation</c>) and the
-/// <c>signature</c> a translator records when asked to are dropped.</item>
+/// <item>Source positions, identifiers and annotations (<c>locator</c>, <c>localId</c>, <c>annotation</c>) are
+/// dropped. A <c>signature</c> is kept: it names the overload a call binds to, and the comparison compares it where
+/// both sides write one.</item>
 /// <item>A type named as a qualified name (<c>resultTypeName</c>, <c>asType</c>, <c>isType</c>, <c>toType</c>,
 /// <c>operandType</c>, <c>parameterType</c>) becomes the equivalent <c>NamedTypeSpecifier</c> (<c>resultTypeSpecifier</c>, …).</item>
 /// <item>An absent collection, an empty one and an empty <c>def</c> list are the same; an attribute that holds its
@@ -49,7 +50,7 @@ internal static class ElmNormalizer
 
     private static readonly HashSet<string> DroppedProperties = new(StringComparer.Ordinal)
     {
-        "locator", "localId", "annotation", "signature",
+        "locator", "localId", "annotation",
     };
 
     private static readonly Dictionary<string, string> QualifiedNameToSpecifier = new(StringComparer.Ordinal)

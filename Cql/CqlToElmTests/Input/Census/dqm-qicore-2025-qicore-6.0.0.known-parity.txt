@@ -398,12 +398,10 @@ PCMaternal-5.25.000|valueset:Encounter Inpatient
 PCMaternal-5.25.000|valueset:Estimated Gestational Age at Delivery
 PCMaternal-5.25.000|valueset:Observation Services
 QICoreCommon-4.0.000|Days In Period(Interval<DateTime>)
-QICoreCommon-4.0.000|Earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|GetId(String)
 QICoreCommon-4.0.000|HasEnd(Interval<DateTime>)
 QICoreCommon-4.0.000|HasStart(Interval<DateTime>)
 QICoreCommon-4.0.000|Interval To Day Numbers(Interval<DateTime>)
-QICoreCommon-4.0.000|Latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|code:AD
 QICoreCommon-4.0.000|code:Billing
 QICoreCommon-4.0.000|code:Birthdate
@@ -480,13 +478,11 @@ QICoreCommon-4.0.000|codesystem:USCoreConditionCategoryExtensionCodes
 QICoreCommon-4.0.000|codesystem:USCoreObservationCategoryExtensionCodes
 QICoreCommon-4.0.000|context:Patient
 QICoreCommon-4.0.000|daysInPeriod(Interval<DateTime>)
-QICoreCommon-4.0.000|earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|getId(String)
 QICoreCommon-4.0.000|hasEnd(Interval<DateTime>)
 QICoreCommon-4.0.000|hasStart(Interval<DateTime>)
 QICoreCommon-4.0.000|include:FHIRHelpers
 QICoreCommon-4.0.000|includesCode(List<Concept>, Code)
-QICoreCommon-4.0.000|latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|toDayNumbers(Interval<DateTime>)
 Status-1.15.000|code:confirmed
 Status-1.15.000|code:differential

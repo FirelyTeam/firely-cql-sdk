@@ -160,6 +160,26 @@ public class ElmStructuralDiffTest
     }
 
     [TestMethod]
+    public void A_Different_Signature_Is_A_Type_Difference()
+    {
+        // The signature names the overload a call binds to.
+        var call = (string type) => $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{type}}" } ], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(call(Integer)), Expression(call(Decimal))).Should().ContainSingle().Which.Should().Be(
+            new Divergence(DivergenceKind.TypeDifference, "statements[X].expression.signature", "(Integer) vs (Decimal)"));
+    }
+
+    [TestMethod]
+    public void A_Signature_On_One_Side_Only_Is_Not_A_Divergence()
+    {
+        // The reference leaves the signature out of calls to a function with a single definition.
+        var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
+        var withEmptySignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(withSignature), Expression(withEmptySignature)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Definitions_Are_Matched_By_Name_Not_Position()
     {
         Compare(

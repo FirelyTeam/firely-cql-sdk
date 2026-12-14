@@ -20,7 +20,7 @@ Every known difference has a unit test in [`KnownDifferencesTest`](../(tests)/Kn
 
 A rewrite looks at one node at a time, so two things stay out of its sight:
 
-- **Which overload a call binds to.** The normalizer drops `signature`, which the reference often writes empty. When `WideningAs` removes a cast from an argument, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. A different result type is still compared.
+- **Which overload a call binds to, when one side writes no signature.** The signature of a call is compared where both sides write one, so a call that binds to another overload is a difference even when `WideningAs` has removed a cast from its argument. The reference writes a signature on every call to an overloaded function, but this translator does not always: where only the reference writes one, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. The census's signature check (see [its README](../Input/Census/README.md#151-independent-checkers-a-gate)) still checks that a signature this translator writes names exactly one definition.
 - **A result type on one side only.** `WideningAs` trusts each side's own result type for the value it casts, and the comparison does not compare a result type that only one side writes, which the reference often leaves out. A cast whose value is typed wrongly on this translator's side can therefore be removed without the type difference being seen.
 
 ## 1.2. Adding a known difference

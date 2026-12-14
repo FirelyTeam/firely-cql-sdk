@@ -694,10 +694,26 @@ public class TranslatorCensusTest
     {
         var checkers = _elmOutputCheckers ??= new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema"));
 
+        // The signature check follows calls into the corpus's other libraries, so it needs all of them.
+        var normalizedById = new Dictionary<string, System.Text.Json.Nodes.JsonObject>(StringComparer.Ordinal);
+        foreach (var result in results.Where(r => r.Outcome != Outcome.Crash && r.ElmJson is not null))
+        {
+            try
+            {
+                normalizedById[result.Id] = ElmNormalizer.NormalizeLibraryJson(result.ElmJson!);
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
+            {
+                // ELM that cannot be read is reported by the read-back checker.
+            }
+        }
+
         var checkFailures = new List<CheckFailure>();
         foreach (var result in results.Where(r => r.Outcome != Outcome.Crash))
         {
             IReadOnlyList<string> problems = result.ElmJson is { } json ? checkers.Check(json) : [$"writer: {result.ElmWriteError}"];
+            if (normalizedById.TryGetValue(result.Id, out var normalized))
+                problems = [.. problems, .. ElmSignatureCheck.Problems(normalized, result.Id, normalizedById).Select(p => $"signature: {p}")];
             if (problems.Count > 0)
                 checkFailures.Add(new CheckFailure(result.Id, result.Outcome, problems));
         }
