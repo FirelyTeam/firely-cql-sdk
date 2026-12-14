@@ -4,6 +4,7 @@ Utility scripts for the Firely CQL SDK.
 
 ## Directory Structure
 
+- **CqlTooling/** - MSBuild targets that turn CQL into ELM (Java translator) and ELM into C# and FHIR resources (PackagerCLI)
 - **condense_spec/** - CQL Specification HTML to Markdown converter
 - **mermaid/** - Mermaid diagram-to-SVG export scripts
 - **dqic_sync/** - Compares the vendored CQL conformance test suite against the official upstream suite
@@ -11,6 +12,22 @@ Utility scripts for the Firely CQL SDK.
 - **XsdToCSharpConverterTests/** - Tests for XSD converter
 
 ## Tools
+
+### CqlTooling
+
+MSBuild targets for the CQL-to-measure pipeline. `CqlTooling.Targets.xml` translates CQL to ELM
+through the Java `cql-to-elm-cli`, whose JARs Maven downloads into `target/dependency/` from the
+versions in `pom.xml`. `ElmTooling.Targets.xml` runs the PackagerCLI from `Cql/PackagerCLI/bin` to
+turn ELM into C#, assemblies and FHIR resources.
+
+**Location:** `tools/CqlTooling/`
+
+**Usage:** projects import `packaging-tooling.props` and `packaging-tooling.Targets.xml` from the
+repository root, and switch the stages on with `CqlToolingEnabled` and `ElmToolingEnabled`. The
+[generate-elm-from-cql](../.claude/skills/generate-elm-from-cql/SKILL.md) skill regenerates test ELM
+this way.
+
+**Documentation:** See [CQL Build Pipeline](../docs/build-pipeline.md).
 
 ### condense_spec
 

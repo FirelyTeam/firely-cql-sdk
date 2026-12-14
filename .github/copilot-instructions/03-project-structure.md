@@ -55,7 +55,7 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 ## 3.4. Everything else
 
-3.4.1 `Demo/` holds the measure pipeline's MSBuild tooling (CQL to ELM to C# to FHIR) and the project that runs it over `dqm-content-qicore-2025`, described in [docs/demo-projects.md](../../docs/demo-projects.md). The demo projects themselves live in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos), on the SDK's NuGet packages.
+3.4.1 `tools/CqlTooling/` holds the measure pipeline's MSBuild tooling (CQL to ELM to C# to FHIR), which `CoreTests` uses to regenerate its ELM; `Demo/` holds the project that runs it over `dqm-content-qicore-2025`, described in [docs/demo-projects.md](../../docs/demo-projects.md). The demo projects themselves live in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos), on the SDK's NuGet packages.
 
 3.4.2 `submodules/Firely.Cql.Sdk.Integration.Runner` is the private MADiE integration suite.
 

@@ -7,6 +7,9 @@
   <Folder Name="/(Internal Tools)/">
     <Project Path="tools/XsdToCSharpConverter/XsdToCSharpConverter.csproj" />
     <Project Path="tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj" />
+    <File Path="tools/CqlTooling/CqlTooling.Targets.xml" />
+    <File Path="tools/CqlTooling/ElmTooling.Targets.xml" />
+    <File Path="tools/CqlTooling/pom.xml" />
   </Folder>
   <Folder Name="/(Solution Items)/">
     <File Path=".editorconfig" />
@@ -59,9 +62,6 @@
   </Folder>
   <Folder Name="/Demo/">
     <File Path="Demo/cql-demo.props" />
-  </Folder>
-  <Folder Name="/Demo/00 MSBuild Tooling/">
-    <Project Path="Demo/Cql/Cql.csproj" />
   </Folder>
   <Folder Name="/Demo/10 Demo Projects/">
     <Project Path="Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj" />
