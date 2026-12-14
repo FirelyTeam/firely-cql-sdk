@@ -211,7 +211,7 @@ namespace Hl7.Cql.CqlToElm
             return element;
         }
 
-        private static bool IsUnclaimed(CqlToElmError error) => error.libraryId is null;
+        private static readonly Func<CqlToElmError, bool> IsUnclaimed = error => error.libraryId is null;
 
         private static void SetLibrary(CqlToElmError error, VersionedIdentifier library)
         {

@@ -45,47 +45,42 @@ namespace Hl7.Cql.Elm
 
         /// <summary>
         /// Gives every <see cref="CqlToElmError"/> annotation on <paramref name="node"/> that has no position yet
-        /// the position of <paramref name="locator"/>. Only the errors <paramref name="appliesTo"/> accepts, if given,
-        /// are changed.
+        /// the position of <paramref name="locator"/>.
         /// </summary>
-        public static void FillErrorPositions(this Element node, string? locator, Func<CqlToElmError, bool>? appliesTo = null)
+        public static void FillErrorPositions(this Element node, string? locator)
         {
             if (locator is null || node.annotation is not { } annotations)
                 return;
 
             foreach (var error in annotations.OfType<CqlToElmError>())
             {
-                if (!error.HasPosition() && (appliesTo?.Invoke(error) ?? true))
+                if (!error.HasPosition())
                     error.TrySetPosition(locator);
             }
         }
 
         /// <summary>
-        /// Gives every <see cref="CqlToElmError"/> in the tree rooted in <paramref name="root"/> that has no position
-        /// yet the position of the closest element, the error's own element or one of its ancestors, that has a
-        /// locator. Only the errors <paramref name="appliesTo"/> accepts, if given, are changed.
+        /// Gives every <see cref="CqlToElmError"/> in the tree rooted in <paramref name="root"/> that
+        /// <paramref name="appliesTo"/> accepts and that has no position yet the position of the closest element, the
+        /// error's own element or one of its ancestors, that has a locator.
         /// </summary>
-        public static void FillMissingErrorPositions(this Element root, Func<CqlToElmError, bool>? appliesTo = null)
-        {
-            appliesTo ??= static _ => true;
-            if (root.GetErrors().All(e => e.HasPosition() || !appliesTo(e)))
-                return;
-
+        public static void FillMissingErrorPositions(this Element root, Func<CqlToElmError, bool> appliesTo) =>
             new ErrorPositionFiller(appliesTo).Start(root);
-        }
 
         private sealed class ErrorPositionFiller(Func<CqlToElmError, bool> appliesTo) : BaseElmTreeWalker
         {
             protected override bool Process(object node)
             {
                 if (node is Element { annotation: { } annotations }
-                    && annotations.OfType<CqlToElmError>().Any(e => !e.HasPosition() && appliesTo(e)))
+                    && annotations.OfType<CqlToElmError>().Where(e => !e.HasPosition() && appliesTo(e)).ToArray() is { Length: > 0 } unpositioned)
                 {
                     // The context stack runs from the root to this node.
                     var locator = Enumerable.Reverse(GetContextStack())
                                   .Select(t => (t.node as Element)?.locator)
                                   .FirstOrDefault(l => l is not null);
-                    ((Element)node).FillErrorPositions(locator, appliesTo);
+                    if (locator is not null)
+                        foreach (var error in unpositioned)
+                            error.TrySetPosition(locator);
                 }
 
                 return false;

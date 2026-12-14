@@ -247,34 +247,18 @@ namespace Hl7.Cql.CqlToElm
                     or Model.ListTypeSpecifier { elementTypeSpecifier: null, elementType: null }
                     or Model.IntervalTypeSpecifier { pointTypeSpecifier: null, pointType: null }));
 
-            string? reason;
-            if (declared is Model.TypeSpecifier specifier)
-            {
-                if (specifier.TryResolve(provider, out typeSpecifier, out reason))
-                {
-                    error = null;
-                    return true;
-                }
-            }
-            else if (declared is string name)
-            {
-                if (provider.TryResolveTypeName(name, out var named, out reason))
-                {
-                    typeSpecifier = named;
-                    error = null;
-                    return true;
-                }
-            }
-            else
+            if (declared is null)
             {
                 typeSpecifier = null;
                 error = $"Element {element.name} does not have any declared type.";
                 return false;
             }
 
-            typeSpecifier = null;
-            error = $"The type of element {element.name} could not be resolved: {reason}.";
-            return false;
+            var resolved = declared is Model.TypeSpecifier specifier
+                ? specifier.TryResolve(provider, out typeSpecifier, out var reason)
+                : provider.TryResolveTypeName((string)declared, out typeSpecifier, out reason);
+            error = resolved ? null : $"The type of element {element.name} could not be resolved: {reason}.";
+            return resolved;
         }
 
         /// <summary>
@@ -298,10 +282,7 @@ namespace Hl7.Cql.CqlToElm
                         reason = $"the type {named.name} names no model";
                         return false;
                     }
-                    if (!provider.TryResolveTypeName($"{modelName}.{named.name}", out var namedType, out reason))
-                        return false;
-                    result = namedType;
-                    return true;
+                    return provider.TryResolveTypeName($"{modelName}.{named.name}", out result, out reason);
 
                 case Model.ListTypeSpecifier list:
                     if (!TryResolveNestedOrNamed(list.elementTypeSpecifier, list.elementType, "a list type gives no element type", out var elementType, out reason))
@@ -359,16 +340,12 @@ namespace Hl7.Cql.CqlToElm
             bool TryResolveNestedOrNamed(Model.TypeSpecifier? nested, string? name, string missing,
                 [NotNullWhen(true)] out Elm.TypeSpecifier? type, [NotNullWhen(false)] out string? why)
             {
-                type = null;
-                why = null;
                 if (nested is not null)
                     return nested.TryResolve(provider, out type, out why);
-                if (name is not null && provider.TryResolveTypeName(name, out var namedType, out why))
-                {
-                    type = namedType;
-                    return true;
-                }
-                why ??= missing;
+                if (name is not null)
+                    return provider.TryResolveTypeName(name, out type, out why);
+                type = null;
+                why = missing;
                 return false;
             }
         }
@@ -380,7 +357,7 @@ namespace Hl7.Cql.CqlToElm
         private static bool TryResolveTypeName(
             this IModelProvider provider,
             string qualifiedName,
-            [NotNullWhen(true)] out Elm.NamedTypeSpecifier? type,
+            [NotNullWhen(true)] out Elm.TypeSpecifier? type,
             [NotNullWhen(false)] out string? reason)
         {
             type = null;

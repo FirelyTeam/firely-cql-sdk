@@ -367,7 +367,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             // An operand type that could not be resolved falls back to Any, so a clash of a function with
                             // such an operand says nothing about a redefinition, unless its operand types are written
                             // the same as those of a function defined before it.
-                            if (!isFunction || operandErrors.Length == 0 || isWrittenTheSame)
+                            var clashesOnlyThroughUnresolvedTypes = isFunction && operandErrors.Length > 0 && !isWrittenTheSame;
+                            if (!clashesOnlyThroughUnresolvedTypes)
                             {
                                 var message = isFunction
                                     ? MessagingProvider.FunctionRedefined(dd.Name)
