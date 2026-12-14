@@ -51,7 +51,8 @@ internal sealed record Divergence(DivergenceKind Kind, string Path, string Detai
 
 /// <summary>
 /// Compares two normalized ELM libraries (see <see cref="ElmNormalizer"/>) and lists where their structure differs.
-/// Definitions are matched by <see cref="ElmNormalizer.DefinitionKey"/>, all other arrays by position.
+/// Definitions are matched by <see cref="ElmNormalizer.DefinitionKey"/>, and a function left over by its name and
+/// number of operands; all other arrays by position.
 /// A node of a different kind is reported once and not descended into, so one difference does not cascade into
 /// its subtree. A conversion that only one side has is reported once, and the comparison continues with its operand.
 /// </summary>
@@ -71,35 +72,41 @@ internal static class ElmStructuralDiff
         CompareByDefinition(actual, reference).Values.SelectMany(divergences => divergences).ToList();
 
     /// <summary>
-    /// The key under which <see cref="CompareByDefinition"/> lists the divergences outside the library's statements:
-    /// its identifier, usings, includes, parameters, terminology and contexts.
+    /// The key under which <see cref="CompareByDefinition"/> lists the divergences outside the library's definitions:
+    /// its identifier and the other attributes of the library itself.
     /// </summary>
     public const string LibraryKey = "(library)";
 
     /// <summary>
+    /// The prefix of the key of a definition outside the statements, by its section: <c>parameter:Measurement Period</c>.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> SectionPrefixes = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["usings"] = "using:", ["includes"] = "include:", ["parameters"] = "parameter:", ["codeSystems"] = "codesystem:",
+        ["valueSets"] = "valueset:", ["codes"] = "code:", ["concepts"] = "concept:", ["contexts"] = "context:",
+    };
+
+    /// <summary>
     /// Lists the differences between the normalized <paramref name="actual"/> and <paramref name="reference"/>
-    /// libraries per statement, by its <see cref="ElmNormalizer.DisplayKey"/> on the reference side, or on this
-    /// translator's side for a statement the reference does not have. Everything outside the statements is listed
-    /// under <see cref="LibraryKey"/>. Every statement of either side has an entry, an empty one when it matches.
+    /// libraries per definition. A statement is keyed by its <see cref="ElmNormalizer.DisplayKey"/> on the reference
+    /// side, or on this translator's side for a statement the reference does not have; any other definition by that key
+    /// after the prefix of its section, such as <c>parameter:Measurement Period</c>. Everything else is listed under
+    /// <see cref="LibraryKey"/>. Every definition of either side has an entry, an empty one when it matches.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<Divergence>> CompareByDefinition(JsonObject actual, JsonObject reference)
     {
         var byDefinition = new SortedDictionary<string, List<Divergence>>(StringComparer.Ordinal) { [LibraryKey] = [] };
         foreach (var key in Keys(actual, reference))
         {
-            if (key == "statements")
+            if (ElmNormalizer.DefinitionSections.Contains(key))
             {
+                var prefix = SectionPrefixes.GetValueOrDefault(key, "");
                 foreach (var (definition, divergences) in CompareDefinitions(key, actual[key]?["def"] as JsonArray, reference[key]?["def"] as JsonArray))
                 {
-                    if (!byDefinition.TryGetValue(definition, out var list))
-                        byDefinition[definition] = list = [];
+                    if (!byDefinition.TryGetValue(prefix + definition, out var list))
+                        byDefinition[prefix + definition] = list = [];
                     list.AddRange(divergences);
                 }
-            }
-            else if (ElmNormalizer.DefinitionSections.Contains(key))
-            {
-                foreach (var (_, divergences) in CompareDefinitions(key, actual[key]?["def"] as JsonArray, reference[key]?["def"] as JsonArray))
-                    byDefinition[LibraryKey].AddRange(divergences);
             }
             else
             {

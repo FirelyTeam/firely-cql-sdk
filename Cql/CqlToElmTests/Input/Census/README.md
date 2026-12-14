@@ -54,10 +54,10 @@ The structural comparison with the reference ELM (see [1.5.2.](#152-structural-c
 ```text
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
 QICoreCommon-4.0.000|isActive(Choice<Condition, Condition>)
-CMS122FHIRDiabetesAssessGT9Pct-1.0.000|(library)
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|parameter:Measurement Period
 ```
 
-A statement is named as the reference ELM names it: a function with its operand types, without their models, so that the name stays the same when this translator's types change. `(library)` stands for everything outside the statements: the identifier, usings, includes, parameters, terminology and contexts.
+A statement is named as the reference ELM names it: a function with its operand types, without their models, so that the name stays the same when this translator's types change. A definition outside the statements is named after its section: `using:`, `include:`, `parameter:`, `codesystem:`, `valueset:`, `code:`, `concept:` or `context:`, then its name. `<library>|(library)` stands for the attributes of the library itself, such as its identifier.
 
 - A listed statement that no longer matches, or is no longer compared because its library no longer translates cleanly, **fails** the test.
 - A matching statement that is not listed is counted in a `WARNING`; refresh the file to protect it (see [1.4.](#14-refreshing-the-baselines)).
@@ -106,7 +106,7 @@ Both sides are first normalized ([`ElmNormalizer`](../../ElmComparison/ElmNormal
 
 Then the known differences are rewritten on both sides ([`KnownDifferences`](../../ElmComparison/KnownDifferences.cs)): shapes that differ but mean the same, such as a cast that only widens a type. Each is listed, with the test that shows it is harmless, in [the comparison's README](../../ElmComparison/README.md). Any other difference is a real one.
 
-The reference ELM is the ELM checked in for each corpus, produced by the Java translator. Every reference file must record, in its `CqlToElmInfo` annotation, the translator version the run expects (in `TranslatorCensusTest`) and the options `EnableLocators,EnableResultTypes` with signature level `All`. A file produced otherwise fails the test, because the known-parity file describes the reference as it was: regenerating the reference ELM is a change to the oracle, made on purpose together with the known-parity file.
+The reference ELM is the ELM checked in for each corpus, produced by the Java translator. For a run with a known-parity file, every reference file must record, in its `CqlToElmInfo` annotation, the translator version the run expects (in `TranslatorCensusTest`) and the options `EnableLocators,EnableResultTypes` with signature level `All`. A file produced otherwise fails the test, because the known-parity file describes the reference as it was: regenerating the reference ELM is a change to the oracle, made on purpose together with the known-parity file. The HEDIS run has no known-parity file, so its reference is not checked.
 
 The comparison ([`ElmStructuralDiff`](../../ElmComparison/ElmStructuralDiff.cs)) matches definitions by name, functions by name and operand types, and everything else by position. A function left over is matched with the one function of the same name and number of operands left on the other side, so that a function whose operand types differ is compared, and fails on its type, rather than being reported as missing on one side and extra on the other. Every difference is classified:
 

@@ -4,12 +4,41 @@
 # Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AdultOutpatientEncountersFHIR4-2.2.000|Patient
+AdultOutpatientEncountersFHIR4-2.2.000|context:Patient
+AdultOutpatientEncountersFHIR4-2.2.000|include:FHIRHelpers
+AdultOutpatientEncountersFHIR4-2.2.000|include:Global
+AdultOutpatientEncountersFHIR4-2.2.000|parameter:Measurement Period
+AdultOutpatientEncountersFHIR4-2.2.000|using:FHIR
+AdultOutpatientEncountersFHIR4-2.2.000|valueset:Annual Wellness Visit
+AdultOutpatientEncountersFHIR4-2.2.000|valueset:Home Healthcare Services
+AdultOutpatientEncountersFHIR4-2.2.000|valueset:Office Visit
+AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Has Long Term Care Periods Longer Than 90 Consecutive Days
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Adjacent Periods
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Overlapping Periods
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Max Long Term Care Period Length
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Patient
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Two Outpatient Encounters with Advanced Illness on Different Dates of Service
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|context:Patient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:CMD
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:FHIRHelpers
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:Global
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|parameter:Measurement Period
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|using:FHIR
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Acute Inpatient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Advanced Illness
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Care Services in Long-Term Residential Facility
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Dementia Medications
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Emergency Department Visit
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Frailty Device
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Frailty Diagnosis
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Frailty Encounter
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Frailty Symptom
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Nonacute Inpatient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Nursing Facility Visit
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Observation
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Outpatient
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtension(DomainResource, String)
@@ -21,11 +50,44 @@ DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Ethnicity
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Payer
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Race
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Sex
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Birth date
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Healthcare professional (occupation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Macular edema absent (situation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Medical practitioner (occupation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Ophthalmologist (occupation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Optometrist (occupation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|code:Physician (occupation)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|codesystem:LOINC
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|codesystem:SNOMEDCT
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|context:Patient
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|include:FHIRHelpers
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|include:Global
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|include:SDE
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|parameter:Measurement Period
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|using:FHIR
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Care Services in Long-Term Residential Facility
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Diabetic Retinopathy
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Level of Severity of Retinopathy Findings
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Macular Edema Findings Present
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Macular Exam
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Medical Reason
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Nursing Facility Visit
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Office Visit
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Ophthalmological Services
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Outpatient Consultation
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Patient Reason
 DevDays-2023.0.0|Initial population
 DevDays-2023.0.0|Jet engine conditions
 DevDays-2023.0.0|Numerator
 DevDays-2023.0.0|Patient
 DevDays-2023.0.0|Subsequent encounters
+DevDays-2023.0.0|code:Sucked into jet engine
+DevDays-2023.0.0|code:Sucked into jet engine, subsequent encounter
+DevDays-2023.0.0|codesystem:ICD10
+DevDays-2023.0.0|context:Patient
+DevDays-2023.0.0|include:FHIRHelpers
+DevDays-2023.0.0|parameter:Measurement Period
+DevDays-2023.0.0|using:FHIR
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exceptions
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exclusions
@@ -38,6 +100,27 @@ DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Ethnicity
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Payer
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Race
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Sex
+DischargedonAntithromboticTherapyFHIR-0.0.010|context:Patient
+DischargedonAntithromboticTherapyFHIR-0.0.010|include:FHIRHelpers
+DischargedonAntithromboticTherapyFHIR-0.0.010|include:Global
+DischargedonAntithromboticTherapyFHIR-0.0.010|include:SDE
+DischargedonAntithromboticTherapyFHIR-0.0.010|include:TJC
+DischargedonAntithromboticTherapyFHIR-0.0.010|parameter:Measurement Period
+DischargedonAntithromboticTherapyFHIR-0.0.010|using:FHIR
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Antithrombotic Therapy
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Comfort Measures
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Discharge To Acute Care Facility
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Discharged to Health Care Facility for Hospice Care
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Discharged to Home for Hospice Care
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Emergency Department Visit
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Hemorrhagic Stroke
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Ischemic Stroke
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Left Against Medical Advice
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Medical Reason
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Non-Elective Inpatient Encounter
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Expired
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Refusal
+DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Pharmacological Contraindications For Antithrombotic Therapy
 FHIRHelpers-4.0.001|Patient
 FHIRHelpers-4.0.001|ToBoolean(boolean)
 FHIRHelpers-4.0.001|ToDate(date)
@@ -298,7 +381,19 @@ FHIRHelpers-4.0.001|ToString(string)
 FHIRHelpers-4.0.001|ToString(uri)
 FHIRHelpers-4.0.001|ToString(xhtml)
 FHIRHelpers-4.0.001|ToTime(time)
+FHIRHelpers-4.0.001|context:Patient
+FHIRHelpers-4.0.001|using:FHIR
 HospiceFHIR4-2.3.000|Patient
+HospiceFHIR4-2.3.000|code:Discharge to healthcare facility for hospice care (procedure)
+HospiceFHIR4-2.3.000|code:Discharge to home for hospice care (procedure)
+HospiceFHIR4-2.3.000|codesystem:SNOMEDCT:2017-09
+HospiceFHIR4-2.3.000|context:Patient
+HospiceFHIR4-2.3.000|include:FHIRHelpers
+HospiceFHIR4-2.3.000|include:Global
+HospiceFHIR4-2.3.000|parameter:Measurement Period
+HospiceFHIR4-2.3.000|using:FHIR
+HospiceFHIR4-2.3.000|valueset:Encounter Inpatient
+HospiceFHIR4-2.3.000|valueset:Hospice care ambulatory
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Crop Interval to 10 Days(Interval<DateTime>)
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Days In Period(Interval<DateTime>)
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Denominator
@@ -313,6 +408,19 @@ HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Ethnicity
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Payer
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Race
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Sex
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|code:Birth date
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|codesystem:LOINC
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|context:Patient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|include:FHIRHelpers
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|include:Global
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|include:SDE
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|parameter:Measurement Period
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|using:FHIR
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Diabetes
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Encounter Inpatient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Glucose lab test
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Hypoglycemics Treatment Medications
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:birth date
 MeasureExample-0.0.1|Denominator
 MeasureExample-0.0.1|Exclusion
 MeasureExample-0.0.1|Gender Stratifier
@@ -320,11 +428,44 @@ MeasureExample-0.0.1|Initial population
 MeasureExample-0.0.1|Numerator 1
 MeasureExample-0.0.1|Numerator 2
 MeasureExample-0.0.1|Patient
+MeasureExample-0.0.1|context:Patient
+MeasureExample-0.0.1|using:FHIR
+NCQACQLBase-1.0.0|using:FHIR
+NCQAEncounter-1.0.0|include:FHIRBase
+NCQAEncounter-1.0.0|include:FHIRHelpers
+NCQAEncounter-1.0.0|include:Status
+NCQAEncounter-1.0.0|include:Terminology
+NCQAEncounter-1.0.0|using:FHIR
 NCQAFHIRBase-1.0.0|GetId(String)
 NCQAFHIRBase-1.0.0|Patient
 NCQAFHIRBase-1.0.0|Prevalence Period(Condition)
 NCQAFHIRBase-1.0.0|VS Cast Function(List<Code>)
+NCQAFHIRBase-1.0.0|context:Patient
+NCQAFHIRBase-1.0.0|include:FHIRHelpers
+NCQAFHIRBase-1.0.0|using:FHIR
+NCQAHealthPlanEnrollment-1.0.0|include:CQLBase
+NCQAHealthPlanEnrollment-1.0.0|include:FHIRBase
+NCQAHealthPlanEnrollment-1.0.0|include:FHIRHelpers
+NCQAHealthPlanEnrollment-1.0.0|include:Terminology
+NCQAHealthPlanEnrollment-1.0.0|using:FHIR
 NCQAHospice-1.0.0|Patient
+NCQAHospice-1.0.0|context:Patient
+NCQAHospice-1.0.0|include:FHIRHelpers
+NCQAHospice-1.0.0|include:NCQAFHIRBase
+NCQAHospice-1.0.0|include:Status
+NCQAHospice-1.0.0|parameter:Measurement Period
+NCQAHospice-1.0.0|using:FHIR
+NCQAHospice-1.0.0|valueset:Hospice Encounter
+NCQAHospice-1.0.0|valueset:Hospice Intervention
+NCQAPalliativeCare-1.0.0|code:Encounter for palliative care
+NCQAPalliativeCare-1.0.0|codesystem:ICD-10
+NCQAPalliativeCare-1.0.0|include:FHIRBase
+NCQAPalliativeCare-1.0.0|include:FHIRHelpers
+NCQAPalliativeCare-1.0.0|include:Status
+NCQAPalliativeCare-1.0.0|using:FHIR
+NCQAPalliativeCare-1.0.0|valueset:Palliative Care Assessment
+NCQAPalliativeCare-1.0.0|valueset:Palliative Care Encounter
+NCQAPalliativeCare-1.0.0|valueset:Palliative Care Intervention
 NCQAStatus-1.0.0|Active Allergy(List<AllergyIntolerance>)
 NCQAStatus-1.0.0|Active Condition(List<Condition>)
 NCQAStatus-1.0.0|Active Medication(List<MedicationRequest>)
@@ -334,6 +475,77 @@ NCQAStatus-1.0.0|Completed or Ongoing Procedure(List<Procedure>)
 NCQAStatus-1.0.0|Dispensed Medication(List<MedicationDispense>)
 NCQAStatus-1.0.0|Finished Encounter(List<Encounter>)
 NCQAStatus-1.0.0|Patient
+NCQAStatus-1.0.0|context:Patient
+NCQAStatus-1.0.0|include:FHIRHelpers
+NCQAStatus-1.0.0|include:Terminology
+NCQAStatus-1.0.0|using:FHIR
+NCQATerminology-1.0.0|code:Allergy
+NCQATerminology-1.0.0|code:Community
+NCQATerminology-1.0.0|code:Discharge
+NCQATerminology-1.0.0|code:Inpatient
+NCQATerminology-1.0.0|code:Institutional
+NCQATerminology-1.0.0|code:Intolerance
+NCQATerminology-1.0.0|code:Oral
+NCQATerminology-1.0.0|code:Outpatient
+NCQATerminology-1.0.0|code:Pharmacy
+NCQATerminology-1.0.0|code:Professional
+NCQATerminology-1.0.0|code:Provider number
+NCQATerminology-1.0.0|code:Vision
+NCQATerminology-1.0.0|code:active
+NCQATerminology-1.0.0|code:allergy-active
+NCQATerminology-1.0.0|code:allergy-confirmed
+NCQATerminology-1.0.0|code:allergy-inactive
+NCQATerminology-1.0.0|code:allergy-refuted
+NCQATerminology-1.0.0|code:allergy-resolved
+NCQATerminology-1.0.0|code:allergy-unconfirmed
+NCQATerminology-1.0.0|code:ambulatory
+NCQATerminology-1.0.0|code:biologic
+NCQATerminology-1.0.0|code:confirmed
+NCQATerminology-1.0.0|code:differential
+NCQATerminology-1.0.0|code:drug policy
+NCQATerminology-1.0.0|code:emergency
+NCQATerminology-1.0.0|code:encounter-diagnosis
+NCQATerminology-1.0.0|code:entered-in-error
+NCQATerminology-1.0.0|code:environment
+NCQATerminology-1.0.0|code:food
+NCQATerminology-1.0.0|code:home health
+NCQATerminology-1.0.0|code:inactive
+NCQATerminology-1.0.0|code:inpatient acute
+NCQATerminology-1.0.0|code:inpatient non-acute
+NCQATerminology-1.0.0|code:managed care policy
+NCQATerminology-1.0.0|code:medication
+NCQATerminology-1.0.0|code:mental health policy
+NCQATerminology-1.0.0|code:problem-list-item
+NCQATerminology-1.0.0|code:provisional
+NCQATerminology-1.0.0|code:recurrence
+NCQATerminology-1.0.0|code:refuted
+NCQATerminology-1.0.0|code:relapse
+NCQATerminology-1.0.0|code:remission
+NCQATerminology-1.0.0|code:resolved
+NCQATerminology-1.0.0|code:retiree health program
+NCQATerminology-1.0.0|code:subsidized health program
+NCQATerminology-1.0.0|code:substance use policy
+NCQATerminology-1.0.0|code:unconfirmed
+NCQATerminology-1.0.0|code:virtual
+NCQATerminology-1.0.0|codesystem:ActEncounterCodes
+NCQATerminology-1.0.0|codesystem:AllergyIntoleranceCategory
+NCQATerminology-1.0.0|codesystem:AllergyIntoleranceClinicalStatusCodes
+NCQATerminology-1.0.0|codesystem:AllergyIntoleranceType
+NCQATerminology-1.0.0|codesystem:AllergyIntoleranceVerificationStatusCodes
+NCQATerminology-1.0.0|codesystem:ConditionCategoryCodes
+NCQATerminology-1.0.0|codesystem:ConditionClinicalStatusCodes
+NCQATerminology-1.0.0|codesystem:ConditionVerificationStatusCodes
+NCQATerminology-1.0.0|codesystem:Diagnosis Role
+NCQATerminology-1.0.0|codesystem:IdentifierType
+NCQATerminology-1.0.0|codesystem:LOINC
+NCQATerminology-1.0.0|codesystem:MedicationRequestCategory
+NCQATerminology-1.0.0|codesystem:RequestIntent
+NCQATerminology-1.0.0|codesystem:RoleCode
+NCQATerminology-1.0.0|codesystem:SNOMEDCT
+NCQATerminology-1.0.0|codesystem:claim-type
+NCQATerminology-1.0.0|codesystem:coverage-type
+NCQATerminology-1.0.0|include:FHIRHelpers
+NCQATerminology-1.0.0|using:FHIR
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator Exclusions
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Patient
@@ -341,18 +553,65 @@ PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Ethnicit
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Payer
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Race
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Sex
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|code:Birth date
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|codesystem:LOINC
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|context:Patient
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|include:FHIRHelpers
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|include:Global
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|include:Hospice
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|include:SDE
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|parameter:Measurement Period
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|using:FHIR
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Clinical Oral Evaluation
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Fluoride Varnish Application for Children
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Office Visit
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Online Assessments
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Preventive Care - Established Office Visit, 0 to 17
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Preventive Care- Initial Office Visit, 0 to 17
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Telephone Visits
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Patient
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Ethnicity
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Payer
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Race
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Sex
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|code:Birth date
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|codesystem:LOINC
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|context:Patient
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|include:FHIRHelpers
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|include:Global
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|include:SDE
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|parameter:Measurement Period
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|using:FHIR
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:All Primary and Secondary Cancer
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Discharge To Acute Care Facility
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Encounter Inpatient
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Hospice Care Referral or Admission
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Palliative or Hospice Care
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Patient Expired
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule II & III Opioid Medications
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule IV Benzodiazepines
 SupplementalDataElementsFHIR4-2.0.000|Patient
 SupplementalDataElementsFHIR4-2.0.000|SDE Ethnicity
 SupplementalDataElementsFHIR4-2.0.000|SDE Race
+SupplementalDataElementsFHIR4-2.0.000|context:Patient
+SupplementalDataElementsFHIR4-2.0.000|include:FHIRHelpers
+SupplementalDataElementsFHIR4-2.0.000|using:FHIR
+SupplementalDataElementsFHIR4-2.0.000|valueset:Ethnicity
+SupplementalDataElementsFHIR4-2.0.000|valueset:ONC Administrative Sex
+SupplementalDataElementsFHIR4-2.0.000|valueset:Payer
+SupplementalDataElementsFHIR4-2.0.000|valueset:Race
 VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
 VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterAdmission(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
 VTEFHIR4-4.8.000|Patient
 VTEFHIR4-4.8.000|StartOfFirstICU(Encounter)
+VTEFHIR4-4.8.000|context:Patient
+VTEFHIR4-4.8.000|include:FHIRHelpers
+VTEFHIR4-4.8.000|include:Global
+VTEFHIR4-4.8.000|parameter:Measurement Period
+VTEFHIR4-4.8.000|using:FHIR
+VTEFHIR4-4.8.000|valueset:Intensive Care Unit

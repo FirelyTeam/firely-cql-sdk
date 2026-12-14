@@ -38,8 +38,12 @@ internal static class KnownDifferences
     {
         if ((string?)node["type"] != "As" || node["strict"] is JsonValue strict && strict.GetValue<bool>())
             return null;
-        if (node["operand"] is not JsonObject operand || node["asTypeSpecifier"] is not JsonObject target
-            || operand["resultTypeSpecifier"] is not JsonObject source)
+        if (node["operand"] is not JsonObject operand || node["asTypeSpecifier"] is not JsonObject target)
+            return null;
+        // A cast the reference translator inserts itself carries no result type: its type is the type it casts to.
+        var source = operand["resultTypeSpecifier"] as JsonObject
+                     ?? ((string?)operand["type"] == "As" ? operand["asTypeSpecifier"] as JsonObject : null);
+        if (source is null)
             return null;
         var widens = (string?)target["name"] == "{urn:hl7-org:elm-types:r1}Any" && (string?)target["type"] == "NamedTypeSpecifier"
                      || Alternatives(target).IsSupersetOf(Alternatives(source));

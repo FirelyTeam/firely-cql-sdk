@@ -12,9 +12,16 @@ A known difference is a pair of ELM shapes that mean the same, which the two tra
 
 Every known difference has a unit test in [`KnownDifferencesTest`](../(tests)/KnownDifferencesTest.cs) that shows both shapes and why they mean the same, and the shapes it must leave alone. A difference that is not listed here is a real one: it keeps its statement out of the census's known-parity files until a translator change removes it.
 
-| Known difference | Shapes | Why they mean the same | Tests |
+| Known difference | Shapes | Why they mean the same | Tests in [`KnownDifferencesTest`](../%28tests%29/KnownDifferencesTest.cs) |
 |---|---|---|---|
-| `WideningAs` | `As` of a value to a type it already has, to a choice type that includes its type, or to `System.Any`; and the value without the cast | The cast always succeeds and leaves the value as it is. A strict cast, and a cast to a narrower type, can fail, and are kept. | `A_Cast_To_A_Wider_Choice_Is_The_Same_As_No_Cast`, `A_Cast_To_The_Same_Type_Is_The_Same_As_No_Cast`, `A_Cast_To_Any_Is_The_Same_As_No_Cast`, `A_Cast_To_A_Narrower_Type_Is_Kept`, `A_Strict_Cast_Is_Kept` |
+| [`WideningAs`](KnownDifferences.cs) | `As` of a value to a type it already has, to a choice type that includes its type, or to `System.Any`; and the value without the cast | The cast always succeeds and leaves the value as it is. A strict cast, and a cast to a narrower type, can fail, and are kept. The type of the value is its result type, or, for a cast the reference translator inserted without one, the type that cast casts to. | `A_Cast_To_A_Wider_Choice_Is_The_Same_As_No_Cast`, `A_Cast_To_The_Same_Type_Is_The_Same_As_No_Cast`, `A_Cast_To_Any_Is_The_Same_As_No_Cast`, `A_Cast_That_Widens_Another_Cast_Without_A_Result_Type_Is_The_Same_As_That_Cast`, `A_Cast_Is_Applied_To_The_Reference_Side_Too`, `A_Cast_To_A_Narrower_Type_Is_Kept`, `A_Strict_Cast_Is_Kept` |
+
+### 1.1.1. What a known difference cannot see
+
+A rewrite looks at one node at a time, so two things stay out of its sight:
+
+- **Which overload a call binds to.** The normalizer drops `signature`, which the reference often writes empty. When `WideningAs` removes a cast from an argument, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. A different result type is still compared. No statement listed in a known-parity file has such overloads today.
+- **A result type on one side only.** `WideningAs` trusts each side's own result type for the value it casts, and the comparison does not compare a result type that only one side writes, which the reference often leaves out. A cast whose value is typed wrongly on this translator's side can therefore be removed without the type difference being seen.
 
 ## 1.2. Adding a known difference
 

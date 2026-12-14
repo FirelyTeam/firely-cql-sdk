@@ -70,6 +70,27 @@ public class KnownDifferencesTest
     }
 
     [TestMethod]
+    public void A_Cast_That_Widens_Another_Cast_Without_A_Result_Type_Is_The_Same_As_That_Cast()
+    {
+        // The reference translator writes no result type on a cast it inserts itself; the inner cast's type is the
+        // type it casts to, which the outer cast only widens.
+        var inner = $$"""{ "type": "As", "operand": {{Effective(Choice("dateTime", "Period"))}}, "asTypeSpecifier": {{Named("Period")}} }""";
+        var outer = $$"""{ "type": "As", "operand": {{inner}}, "asTypeSpecifier": {{Choice("Period", "Range")}} }""";
+
+        Compare(Call(outer), Call(inner)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void A_Cast_Is_Applied_To_The_Reference_Side_Too()
+    {
+        // Either translator writes the widening cast in some places and not in others.
+        var effective = Effective(Named("Period"));
+        var cast = $$"""{ "type": "As", "operand": {{effective}}, "asTypeSpecifier": {{Choice("Period", "Range")}} }""";
+
+        Compare(Call(effective), Call(cast)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void A_Cast_To_A_Narrower_Type_Is_Kept()
     {
         // A cast to one alternative of a choice can fail, so it means something.
