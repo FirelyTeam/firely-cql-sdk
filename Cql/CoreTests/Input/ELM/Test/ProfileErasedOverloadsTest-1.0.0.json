@@ -1,0 +1,827 @@
+{
+  "library": {
+    "identifier": {
+      "id": "ProfileErasedOverloadsTest",
+      "version": "1.0.0"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "usings": {
+      "def": [
+        {
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1",
+          "annotation": []
+        },
+        {
+          "locator": "11:1-11:28",
+          "localIdentifier": "QICore",
+          "uri": "http://hl7.org/fhir",
+          "annotation": []
+        }
+      ]
+    },
+    "includes": {
+      "def": [
+        {
+          "locator": "13:1-13:37",
+          "localIdentifier": "FHIRHelpers",
+          "path": "FHIRHelpers",
+          "version": "4.0.1",
+          "annotation": []
+        }
+      ]
+    },
+    "codeSystems": {
+      "def": [
+        {
+          "locator": "21:1-21:106",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+          "name": "MedicationRequestCategory",
+          "id": "http://terminology.hl7.org/CodeSystem/medicationrequest-category",
+          "accessLevel": "Public",
+          "annotation": []
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "locator": "83:1-83:82",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+          "name": "Community",
+          "id": "community",
+          "display": "Community",
+          "accessLevel": "Public",
+          "annotation": [],
+          "codeSystem": {
+            "locator": "83:36-83:62",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+            "name": "MedicationRequestCategory",
+            "annotation": []
+          }
+        },
+        {
+          "locator": "84:1-84:82",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+          "name": "Discharge",
+          "id": "discharge",
+          "display": "Discharge",
+          "accessLevel": "Public",
+          "annotation": [],
+          "codeSystem": {
+            "locator": "84:36-84:62",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+            "name": "MedicationRequestCategory",
+            "annotation": []
+          }
+        }
+      ]
+    },
+    "contexts": {
+      "def": [
+        {
+          "locator": "107:1-107:15",
+          "name": "Patient",
+          "annotation": []
+        }
+      ]
+    },
+    "statements": {
+      "def": [
+        {
+          "locator": "107:1-107:15",
+          "name": "Patient",
+          "context": "Patient",
+          "annotation": [],
+          "expression": {
+            "type": "SingletonFrom",
+            "annotation": [],
+            "signature": [],
+            "operand": {
+              "type": "Retrieve",
+              "locator": "107:1-107:15",
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "templateId": "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-patient",
+              "annotation": [],
+              "include": [],
+              "codeFilter": [],
+              "dateFilter": [],
+              "otherFilter": []
+            }
+          }
+        },
+        {
+          "type": "FunctionDef",
+          "locator": "242:1-245:3",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "name": "isCommunity",
+          "context": "Patient",
+          "accessLevel": "Public",
+          "fluent": true,
+          "annotation": [
+            {
+              "type": "Annotation",
+              "t": [
+                {
+                  "name": "description",
+                  "value": "Returns true if the given MedicationRequest has a category of Community"
+                }
+              ]
+            }
+          ],
+          "expression": {
+            "type": "Exists",
+            "locator": "243:3-245:3",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "annotation": [],
+            "signature": [
+              {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              }
+            ],
+            "operand": {
+              "type": "Query",
+              "locator": "243:10-245:3",
+              "annotation": [],
+              "resultTypeSpecifier": {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              },
+              "source": [
+                {
+                  "locator": "243:11-243:38",
+                  "alias": "C",
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "type": "ListTypeSpecifier",
+                    "annotation": [],
+                    "elementType": {
+                      "type": "NamedTypeSpecifier",
+                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                      "annotation": []
+                    }
+                  },
+                  "expression": {
+                    "type": "Query",
+                    "locator": "243:11-243:36",
+                    "annotation": [],
+                    "resultTypeSpecifier": {
+                      "type": "ListTypeSpecifier",
+                      "annotation": [],
+                      "elementType": {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Concept",
+                        "annotation": []
+                      }
+                    },
+                    "source": [
+                      {
+                        "alias": "$this",
+                        "annotation": [],
+                        "expression": {
+                          "type": "Property",
+                          "path": "category",
+                          "annotation": [],
+                          "source": {
+                            "type": "OperandRef",
+                            "name": "medicationRequest",
+                            "annotation": []
+                          }
+                        }
+                      }
+                    ],
+                    "let": [],
+                    "relationship": [],
+                    "return": {
+                      "distinct": false,
+                      "annotation": [],
+                      "expression": {
+                        "type": "FunctionRef",
+                        "name": "ToConcept",
+                        "libraryName": "FHIRHelpers",
+                        "annotation": [],
+                        "signature": [],
+                        "operand": [
+                          {
+                            "type": "AliasRef",
+                            "name": "$this",
+                            "annotation": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "let": [],
+              "relationship": [],
+              "where": {
+                "type": "Equivalent",
+                "locator": "244:5-244:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "annotation": [],
+                "signature": [
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  },
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  }
+                ],
+                "operand": [
+                  {
+                    "type": "AliasRef",
+                    "locator": "244:11",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                    "name": "C",
+                    "annotation": []
+                  },
+                  {
+                    "type": "ToConcept",
+                    "annotation": [],
+                    "signature": [
+                      {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "annotation": []
+                      }
+                    ],
+                    "operand": {
+                      "type": "CodeRef",
+                      "locator": "244:15-244:23",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                      "name": "Community",
+                      "annotation": []
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "operand": [
+            {
+              "name": "medicationRequest",
+              "annotation": [],
+              "operandTypeSpecifier": {
+                "type": "NamedTypeSpecifier",
+                "locator": "242:54-242:70",
+                "resultTypeName": "{http://hl7.org/fhir}MedicationRequest",
+                "name": "{http://hl7.org/fhir}MedicationRequest",
+                "annotation": []
+              }
+            }
+          ]
+        },
+        {
+          "type": "FunctionDef",
+          "locator": "250:1-253:3",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "name": "isCommunity",
+          "context": "Patient",
+          "accessLevel": "Public",
+          "fluent": true,
+          "annotation": [
+            {
+              "type": "Annotation",
+              "t": [
+                {
+                  "name": "description",
+                  "value": "Returns true if the given MedicationRequest has a category of Community"
+                }
+              ]
+            }
+          ],
+          "expression": {
+            "type": "Exists",
+            "locator": "251:3-253:3",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "annotation": [],
+            "signature": [
+              {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              }
+            ],
+            "operand": {
+              "type": "Query",
+              "locator": "251:10-253:3",
+              "annotation": [],
+              "resultTypeSpecifier": {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              },
+              "source": [
+                {
+                  "locator": "251:11-251:38",
+                  "alias": "C",
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "type": "ListTypeSpecifier",
+                    "annotation": [],
+                    "elementType": {
+                      "type": "NamedTypeSpecifier",
+                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                      "annotation": []
+                    }
+                  },
+                  "expression": {
+                    "type": "Query",
+                    "locator": "251:11-251:36",
+                    "annotation": [],
+                    "resultTypeSpecifier": {
+                      "type": "ListTypeSpecifier",
+                      "annotation": [],
+                      "elementType": {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Concept",
+                        "annotation": []
+                      }
+                    },
+                    "source": [
+                      {
+                        "alias": "$this",
+                        "annotation": [],
+                        "expression": {
+                          "type": "Property",
+                          "path": "category",
+                          "annotation": [],
+                          "source": {
+                            "type": "OperandRef",
+                            "name": "medicationRequest",
+                            "annotation": []
+                          }
+                        }
+                      }
+                    ],
+                    "let": [],
+                    "relationship": [],
+                    "return": {
+                      "distinct": false,
+                      "annotation": [],
+                      "expression": {
+                        "type": "FunctionRef",
+                        "name": "ToConcept",
+                        "libraryName": "FHIRHelpers",
+                        "annotation": [],
+                        "signature": [],
+                        "operand": [
+                          {
+                            "type": "AliasRef",
+                            "name": "$this",
+                            "annotation": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "let": [],
+              "relationship": [],
+              "where": {
+                "type": "Equivalent",
+                "locator": "252:5-252:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "annotation": [],
+                "signature": [
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  },
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  }
+                ],
+                "operand": [
+                  {
+                    "type": "AliasRef",
+                    "locator": "252:11",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                    "name": "C",
+                    "annotation": []
+                  },
+                  {
+                    "type": "ToConcept",
+                    "annotation": [],
+                    "signature": [
+                      {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "annotation": []
+                      }
+                    ],
+                    "operand": {
+                      "type": "CodeRef",
+                      "locator": "252:15-252:23",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                      "name": "Community",
+                      "annotation": []
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "operand": [
+            {
+              "name": "medicationRequest",
+              "annotation": [],
+              "operandTypeSpecifier": {
+                "type": "NamedTypeSpecifier",
+                "locator": "250:54-250:75",
+                "resultTypeName": "{http://hl7.org/fhir}MedicationRequest",
+                "name": "{http://hl7.org/fhir}MedicationRequest",
+                "annotation": []
+              }
+            }
+          ]
+        },
+        {
+          "type": "FunctionDef",
+          "locator": "258:1-261:3",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "name": "isDischarge",
+          "context": "Patient",
+          "accessLevel": "Public",
+          "fluent": true,
+          "annotation": [
+            {
+              "type": "Annotation",
+              "t": [
+                {
+                  "name": "description",
+                  "value": "Returns true if the given MedicationRequest has a category of Discharge"
+                }
+              ]
+            }
+          ],
+          "expression": {
+            "type": "Exists",
+            "locator": "259:3-261:3",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "annotation": [],
+            "signature": [
+              {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              }
+            ],
+            "operand": {
+              "type": "Query",
+              "locator": "259:10-261:3",
+              "annotation": [],
+              "resultTypeSpecifier": {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              },
+              "source": [
+                {
+                  "locator": "259:11-259:38",
+                  "alias": "C",
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "type": "ListTypeSpecifier",
+                    "annotation": [],
+                    "elementType": {
+                      "type": "NamedTypeSpecifier",
+                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                      "annotation": []
+                    }
+                  },
+                  "expression": {
+                    "type": "Query",
+                    "locator": "259:11-259:36",
+                    "annotation": [],
+                    "resultTypeSpecifier": {
+                      "type": "ListTypeSpecifier",
+                      "annotation": [],
+                      "elementType": {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Concept",
+                        "annotation": []
+                      }
+                    },
+                    "source": [
+                      {
+                        "alias": "$this",
+                        "annotation": [],
+                        "expression": {
+                          "type": "Property",
+                          "path": "category",
+                          "annotation": [],
+                          "source": {
+                            "type": "OperandRef",
+                            "name": "medicationRequest",
+                            "annotation": []
+                          }
+                        }
+                      }
+                    ],
+                    "let": [],
+                    "relationship": [],
+                    "return": {
+                      "distinct": false,
+                      "annotation": [],
+                      "expression": {
+                        "type": "FunctionRef",
+                        "name": "ToConcept",
+                        "libraryName": "FHIRHelpers",
+                        "annotation": [],
+                        "signature": [],
+                        "operand": [
+                          {
+                            "type": "AliasRef",
+                            "name": "$this",
+                            "annotation": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "let": [],
+              "relationship": [],
+              "where": {
+                "type": "Equivalent",
+                "locator": "260:5-260:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "annotation": [],
+                "signature": [
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  },
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  }
+                ],
+                "operand": [
+                  {
+                    "type": "AliasRef",
+                    "locator": "260:11",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                    "name": "C",
+                    "annotation": []
+                  },
+                  {
+                    "type": "ToConcept",
+                    "annotation": [],
+                    "signature": [
+                      {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "annotation": []
+                      }
+                    ],
+                    "operand": {
+                      "type": "CodeRef",
+                      "locator": "260:15-260:23",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                      "name": "Discharge",
+                      "annotation": []
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "operand": [
+            {
+              "name": "medicationRequest",
+              "annotation": [],
+              "operandTypeSpecifier": {
+                "type": "NamedTypeSpecifier",
+                "locator": "258:54-258:70",
+                "resultTypeName": "{http://hl7.org/fhir}MedicationRequest",
+                "name": "{http://hl7.org/fhir}MedicationRequest",
+                "annotation": []
+              }
+            }
+          ]
+        },
+        {
+          "type": "FunctionDef",
+          "locator": "266:1-269:3",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "name": "isDischarge",
+          "context": "Patient",
+          "accessLevel": "Public",
+          "fluent": true,
+          "annotation": [
+            {
+              "type": "Annotation",
+              "t": [
+                {
+                  "name": "description",
+                  "value": "Returns true if the given MedicationRequest has a category of Discharge"
+                }
+              ]
+            }
+          ],
+          "expression": {
+            "type": "Exists",
+            "locator": "267:3-269:3",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "annotation": [],
+            "signature": [
+              {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              }
+            ],
+            "operand": {
+              "type": "Query",
+              "locator": "267:10-269:3",
+              "annotation": [],
+              "resultTypeSpecifier": {
+                "type": "ListTypeSpecifier",
+                "annotation": [],
+                "elementType": {
+                  "type": "NamedTypeSpecifier",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "annotation": []
+                }
+              },
+              "source": [
+                {
+                  "locator": "267:11-267:38",
+                  "alias": "C",
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "type": "ListTypeSpecifier",
+                    "annotation": [],
+                    "elementType": {
+                      "type": "NamedTypeSpecifier",
+                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                      "annotation": []
+                    }
+                  },
+                  "expression": {
+                    "type": "Query",
+                    "locator": "267:11-267:36",
+                    "annotation": [],
+                    "resultTypeSpecifier": {
+                      "type": "ListTypeSpecifier",
+                      "annotation": [],
+                      "elementType": {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Concept",
+                        "annotation": []
+                      }
+                    },
+                    "source": [
+                      {
+                        "alias": "$this",
+                        "annotation": [],
+                        "expression": {
+                          "type": "Property",
+                          "path": "category",
+                          "annotation": [],
+                          "source": {
+                            "type": "OperandRef",
+                            "name": "medicationRequest",
+                            "annotation": []
+                          }
+                        }
+                      }
+                    ],
+                    "let": [],
+                    "relationship": [],
+                    "return": {
+                      "distinct": false,
+                      "annotation": [],
+                      "expression": {
+                        "type": "FunctionRef",
+                        "name": "ToConcept",
+                        "libraryName": "FHIRHelpers",
+                        "annotation": [],
+                        "signature": [],
+                        "operand": [
+                          {
+                            "type": "AliasRef",
+                            "name": "$this",
+                            "annotation": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "let": [],
+              "relationship": [],
+              "where": {
+                "type": "Equivalent",
+                "locator": "268:5-268:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "annotation": [],
+                "signature": [
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  },
+                  {
+                    "type": "NamedTypeSpecifier",
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "annotation": []
+                  }
+                ],
+                "operand": [
+                  {
+                    "type": "AliasRef",
+                    "locator": "268:11",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                    "name": "C",
+                    "annotation": []
+                  },
+                  {
+                    "type": "ToConcept",
+                    "annotation": [],
+                    "signature": [
+                      {
+                        "type": "NamedTypeSpecifier",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "annotation": []
+                      }
+                    ],
+                    "operand": {
+                      "type": "CodeRef",
+                      "locator": "268:15-268:23",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                      "name": "Discharge",
+                      "annotation": []
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "operand": [
+            {
+              "name": "medicationRequest",
+              "annotation": [],
+              "operandTypeSpecifier": {
+                "type": "NamedTypeSpecifier",
+                "locator": "266:54-266:75",
+                "resultTypeName": "{http://hl7.org/fhir}MedicationRequest",
+                "name": "{http://hl7.org/fhir}MedicationRequest",
+                "annotation": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
