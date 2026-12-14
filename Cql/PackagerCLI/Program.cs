@@ -70,26 +70,20 @@ public class Program
         Disclaimer;
 
 
-    public static int Main(string[] args)
+    public static int Main(string[] args) => CreateRootCommand().Parse(args).Invoke();
+
+    internal static RootCommand CreateRootCommand()
     {
         var rootCommand =
-            new RootCommand(Description)
-                {
-                    Name = Process.GetCurrentProcess().ProcessName,
-            }
-                //.AddOptions(ElmToFhirCommand.EnumerationOptions)
+            new RootCommand(Description) { HelpName = ApplicationName }
                 .AddGlobalOptions(LoggingCommand.Options)
-                .AddGlobalOptions(GlobalCommand.Options)
-                //.SetHandler(typeof(ElmToFhirProgram), nameof(ElmToFhirProgram.CommandHandler))
-            ;
+                .AddGlobalOptions(GlobalCommand.Options);
 
-        rootCommand.AddCommand(ElmToFhirCommand.CreateCommand());
-        rootCommand.AddCommand(CqlToFhirCommand.CreateCommand());
-        rootCommand.AddCommand(ExtractLibraryAttachmentsCommand.CreateCommand());
-        rootCommand.AddCommand(ReplaceLibraryAttachmentsCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ElmToFhirCommand.CreateCommand());
+        rootCommand.Subcommands.Add(CqlToFhirCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ExtractLibraryAttachmentsCommand.CreateCommand());
+        rootCommand.Subcommands.Add(ReplaceLibraryAttachmentsCommand.CreateCommand());
 
-        var systemConsole = new SystemConsole();
-        var result = rootCommand.Invoke(args, systemConsole);
-        return result;
+        return rootCommand;
     }
 }

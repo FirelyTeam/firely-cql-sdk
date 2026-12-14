@@ -164,9 +164,25 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var typeSpecifier = TypeSpecifierVisitor.Visit(context.typeSpecifier());
 
             Expression expression;
-            // the is operator is performend at runtime.  It is possible through static type analysis to
-            // conclude that some is statements will always be false, but we're not doing that here.
-            if (@operator == "is")
+            // The is operator is performed at run time. When the operand's declared type is a proper subtype of the
+            // tested type (Developer's Guide, Subtyping: lists, intervals and tuples are covariant, and every type is
+            // a subtype of Any), the only value that fails the test is null, so it translates to
+            // `not (operand is null)`. This gives the specified answer where a run-time type test cannot, such as
+            // `Interval[1, 2] is Interval<Any>`, because the run-time representation of a generic type is not
+            // covariant. A test against the operand's own type stays a run-time test.
+            if (@operator == "is" && operand.resultTypeSpecifier is { } operandType
+                && operandType != typeSpecifier
+                && operandType.IsProperSubtypeOf(typeSpecifier, ModelProvider))
+            {
+                expression = new Not
+                {
+                    operand = new IsNull { operand = operand }
+                        .WithResultType(SystemTypes.BooleanType)
+                        .WithId()
+                        .WithLocator(context.Locator()),
+                }.WithResultType(SystemTypes.BooleanType);
+            }
+            else if (@operator == "is")
             {
                 expression = new Is
                 {
@@ -325,7 +341,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 "distinct" => InvocationBuilder.Invoke(SystemLibrary.Distinct, operand),
                 "flatten"  => handleFlatten(operand),
-                _          => throw new NotImplementedException(),
+                var keyword => new Null()
+                    .WithResultType(SystemTypes.AnyType)
+                    .AddError($"Aggregate expression '{keyword}' is not supported."),
             };
             return expression
                 .WithId()

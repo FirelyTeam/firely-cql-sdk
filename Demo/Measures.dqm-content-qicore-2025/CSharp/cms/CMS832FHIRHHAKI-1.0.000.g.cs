@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS832FHIRHHAKI", "1.0.000")]
 public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHHAKI_1_0_000>
 {
@@ -199,35 +199,41 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
         IEnumerable<Encounter> b_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
         bool? c_(Encounter InpatientEncounter) {
-            List<Extension> e_;
-            Patient aq_ = this.Patient(context);
-            bool ar_ = aq_ is DomainResource;
-            if (ar_)
-            {
-                Patient as_ = this.Patient(context);
-                e_ = (as_ as DomainResource).Extension;
-            }
-            else
-            {
-                e_ = default;
-            }
+            Patient e_ = this.Patient(context);
+            List<Extension> f_ = e_?.Extension;
 
-            bool? f_(Extension @this) {
-                FhirUri at_ = @this?.UrlElement;
-                string au_ = FHIRHelpers_4_4_000.Instance.ToString(context, at_);
-                bool? av_ = context.Operators.Equal(au_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
-                return av_;
+            bool? g_(Extension @this) {
+                FhirUri ap_ = @this?.UrlElement;
+                string aq_ = FHIRHelpers_4_4_000.Instance.ToString(context, ap_);
+                bool? ar_ = context.Operators.Equal(aq_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
+                return ar_;
             }
 
 
-            DataType g_(Extension @this) {
-                DataType aw_ = @this?.Value;
-                return aw_;
+            object h_(Extension @this) {
+                DataType as_ = @this?.Value;
+                return as_ switch
+                {
+                    Base64Binary at_ => context.Operators.Convert<string>(at_.Value),
+                    FhirBoolean au_ => au_.Value,
+                    ContactPoint av_ => av_.ValueElement,
+                    Date aw_ => context.Operators.ConvertStringToDate(aw_.Value),
+                    FhirDateTime ax_ => context.Operators.Convert<CqlDateTime>(ax_),
+                    FhirDecimal ay_ => ay_.Value,
+                    Identifier az_ => az_.ValueElement,
+                    Instant ba_ => context.Operators.Convert<CqlDateTime>(ba_.Value),
+                    Money bb_ => bb_.ValueElement,
+                    Quantity bc_ => bc_.ValueElement,
+                    Time bd_ => context.Operators.ConvertStringToTime(bd_.Value),
+                    IValue<int?> be_ => be_.Value,
+                    UsageContext bf_ => bf_.Value,
+                    IValue<string> bg_ => bg_.Value,
+                    _ => null,
+                };
             }
 
-            IEnumerable<DataType> h_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)e_, f_, g_);
-            DataType i_ = context.Operators.SingletonFrom<DataType>(h_);
-            string j_ = context.Operators.Convert<string>(i_);
+            IEnumerable<object> i_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)f_, g_, h_);
+            object j_ = context.Operators.SingletonFrom<object>(i_);
             CqlCode k_ = this.Male__finding_(context);
             string l_ = k_?.code;
             CqlCode m_ = this.Female__finding_(context);
@@ -236,7 +242,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
                 l_,
                 n_,
             ];
-            bool? p_ = context.Operators.In<string>(j_, (IEnumerable<string>)o_);
+            bool? p_ = context.Operators.In<object>(j_, (IEnumerable<object>)((IEnumerable<string>)o_));
             Period q_ = InpatientEncounter?.Period;
             CqlInterval<CqlDateTime> r_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, q_);
             CqlDateTime s_ = context.Operators.End(r_);
@@ -248,22 +254,21 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
             Code<Encounter.EncounterStatus> y_ = context.Operators.Convert<Code<Encounter.EncounterStatus>>(x_);
             bool? z_ = context.Operators.Equal(y_, "finished");
             bool? aa_ = context.Operators.And(v_, z_);
-            Patient ab_ = this.Patient(context);
-            Date ac_ = ab_?.BirthDateElement;
-            string ad_ = ac_?.Value;
-            CqlDate ae_ = context.Operators.ConvertStringToDate(ad_);
-            CqlDateTime af_ = context.Operators.Start(r_);
-            CqlDate ag_ = context.Operators.DateFrom(af_);
-            int? ah_ = context.Operators.CalculateAgeAt(ae_, ag_, "year");
-            bool? ai_ = context.Operators.GreaterOrEqual(ah_, 18);
-            bool? aj_ = context.Operators.And(aa_, ai_);
-            CqlInterval<CqlDateTime> ak_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientEncounter);
-            CqlDateTime al_ = context.Operators.Start(ak_);
-            CqlDateTime am_ = context.Operators.End(ak_);
-            int? an_ = context.Operators.DurationBetween(al_, am_, "hour");
-            bool? ao_ = context.Operators.GreaterOrEqual(an_, 48);
-            bool? ap_ = context.Operators.And(aj_, ao_);
-            return ap_;
+            Date ab_ = e_?.BirthDateElement;
+            string ac_ = ab_?.Value;
+            CqlDate ad_ = context.Operators.ConvertStringToDate(ac_);
+            CqlDateTime ae_ = context.Operators.Start(r_);
+            CqlDate af_ = context.Operators.DateFrom(ae_);
+            int? ag_ = context.Operators.CalculateAgeAt(ad_, af_, "year");
+            bool? ah_ = context.Operators.GreaterOrEqual(ag_, 18);
+            bool? ai_ = context.Operators.And(aa_, ah_);
+            CqlInterval<CqlDateTime> aj_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientEncounter);
+            CqlDateTime ak_ = context.Operators.Start(aj_);
+            CqlDateTime al_ = context.Operators.End(aj_);
+            int? am_ = context.Operators.DurationBetween(ak_, al_, "hour");
+            bool? an_ = context.Operators.GreaterOrEqual(am_, 48);
+            bool? ao_ = context.Operators.And(ai_, an_);
+            return ao_;
         }
 
         IEnumerable<Encounter> d_ = context.Operators.Where<Encounter>(b_, c_);
@@ -578,67 +583,75 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
     [CqlFunctionDefinition("maleeGFR")]
     public decimal? maleeGFR(CqlContext context, Encounter QualifyingEncounter)
     {
-        List<Extension> a_;
-        Patient i_ = this.Patient(context);
-        bool j_ = i_ is DomainResource;
-        if (j_)
+        Patient a_ = this.Patient(context);
+        List<Extension> b_ = a_?.Extension;
+
+        bool? c_(Extension @this) {
+            FhirUri j_ = @this?.UrlElement;
+            string k_ = FHIRHelpers_4_4_000.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
+            return l_;
+        }
+
+
+        object d_(Extension @this) {
+            DataType m_ = @this?.Value;
+            return m_ switch
+            {
+                Base64Binary n_ => context.Operators.Convert<string>(n_.Value),
+                FhirBoolean o_ => o_.Value,
+                ContactPoint p_ => p_.ValueElement,
+                Date q_ => context.Operators.ConvertStringToDate(q_.Value),
+                FhirDateTime r_ => context.Operators.Convert<CqlDateTime>(r_),
+                FhirDecimal s_ => s_.Value,
+                Identifier t_ => t_.ValueElement,
+                Instant u_ => context.Operators.Convert<CqlDateTime>(u_.Value),
+                Money v_ => v_.ValueElement,
+                Quantity w_ => w_.ValueElement,
+                Time x_ => context.Operators.ConvertStringToTime(x_.Value),
+                IValue<int?> y_ => y_.Value,
+                UsageContext z_ => z_.Value,
+                IValue<string> aa_ => aa_.Value,
+                _ => null,
+            };
+        }
+
+        IEnumerable<object> e_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)b_, c_, d_);
+        object f_ = context.Operators.SingletonFrom<object>(e_);
+        CqlCode g_ = this.Male__finding_(context);
+        string h_ = g_?.code;
+        bool? i_ = context.Operators.Equal(f_, h_);
+        if (i_ ?? false)
         {
-            Patient k_ = this.Patient(context);
-            a_ = (k_ as DomainResource).Extension;
-        }
-        else
-        {
-            a_ = default;
-        }
-
-        bool? b_(Extension @this) {
-            FhirUri l_ = @this?.UrlElement;
-            string m_ = FHIRHelpers_4_4_000.Instance.ToString(context, l_);
-            bool? n_ = context.Operators.Equal(m_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
-            return n_;
-        }
-
-
-        DataType c_(Extension @this) {
-            DataType o_ = @this?.Value;
-            return o_;
-        }
-
-        IEnumerable<DataType> d_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)a_, b_, c_);
-        DataType e_ = context.Operators.SingletonFrom<DataType>(d_);
-        CqlCode f_ = this.Male__finding_(context);
-        string g_ = f_?.code;
-        bool? h_ = context.Operators.Equal(e_, g_);
-        if (h_ ?? false)
-        {
-            decimal? p_ = context.Operators.ConvertIntegerToDecimal(142);
-            CqlQuantity q_ = this.indexCreatinine(context, QualifyingEncounter);
-            decimal? r_ = q_?.value;
-            decimal? s_ = context.Operators.Divide(r_, 0.9m);
-            decimal? t_ = context.Operators.ConvertIntegerToDecimal(1);
-            decimal?[] u_ = [
-                s_,
-                t_,
+            decimal? ab_ = context.Operators.ConvertIntegerToDecimal(142);
+            CqlQuantity ac_ = this.indexCreatinine(context, QualifyingEncounter);
+            decimal? ad_ = ac_?.value;
+            decimal? ae_ = context.Operators.Divide(ad_, 0.9m);
+            decimal? af_ = context.Operators.ConvertIntegerToDecimal(1);
+            decimal?[] ag_ = [
+                ae_,
+                af_,
             ];
-            decimal? v_ = context.Operators.Min<decimal?>((IEnumerable<decimal?>)u_);
-            decimal? w_ = context.Operators.Negate(0.302m);
-            decimal? x_ = context.Operators.Power(v_, w_);
-            decimal? y_ = context.Operators.Multiply(p_, x_);
-            decimal? z_ = context.Operators.Max<decimal?>((IEnumerable<decimal?>)u_);
-            decimal? aa_ = context.Operators.Negate(1.200m);
-            decimal? ab_ = context.Operators.Power(z_, aa_);
-            decimal? ac_ = context.Operators.Multiply(y_, ab_);
-            Patient ad_ = this.Patient(context);
-            Date ae_ = ad_?.BirthDateElement;
-            string af_ = ae_?.Value;
-            CqlDateTime ag_ = context.Operators.ConvertStringToDateTime(af_);
-            CqlInterval<CqlDateTime> ah_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
-            CqlDateTime ai_ = context.Operators.Start(ah_);
-            int? aj_ = context.Operators.CalculateAgeAt(ag_, ai_, "year");
-            decimal? ak_ = context.Operators.ConvertIntegerToDecimal(aj_);
-            decimal? al_ = context.Operators.Power(0.9938m, ak_);
-            decimal? am_ = context.Operators.Multiply(ac_, al_);
-            return am_;
+            decimal? ah_ = context.Operators.Min<decimal?>((IEnumerable<decimal?>)ag_);
+            decimal? ai_ = context.Operators.Negate(0.302m);
+            decimal? aj_ = context.Operators.Power(ah_, ai_);
+            decimal? ak_ = context.Operators.Multiply(ab_, aj_);
+            decimal? al_ = context.Operators.Max<decimal?>((IEnumerable<decimal?>)ag_);
+            decimal? am_ = context.Operators.Negate(1.200m);
+            decimal? an_ = context.Operators.Power(al_, am_);
+            decimal? ao_ = context.Operators.Multiply(ak_, an_);
+            Patient ap_ = this.Patient(context);
+            Date aq_ = ap_?.BirthDateElement;
+            string ar_ = aq_?.Value;
+            CqlDate as_ = context.Operators.ConvertStringToDate(ar_);
+            CqlDateTime at_ = context.Operators.ConvertDateToDateTime(as_);
+            CqlInterval<CqlDateTime> au_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
+            CqlDateTime av_ = context.Operators.Start(au_);
+            int? aw_ = context.Operators.CalculateAgeAt(at_, av_, "year");
+            decimal? ax_ = context.Operators.ConvertIntegerToDecimal(aw_);
+            decimal? ay_ = context.Operators.Power(0.9938m, ax_);
+            decimal? az_ = context.Operators.Multiply(ao_, ay_);
+            return az_;
         }
         else
         {
@@ -664,33 +677,32 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         bool? b_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTestsLow) {
             string h_ = LabTestsLow?.CrEncInPtId;
-            string i_ = (QualifyingEncounter is Resource
-                ? (QualifyingEncounter as Resource).IdElement
-                : default)?.Value;
-            bool? j_ = context.Operators.Equal(h_, i_);
-            CqlDateTime k_ = LabTestsLow?.CrLabTime;
-            CqlInterval<CqlDateTime> l_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
-            CqlDateTime m_ = context.Operators.Start(l_);
-            CqlQuantity n_ = context.Operators.Quantity(24m, "hours");
-            CqlDateTime o_ = context.Operators.Add(m_, n_);
-            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(m_, o_, true, true);
-            bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
-            bool? r_ = context.Operators.And(j_, q_);
-            return r_;
+            Id i_ = QualifyingEncounter?.IdElement;
+            string j_ = i_?.Value;
+            bool? k_ = context.Operators.Equal(h_, j_);
+            CqlDateTime l_ = LabTestsLow?.CrLabTime;
+            CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
+            CqlDateTime n_ = context.Operators.Start(m_);
+            CqlQuantity o_ = context.Operators.Quantity(24m, "hours");
+            CqlDateTime p_ = context.Operators.Add(n_, o_);
+            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
+            bool? r_ = context.Operators.In<CqlDateTime>(l_, q_, (string)default);
+            bool? s_ = context.Operators.And(k_, r_);
+            return s_;
         }
 
         IEnumerable<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?> c_ = context.Operators.Where<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?>(a_, b_);
 
         bool? d_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity s_ = @this?.CrLabResult;
-            bool? t_ = context.Operators.Not((bool?)(s_ is null));
-            return t_;
+            CqlQuantity t_ = @this?.CrLabResult;
+            bool? u_ = context.Operators.Not((bool?)(t_ is null));
+            return u_;
         }
 
 
         CqlQuantity e_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity u_ = @this?.CrLabResult;
-            return u_;
+            CqlQuantity v_ = @this?.CrLabResult;
+            return v_;
         }
 
         IEnumerable<CqlQuantity> f_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlQuantity>(c_, d_, e_);
@@ -760,7 +772,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
             CqlDateTime n_ = QICoreCommon_4_0_000.Instance.earliest(context, m_);
             CqlInterval<CqlDateTime> o_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, tuple_ccccqpjvqogtctjhtilehkfoj?.QualifyingEncounter);
             bool? p_ = context.Operators.In<CqlDateTime>(n_, o_, (string)default);
-            bool? q_ = QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime as Observation);
+            bool? q_ = QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime);
             bool? r_ = context.Operators.And(p_, q_);
             Code<ObservationStatus> s_ = tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime?.StatusElement;
             ObservationStatus? t_ = s_?.Value;
@@ -794,13 +806,13 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
             Id ba_ = tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime?.IdElement;
             string bb_ = ba_?.Value;
             object bc_;
-            if ((QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime as Observation)) ?? false)
+            if ((QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime)) ?? false)
             {
                 bc_ = "laboratory";
             }
             else
             {
-                bool? bt_ = QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime as Observation);
+                bool? bt_ = QICoreCommon_4_0_000.Instance.isLaboratory(context, tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime);
                 bc_ = bt_;
             }
             List<CodeableConcept> bd_ = tuple_ccccqpjvqogtctjhtilehkfoj?.CreatinineTestByTime?.Category;
@@ -891,7 +903,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         CqlQuantity c_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTests) {
             CqlQuantity i_ = LabTests?.CrLabResult;
-            return i_ as CqlQuantity;
+            return i_;
         }
 
         IEnumerable<CqlQuantity> d_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlQuantity>(a_, b_, c_);
@@ -907,33 +919,32 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         bool? b_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTests48) {
             string h_ = LabTests48?.CrEncInPtId;
-            string i_ = (QualifyingEncounter is Resource
-                ? (QualifyingEncounter as Resource).IdElement
-                : default)?.Value;
-            bool? j_ = context.Operators.Equal(h_, i_);
-            CqlDateTime k_ = LabTests48?.CrLabTime;
-            CqlInterval<CqlDateTime> l_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
-            CqlDateTime m_ = context.Operators.Start(l_);
-            CqlQuantity n_ = context.Operators.Quantity(48m, "hours");
-            CqlDateTime o_ = context.Operators.Add(m_, n_);
-            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(m_, o_, true, true);
-            bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, (string)default);
-            bool? r_ = context.Operators.And(j_, q_);
-            return r_;
+            Id i_ = QualifyingEncounter?.IdElement;
+            string j_ = i_?.Value;
+            bool? k_ = context.Operators.Equal(h_, j_);
+            CqlDateTime l_ = LabTests48?.CrLabTime;
+            CqlInterval<CqlDateTime> m_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
+            CqlDateTime n_ = context.Operators.Start(m_);
+            CqlQuantity o_ = context.Operators.Quantity(48m, "hours");
+            CqlDateTime p_ = context.Operators.Add(n_, o_);
+            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(n_, p_, true, true);
+            bool? r_ = context.Operators.In<CqlDateTime>(l_, q_, (string)default);
+            bool? s_ = context.Operators.And(k_, r_);
+            return s_;
         }
 
         IEnumerable<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?> c_ = context.Operators.Where<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?>(a_, b_);
 
         bool? d_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlDateTime s_ = @this?.CrLabTime;
-            bool? t_ = context.Operators.Not((bool?)(s_ is null));
-            return t_;
+            CqlDateTime t_ = @this?.CrLabTime;
+            bool? u_ = context.Operators.Not((bool?)(t_ is null));
+            return u_;
         }
 
 
         CqlDateTime e_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlDateTime u_ = @this?.CrLabTime;
-            return u_;
+            CqlDateTime v_ = @this?.CrLabTime;
+            return v_;
         }
 
         IEnumerable<CqlDateTime> f_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlDateTime>(c_, d_, e_);
@@ -956,7 +967,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
             decimal? d_ = this.maleeGFR(context, QualifyingEncounter);
             bool? e_ = context.Operators.Not((bool?)(d_ is null));
             decimal? f_ = context.Operators.ConvertIntegerToDecimal(60);
-            bool? g_ = context.Operators.Less(d_ as decimal?, f_);
+            bool? g_ = context.Operators.Less(d_, f_);
             bool? h_ = context.Operators.And(e_, g_);
             return h_;
         }
@@ -969,68 +980,76 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
     [CqlFunctionDefinition("femaleeGFR")]
     public decimal? femaleeGFR(CqlContext context, Encounter QualifyingEncounter)
     {
-        List<Extension> a_;
-        Patient i_ = this.Patient(context);
-        bool j_ = i_ is DomainResource;
-        if (j_)
+        Patient a_ = this.Patient(context);
+        List<Extension> b_ = a_?.Extension;
+
+        bool? c_(Extension @this) {
+            FhirUri j_ = @this?.UrlElement;
+            string k_ = FHIRHelpers_4_4_000.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
+            return l_;
+        }
+
+
+        object d_(Extension @this) {
+            DataType m_ = @this?.Value;
+            return m_ switch
+            {
+                Base64Binary n_ => context.Operators.Convert<string>(n_.Value),
+                FhirBoolean o_ => o_.Value,
+                ContactPoint p_ => p_.ValueElement,
+                Date q_ => context.Operators.ConvertStringToDate(q_.Value),
+                FhirDateTime r_ => context.Operators.Convert<CqlDateTime>(r_),
+                FhirDecimal s_ => s_.Value,
+                Identifier t_ => t_.ValueElement,
+                Instant u_ => context.Operators.Convert<CqlDateTime>(u_.Value),
+                Money v_ => v_.ValueElement,
+                Quantity w_ => w_.ValueElement,
+                Time x_ => context.Operators.ConvertStringToTime(x_.Value),
+                IValue<int?> y_ => y_.Value,
+                UsageContext z_ => z_.Value,
+                IValue<string> aa_ => aa_.Value,
+                _ => null,
+            };
+        }
+
+        IEnumerable<object> e_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)b_, c_, d_);
+        object f_ = context.Operators.SingletonFrom<object>(e_);
+        CqlCode g_ = this.Female__finding_(context);
+        string h_ = g_?.code;
+        bool? i_ = context.Operators.Equal(f_, h_);
+        if (i_ ?? false)
         {
-            Patient k_ = this.Patient(context);
-            a_ = (k_ as DomainResource).Extension;
-        }
-        else
-        {
-            a_ = default;
-        }
-
-        bool? b_(Extension @this) {
-            FhirUri l_ = @this?.UrlElement;
-            string m_ = FHIRHelpers_4_4_000.Instance.ToString(context, l_);
-            bool? n_ = context.Operators.Equal(m_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
-            return n_;
-        }
-
-
-        DataType c_(Extension @this) {
-            DataType o_ = @this?.Value;
-            return o_;
-        }
-
-        IEnumerable<DataType> d_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)a_, b_, c_);
-        DataType e_ = context.Operators.SingletonFrom<DataType>(d_);
-        CqlCode f_ = this.Female__finding_(context);
-        string g_ = f_?.code;
-        bool? h_ = context.Operators.Equal(e_, g_);
-        if (h_ ?? false)
-        {
-            decimal? p_ = context.Operators.ConvertIntegerToDecimal(142);
-            CqlQuantity q_ = this.indexCreatinine(context, QualifyingEncounter);
-            decimal? r_ = q_?.value;
-            decimal? s_ = context.Operators.Divide(r_, 0.7m);
-            decimal? t_ = context.Operators.ConvertIntegerToDecimal(1);
-            decimal?[] u_ = [
-                s_,
-                t_,
+            decimal? ab_ = context.Operators.ConvertIntegerToDecimal(142);
+            CqlQuantity ac_ = this.indexCreatinine(context, QualifyingEncounter);
+            decimal? ad_ = ac_?.value;
+            decimal? ae_ = context.Operators.Divide(ad_, 0.7m);
+            decimal? af_ = context.Operators.ConvertIntegerToDecimal(1);
+            decimal?[] ag_ = [
+                ae_,
+                af_,
             ];
-            decimal? v_ = context.Operators.Min<decimal?>((IEnumerable<decimal?>)u_);
-            decimal? w_ = context.Operators.Negate(0.241m);
-            decimal? x_ = context.Operators.Power(v_, w_);
-            decimal? y_ = context.Operators.Multiply(p_, x_);
-            decimal? z_ = context.Operators.Max<decimal?>((IEnumerable<decimal?>)u_);
-            decimal? aa_ = context.Operators.Negate(1.200m);
-            decimal? ab_ = context.Operators.Power(z_, aa_);
-            decimal? ac_ = context.Operators.Multiply(y_, ab_);
-            Patient ad_ = this.Patient(context);
-            Date ae_ = ad_?.BirthDateElement;
-            string af_ = ae_?.Value;
-            CqlDateTime ag_ = context.Operators.ConvertStringToDateTime(af_);
-            CqlInterval<CqlDateTime> ah_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
-            CqlDateTime ai_ = context.Operators.Start(ah_);
-            int? aj_ = context.Operators.CalculateAgeAt(ag_, ai_, "year");
-            decimal? ak_ = context.Operators.ConvertIntegerToDecimal(aj_);
-            decimal? al_ = context.Operators.Power(0.9938m, ak_);
-            decimal? am_ = context.Operators.Multiply(ac_, al_);
-            decimal? an_ = context.Operators.Multiply(am_, 1.012m);
-            return an_;
+            decimal? ah_ = context.Operators.Min<decimal?>((IEnumerable<decimal?>)ag_);
+            decimal? ai_ = context.Operators.Negate(0.241m);
+            decimal? aj_ = context.Operators.Power(ah_, ai_);
+            decimal? ak_ = context.Operators.Multiply(ab_, aj_);
+            decimal? al_ = context.Operators.Max<decimal?>((IEnumerable<decimal?>)ag_);
+            decimal? am_ = context.Operators.Negate(1.200m);
+            decimal? an_ = context.Operators.Power(al_, am_);
+            decimal? ao_ = context.Operators.Multiply(ak_, an_);
+            Patient ap_ = this.Patient(context);
+            Date aq_ = ap_?.BirthDateElement;
+            string ar_ = aq_?.Value;
+            CqlDate as_ = context.Operators.ConvertStringToDate(ar_);
+            CqlDateTime at_ = context.Operators.ConvertDateToDateTime(as_);
+            CqlInterval<CqlDateTime> au_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, QualifyingEncounter);
+            CqlDateTime av_ = context.Operators.Start(au_);
+            int? aw_ = context.Operators.CalculateAgeAt(at_, av_, "year");
+            decimal? ax_ = context.Operators.ConvertIntegerToDecimal(aw_);
+            decimal? ay_ = context.Operators.Power(0.9938m, ax_);
+            decimal? az_ = context.Operators.Multiply(ao_, ay_);
+            decimal? ba_ = context.Operators.Multiply(az_, 1.012m);
+            return ba_;
         }
         else
         {
@@ -1053,7 +1072,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
             decimal? d_ = this.femaleeGFR(context, QualifyingEncounter);
             bool? e_ = context.Operators.Not((bool?)(d_ is null));
             decimal? f_ = context.Operators.ConvertIntegerToDecimal(60);
-            bool? g_ = context.Operators.Less(d_ as decimal?, f_);
+            bool? g_ = context.Operators.Less(d_, f_);
             bool? h_ = context.Operators.And(e_, g_);
             return h_;
         }
@@ -1085,25 +1104,24 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         bool? b_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTests) {
             string h_ = LabTests?.CrEncInPtId;
-            string i_ = (QualifyingEncounter is Resource
-                ? (QualifyingEncounter as Resource).IdElement
-                : default)?.Value;
-            bool? j_ = context.Operators.Equal(h_, i_);
-            return j_;
+            Id i_ = QualifyingEncounter?.IdElement;
+            string j_ = i_?.Value;
+            bool? k_ = context.Operators.Equal(h_, j_);
+            return k_;
         }
 
         IEnumerable<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?> c_ = context.Operators.Where<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?>(a_, b_);
 
         bool? d_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity k_ = @this?.CrLabResult;
-            bool? l_ = context.Operators.Not((bool?)(k_ is null));
-            return l_;
+            CqlQuantity l_ = @this?.CrLabResult;
+            bool? m_ = context.Operators.Not((bool?)(l_ is null));
+            return m_;
         }
 
 
         CqlQuantity e_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity m_ = @this?.CrLabResult;
-            return m_;
+            CqlQuantity n_ = @this?.CrLabResult;
+            return n_;
         }
 
         IEnumerable<CqlQuantity> f_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlQuantity>(c_, d_, e_);
@@ -1482,7 +1500,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         CqlQuantity c_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTests) {
             CqlQuantity i_ = LabTests?.CrLabResult;
-            return i_ as CqlQuantity;
+            return i_;
         }
 
         IEnumerable<CqlQuantity> d_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlQuantity>(a_, b_, c_);
@@ -1498,25 +1516,24 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         bool? b_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTestsEarly) {
             string h_ = LabTestsEarly?.CrEncInPtId;
-            string i_ = (QualifyingEncounter is Resource
-                ? (QualifyingEncounter as Resource).IdElement
-                : default)?.Value;
-            bool? j_ = context.Operators.Equal(h_, i_);
-            return j_;
+            Id i_ = QualifyingEncounter?.IdElement;
+            string j_ = i_?.Value;
+            bool? k_ = context.Operators.Equal(h_, j_);
+            return k_;
         }
 
         IEnumerable<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?> c_ = context.Operators.Where<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?>(a_, b_);
 
         bool? d_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlDateTime k_ = @this?.CrLabTime;
-            bool? l_ = context.Operators.Not((bool?)(k_ is null));
-            return l_;
+            CqlDateTime l_ = @this?.CrLabTime;
+            bool? m_ = context.Operators.Not((bool?)(l_ is null));
+            return m_;
         }
 
 
         CqlDateTime e_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlDateTime m_ = @this?.CrLabTime;
-            return m_;
+            CqlDateTime n_ = @this?.CrLabTime;
+            return n_;
         }
 
         IEnumerable<CqlDateTime> f_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlDateTime>(c_, d_, e_);
@@ -2048,46 +2065,53 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
     private CqlQuantity Serum_Creatinine_Normal_Compute(CqlContext context)
     {
-        List<Extension> a_;
-        Patient i_ = this.Patient(context);
-        bool j_ = i_ is DomainResource;
-        if (j_)
+        Patient a_ = this.Patient(context);
+        List<Extension> b_ = a_?.Extension;
+
+        bool? c_(Extension @this) {
+            FhirUri j_ = @this?.UrlElement;
+            string k_ = FHIRHelpers_4_4_000.Instance.ToString(context, j_);
+            bool? l_ = context.Operators.Equal(k_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
+            return l_;
+        }
+
+
+        object d_(Extension @this) {
+            DataType m_ = @this?.Value;
+            return m_ switch
+            {
+                Base64Binary n_ => context.Operators.Convert<string>(n_.Value),
+                FhirBoolean o_ => o_.Value,
+                ContactPoint p_ => p_.ValueElement,
+                Date q_ => context.Operators.ConvertStringToDate(q_.Value),
+                FhirDateTime r_ => context.Operators.Convert<CqlDateTime>(r_),
+                FhirDecimal s_ => s_.Value,
+                Identifier t_ => t_.ValueElement,
+                Instant u_ => context.Operators.Convert<CqlDateTime>(u_.Value),
+                Money v_ => v_.ValueElement,
+                Quantity w_ => w_.ValueElement,
+                Time x_ => context.Operators.ConvertStringToTime(x_.Value),
+                IValue<int?> y_ => y_.Value,
+                UsageContext z_ => z_.Value,
+                IValue<string> aa_ => aa_.Value,
+                _ => null,
+            };
+        }
+
+        IEnumerable<object> e_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)b_, c_, d_);
+        object f_ = context.Operators.SingletonFrom<object>(e_);
+        CqlCode g_ = this.Female__finding_(context);
+        string h_ = g_?.code;
+        bool? i_ = context.Operators.Equal(f_, h_);
+        if (i_ ?? false)
         {
-            Patient k_ = this.Patient(context);
-            a_ = (k_ as DomainResource).Extension;
+            CqlQuantity ab_ = context.Operators.Quantity(1.02m, "mg/dL");
+            return ab_;
         }
         else
         {
-            a_ = default;
-        }
-
-        bool? b_(Extension @this) {
-            FhirUri l_ = @this?.UrlElement;
-            string m_ = FHIRHelpers_4_4_000.Instance.ToString(context, l_);
-            bool? n_ = context.Operators.Equal(m_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
-            return n_;
-        }
-
-
-        DataType c_(Extension @this) {
-            DataType o_ = @this?.Value;
-            return o_;
-        }
-
-        IEnumerable<DataType> d_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)a_, b_, c_);
-        DataType e_ = context.Operators.SingletonFrom<DataType>(d_);
-        CqlCode f_ = this.Female__finding_(context);
-        string g_ = f_?.code;
-        bool? h_ = context.Operators.Equal(e_, g_);
-        if (h_ ?? false)
-        {
-            CqlQuantity p_ = context.Operators.Quantity(1.02m, "mg/dL");
-            return p_;
-        }
-        else
-        {
-            CqlQuantity q_ = context.Operators.Quantity(1.18m, "mg/dL");
-            return q_;
+            CqlQuantity ac_ = context.Operators.Quantity(1.18m, "mg/dL");
+            return ac_;
         }
     }
 
@@ -2099,25 +2123,24 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
 
         bool? b_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? LabTests) {
             string h_ = LabTests?.CrEncInPtId;
-            string i_ = (QualifyingEncounter is Resource
-                ? (QualifyingEncounter as Resource).IdElement
-                : default)?.Value;
-            bool? j_ = context.Operators.Equal(h_, i_);
-            return j_;
+            Id i_ = QualifyingEncounter?.IdElement;
+            string j_ = i_?.Value;
+            bool? k_ = context.Operators.Equal(h_, j_);
+            return k_;
         }
 
         IEnumerable<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?> c_ = context.Operators.Where<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?>(a_, b_);
 
         bool? d_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity k_ = @this?.CrLabResult;
-            bool? l_ = context.Operators.Not((bool?)(k_ is null));
-            return l_;
+            CqlQuantity l_ = @this?.CrLabResult;
+            bool? m_ = context.Operators.Not((bool?)(l_ is null));
+            return m_;
         }
 
 
         CqlQuantity e_((CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)? @this) {
-            CqlQuantity m_ = @this?.CrLabResult;
-            return m_;
+            CqlQuantity n_ = @this?.CrLabResult;
+            return n_;
         }
 
         IEnumerable<CqlQuantity> f_ = context.Operators.WhereSelect<(CqlTupleMetadata, string CrEncInPtId, CqlInterval<CqlDateTime> CrHospitalization, string CrLabObsId, object CrLabObsCategory, IEnumerable<CqlConcept> CrLabObsCategory2, string CrLabObsStatus, CqlQuantity CrLabResult, string CrLabResultUnit, decimal? CrLabResultValue, CqlDateTime CrLabTime, CqlDateTime CrLabTimeIssued)?, CqlQuantity>(c_, d_, e_);
@@ -2998,7 +3021,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
                 return q_;
             }
 
-            bool? g_ = context.Operators.WhereAny<Procedure>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<Procedure>(e_, f_);
             return g_;
         }
 
@@ -3425,7 +3448,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
         Observation f_ = context.Operators.First<Observation>(e_);
         DataType g_ = f_?.Value;
         CqlQuantity h_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, g_ as Quantity);
-        return h_ as CqlQuantity;
+        return h_;
     }
 
 
@@ -3483,7 +3506,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
         Observation f_ = context.Operators.First<Observation>(e_);
         DataType g_ = f_?.Value;
         CqlQuantity h_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, g_ as Quantity);
-        return h_ as CqlQuantity;
+        return h_;
     }
 
 
@@ -3611,7 +3634,7 @@ public partial class CMS832FHIRHHAKI_1_0_000 : ILibrary, ISingleton<CMS832FHIRHH
         Observation f_ = context.Operators.First<Observation>(e_);
         DataType g_ = f_?.Value;
         CqlQuantity h_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, g_ as Quantity);
-        return h_ as CqlQuantity;
+        return h_;
     }
 
 

@@ -19,7 +19,7 @@ dotnet build
 
 **Expected output:**
 - Build succeeds with no errors
-- Output: `XsdToCSharpConverter -> .../bin/Debug/net8.0/xsd2cs.dll`
+- Output: `XsdToCSharpConverter -> .../bin/Debug/net10.0/xsd2cs.dll`
 
 ### 2. Run Unit Tests
 
@@ -76,7 +76,7 @@ dotnet build
 
 **Test basic help:**
 ```bash
-dotnet tools/XsdToCSharpConverter/bin/Debug/net8.0/xsd2cs.dll
+dotnet tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll
 ```
 
 **Expected**: Usage information displayed
@@ -84,7 +84,7 @@ dotnet tools/XsdToCSharpConverter/bin/Debug/net8.0/xsd2cs.dll
 **Test with schema files:**
 ```bash
 cd Cql/Elm/Schema
-dotnet ../../../tools/XsdToCSharpConverter/bin/Debug/net8.0/xsd2cs.dll /c /o:.. /n:Hl7.Cql.Elm /out:TestElm.g.cs library.xsd expression.xsd clinicalexpression.xsd cqlannotations.xsd
+dotnet ../../../tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll /c /o:.. /n:Hl7.Cql.Elm /out:TestElm.g.cs library.xsd expression.xsd clinicalexpression.xsd cqlannotations.xsd
 ```
 
 **Success criteria:**
@@ -306,7 +306,7 @@ Elm.g.cs-Generate-xsd2cs.cmd
 1. Regenerate Elm.g.cs: `cd Cql\Elm && Elm.g.cs-Generate-xsd2cs.cmd`
 2. Rebuild solution: `dotnet build Cql-Sdk.slnf`
 3. Check test output for specific failure details
-4. Verify LibrarySets/Demo/Elm directory exists and contains files
+4. Verify Cql/CoreTests/Input/LibrarySets/Demo/Elm directory exists and contains files
 
 ### Issue: Generated Code Doesn't Compile
 

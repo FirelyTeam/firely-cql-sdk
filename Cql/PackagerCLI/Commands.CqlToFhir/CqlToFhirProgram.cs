@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using Hl7.Cql.Abstractions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.CqlToElm.Toolkit;
@@ -17,7 +16,6 @@ using Hl7.Cql.Packager.Options;
 using Hl7.Cql.Packager.Reporting;
 using Hl7.Cql.Packaging.Toolkit;
 using Hl7.Cql.Packaging.Toolkit.Extensions;
-using Hl7.Cql.Runtime;
 using Hl7.Cql.Runtime.IO;
 using Hl7.Cql.Toolkit;
 
@@ -33,16 +31,12 @@ public class CqlToFhirProgram
     IOptions<CqlToFhirOptions> cqlToElmOptions,
     PdbOptionsValidator pdbOptionsValidator) : IProgram
 {
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        CqlToFhirCommand cqlToFhirCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<CqlToFhirProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            cqlToFhirCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            CqlToFhirCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<CqlToFhirOptions>());
 
@@ -84,7 +78,7 @@ public class CqlToFhirProgram
                 ? null
                 : new SubdirectoryPreserver();
 
-            CqlToolkit cqlToolkit = new CqlToolkit(loggerFactory, cqlOpt);
+            CqlToolkit cqlToolkit = new CqlToolkit(loggerFactory, cqlOpt.WithModelInfoFiles());
 
             if (!packOpt.ExitOnError)
                 cqlToolkit = cqlToolkit.SetIgnoreEnumerationExceptions();
@@ -217,7 +211,7 @@ public class CqlToFhirProgram
             if (opt.DllOutDir is not null)
             {
                 elmToolkit
-                    .CompileToAssemblies() // This is a no-op if the ElmToolkit has already compiled the ELM to assemblies
+                    .CompileToAssemblies() // A no-op while the ElmToolkit's artifacts are unchanged since its last compile
                     .SaveAssemblyBinariesToDirectory(
                         opt.DllOutDir,
                         opt.PdbOutDir ?? opt.DllOutDir,

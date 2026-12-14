@@ -11,16 +11,23 @@ namespace Hl7.Cql.Packager.Commands.Global;
 [UsedImplicitly]
 public sealed record GlobalCommand(string? Profile)
 {
+    private static readonly Option<string?> ProfileOption =
+        Option<string?>(
+            "--profile",
+            """
+            The name of the profile to use from the configuration file. e.g. {App}.{Profile}.appsettings.json.
+            This can be used to load different profiles, for example a name of a library set.
+            """
+        );
+
     public static readonly Option[] Options =
-        [
-            Option<string?>(
-                "--profile",
-                """
-                The name of the profile to use from the configuration file. e.g. {App}.{Profile}.appsettings.json.
-                This can be used to load different profiles, for example a name of a library set.
-                """
-            )
-        ];
+    [
+        ProfileOption,
+    ];
+
+    internal static GlobalCommand Bind(ParseResult parseResult) =>
+        new(
+            Profile: parseResult.GetValue(ProfileOption));
 
     public string Profile { get; init; } = CalcProfile(Profile);
 

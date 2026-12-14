@@ -9,7 +9,6 @@
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Primitives;
-using Hl7.Fhir.Model;
 using Element = Hl7.Cql.Elm.Element;
 
 namespace Hl7.Cql.Compiler;
@@ -24,7 +23,7 @@ partial class CodeBuilderContext
         bool throwIfNotFound = true)
     {
         if (element?.resultTypeSpecifier != null)
-            return TypeFor(element.resultTypeSpecifier);
+            return TypeFor(element.resultTypeSpecifier, throwIfNotFound);
 
         if (!string.IsNullOrWhiteSpace(element?.resultTypeName?.Name))
             return _typeResolver.ResolveType(element!.resultTypeName!.Name, throwIfNotFound);
@@ -73,44 +72,16 @@ partial class CodeBuilderContext
 
             case Property propertyExpression when !string.IsNullOrWhiteSpace(propertyExpression.path):
             {
-                Type? sourceType = null;
-                if (propertyExpression.source != null)
-                    sourceType = TypeFor(propertyExpression.source!, throwIfNotFound);
-                else if (propertyExpression.scope != null)
-                {
-                    var scope = GetScope(propertyExpression.scope);
-                    sourceType = scope.Item1.Type;
-                }
-                if (sourceType != null)
-                {
-                    var property = _typeResolver.GetProperty(sourceType, propertyExpression.path);
-
-                    // This is a temporary fix for the issue where the type the Firely SDK uses for a choice
-                    // property is `DataType`, whereas the type the CQL model uses is `object`.
-                    // Since GetProperty() cannot properly correct for this, we'll correct the type to `object` here.
-                    // Task https://github.com/FirelyTeam/firely-cql-sdk/issues/493 will clean this up.
-                    if (property != null)
-                        return property.PropertyType == typeof(DataType) ? typeof(object) : property.PropertyType;
-
-                    return typeof(object); // this is likely a choice
-                }
+                // The same resolution that emits the access (see CodeBuilderContext.PropertyPaths.cs):
+                // the path is walked segment by segment against the static type of the source and,
+                // where that type erases a choice, against the alternatives of the choice.
+                if (PropertyStaticValue(propertyExpression, throwIfNotFound) is { } value)
+                    return CqlTypeOf(value.Type);
                 break;
             }
 
-            case AliasRef aliasRef when !string.IsNullOrWhiteSpace(aliasRef.name):
-            {
-                var scope = GetScope(aliasRef.name);
-                return scope.Item1.Type;
-            }
-
-            case OperandRef operandRef when !string.IsNullOrWhiteSpace(operandRef.name):
-            {
-                CodeLocal? operand = null;
-                _operands?.TryGetValue(operandRef.name, out operand);
-                if (operand != null)
-                    return operand.Type;
-                break;
-            }
+            case Elm.AliasRef or Elm.OperandRef or Elm.QueryLetRef when ResolveReference((Elm.Expression)element) is { } reference:
+                return reference.Value.Type;
         }
 
         if (throwIfNotFound)
@@ -154,7 +125,7 @@ partial class CodeBuilderContext
             // ELM produced by some translators contains choice types whose alternatives are all
             // the same type (e.g. Choice<Condition, Condition>). In that case, use the single
             // distinct type so the generated code stays strongly typed instead of falling back
-            // to object (and late-bound property access).
+            // to object (and a dispatch over the alternatives for every property access).
             if (choice.choice is { Length: > 0 } choices)
             {
                 Type? singleType = null;

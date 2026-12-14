@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS153FHIRChlamydiaScreening", "1.0.000")]
 public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton<CMS153FHIRChlamydiaScreening_1_0_000>
 {
@@ -328,17 +328,17 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
         CqlValueSet a_ = this.Diagnoses_Used_to_Indicate_Sexual_Activity(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         CqlValueSet e_ = this.HIV(context);
         IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> g_ = context.Operators.Union<Condition>(d_ as IEnumerable<Condition>, f_ as IEnumerable<Condition>);
+        IEnumerable<Condition> g_ = context.Operators.Union<Condition>(d_, f_);
         IEnumerable<Condition> h_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, e_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> i_ = context.Operators.Union<Condition>(g_ as IEnumerable<Condition>, h_ as IEnumerable<Condition>);
+        IEnumerable<Condition> i_ = context.Operators.Union<Condition>(g_, h_);
         CqlValueSet j_ = this.Complications_of_Pregnancy__Childbirth_and_the_Puerperium(context);
         IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> l_ = context.Operators.Union<Condition>(i_ as IEnumerable<Condition>, k_ as IEnumerable<Condition>);
+        IEnumerable<Condition> l_ = context.Operators.Union<Condition>(i_, k_);
         IEnumerable<Condition> m_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-        IEnumerable<Condition> n_ = context.Operators.Union<Condition>(l_ as IEnumerable<Condition>, m_ as IEnumerable<Condition>);
+        IEnumerable<Condition> n_ = context.Operators.Union<Condition>(l_, m_);
         IEnumerable<Condition> o_ = Status_1_15_000.Instance.verified(context, n_);
 
         bool? p_(Condition SexualActivityDiagnosis) {
@@ -367,20 +367,23 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
             IEnumerable<Medication> j_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? k_(Medication M) {
-                object m_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object n_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> o_ = context.Operators.Split((string)n_, "/");
-                string p_ = context.Operators.Last<string>(o_);
-                bool? q_ = context.Operators.Equal(m_, p_);
-                CodeableConcept r_ = M?.Code;
-                CqlConcept s_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, r_);
-                CqlValueSet t_ = this.Contraceptive_Medications(context);
-                bool? u_ = context.Operators.ConceptInValueSet(s_, t_);
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                Id m_ = M?.IdElement;
+                string n_ = m_?.Value;
+                DataType o_ = MR?.Medication;
+                FhirString q_ = o_ is ResourceReference p_ ? p_.ReferenceElement : null;
+                string r_ = q_?.Value;
+                IEnumerable<string> s_ = context.Operators.Split(r_, "/");
+                string t_ = context.Operators.Last<string>(s_);
+                bool? u_ = context.Operators.Equal(n_, t_);
+                CodeableConcept v_ = M?.Code;
+                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
+                CqlValueSet x_ = this.Contraceptive_Medications(context);
+                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
+                bool? z_ = context.Operators.And(u_, y_);
+                return z_;
             }
 
-            bool? l_ = context.Operators.WhereAny<Medication>(j_, k_);
+            bool? l_ = context.Operators.AnyRelated<Medication>(j_, k_);
             return l_;
         }
 
@@ -391,17 +394,17 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
         IEnumerable<MedicationRequest> g_ = Status_1_15_000.Instance.isMedicationActive(context, f_);
 
         bool? h_(MedicationRequest ActiveContraceptives) {
-            CqlInterval<CqlDate> w_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveContraceptives);
-            CqlDate x_ = w_?.low;
-            CqlDateTime y_ = context.Operators.ConvertDateToDateTime(x_);
-            CqlDate z_ = w_?.high;
-            CqlDateTime aa_ = context.Operators.ConvertDateToDateTime(z_);
-            bool? ab_ = w_?.lowClosed;
-            bool? ac_ = w_?.highClosed;
-            CqlInterval<CqlDateTime> ad_ = context.Operators.Interval(y_, aa_, ab_, ac_);
-            CqlInterval<CqlDateTime> ae_ = this.Measurement_Period(context);
-            bool? af_ = context.Operators.Overlaps(ad_, ae_, (string)default);
-            return af_;
+            CqlInterval<CqlDate> aa_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, ActiveContraceptives);
+            CqlDate ab_ = aa_?.low;
+            CqlDateTime ac_ = context.Operators.ConvertDateToDateTime(ab_);
+            CqlDate ad_ = aa_?.high;
+            CqlDateTime ae_ = context.Operators.ConvertDateToDateTime(ad_);
+            bool? af_ = aa_?.lowClosed;
+            bool? ag_ = aa_?.highClosed;
+            CqlInterval<CqlDateTime> ah_ = context.Operators.Interval(ac_, ae_, af_, ag_);
+            CqlInterval<CqlDateTime> ai_ = this.Measurement_Period(context);
+            bool? aj_ = context.Operators.Overlaps(ah_, ai_, (string)default);
+            return aj_;
         }
 
         bool? i_ = context.Operators.WhereAny<MedicationRequest>(g_, h_);
@@ -423,20 +426,23 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
             IEnumerable<Medication> j_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? k_(Medication M) {
-                object m_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object n_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> o_ = context.Operators.Split((string)n_, "/");
-                string p_ = context.Operators.Last<string>(o_);
-                bool? q_ = context.Operators.Equal(m_, p_);
-                CodeableConcept r_ = M?.Code;
-                CqlConcept s_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, r_);
-                CqlValueSet t_ = this.Contraceptive_Medications(context);
-                bool? u_ = context.Operators.ConceptInValueSet(s_, t_);
-                bool? v_ = context.Operators.And(q_, u_);
-                return v_;
+                Id m_ = M?.IdElement;
+                string n_ = m_?.Value;
+                DataType o_ = MR?.Medication;
+                FhirString q_ = o_ is ResourceReference p_ ? p_.ReferenceElement : null;
+                string r_ = q_?.Value;
+                IEnumerable<string> s_ = context.Operators.Split(r_, "/");
+                string t_ = context.Operators.Last<string>(s_);
+                bool? u_ = context.Operators.Equal(n_, t_);
+                CodeableConcept v_ = M?.Code;
+                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
+                CqlValueSet x_ = this.Contraceptive_Medications(context);
+                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
+                bool? z_ = context.Operators.And(u_, y_);
+                return z_;
             }
 
-            bool? l_ = context.Operators.WhereAny<Medication>(j_, k_);
+            bool? l_ = context.Operators.AnyRelated<Medication>(j_, k_);
             return l_;
         }
 
@@ -447,12 +453,12 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
         IEnumerable<MedicationRequest> g_ = Status_1_15_000.Instance.isMedicationOrder(context, f_);
 
         bool? h_(MedicationRequest OrderedContraceptives) {
-            CqlInterval<CqlDateTime> w_ = this.Measurement_Period(context);
-            FhirDateTime x_ = OrderedContraceptives?.AuthoredOnElement;
-            CqlDateTime y_ = context.Operators.Convert<CqlDateTime>(x_);
-            CqlInterval<CqlDateTime> z_ = QICoreCommon_4_0_000.Instance.toInterval(context, y_);
-            bool? aa_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(w_, z_, "day");
-            return aa_;
+            CqlInterval<CqlDateTime> aa_ = this.Measurement_Period(context);
+            FhirDateTime ab_ = OrderedContraceptives?.AuthoredOnElement;
+            CqlDateTime ac_ = context.Operators.Convert<CqlDateTime>(ab_);
+            CqlInterval<CqlDateTime> ad_ = QICoreCommon_4_0_000.Instance.toInterval(context, ac_);
+            bool? ae_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(aa_, ad_, "day");
+            return ae_;
         }
 
         bool? i_ = context.Operators.WhereAny<MedicationRequest>(g_, h_);
@@ -638,34 +644,40 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
         int? h_ = context.Operators.CalculateAgeAt(d_, g_, "year");
         CqlInterval<int?> i_ = context.Operators.Interval(16, 24, true, true);
         bool? j_ = context.Operators.In<int?>(h_, i_, (string)default);
-        List<Extension> k_;
-        Patient ai_ = this.Patient(context);
-        bool aj_ = ai_ is DomainResource;
-        if (aj_)
-        {
-            Patient ak_ = this.Patient(context);
-            k_ = (ak_ as DomainResource).Extension;
-        }
-        else
-        {
-            k_ = default;
-        }
+        List<Extension> k_ = a_?.Extension;
 
         bool? l_(Extension @this) {
-            FhirUri al_ = @this?.UrlElement;
-            string am_ = FHIRHelpers_4_4_000.Instance.ToString(context, al_);
-            bool? an_ = context.Operators.Equal(am_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
-            return an_;
+            FhirUri ai_ = @this?.UrlElement;
+            string aj_ = FHIRHelpers_4_4_000.Instance.ToString(context, ai_);
+            bool? ak_ = context.Operators.Equal(aj_, "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex");
+            return ak_;
         }
 
 
-        DataType m_(Extension @this) {
-            DataType ao_ = @this?.Value;
-            return ao_;
+        object m_(Extension @this) {
+            DataType al_ = @this?.Value;
+            return al_ switch
+            {
+                Base64Binary am_ => context.Operators.Convert<string>(am_.Value),
+                FhirBoolean an_ => an_.Value,
+                ContactPoint ao_ => ao_.ValueElement,
+                Date ap_ => context.Operators.ConvertStringToDate(ap_.Value),
+                FhirDateTime aq_ => context.Operators.Convert<CqlDateTime>(aq_),
+                FhirDecimal ar_ => ar_.Value,
+                Identifier as_ => as_.ValueElement,
+                Instant at_ => context.Operators.Convert<CqlDateTime>(at_.Value),
+                Money au_ => au_.ValueElement,
+                Quantity av_ => av_.ValueElement,
+                Time aw_ => context.Operators.ConvertStringToTime(aw_.Value),
+                IValue<int?> ax_ => ax_.Value,
+                UsageContext ay_ => ay_.Value,
+                IValue<string> az_ => az_.Value,
+                _ => null,
+            };
         }
 
-        IEnumerable<DataType> n_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)k_, l_, m_);
-        DataType o_ = context.Operators.SingletonFrom<DataType>(n_);
+        IEnumerable<object> n_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)k_, l_, m_);
+        object o_ = context.Operators.SingletonFrom<object>(n_);
         bool? p_ = context.Operators.Equal(o_, "248152002");
         bool? q_ = context.Operators.And(j_, p_);
         IEnumerable<Encounter> r_ = this.Qualifying_Encounters(context);
@@ -737,7 +749,7 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
                 return af_;
             }
 
-            bool? r_ = context.Operators.WhereAny<ServiceRequest>(p_, q_);
+            bool? r_ = context.Operators.AnyRelated<ServiceRequest>(p_, q_);
             return r_;
         }
 
@@ -761,20 +773,23 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
                 IEnumerable<Medication> au_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? av_(Medication M) {
-                    object ax_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object ay_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> az_ = context.Operators.Split((string)ay_, "/");
-                    string ba_ = context.Operators.Last<string>(az_);
-                    bool? bb_ = context.Operators.Equal(ax_, ba_);
-                    CodeableConcept bc_ = M?.Code;
-                    CqlConcept bd_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bc_);
-                    CqlValueSet be_ = this.Isotretinoin(context);
-                    bool? bf_ = context.Operators.ConceptInValueSet(bd_, be_);
-                    bool? bg_ = context.Operators.And(bb_, bf_);
-                    return bg_;
+                    Id ax_ = M?.IdElement;
+                    string ay_ = ax_?.Value;
+                    DataType az_ = MR?.Medication;
+                    FhirString bb_ = az_ is ResourceReference ba_ ? ba_.ReferenceElement : null;
+                    string bc_ = bb_?.Value;
+                    IEnumerable<string> bd_ = context.Operators.Split(bc_, "/");
+                    string be_ = context.Operators.Last<string>(bd_);
+                    bool? bf_ = context.Operators.Equal(ay_, be_);
+                    CodeableConcept bg_ = M?.Code;
+                    CqlConcept bh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bg_);
+                    CqlValueSet bi_ = this.Isotretinoin(context);
+                    bool? bj_ = context.Operators.ConceptInValueSet(bh_, bi_);
+                    bool? bk_ = context.Operators.And(bf_, bj_);
+                    return bk_;
                 }
 
-                bool? aw_ = context.Operators.WhereAny<Medication>(au_, av_);
+                bool? aw_ = context.Operators.AnyRelated<Medication>(au_, av_);
                 return aw_;
             }
 
@@ -785,36 +800,36 @@ public partial class CMS153FHIRChlamydiaScreening_1_0_000 : ILibrary, ISingleton
             IEnumerable<MedicationRequest> ar_ = Status_1_15_000.Instance.isMedicationOrder(context, aq_);
 
             bool? as_(MedicationRequest AccutaneOrder) {
-                FhirDateTime bh_ = AccutaneOrder?.AuthoredOnElement;
-                CqlDateTime bi_ = context.Operators.Convert<CqlDateTime>(bh_);
-                CqlInterval<CqlDateTime> bj_ = QICoreCommon_4_0_000.Instance.toInterval(context, bi_);
-                CqlDateTime bk_ = context.Operators.Start(bj_);
-                FhirDateTime bl_ = PregnancyTestOrder?.AuthoredOnElement;
+                FhirDateTime bl_ = AccutaneOrder?.AuthoredOnElement;
                 CqlDateTime bm_ = context.Operators.Convert<CqlDateTime>(bl_);
                 CqlInterval<CqlDateTime> bn_ = QICoreCommon_4_0_000.Instance.toInterval(context, bm_);
-                CqlDateTime bo_ = context.Operators.End(bn_);
-                CqlQuantity bp_ = context.Operators.Quantity(6m, "days");
-                CqlDateTime bq_ = context.Operators.Add(bo_, bp_);
-                CqlInterval<CqlDateTime> br_ = context.Operators.Interval(bo_, bq_, true, true);
-                bool? bs_ = context.Operators.In<CqlDateTime>(bk_, br_, "day");
-                bool? bt_ = context.Operators.Not((bool?)(bo_ is null));
-                bool? bu_ = context.Operators.And(bs_, bt_);
-                return bu_;
+                CqlDateTime bo_ = context.Operators.Start(bn_);
+                FhirDateTime bp_ = PregnancyTestOrder?.AuthoredOnElement;
+                CqlDateTime bq_ = context.Operators.Convert<CqlDateTime>(bp_);
+                CqlInterval<CqlDateTime> br_ = QICoreCommon_4_0_000.Instance.toInterval(context, bq_);
+                CqlDateTime bs_ = context.Operators.End(br_);
+                CqlQuantity bt_ = context.Operators.Quantity(6m, "days");
+                CqlDateTime bu_ = context.Operators.Add(bs_, bt_);
+                CqlInterval<CqlDateTime> bv_ = context.Operators.Interval(bs_, bu_, true, true);
+                bool? bw_ = context.Operators.In<CqlDateTime>(bo_, bv_, "day");
+                bool? bx_ = context.Operators.Not((bool?)(bs_ is null));
+                bool? by_ = context.Operators.And(bw_, bx_);
+                return by_;
             }
 
-            bool? at_ = context.Operators.WhereAny<MedicationRequest>(ar_, as_);
+            bool? at_ = context.Operators.AnyRelated<MedicationRequest>(ar_, as_);
             return at_;
         }
 
         IEnumerable<ServiceRequest> i_ = context.Operators.Where<ServiceRequest>(c_, h_);
 
         bool? j_(ServiceRequest PregnancyTestOrder) {
-            CqlInterval<CqlDateTime> bv_ = this.Measurement_Period(context);
-            FhirDateTime bw_ = PregnancyTestOrder?.AuthoredOnElement;
-            CqlDateTime bx_ = context.Operators.Convert<CqlDateTime>(bw_);
-            CqlInterval<CqlDateTime> by_ = QICoreCommon_4_0_000.Instance.toInterval(context, bx_);
-            bool? bz_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(bv_, by_, (string)default);
-            return bz_;
+            CqlInterval<CqlDateTime> bz_ = this.Measurement_Period(context);
+            FhirDateTime ca_ = PregnancyTestOrder?.AuthoredOnElement;
+            CqlDateTime cb_ = context.Operators.Convert<CqlDateTime>(ca_);
+            CqlInterval<CqlDateTime> cc_ = QICoreCommon_4_0_000.Instance.toInterval(context, cb_);
+            bool? cd_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(bz_, cc_, (string)default);
+            return cd_;
         }
 
         IEnumerable<ServiceRequest> k_ = context.Operators.Where<ServiceRequest>(i_, j_);

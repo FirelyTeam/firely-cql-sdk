@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS156FHIRHighRiskMedsElderly", "1.0.000")]
 public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleton<CMS156FHIRHighRiskMedsElderly_1_0_000>
 {
@@ -499,7 +499,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
                 return ar_;
             }
 
-            bool? h_ = context.Operators.WhereAny<MedicationRequest>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<MedicationRequest>(f_, g_);
             return h_;
         }
 
@@ -524,20 +524,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> dx_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? dy_(Medication M) {
-                object ea_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object eb_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ec_ = context.Operators.Split((string)eb_, "/");
-                string ed_ = context.Operators.Last<string>(ec_);
-                bool? ee_ = context.Operators.Equal(ea_, ed_);
-                CodeableConcept ef_ = M?.Code;
-                CqlConcept eg_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ef_);
-                CqlValueSet eh_ = this.Potentially_Harmful_Antihistamines_for_Older_Adults(context);
-                bool? ei_ = context.Operators.ConceptInValueSet(eg_, eh_);
-                bool? ej_ = context.Operators.And(ee_, ei_);
-                return ej_;
+                Id ea_ = M?.IdElement;
+                string eb_ = ea_?.Value;
+                DataType ec_ = MR?.Medication;
+                FhirString ee_ = ec_ is ResourceReference ed_ ? ed_.ReferenceElement : null;
+                string ef_ = ee_?.Value;
+                IEnumerable<string> eg_ = context.Operators.Split(ef_, "/");
+                string eh_ = context.Operators.Last<string>(eg_);
+                bool? ei_ = context.Operators.Equal(eb_, eh_);
+                CodeableConcept ej_ = M?.Code;
+                CqlConcept ek_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ej_);
+                CqlValueSet el_ = this.Potentially_Harmful_Antihistamines_for_Older_Adults(context);
+                bool? em_ = context.Operators.ConceptInValueSet(ek_, el_);
+                bool? en_ = context.Operators.And(ei_, em_);
+                return en_;
             }
 
-            bool? dz_ = context.Operators.WhereAny<Medication>(dx_, dy_);
+            bool? dz_ = context.Operators.AnyRelated<Medication>(dx_, dy_);
             return dz_;
         }
 
@@ -548,24 +551,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> g_ = this.moreThanOneOrder(context, f_);
 
         bool? h_(MedicationRequest MR) {
-            IEnumerable<Medication> ek_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> eo_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? el_(Medication M) {
-                object en_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object eo_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ep_ = context.Operators.Split((string)eo_, "/");
-                string eq_ = context.Operators.Last<string>(ep_);
-                bool? er_ = context.Operators.Equal(en_, eq_);
-                CodeableConcept es_ = M?.Code;
-                CqlConcept et_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, es_);
-                CqlValueSet eu_ = this.Potentially_Harmful_Antiparkinsonian_Agents_for_Older_Adults(context);
-                bool? ev_ = context.Operators.ConceptInValueSet(et_, eu_);
-                bool? ew_ = context.Operators.And(er_, ev_);
-                return ew_;
+            bool? ep_(Medication M) {
+                Id er_ = M?.IdElement;
+                string es_ = er_?.Value;
+                DataType et_ = MR?.Medication;
+                FhirString ev_ = et_ is ResourceReference eu_ ? eu_.ReferenceElement : null;
+                string ew_ = ev_?.Value;
+                IEnumerable<string> ex_ = context.Operators.Split(ew_, "/");
+                string ey_ = context.Operators.Last<string>(ex_);
+                bool? ez_ = context.Operators.Equal(es_, ey_);
+                CodeableConcept fa_ = M?.Code;
+                CqlConcept fb_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, fa_);
+                CqlValueSet fc_ = this.Potentially_Harmful_Antiparkinsonian_Agents_for_Older_Adults(context);
+                bool? fd_ = context.Operators.ConceptInValueSet(fb_, fc_);
+                bool? fe_ = context.Operators.And(ez_, fd_);
+                return fe_;
             }
 
-            bool? em_ = context.Operators.WhereAny<Medication>(ek_, el_);
-            return em_;
+            bool? eq_ = context.Operators.AnyRelated<Medication>(eo_, ep_);
+            return eq_;
         }
 
         IEnumerable<MedicationRequest> i_ = context.Operators.Where<MedicationRequest>(a_, h_);
@@ -576,24 +582,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> n_ = context.Operators.Union<MedicationRequest>(g_, m_);
 
         bool? o_(MedicationRequest MR) {
-            IEnumerable<Medication> ex_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ff_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? ey_(Medication M) {
-                object fa_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object fb_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> fc_ = context.Operators.Split((string)fb_, "/");
-                string fd_ = context.Operators.Last<string>(fc_);
-                bool? fe_ = context.Operators.Equal(fa_, fd_);
-                CodeableConcept ff_ = M?.Code;
-                CqlConcept fg_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ff_);
-                CqlValueSet fh_ = this.Potentially_Harmful_Gastrointestinal_Antispasmodics_for_Older_Adults(context);
-                bool? fi_ = context.Operators.ConceptInValueSet(fg_, fh_);
-                bool? fj_ = context.Operators.And(fe_, fi_);
-                return fj_;
+            bool? fg_(Medication M) {
+                Id fi_ = M?.IdElement;
+                string fj_ = fi_?.Value;
+                DataType fk_ = MR?.Medication;
+                FhirString fm_ = fk_ is ResourceReference fl_ ? fl_.ReferenceElement : null;
+                string fn_ = fm_?.Value;
+                IEnumerable<string> fo_ = context.Operators.Split(fn_, "/");
+                string fp_ = context.Operators.Last<string>(fo_);
+                bool? fq_ = context.Operators.Equal(fj_, fp_);
+                CodeableConcept fr_ = M?.Code;
+                CqlConcept fs_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, fr_);
+                CqlValueSet ft_ = this.Potentially_Harmful_Gastrointestinal_Antispasmodics_for_Older_Adults(context);
+                bool? fu_ = context.Operators.ConceptInValueSet(fs_, ft_);
+                bool? fv_ = context.Operators.And(fq_, fu_);
+                return fv_;
             }
 
-            bool? ez_ = context.Operators.WhereAny<Medication>(ex_, ey_);
-            return ez_;
+            bool? fh_ = context.Operators.AnyRelated<Medication>(ff_, fg_);
+            return fh_;
         }
 
         IEnumerable<MedicationRequest> p_ = context.Operators.Where<MedicationRequest>(a_, o_);
@@ -603,24 +612,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> t_ = this.moreThanOneOrder(context, s_);
 
         bool? u_(MedicationRequest MR) {
-            IEnumerable<Medication> fk_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> fw_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? fl_(Medication M) {
-                object fn_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object fo_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> fp_ = context.Operators.Split((string)fo_, "/");
-                string fq_ = context.Operators.Last<string>(fp_);
-                bool? fr_ = context.Operators.Equal(fn_, fq_);
-                CodeableConcept fs_ = M?.Code;
-                CqlConcept ft_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, fs_);
-                CqlValueSet fu_ = this.Dipyridamole_Medications(context);
-                bool? fv_ = context.Operators.ConceptInValueSet(ft_, fu_);
-                bool? fw_ = context.Operators.And(fr_, fv_);
-                return fw_;
+            bool? fx_(Medication M) {
+                Id fz_ = M?.IdElement;
+                string ga_ = fz_?.Value;
+                DataType gb_ = MR?.Medication;
+                FhirString gd_ = gb_ is ResourceReference gc_ ? gc_.ReferenceElement : null;
+                string ge_ = gd_?.Value;
+                IEnumerable<string> gf_ = context.Operators.Split(ge_, "/");
+                string gg_ = context.Operators.Last<string>(gf_);
+                bool? gh_ = context.Operators.Equal(ga_, gg_);
+                CodeableConcept gi_ = M?.Code;
+                CqlConcept gj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, gi_);
+                CqlValueSet gk_ = this.Dipyridamole_Medications(context);
+                bool? gl_ = context.Operators.ConceptInValueSet(gj_, gk_);
+                bool? gm_ = context.Operators.And(gh_, gl_);
+                return gm_;
             }
 
-            bool? fm_ = context.Operators.WhereAny<Medication>(fk_, fl_);
-            return fm_;
+            bool? fy_ = context.Operators.AnyRelated<Medication>(fw_, fx_);
+            return fy_;
         }
 
         IEnumerable<MedicationRequest> v_ = context.Operators.Where<MedicationRequest>(a_, u_);
@@ -632,24 +644,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> ab_ = context.Operators.Union<MedicationRequest>(n_, aa_);
 
         bool? ac_(MedicationRequest MR) {
-            IEnumerable<Medication> fx_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> gn_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? fy_(Medication M) {
-                object ga_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object gb_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> gc_ = context.Operators.Split((string)gb_, "/");
-                string gd_ = context.Operators.Last<string>(gc_);
-                bool? ge_ = context.Operators.Equal(ga_, gd_);
-                CodeableConcept gf_ = M?.Code;
-                CqlConcept gg_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, gf_);
-                CqlValueSet gh_ = this.Guanfacine_Medications(context);
-                bool? gi_ = context.Operators.ConceptInValueSet(gg_, gh_);
-                bool? gj_ = context.Operators.And(ge_, gi_);
-                return gj_;
+            bool? go_(Medication M) {
+                Id gq_ = M?.IdElement;
+                string gr_ = gq_?.Value;
+                DataType gs_ = MR?.Medication;
+                FhirString gu_ = gs_ is ResourceReference gt_ ? gt_.ReferenceElement : null;
+                string gv_ = gu_?.Value;
+                IEnumerable<string> gw_ = context.Operators.Split(gv_, "/");
+                string gx_ = context.Operators.Last<string>(gw_);
+                bool? gy_ = context.Operators.Equal(gr_, gx_);
+                CodeableConcept gz_ = M?.Code;
+                CqlConcept ha_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, gz_);
+                CqlValueSet hb_ = this.Guanfacine_Medications(context);
+                bool? hc_ = context.Operators.ConceptInValueSet(ha_, hb_);
+                bool? hd_ = context.Operators.And(gy_, hc_);
+                return hd_;
             }
 
-            bool? fz_ = context.Operators.WhereAny<Medication>(fx_, fy_);
-            return fz_;
+            bool? gp_ = context.Operators.AnyRelated<Medication>(gn_, go_);
+            return gp_;
         }
 
         IEnumerable<MedicationRequest> ad_ = context.Operators.Where<MedicationRequest>(a_, ac_);
@@ -659,24 +674,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> ah_ = this.moreThanOneOrder(context, ag_);
 
         bool? ai_(MedicationRequest MR) {
-            IEnumerable<Medication> gk_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> he_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? gl_(Medication M) {
-                object gn_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object go_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> gp_ = context.Operators.Split((string)go_, "/");
-                string gq_ = context.Operators.Last<string>(gp_);
-                bool? gr_ = context.Operators.Equal(gn_, gq_);
-                CodeableConcept gs_ = M?.Code;
-                CqlConcept gt_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, gs_);
-                CqlValueSet gu_ = this.Nifedipine_Medications(context);
-                bool? gv_ = context.Operators.ConceptInValueSet(gt_, gu_);
-                bool? gw_ = context.Operators.And(gr_, gv_);
-                return gw_;
+            bool? hf_(Medication M) {
+                Id hh_ = M?.IdElement;
+                string hi_ = hh_?.Value;
+                DataType hj_ = MR?.Medication;
+                FhirString hl_ = hj_ is ResourceReference hk_ ? hk_.ReferenceElement : null;
+                string hm_ = hl_?.Value;
+                IEnumerable<string> hn_ = context.Operators.Split(hm_, "/");
+                string ho_ = context.Operators.Last<string>(hn_);
+                bool? hp_ = context.Operators.Equal(hi_, ho_);
+                CodeableConcept hq_ = M?.Code;
+                CqlConcept hr_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, hq_);
+                CqlValueSet hs_ = this.Nifedipine_Medications(context);
+                bool? ht_ = context.Operators.ConceptInValueSet(hr_, hs_);
+                bool? hu_ = context.Operators.And(hp_, ht_);
+                return hu_;
             }
 
-            bool? gm_ = context.Operators.WhereAny<Medication>(gk_, gl_);
-            return gm_;
+            bool? hg_ = context.Operators.AnyRelated<Medication>(he_, hf_);
+            return hg_;
         }
 
         IEnumerable<MedicationRequest> aj_ = context.Operators.Where<MedicationRequest>(a_, ai_);
@@ -688,24 +706,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> ap_ = context.Operators.Union<MedicationRequest>(ab_, ao_);
 
         bool? aq_(MedicationRequest MR) {
-            IEnumerable<Medication> gx_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> hv_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? gy_(Medication M) {
-                object ha_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object hb_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> hc_ = context.Operators.Split((string)hb_, "/");
-                string hd_ = context.Operators.Last<string>(hc_);
-                bool? he_ = context.Operators.Equal(ha_, hd_);
-                CodeableConcept hf_ = M?.Code;
-                CqlConcept hg_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, hf_);
-                CqlValueSet hh_ = this.Potentially_Harmful_Antidepressants_for_Older_Adults(context);
-                bool? hi_ = context.Operators.ConceptInValueSet(hg_, hh_);
-                bool? hj_ = context.Operators.And(he_, hi_);
-                return hj_;
+            bool? hw_(Medication M) {
+                Id hy_ = M?.IdElement;
+                string hz_ = hy_?.Value;
+                DataType ia_ = MR?.Medication;
+                FhirString ic_ = ia_ is ResourceReference ib_ ? ib_.ReferenceElement : null;
+                string id_ = ic_?.Value;
+                IEnumerable<string> ie_ = context.Operators.Split(id_, "/");
+                string if_ = context.Operators.Last<string>(ie_);
+                bool? ig_ = context.Operators.Equal(hz_, if_);
+                CodeableConcept ih_ = M?.Code;
+                CqlConcept ii_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ih_);
+                CqlValueSet ij_ = this.Potentially_Harmful_Antidepressants_for_Older_Adults(context);
+                bool? ik_ = context.Operators.ConceptInValueSet(ii_, ij_);
+                bool? il_ = context.Operators.And(ig_, ik_);
+                return il_;
             }
 
-            bool? gz_ = context.Operators.WhereAny<Medication>(gx_, gy_);
-            return gz_;
+            bool? hx_ = context.Operators.AnyRelated<Medication>(hv_, hw_);
+            return hx_;
         }
 
         IEnumerable<MedicationRequest> ar_ = context.Operators.Where<MedicationRequest>(a_, aq_);
@@ -715,24 +736,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> av_ = this.moreThanOneOrder(context, au_);
 
         bool? aw_(MedicationRequest MR) {
-            IEnumerable<Medication> hk_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> im_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? hl_(Medication M) {
-                object hn_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ho_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> hp_ = context.Operators.Split((string)ho_, "/");
-                string hq_ = context.Operators.Last<string>(hp_);
-                bool? hr_ = context.Operators.Equal(hn_, hq_);
-                CodeableConcept hs_ = M?.Code;
-                CqlConcept ht_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, hs_);
-                CqlValueSet hu_ = this.Potentially_Harmful_Barbiturates_for_Older_Adults(context);
-                bool? hv_ = context.Operators.ConceptInValueSet(ht_, hu_);
-                bool? hw_ = context.Operators.And(hr_, hv_);
-                return hw_;
+            bool? in_(Medication M) {
+                Id ip_ = M?.IdElement;
+                string iq_ = ip_?.Value;
+                DataType ir_ = MR?.Medication;
+                FhirString it_ = ir_ is ResourceReference is_ ? is_.ReferenceElement : null;
+                string iu_ = it_?.Value;
+                IEnumerable<string> iv_ = context.Operators.Split(iu_, "/");
+                string iw_ = context.Operators.Last<string>(iv_);
+                bool? ix_ = context.Operators.Equal(iq_, iw_);
+                CodeableConcept iy_ = M?.Code;
+                CqlConcept iz_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, iy_);
+                CqlValueSet ja_ = this.Potentially_Harmful_Barbiturates_for_Older_Adults(context);
+                bool? jb_ = context.Operators.ConceptInValueSet(iz_, ja_);
+                bool? jc_ = context.Operators.And(ix_, jb_);
+                return jc_;
             }
 
-            bool? hm_ = context.Operators.WhereAny<Medication>(hk_, hl_);
-            return hm_;
+            bool? io_ = context.Operators.AnyRelated<Medication>(im_, in_);
+            return io_;
         }
 
         IEnumerable<MedicationRequest> ax_ = context.Operators.Where<MedicationRequest>(a_, aw_);
@@ -744,25 +768,28 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> bd_ = context.Operators.Union<MedicationRequest>(ap_, bc_);
 
         bool? be_(MedicationRequest MR) {
-            IEnumerable<Medication> hx_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> jd_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? hy_(Medication M) {
-                object ia_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ib_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ic_ = context.Operators.Split((string)ib_, "/");
-                string id_ = context.Operators.Last<string>(ic_);
-                bool? ie_ = context.Operators.Equal(ia_, id_);
-                CodeableConcept if_ = M?.Code;
-                CqlConcept ig_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, if_);
-                CqlCode ih_ = this.ergoloid_mesylates__USP_1_MG_Oral_Tablet(context);
-                CqlConcept ii_ = context.Operators.ConvertCodeToConcept(ih_);
-                bool? ij_ = context.Operators.Equivalent(ig_, ii_);
-                bool? ik_ = context.Operators.And(ie_, ij_);
-                return ik_;
+            bool? je_(Medication M) {
+                Id jg_ = M?.IdElement;
+                string jh_ = jg_?.Value;
+                DataType ji_ = MR?.Medication;
+                FhirString jk_ = ji_ is ResourceReference jj_ ? jj_.ReferenceElement : null;
+                string jl_ = jk_?.Value;
+                IEnumerable<string> jm_ = context.Operators.Split(jl_, "/");
+                string jn_ = context.Operators.Last<string>(jm_);
+                bool? jo_ = context.Operators.Equal(jh_, jn_);
+                CodeableConcept jp_ = M?.Code;
+                CqlConcept jq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, jp_);
+                CqlCode jr_ = this.ergoloid_mesylates__USP_1_MG_Oral_Tablet(context);
+                CqlConcept js_ = context.Operators.ConvertCodeToConcept(jr_);
+                bool? jt_ = context.Operators.Equivalent(jq_, js_);
+                bool? ju_ = context.Operators.And(jo_, jt_);
+                return ju_;
             }
 
-            bool? hz_ = context.Operators.WhereAny<Medication>(hx_, hy_);
-            return hz_;
+            bool? jf_ = context.Operators.AnyRelated<Medication>(jd_, je_);
+            return jf_;
         }
 
         IEnumerable<MedicationRequest> bf_ = context.Operators.Where<MedicationRequest>(a_, be_);
@@ -773,24 +800,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> bk_ = this.moreThanOneOrder(context, bj_);
 
         bool? bl_(MedicationRequest MR) {
-            IEnumerable<Medication> il_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> jv_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? im_(Medication M) {
-                object io_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ip_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> iq_ = context.Operators.Split((string)ip_, "/");
-                string ir_ = context.Operators.Last<string>(iq_);
-                bool? is_ = context.Operators.Equal(io_, ir_);
-                CodeableConcept it_ = M?.Code;
-                CqlConcept iu_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, it_);
-                CqlValueSet iv_ = this.Meprobamate_Medications(context);
-                bool? iw_ = context.Operators.ConceptInValueSet(iu_, iv_);
-                bool? ix_ = context.Operators.And(is_, iw_);
-                return ix_;
+            bool? jw_(Medication M) {
+                Id jy_ = M?.IdElement;
+                string jz_ = jy_?.Value;
+                DataType ka_ = MR?.Medication;
+                FhirString kc_ = ka_ is ResourceReference kb_ ? kb_.ReferenceElement : null;
+                string kd_ = kc_?.Value;
+                IEnumerable<string> ke_ = context.Operators.Split(kd_, "/");
+                string kf_ = context.Operators.Last<string>(ke_);
+                bool? kg_ = context.Operators.Equal(jz_, kf_);
+                CodeableConcept kh_ = M?.Code;
+                CqlConcept ki_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, kh_);
+                CqlValueSet kj_ = this.Meprobamate_Medications(context);
+                bool? kk_ = context.Operators.ConceptInValueSet(ki_, kj_);
+                bool? kl_ = context.Operators.And(kg_, kk_);
+                return kl_;
             }
 
-            bool? in_ = context.Operators.WhereAny<Medication>(il_, im_);
-            return in_;
+            bool? jx_ = context.Operators.AnyRelated<Medication>(jv_, jw_);
+            return jx_;
         }
 
         IEnumerable<MedicationRequest> bm_ = context.Operators.Where<MedicationRequest>(a_, bl_);
@@ -802,24 +832,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> bs_ = context.Operators.Union<MedicationRequest>(bd_, br_);
 
         bool? bt_(MedicationRequest MR) {
-            IEnumerable<Medication> iy_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> km_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? iz_(Medication M) {
-                object jb_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object jc_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> jd_ = context.Operators.Split((string)jc_, "/");
-                string je_ = context.Operators.Last<string>(jd_);
-                bool? jf_ = context.Operators.Equal(jb_, je_);
-                CodeableConcept jg_ = M?.Code;
-                CqlConcept jh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, jg_);
-                CqlValueSet ji_ = this.Potentially_Harmful_Estrogens_for_Older_Adults(context);
-                bool? jj_ = context.Operators.ConceptInValueSet(jh_, ji_);
-                bool? jk_ = context.Operators.And(jf_, jj_);
-                return jk_;
+            bool? kn_(Medication M) {
+                Id kp_ = M?.IdElement;
+                string kq_ = kp_?.Value;
+                DataType kr_ = MR?.Medication;
+                FhirString kt_ = kr_ is ResourceReference ks_ ? ks_.ReferenceElement : null;
+                string ku_ = kt_?.Value;
+                IEnumerable<string> kv_ = context.Operators.Split(ku_, "/");
+                string kw_ = context.Operators.Last<string>(kv_);
+                bool? kx_ = context.Operators.Equal(kq_, kw_);
+                CodeableConcept ky_ = M?.Code;
+                CqlConcept kz_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ky_);
+                CqlValueSet la_ = this.Potentially_Harmful_Estrogens_for_Older_Adults(context);
+                bool? lb_ = context.Operators.ConceptInValueSet(kz_, la_);
+                bool? lc_ = context.Operators.And(kx_, lb_);
+                return lc_;
             }
 
-            bool? ja_ = context.Operators.WhereAny<Medication>(iy_, iz_);
-            return ja_;
+            bool? ko_ = context.Operators.AnyRelated<Medication>(km_, kn_);
+            return ko_;
         }
 
         IEnumerable<MedicationRequest> bu_ = context.Operators.Where<MedicationRequest>(a_, bt_);
@@ -829,24 +862,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> by_ = this.moreThanOneOrder(context, bx_);
 
         bool? bz_(MedicationRequest MR) {
-            IEnumerable<Medication> jl_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ld_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? jm_(Medication M) {
-                object jo_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object jp_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> jq_ = context.Operators.Split((string)jp_, "/");
-                string jr_ = context.Operators.Last<string>(jq_);
-                bool? js_ = context.Operators.Equal(jo_, jr_);
-                CodeableConcept jt_ = M?.Code;
-                CqlConcept ju_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, jt_);
-                CqlValueSet jv_ = this.Potentially_Harmful_Sulfonylureas_for_Older_Adults(context);
-                bool? jw_ = context.Operators.ConceptInValueSet(ju_, jv_);
-                bool? jx_ = context.Operators.And(js_, jw_);
-                return jx_;
+            bool? le_(Medication M) {
+                Id lg_ = M?.IdElement;
+                string lh_ = lg_?.Value;
+                DataType li_ = MR?.Medication;
+                FhirString lk_ = li_ is ResourceReference lj_ ? lj_.ReferenceElement : null;
+                string ll_ = lk_?.Value;
+                IEnumerable<string> lm_ = context.Operators.Split(ll_, "/");
+                string ln_ = context.Operators.Last<string>(lm_);
+                bool? lo_ = context.Operators.Equal(lh_, ln_);
+                CodeableConcept lp_ = M?.Code;
+                CqlConcept lq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, lp_);
+                CqlValueSet lr_ = this.Potentially_Harmful_Sulfonylureas_for_Older_Adults(context);
+                bool? ls_ = context.Operators.ConceptInValueSet(lq_, lr_);
+                bool? lt_ = context.Operators.And(lo_, ls_);
+                return lt_;
             }
 
-            bool? jn_ = context.Operators.WhereAny<Medication>(jl_, jm_);
-            return jn_;
+            bool? lf_ = context.Operators.AnyRelated<Medication>(ld_, le_);
+            return lf_;
         }
 
         IEnumerable<MedicationRequest> ca_ = context.Operators.Where<MedicationRequest>(a_, bz_);
@@ -858,24 +894,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> cg_ = context.Operators.Union<MedicationRequest>(bs_, cf_);
 
         bool? ch_(MedicationRequest MR) {
-            IEnumerable<Medication> jy_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> lu_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? jz_(Medication M) {
-                object kb_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object kc_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> kd_ = context.Operators.Split((string)kc_, "/");
-                string ke_ = context.Operators.Last<string>(kd_);
-                bool? kf_ = context.Operators.Equal(kb_, ke_);
-                CodeableConcept kg_ = M?.Code;
-                CqlConcept kh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, kg_);
-                CqlValueSet ki_ = this.Desiccated_Thyroid_Medications(context);
-                bool? kj_ = context.Operators.ConceptInValueSet(kh_, ki_);
-                bool? kk_ = context.Operators.And(kf_, kj_);
-                return kk_;
+            bool? lv_(Medication M) {
+                Id lx_ = M?.IdElement;
+                string ly_ = lx_?.Value;
+                DataType lz_ = MR?.Medication;
+                FhirString mb_ = lz_ is ResourceReference ma_ ? ma_.ReferenceElement : null;
+                string mc_ = mb_?.Value;
+                IEnumerable<string> md_ = context.Operators.Split(mc_, "/");
+                string me_ = context.Operators.Last<string>(md_);
+                bool? mf_ = context.Operators.Equal(ly_, me_);
+                CodeableConcept mg_ = M?.Code;
+                CqlConcept mh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, mg_);
+                CqlValueSet mi_ = this.Desiccated_Thyroid_Medications(context);
+                bool? mj_ = context.Operators.ConceptInValueSet(mh_, mi_);
+                bool? mk_ = context.Operators.And(mf_, mj_);
+                return mk_;
             }
 
-            bool? ka_ = context.Operators.WhereAny<Medication>(jy_, jz_);
-            return ka_;
+            bool? lw_ = context.Operators.AnyRelated<Medication>(lu_, lv_);
+            return lw_;
         }
 
         IEnumerable<MedicationRequest> ci_ = context.Operators.Where<MedicationRequest>(a_, ch_);
@@ -885,24 +924,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> cm_ = this.moreThanOneOrder(context, cl_);
 
         bool? cn_(MedicationRequest MR) {
-            IEnumerable<Medication> kl_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ml_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? km_(Medication M) {
-                object ko_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object kp_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> kq_ = context.Operators.Split((string)kp_, "/");
-                string kr_ = context.Operators.Last<string>(kq_);
-                bool? ks_ = context.Operators.Equal(ko_, kr_);
-                CodeableConcept kt_ = M?.Code;
-                CqlConcept ku_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, kt_);
-                CqlValueSet kv_ = this.Potentially_Harmful_Nonbenzodiazepine_Hypnotics_for_Older_Adults(context);
-                bool? kw_ = context.Operators.ConceptInValueSet(ku_, kv_);
-                bool? kx_ = context.Operators.And(ks_, kw_);
-                return kx_;
+            bool? mm_(Medication M) {
+                Id mo_ = M?.IdElement;
+                string mp_ = mo_?.Value;
+                DataType mq_ = MR?.Medication;
+                FhirString ms_ = mq_ is ResourceReference mr_ ? mr_.ReferenceElement : null;
+                string mt_ = ms_?.Value;
+                IEnumerable<string> mu_ = context.Operators.Split(mt_, "/");
+                string mv_ = context.Operators.Last<string>(mu_);
+                bool? mw_ = context.Operators.Equal(mp_, mv_);
+                CodeableConcept mx_ = M?.Code;
+                CqlConcept my_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, mx_);
+                CqlValueSet mz_ = this.Potentially_Harmful_Nonbenzodiazepine_Hypnotics_for_Older_Adults(context);
+                bool? na_ = context.Operators.ConceptInValueSet(my_, mz_);
+                bool? nb_ = context.Operators.And(mw_, na_);
+                return nb_;
             }
 
-            bool? kn_ = context.Operators.WhereAny<Medication>(kl_, km_);
-            return kn_;
+            bool? mn_ = context.Operators.AnyRelated<Medication>(ml_, mm_);
+            return mn_;
         }
 
         IEnumerable<MedicationRequest> co_ = context.Operators.Where<MedicationRequest>(a_, cn_);
@@ -914,24 +956,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> cu_ = context.Operators.Union<MedicationRequest>(cg_, ct_);
 
         bool? cv_(MedicationRequest MR) {
-            IEnumerable<Medication> ky_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> nc_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? kz_(Medication M) {
-                object lb_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object lc_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ld_ = context.Operators.Split((string)lc_, "/");
-                string le_ = context.Operators.Last<string>(ld_);
-                bool? lf_ = context.Operators.Equal(lb_, le_);
-                CodeableConcept lg_ = M?.Code;
-                CqlConcept lh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, lg_);
-                CqlValueSet li_ = this.Potentially_Harmful_Skeletal_Muscle_Relaxants_for_Older_Adults(context);
-                bool? lj_ = context.Operators.ConceptInValueSet(lh_, li_);
-                bool? lk_ = context.Operators.And(lf_, lj_);
-                return lk_;
+            bool? nd_(Medication M) {
+                Id nf_ = M?.IdElement;
+                string ng_ = nf_?.Value;
+                DataType nh_ = MR?.Medication;
+                FhirString nj_ = nh_ is ResourceReference ni_ ? ni_.ReferenceElement : null;
+                string nk_ = nj_?.Value;
+                IEnumerable<string> nl_ = context.Operators.Split(nk_, "/");
+                string nm_ = context.Operators.Last<string>(nl_);
+                bool? nn_ = context.Operators.Equal(ng_, nm_);
+                CodeableConcept no_ = M?.Code;
+                CqlConcept np_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, no_);
+                CqlValueSet nq_ = this.Potentially_Harmful_Skeletal_Muscle_Relaxants_for_Older_Adults(context);
+                bool? nr_ = context.Operators.ConceptInValueSet(np_, nq_);
+                bool? ns_ = context.Operators.And(nn_, nr_);
+                return ns_;
             }
 
-            bool? la_ = context.Operators.WhereAny<Medication>(ky_, kz_);
-            return la_;
+            bool? ne_ = context.Operators.AnyRelated<Medication>(nc_, nd_);
+            return ne_;
         }
 
         IEnumerable<MedicationRequest> cw_ = context.Operators.Where<MedicationRequest>(a_, cv_);
@@ -941,24 +986,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> da_ = this.moreThanOneOrder(context, cz_);
 
         bool? db_(MedicationRequest MR) {
-            IEnumerable<Medication> ll_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> nt_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? lm_(Medication M) {
-                object lo_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object lp_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> lq_ = context.Operators.Split((string)lp_, "/");
-                string lr_ = context.Operators.Last<string>(lq_);
-                bool? ls_ = context.Operators.Equal(lo_, lr_);
-                CodeableConcept lt_ = M?.Code;
-                CqlConcept lu_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, lt_);
-                CqlValueSet lv_ = this.Potentially_Harmful_Pain_Medications_for_Older_Adults(context);
-                bool? lw_ = context.Operators.ConceptInValueSet(lu_, lv_);
-                bool? lx_ = context.Operators.And(ls_, lw_);
-                return lx_;
+            bool? nu_(Medication M) {
+                Id nw_ = M?.IdElement;
+                string nx_ = nw_?.Value;
+                DataType ny_ = MR?.Medication;
+                FhirString oa_ = ny_ is ResourceReference nz_ ? nz_.ReferenceElement : null;
+                string ob_ = oa_?.Value;
+                IEnumerable<string> oc_ = context.Operators.Split(ob_, "/");
+                string od_ = context.Operators.Last<string>(oc_);
+                bool? oe_ = context.Operators.Equal(nx_, od_);
+                CodeableConcept of_ = M?.Code;
+                CqlConcept og_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, of_);
+                CqlValueSet oh_ = this.Potentially_Harmful_Pain_Medications_for_Older_Adults(context);
+                bool? oi_ = context.Operators.ConceptInValueSet(og_, oh_);
+                bool? oj_ = context.Operators.And(oe_, oi_);
+                return oj_;
             }
 
-            bool? ln_ = context.Operators.WhereAny<Medication>(ll_, lm_);
-            return ln_;
+            bool? nv_ = context.Operators.AnyRelated<Medication>(nt_, nu_);
+            return nv_;
         }
 
         IEnumerable<MedicationRequest> dc_ = context.Operators.Where<MedicationRequest>(a_, db_);
@@ -970,24 +1018,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> di_ = context.Operators.Union<MedicationRequest>(cu_, dh_);
 
         bool? dj_(MedicationRequest MR) {
-            IEnumerable<Medication> ly_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ok_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? lz_(Medication M) {
-                object mb_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object mc_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> md_ = context.Operators.Split((string)mc_, "/");
-                string me_ = context.Operators.Last<string>(md_);
-                bool? mf_ = context.Operators.Equal(mb_, me_);
-                CodeableConcept mg_ = M?.Code;
-                CqlConcept mh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, mg_);
-                CqlValueSet mi_ = this.Megestrol_Medications(context);
-                bool? mj_ = context.Operators.ConceptInValueSet(mh_, mi_);
-                bool? mk_ = context.Operators.And(mf_, mj_);
-                return mk_;
+            bool? ol_(Medication M) {
+                Id on_ = M?.IdElement;
+                string oo_ = on_?.Value;
+                DataType op_ = MR?.Medication;
+                FhirString or_ = op_ is ResourceReference oq_ ? oq_.ReferenceElement : null;
+                string os_ = or_?.Value;
+                IEnumerable<string> ot_ = context.Operators.Split(os_, "/");
+                string ou_ = context.Operators.Last<string>(ot_);
+                bool? ov_ = context.Operators.Equal(oo_, ou_);
+                CodeableConcept ow_ = M?.Code;
+                CqlConcept ox_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ow_);
+                CqlValueSet oy_ = this.Megestrol_Medications(context);
+                bool? oz_ = context.Operators.ConceptInValueSet(ox_, oy_);
+                bool? pa_ = context.Operators.And(ov_, oz_);
+                return pa_;
             }
 
-            bool? ma_ = context.Operators.WhereAny<Medication>(ly_, lz_);
-            return ma_;
+            bool? om_ = context.Operators.AnyRelated<Medication>(ok_, ol_);
+            return om_;
         }
 
         IEnumerable<MedicationRequest> dk_ = context.Operators.Where<MedicationRequest>(a_, dj_);
@@ -997,24 +1048,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> do_ = this.moreThanOneOrder(context, dn_);
 
         bool? dp_(MedicationRequest MR) {
-            IEnumerable<Medication> ml_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> pb_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? mm_(Medication M) {
-                object mo_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object mp_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> mq_ = context.Operators.Split((string)mp_, "/");
-                string mr_ = context.Operators.Last<string>(mq_);
-                bool? ms_ = context.Operators.Equal(mo_, mr_);
-                CodeableConcept mt_ = M?.Code;
-                CqlConcept mu_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, mt_);
-                CqlValueSet mv_ = this.Meperidine_Medications(context);
-                bool? mw_ = context.Operators.ConceptInValueSet(mu_, mv_);
-                bool? mx_ = context.Operators.And(ms_, mw_);
-                return mx_;
+            bool? pc_(Medication M) {
+                Id pe_ = M?.IdElement;
+                string pf_ = pe_?.Value;
+                DataType pg_ = MR?.Medication;
+                FhirString pi_ = pg_ is ResourceReference ph_ ? ph_.ReferenceElement : null;
+                string pj_ = pi_?.Value;
+                IEnumerable<string> pk_ = context.Operators.Split(pj_, "/");
+                string pl_ = context.Operators.Last<string>(pk_);
+                bool? pm_ = context.Operators.Equal(pf_, pl_);
+                CodeableConcept pn_ = M?.Code;
+                CqlConcept po_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, pn_);
+                CqlValueSet pp_ = this.Meperidine_Medications(context);
+                bool? pq_ = context.Operators.ConceptInValueSet(po_, pp_);
+                bool? pr_ = context.Operators.And(pm_, pq_);
+                return pr_;
             }
 
-            bool? mn_ = context.Operators.WhereAny<Medication>(ml_, mm_);
-            return mn_;
+            bool? pd_ = context.Operators.AnyRelated<Medication>(pb_, pc_);
+            return pd_;
         }
 
         IEnumerable<MedicationRequest> dq_ = context.Operators.Where<MedicationRequest>(a_, dp_);
@@ -1067,29 +1121,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             decimal? ag_ = CumulativeMedicationDuration_6_0_000.Instance.ToDaily(context, x_ ?? z_, af_);
             List<Time> ah_ = v_?.TimeOfDayElement;
 
-            string ai_(Time @this) {
-                string av_ = @this?.Value;
-                return av_;
+            CqlTime ai_(Time @this) {
+                string at_ = @this?.Value;
+                CqlTime au_ = context.Operators.ConvertStringToTime(at_);
+                return au_;
             }
 
-            IEnumerable<string> aj_ = context.Operators.Select<Time, string>((IEnumerable<Time>)ah_, ai_);
-
-            CqlTime ak_(string @string) {
-                CqlTime aw_ = context.Operators.ConvertStringToTime(@string);
-                return aw_;
-            }
-
-            IEnumerable<CqlTime> al_ = context.Operators.Select<string, CqlTime>(aj_, ak_);
-            int? am_ = context.Operators.Count<CqlTime>(al_);
-            decimal? an_ = context.Operators.ConvertIntegerToDecimal(am_);
-            decimal? ao_ = context.Operators.Multiply(t_, (ag_ ?? an_) ?? 1.0m);
-            decimal? ap_ = context.Operators.Divide(l_, ao_);
-            UnsignedInt aq_ = e_?.NumberOfRepeatsAllowedElement;
-            int? ar_ = aq_?.Value;
-            int? as_ = context.Operators.Add(1, ar_ ?? 0);
-            decimal? at_ = context.Operators.ConvertIntegerToDecimal(as_);
-            decimal? au_ = context.Operators.Multiply(i_ ?? ap_, at_);
-            return au_;
+            IEnumerable<CqlTime> aj_ = context.Operators.Select<Time, CqlTime>((IEnumerable<Time>)ah_, ai_);
+            int? ak_ = context.Operators.Count<CqlTime>(aj_);
+            decimal? al_ = context.Operators.ConvertIntegerToDecimal(ak_);
+            decimal? am_ = context.Operators.Multiply(t_, (ag_ ?? al_) ?? 1.0m);
+            decimal? an_ = context.Operators.Divide(l_, am_);
+            UnsignedInt ao_ = e_?.NumberOfRepeatsAllowedElement;
+            int? ap_ = ao_?.Value;
+            int? aq_ = context.Operators.Add(1, ap_ ?? 0);
+            decimal? ar_ = context.Operators.ConvertIntegerToDecimal(aq_);
+            decimal? as_ = context.Operators.Multiply(i_ ?? an_, ar_);
+            return as_;
         }
 
         IEnumerable<decimal?> c_ = context.Operators.SelectDistinct<MedicationRequest, decimal?>((IEnumerable<MedicationRequest>)a_, b_);
@@ -1112,20 +1160,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> m_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? n_(Medication M) {
-                object p_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object q_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> r_ = context.Operators.Split((string)q_, "/");
-                string s_ = context.Operators.Last<string>(r_);
-                bool? t_ = context.Operators.Equal(p_, s_);
-                CodeableConcept u_ = M?.Code;
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
-                CqlValueSet w_ = this.Potentially_Harmful_Antiinfectives_for_Older_Adults(context);
-                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
+                Id p_ = M?.IdElement;
+                string q_ = p_?.Value;
+                DataType r_ = MR?.Medication;
+                FhirString t_ = r_ is ResourceReference s_ ? s_.ReferenceElement : null;
+                string u_ = t_?.Value;
+                IEnumerable<string> v_ = context.Operators.Split(u_, "/");
+                string w_ = context.Operators.Last<string>(v_);
+                bool? x_ = context.Operators.Equal(q_, w_);
+                CodeableConcept y_ = M?.Code;
+                CqlConcept z_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, y_);
+                CqlValueSet aa_ = this.Potentially_Harmful_Antiinfectives_for_Older_Adults(context);
+                bool? ab_ = context.Operators.ConceptInValueSet(z_, aa_);
+                bool? ac_ = context.Operators.And(x_, ab_);
+                return ac_;
             }
 
-            bool? o_ = context.Operators.WhereAny<Medication>(m_, n_);
+            bool? o_ = context.Operators.AnyRelated<Medication>(m_, n_);
             return o_;
         }
 
@@ -1136,8 +1187,8 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> g_ = this.moreThanOneOrder(context, f_);
 
         decimal? h_(MedicationRequest AntiInfectives) {
-            decimal? z_ = this.medicationRequestPeriodInDays(context, AntiInfectives);
-            return z_;
+            decimal? ad_ = this.medicationRequestPeriodInDays(context, AntiInfectives);
+            return ad_;
         }
 
         IEnumerable<decimal?> i_ = context.Operators.Select<MedicationRequest, decimal?>(g_, h_);
@@ -1381,20 +1432,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> u_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? v_(Medication M) {
-                object x_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object y_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> z_ = context.Operators.Split((string)y_, "/");
-                string aa_ = context.Operators.Last<string>(z_);
-                bool? ab_ = context.Operators.Equal(x_, aa_);
-                CodeableConcept ac_ = M?.Code;
-                CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_);
-                CqlValueSet ae_ = this.Digoxin_Medications(context);
-                bool? af_ = context.Operators.ConceptInValueSet(ad_, ae_);
-                bool? ag_ = context.Operators.And(ab_, af_);
-                return ag_;
+                Id x_ = M?.IdElement;
+                string y_ = x_?.Value;
+                DataType z_ = MR?.Medication;
+                FhirString ab_ = z_ is ResourceReference aa_ ? aa_.ReferenceElement : null;
+                string ac_ = ab_?.Value;
+                IEnumerable<string> ad_ = context.Operators.Split(ac_, "/");
+                string ae_ = context.Operators.Last<string>(ad_);
+                bool? af_ = context.Operators.Equal(y_, ae_);
+                CodeableConcept ag_ = M?.Code;
+                CqlConcept ah_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ag_);
+                CqlValueSet ai_ = this.Digoxin_Medications(context);
+                bool? aj_ = context.Operators.ConceptInValueSet(ah_, ai_);
+                bool? ak_ = context.Operators.And(af_, aj_);
+                return ak_;
             }
 
-            bool? w_ = context.Operators.WhereAny<Medication>(u_, v_);
+            bool? w_ = context.Operators.AnyRelated<Medication>(u_, v_);
             return w_;
         }
 
@@ -1404,10 +1458,10 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest DigoxinOrdered) {
-            CqlQuantity ah_ = this.averageDailyDose(context, DigoxinOrdered);
-            CqlQuantity ai_ = context.Operators.Quantity(0.125m, "mg/d");
-            bool? aj_ = context.Operators.Greater(ah_, ai_);
-            return aj_;
+            CqlQuantity al_ = this.averageDailyDose(context, DigoxinOrdered);
+            CqlQuantity am_ = context.Operators.Quantity(0.125m, "mg/d");
+            bool? an_ = context.Operators.Greater(al_, am_);
+            return an_;
         }
 
         IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
@@ -1415,24 +1469,27 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         bool? j_ = context.Operators.Exists<MedicationRequest>(i_);
 
         bool? k_(MedicationRequest MR) {
-            IEnumerable<Medication> ak_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ao_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? al_(Medication M) {
-                object an_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ao_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ap_ = context.Operators.Split((string)ao_, "/");
-                string aq_ = context.Operators.Last<string>(ap_);
-                bool? ar_ = context.Operators.Equal(an_, aq_);
-                CodeableConcept as_ = M?.Code;
-                CqlConcept at_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, as_);
-                CqlValueSet au_ = this.Doxepin_Medications(context);
-                bool? av_ = context.Operators.ConceptInValueSet(at_, au_);
-                bool? aw_ = context.Operators.And(ar_, av_);
-                return aw_;
+            bool? ap_(Medication M) {
+                Id ar_ = M?.IdElement;
+                string as_ = ar_?.Value;
+                DataType at_ = MR?.Medication;
+                FhirString av_ = at_ is ResourceReference au_ ? au_.ReferenceElement : null;
+                string aw_ = av_?.Value;
+                IEnumerable<string> ax_ = context.Operators.Split(aw_, "/");
+                string ay_ = context.Operators.Last<string>(ax_);
+                bool? az_ = context.Operators.Equal(as_, ay_);
+                CodeableConcept ba_ = M?.Code;
+                CqlConcept bb_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ba_);
+                CqlValueSet bc_ = this.Doxepin_Medications(context);
+                bool? bd_ = context.Operators.ConceptInValueSet(bb_, bc_);
+                bool? be_ = context.Operators.And(az_, bd_);
+                return be_;
             }
 
-            bool? am_ = context.Operators.WhereAny<Medication>(ak_, al_);
-            return am_;
+            bool? aq_ = context.Operators.AnyRelated<Medication>(ao_, ap_);
+            return aq_;
         }
 
         IEnumerable<MedicationRequest> l_ = context.Operators.Where<MedicationRequest>(a_, k_);
@@ -1441,10 +1498,10 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> o_ = context.Operators.Union<MedicationRequest>(l_, n_);
 
         bool? p_(MedicationRequest DoxepinOrdered) {
-            CqlQuantity ax_ = this.averageDailyDose(context, DoxepinOrdered);
-            CqlQuantity ay_ = context.Operators.Quantity(6m, "mg/d");
-            bool? az_ = context.Operators.Greater(ax_, ay_);
-            return az_;
+            CqlQuantity bf_ = this.averageDailyDose(context, DoxepinOrdered);
+            CqlQuantity bg_ = context.Operators.Quantity(6m, "mg/d");
+            bool? bh_ = context.Operators.Greater(bf_, bg_);
+            return bh_;
         }
 
         IEnumerable<MedicationRequest> q_ = context.Operators.Where<MedicationRequest>(o_, p_);
@@ -1487,20 +1544,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> i_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? j_(Medication M) {
-                object l_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object m_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> n_ = context.Operators.Split((string)m_, "/");
-                string o_ = context.Operators.Last<string>(n_);
-                bool? p_ = context.Operators.Equal(l_, o_);
-                CodeableConcept q_ = M?.Code;
-                CqlConcept r_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
-                CqlValueSet s_ = this.Potentially_Harmful_Antipsychotics_for_Older_Adults(context);
-                bool? t_ = context.Operators.ConceptInValueSet(r_, s_);
-                bool? u_ = context.Operators.And(p_, t_);
-                return u_;
+                Id l_ = M?.IdElement;
+                string m_ = l_?.Value;
+                DataType n_ = MR?.Medication;
+                FhirString p_ = n_ is ResourceReference o_ ? o_.ReferenceElement : null;
+                string q_ = p_?.Value;
+                IEnumerable<string> r_ = context.Operators.Split(q_, "/");
+                string s_ = context.Operators.Last<string>(r_);
+                bool? t_ = context.Operators.Equal(m_, s_);
+                CodeableConcept u_ = M?.Code;
+                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
+                CqlValueSet w_ = this.Potentially_Harmful_Antipsychotics_for_Older_Adults(context);
+                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
+                bool? y_ = context.Operators.And(t_, x_);
+                return y_;
             }
 
-            bool? k_ = context.Operators.WhereAny<Medication>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<Medication>(i_, j_);
             return k_;
         }
 
@@ -1525,7 +1585,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Schizophrenia(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1542,7 +1602,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Bipolar_Disorder(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1562,20 +1622,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? o_(Medication M) {
-                object q_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object r_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> s_ = context.Operators.Split((string)r_, "/");
-                string t_ = context.Operators.Last<string>(s_);
-                bool? u_ = context.Operators.Equal(q_, t_);
-                CodeableConcept v_ = M?.Code;
-                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
-                CqlValueSet x_ = this.Potentially_Harmful_Antipsychotics_for_Older_Adults(context);
-                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
-                bool? z_ = context.Operators.And(u_, y_);
-                return z_;
+                Id q_ = M?.IdElement;
+                string r_ = q_?.Value;
+                DataType s_ = MR?.Medication;
+                FhirString u_ = s_ is ResourceReference t_ ? t_.ReferenceElement : null;
+                string v_ = u_?.Value;
+                IEnumerable<string> w_ = context.Operators.Split(v_, "/");
+                string x_ = context.Operators.Last<string>(w_);
+                bool? y_ = context.Operators.Equal(r_, x_);
+                CodeableConcept z_ = M?.Code;
+                CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
+                CqlValueSet ab_ = this.Potentially_Harmful_Antipsychotics_for_Older_Adults(context);
+                bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
+                bool? ad_ = context.Operators.And(y_, ac_);
+                return ad_;
             }
 
-            bool? p_ = context.Operators.WhereAny<Medication>(n_, o_);
+            bool? p_ = context.Operators.AnyRelated<Medication>(n_, o_);
             return p_;
         }
 
@@ -1586,18 +1649,18 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> g_ = Status_1_15_000.Instance.isMedicationOrder(context, f_);
 
         bool? h_(MedicationRequest AntipsychoticMedication) {
-            FhirDateTime aa_ = AntipsychoticMedication?.AuthoredOnElement;
-            CqlDateTime ab_ = context.Operators.Convert<CqlDateTime>(aa_);
-            CqlInterval<CqlDateTime> ac_ = this.Measurement_Period(context);
-            bool? ad_ = context.Operators.In<CqlDateTime>(ab_, ac_, (string)default);
-            return ad_;
+            FhirDateTime ae_ = AntipsychoticMedication?.AuthoredOnElement;
+            CqlDateTime af_ = context.Operators.Convert<CqlDateTime>(ae_);
+            CqlInterval<CqlDateTime> ag_ = this.Measurement_Period(context);
+            bool? ah_ = context.Operators.In<CqlDateTime>(af_, ag_, (string)default);
+            return ah_;
         }
 
 
         CqlDateTime i_(MedicationRequest AntipsychoticMedication) {
-            FhirDateTime ae_ = AntipsychoticMedication?.AuthoredOnElement;
-            CqlDateTime af_ = context.Operators.Convert<CqlDateTime>(ae_);
-            return af_;
+            FhirDateTime ai_ = AntipsychoticMedication?.AuthoredOnElement;
+            CqlDateTime aj_ = context.Operators.Convert<CqlDateTime>(ai_);
+            return aj_;
         }
 
         IEnumerable<CqlDateTime> j_ = context.Operators.WhereSelect<MedicationRequest, CqlDateTime>(g_, h_, i_);
@@ -1622,20 +1685,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> i_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? j_(Medication M) {
-                object l_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object m_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> n_ = context.Operators.Split((string)m_, "/");
-                string o_ = context.Operators.Last<string>(n_);
-                bool? p_ = context.Operators.Equal(l_, o_);
-                CodeableConcept q_ = M?.Code;
-                CqlConcept r_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, q_);
-                CqlValueSet s_ = this.Potentially_Harmful_Benzodiazepines_for_Older_Adults(context);
-                bool? t_ = context.Operators.ConceptInValueSet(r_, s_);
-                bool? u_ = context.Operators.And(p_, t_);
-                return u_;
+                Id l_ = M?.IdElement;
+                string m_ = l_?.Value;
+                DataType n_ = MR?.Medication;
+                FhirString p_ = n_ is ResourceReference o_ ? o_.ReferenceElement : null;
+                string q_ = p_?.Value;
+                IEnumerable<string> r_ = context.Operators.Split(q_, "/");
+                string s_ = context.Operators.Last<string>(r_);
+                bool? t_ = context.Operators.Equal(m_, s_);
+                CodeableConcept u_ = M?.Code;
+                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
+                CqlValueSet w_ = this.Potentially_Harmful_Benzodiazepines_for_Older_Adults(context);
+                bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
+                bool? y_ = context.Operators.And(t_, x_);
+                return y_;
             }
 
-            bool? k_ = context.Operators.WhereAny<Medication>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<Medication>(i_, j_);
             return k_;
         }
 
@@ -1660,7 +1726,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Seizure_Disorder(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1677,7 +1743,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.REM_Sleep_Behavior_Disorder(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1694,7 +1760,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Benzodiazepine_Withdrawal(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1711,7 +1777,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Alcohol_Withdrawal(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1728,7 +1794,7 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         CqlValueSet a_ = this.Generalized_Anxiety_Disorder(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
         IEnumerable<Condition> e_ = Status_1_15_000.Instance.verified(context, d_);
         return e_;
     }
@@ -1748,20 +1814,23 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> n_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? o_(Medication M) {
-                object q_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object r_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> s_ = context.Operators.Split((string)r_, "/");
-                string t_ = context.Operators.Last<string>(s_);
-                bool? u_ = context.Operators.Equal(q_, t_);
-                CodeableConcept v_ = M?.Code;
-                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_);
-                CqlValueSet x_ = this.Potentially_Harmful_Benzodiazepines_for_Older_Adults(context);
-                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
-                bool? z_ = context.Operators.And(u_, y_);
-                return z_;
+                Id q_ = M?.IdElement;
+                string r_ = q_?.Value;
+                DataType s_ = MR?.Medication;
+                FhirString u_ = s_ is ResourceReference t_ ? t_.ReferenceElement : null;
+                string v_ = u_?.Value;
+                IEnumerable<string> w_ = context.Operators.Split(v_, "/");
+                string x_ = context.Operators.Last<string>(w_);
+                bool? y_ = context.Operators.Equal(r_, x_);
+                CodeableConcept z_ = M?.Code;
+                CqlConcept aa_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, z_);
+                CqlValueSet ab_ = this.Potentially_Harmful_Benzodiazepines_for_Older_Adults(context);
+                bool? ac_ = context.Operators.ConceptInValueSet(aa_, ab_);
+                bool? ad_ = context.Operators.And(y_, ac_);
+                return ad_;
             }
 
-            bool? p_ = context.Operators.WhereAny<Medication>(n_, o_);
+            bool? p_ = context.Operators.AnyRelated<Medication>(n_, o_);
             return p_;
         }
 
@@ -1772,18 +1841,18 @@ public partial class CMS156FHIRHighRiskMedsElderly_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> g_ = Status_1_15_000.Instance.isMedicationOrder(context, f_);
 
         bool? h_(MedicationRequest BenzodiazepineMedication) {
-            FhirDateTime aa_ = BenzodiazepineMedication?.AuthoredOnElement;
-            CqlDateTime ab_ = context.Operators.Convert<CqlDateTime>(aa_);
-            CqlInterval<CqlDateTime> ac_ = this.Measurement_Period(context);
-            bool? ad_ = context.Operators.In<CqlDateTime>(ab_, ac_, (string)default);
-            return ad_;
+            FhirDateTime ae_ = BenzodiazepineMedication?.AuthoredOnElement;
+            CqlDateTime af_ = context.Operators.Convert<CqlDateTime>(ae_);
+            CqlInterval<CqlDateTime> ag_ = this.Measurement_Period(context);
+            bool? ah_ = context.Operators.In<CqlDateTime>(af_, ag_, (string)default);
+            return ah_;
         }
 
 
         CqlDateTime i_(MedicationRequest BenzodiazepineMedication) {
-            FhirDateTime ae_ = BenzodiazepineMedication?.AuthoredOnElement;
-            CqlDateTime af_ = context.Operators.Convert<CqlDateTime>(ae_);
-            return af_;
+            FhirDateTime ai_ = BenzodiazepineMedication?.AuthoredOnElement;
+            CqlDateTime aj_ = context.Operators.Convert<CqlDateTime>(ai_);
+            return aj_;
         }
 
         IEnumerable<CqlDateTime> j_ = context.Operators.WhereSelect<MedicationRequest, CqlDateTime>(g_, h_, i_);

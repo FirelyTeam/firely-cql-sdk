@@ -55,6 +55,13 @@ internal partial class CodeBuilderContext
     private readonly LibraryCodeBuilderContext _libraryContext = libraryContext;
     private readonly Dictionary<string, CodeLocal>? _operands = operands;
 
+    /// <summary>
+    /// The declared ELM type of each function operand in <see cref="_operands"/>, keyed by operand
+    /// name. An <see cref="OperandRef"/> may carry no result type of its own, so this is where the
+    /// alternatives of a choice-typed operand come from.
+    /// </summary>
+    private readonly Dictionary<string, TypeSpecifier> _operandTypeSpecifiers = new();
+
     // NOTE(phase4): the old builder carried an IExpressionMutator list here, documented as
     // "Not used yet, since it's always empty". That (Expression-based) hook was dropped in the
     // IR port; see Mutate below.
@@ -67,8 +74,6 @@ internal partial class CodeBuilderContext
     private ImmutableStack<(object? id, string? impliedAlias, IReadOnlyDictionary<string, (CodeExpression expr, Element element)>? scopes)>
         _impliedAliasAndScopesStack =
             ImmutableStack<(object? id, string? impliedAlias, IReadOnlyDictionary<string, (CodeExpression expr, Element element)>? scopes)>.Empty;
-
-    private static CodeExpression[] NoArgs { get; } = [];
 
     private static Type[] NoTypes { get; } = [];
 
@@ -144,12 +149,12 @@ internal partial class CodeBuilderContext
                 CodeExpression? expression = element switch
                 {
                     //@formatter:off
-                    Ratio e            => throw new NotSupportedException($"Operator {element.GetType().Name} is not supported yet."),
+                    Ratio e            => Ratio(e),
                     Flatten e          => BindCqlOperator(nameof(ICqlOperators.Flatten), e.operand),
                     Negate e           => Negate(e),
                     As e               => As(e),
                     Case e             => Case(e),
-                    Interval { low: Null, high: Null } => new CodeConstant(null, typeof(object)),
+                    Interval { low: Null, high: Null } e when TypeFor(e, throwIfNotFound: false) == typeof(CqlInterval<object>) => AnyPointInterval(e),
                     ToTime e           => ChangeType(e.operand!, _typeResolver.TimeType),
                     ToBoolean e        => ChangeType(e.operand!, typeof(bool?)),
                     ToString e         => ChangeType(e.operand!, typeof(string)),
@@ -160,10 +165,11 @@ internal partial class CodeBuilderContext
                     ToDateTime e       => ChangeType(e.operand!, _typeResolver.DateTimeType),
                     ToLong e           => ChangeType(e.operand!, typeof(long?)),
                     ToQuantity e       => ChangeType(e.operand!, _typeResolver.QuantityType),
+                    ToRatio e          => ChangeType(e.operand!, _typeResolver.RatioType),
                     Coalesce e         => Coalesce(e),
                     Equivalent e       => Equivalent(e),
-                    AliasRef e         => GetScopeExpression(e.name!),
-                    QueryLetRef e      => GetScopeExpression(e.name!),
+                    AliasRef e         => ResolveScope(e.name!).Value,
+                    QueryLetRef e      => ResolveScope(e.name!).Value,
                     IdentifierRef e    => IdentifierRef(e),
                     If e               => If(e),
                     IncludedIn e       => IncludedIn(e),
@@ -218,6 +224,14 @@ internal partial class CodeBuilderContext
                 CodeExpression ConvertToResultType()
                 {
                     var tsType = TypeFor(element.resultTypeSpecifier, false);
+
+                    // A narrowed reference keeps its type: the ELM types the reference as what it
+                    // is outside the branch that narrows it (see CodeBuilderContext.Narrowing.cs).
+                    if (expression is CodeLocal { IsNotNull: true } narrowed
+                        && UnnarrowedOf(narrowed) is not null
+                        && tsType?.IsAssignableFrom(narrowed.Type) == true)
+                        return expression;
+
                     if (tsType is not null)
                     {
                         return ChangeType(expression!, element.resultTypeSpecifier, throwOnError: true);
@@ -267,6 +281,7 @@ internal partial class CodeBuilderContext
             Ratio e              => [e.numerator, e.denominator],
             Round r              => [r.operand, r.precision],
             Split e              => [e.stringToSplit, e.separator],
+            SplitOnMatches e     => [e.stringToSplit, e.separatorPattern],
             Substring e          => [e.stringToSub, e.startIndex, e.length],
             Time e               => [e.hour, e.minute, e.second, e.millisecond],
             MinValue or MaxValue => [], // type is a generic type arg
@@ -420,6 +435,30 @@ internal partial class CodeBuilderContext
             throw this.NewExpressionBuildingException($"Union expects two arguments of the same list or interval type.");
         }
     }
+
+    /// <summary>
+    /// Builds the interval denoted by an interval selector whose boundaries are both untyped
+    /// nulls. Its point type is <c>Any</c>, which none of the <see cref="ICqlOperators"/>
+    /// Interval factory overloads accept, so the interval is constructed directly.
+    /// </summary>
+    private CodeExpression AnyPointInterval(Interval e) =>
+        new CodeNew(
+            ReflectionUtility.ConstructorOf(() => new CqlInterval<object>(null, null, (bool?)null, (bool?)null)),
+            new CodeConstant(null, typeof(object)),
+            new CodeConstant(null, typeof(object)),
+            TranslateArg((object?)e.lowClosedExpression ?? e.lowClosed),
+            TranslateArg((object?)e.highClosedExpression ?? e.highClosed));
+
+    /// <summary>
+    /// Builds the ratio denoted by a ratio selector. Its numerator and denominator are quantity
+    /// selectors, which the CQL specification requires to be present (Appendix B, Types, "Ratio":
+    /// "The numerator and denominator elements must be present (i.e. can not be null)").
+    /// </summary>
+    private CodeExpression Ratio(Ratio e) =>
+        new CodeNew(
+            ReflectionUtility.ConstructorOf(() => new CqlRatio(null, null)),
+            TranslateArg(e.numerator),
+            TranslateArg(e.denominator));
 
     /// <summary>
     /// Returns whether the type is one of the point types supported by the

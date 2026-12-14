@@ -123,6 +123,18 @@ namespace CoreTests
         }
 
         [TestMethod]
+        public void ConvertCanonical_FhirUri_KeepsTheValue()
+        {
+            // The model info declares canonical as a subtype of uri; the .NET model holds them as siblings.
+            var canonical = new Canonical("http://example.org/Library/Common|2.0.0");
+
+            var converted = FhirTypeConverter.Convert<FhirUri>(canonical);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual(canonical.Value, converted.Value);
+        }
+
+        [TestMethod]
         public void ConvertParameters_String()
         {
             var parameter = new ParameterComponent()
@@ -135,6 +147,20 @@ namespace CoreTests
 
             Assert.IsNotNull(converted);
             Assert.AreEqual("hi", converted);
+        }
+
+        [TestMethod]
+        public void ConvertBase64BinaryValue_String_IsBase64Text()
+        {
+            // Not a valid UTF-8 sequence, so a UTF-8 decoding could not round-trip these bytes.
+            byte[] bytes = [0xFF, 0xFE, 0x80, 0x00];
+            var base64Binary = new Base64Binary(bytes);
+
+            var converted = FhirTypeConverter.Convert<string>(base64Binary.Value);
+
+            Assert.AreEqual("//6AAA==", converted);
+            Assert.IsTrue(Base64Binary.IsValidValue(converted!));
+            CollectionAssert.AreEqual(bytes, System.Convert.FromBase64String(converted!));
         }
 
         [TestMethod]
@@ -1093,6 +1119,58 @@ namespace CoreTests
         }
 
         [TestMethod]
+        public void ConvertCqlDateTimeInterval_Period_ExclusiveBoundariesKeepTheDefaultTimezoneOffset()
+        {
+            // An exclusive boundary is stepped inward by one unit of its precision. The stepped value is
+            // still offset-less, so it takes the default exactly like a closed boundary does.
+            var partial = new CqlInterval<CqlDateTime>(
+                new CqlDateTime(2014, 2, 1, 10, null, null, null, null, null),
+                new CqlDateTime(2014, 2, 1, 12, 30, null, null, null, null),
+                lowClosed: false, highClosed: false);
+            var millisecond = new CqlInterval<CqlDateTime>(
+                new CqlDateTime(2014, 2, 1, 10, 30, 15, 123, null, null),
+                new CqlDateTime(2014, 2, 1, 12, 30, 15, 0, null, null),
+                lowClosed: false, highClosed: false);
+
+            var convertedPartial = ConverterWithPlusTwo.Convert<Period>(partial)!;
+            var convertedMillisecond = ConverterWithMinusFiveThirty.Convert<Period>(millisecond)!;
+
+            foreach (var v in new[] { convertedPartial.Start, convertedPartial.End, convertedMillisecond.Start, convertedMillisecond.End })
+                AssertIsValidFhirDateTime(v);
+            Assert.AreEqual("2014-02-01T11:00:00+02:00", convertedPartial.Start);
+            Assert.AreEqual("h", GetTimePrecisionCode(convertedPartial.StartElement));
+            Assert.AreEqual("2014-02-01T12:29:00+02:00", convertedPartial.End);
+            Assert.AreEqual("min", GetTimePrecisionCode(convertedPartial.EndElement));
+            Assert.AreEqual("2014-02-01T10:30:15.124-05:30", convertedMillisecond.Start);
+            Assert.AreEqual("2014-02-01T12:30:14.999-05:30", convertedMillisecond.End);
+        }
+
+        [TestMethod]
+        public void ConvertCqlDateTimeInterval_Period_ExclusiveBoundaryNearTheStartOfTheRange_IsJudgedAfterTheStep()
+        {
+            // On 0001-01-01 a time of day below +02:00 cannot carry that offset. The stepped boundary is
+            // what gets judged: 01:59:59's successor 02:00:00 can carry it, 01:00:00's predecessor cannot.
+            var lowStepsIntoRange = new CqlInterval<CqlDateTime>(
+                new CqlDateTime(1, 1, 1, 1, 59, 59, null, null, null),
+                new CqlDateTime(1, 1, 1, 3, 0, 0, null, null, null),
+                lowClosed: false, highClosed: true);
+            var highStaysBelowRange = new CqlInterval<CqlDateTime>(
+                new CqlDateTime(1, 1, 1, 0, 0, 0, null, null, null),
+                new CqlDateTime(1, 1, 1, 1, 0, 0, null, null, null),
+                lowClosed: true, highClosed: false);
+
+            var intoRange = ConverterWithPlusTwo.Convert<Period>(lowStepsIntoRange)!;
+            var belowRange = ConverterWithPlusTwo.Convert<Period>(highStaysBelowRange)!;
+
+            foreach (var v in new[] { intoRange.Start, intoRange.End, belowRange.Start, belowRange.End })
+                AssertIsValidFhirDateTime(v);
+            Assert.AreEqual("0001-01-01T02:00:00+02:00", intoRange.Start);
+            Assert.AreEqual("0001-01-01T03:00:00+02:00", intoRange.End);
+            Assert.AreEqual("0001-01-01T00:00:00Z", belowRange.Start);
+            Assert.AreEqual("0001-01-01T00:59:59Z", belowRange.End);
+        }
+
+        [TestMethod]
         public void ConvertCqlTimeInterval_Period_AnchorsOffsetLessBoundariesInUtcUnderADefaultTimezoneOffset()
         {
             // A Time has no timezone to default, and the 0001-01-01 anchor leaves no room below it, so
@@ -1617,6 +1695,91 @@ namespace CoreTests
             Assert.AreEqual("widgets", converted!.Denominator.Unit);
         }
 
+        [TestMethod]
+        public void ConvertRatio_CqlRatio()
+        {
+            var ratio = new Ratio(new Quantity(5, "mg"), new Quantity(10, "mL"));
+
+            var converted = FhirTypeConverter.Convert<CqlRatio>(ratio);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual(5m, converted!.numerator!.value);
+            Assert.AreEqual("mg", converted.numerator.unit);
+            Assert.AreEqual(10m, converted.denominator!.value);
+            Assert.AreEqual("mL", converted.denominator.unit);
+        }
+
+        [TestMethod]
+        public void ConvertParameters_Ratio()
+        {
+            var parameter = new ParameterComponent()
+            {
+                Name = "param1",
+                Value = new Ratio(new Quantity(1, "1"), new Quantity(128, "1")),
+            };
+
+            var converted = FhirTypeConverter.Convert<CqlRatio>(parameter);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual(1m, converted!.numerator!.value);
+            Assert.AreEqual("1", converted.numerator.unit);
+            Assert.AreEqual(128m, converted.denominator!.value);
+            Assert.AreEqual("1", converted.denominator.unit);
+        }
+
+        /// <summary>
+        /// A System Ratio requires both parts (CQL 1.5.3, Appendix B - CQL Reference, Types, Ratio:
+        /// "The numerator and denominator elements must be present (i.e. can not be null)."), so a FHIR
+        /// Ratio missing either one has no System Ratio equivalent.
+        /// </summary>
+        [TestMethod]
+        [DataRow(false, true, DisplayName = "Numerator absent")]
+        [DataRow(true, false, DisplayName = "Denominator absent")]
+        [DataRow(false, false, DisplayName = "Both absent")]
+        public void ConvertRatio_MissingPart_ReturnsNull(bool hasNumerator, bool hasDenominator)
+        {
+            var ratio = new Ratio
+            {
+                Numerator = hasNumerator ? new Quantity(5, "mg") : null,
+                Denominator = hasDenominator ? new Quantity(10, "mL") : null,
+            };
+
+            Assert.IsNull(FhirTypeConverter.Convert<CqlRatio>(ratio));
+        }
+
+        /// <summary>
+        /// A FHIR Quantity without a value is no System Quantity (FHIRHelpers.ToQuantity maps it to
+        /// null), so a Ratio holding one is treated like a Ratio missing that part.
+        /// </summary>
+        [TestMethod]
+        [DataRow(false, true, DisplayName = "Numerator without value")]
+        [DataRow(true, false, DisplayName = "Denominator without value")]
+        public void ConvertRatio_PartWithoutValue_ReturnsNull(bool numeratorHasValue, bool denominatorHasValue)
+        {
+            var ratio = new Ratio
+            {
+                Numerator = numeratorHasValue ? new Quantity(5, "mg") : new Quantity { Unit = "mg" },
+                Denominator = denominatorHasValue ? new Quantity(10, "mL") : new Quantity { Unit = "mL" },
+            };
+
+            Assert.IsNull(FhirTypeConverter.Convert<CqlRatio>(ratio));
+        }
+
+        [TestMethod]
+        public void ConvertCqlRatio_RoundTrip_PreservesValuesAndUnits()
+        {
+            var original = new CqlRatio(new CqlQuantity(2.5m, "mg"), new CqlQuantity(1m, "mL"));
+
+            var fhirRatio = FhirTypeConverter.Convert<Ratio>(original);
+            var roundTripped = FhirTypeConverter.Convert<CqlRatio>(fhirRatio);
+
+            Assert.IsNotNull(roundTripped);
+            Assert.AreEqual(2.5m, roundTripped!.numerator!.value);
+            Assert.AreEqual("mg", roundTripped.numerator.unit);
+            Assert.AreEqual(1m, roundTripped.denominator!.value);
+            Assert.AreEqual("mL", roundTripped.denominator.unit);
+        }
+
 
         [TestMethod]
         public void ConvertCqlCode_Coding()
@@ -1745,6 +1908,26 @@ namespace CoreTests
             var nullDateTime = new FhirDateTime(null);
             var nullConverted = FhirTypeConverter.Convert<CqlDateTime>(nullDateTime);
             Assert.IsNull(nullConverted);
+        }
+
+        [TestMethod]
+        public void ConvertCodeOfEnum_NullableEnum_ReturnsEnumValue()
+        {
+            var code = new Code<AdministrativeGender>(AdministrativeGender.Female);
+
+            var converted = FhirTypeConverter.Convert<AdministrativeGender?>(code);
+
+            Assert.AreEqual(AdministrativeGender.Female, converted);
+        }
+
+        [TestMethod]
+        public void ConvertCodeOfEnum_NullableEnum_WithoutValue_ReturnsNull()
+        {
+            var code = new Code<AdministrativeGender>();
+
+            var converted = FhirTypeConverter.Convert<AdministrativeGender?>(code);
+
+            Assert.IsNull(converted);
         }
     }
 }

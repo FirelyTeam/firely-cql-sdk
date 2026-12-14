@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -201,10 +201,8 @@ partial class CodeBuilderContext
 
         if (_typeResolver.IsListType(left.Type))
         {
-            // var leftElementType = _typeResolver.GetListElementType(left.Type);
             if (_typeResolver.IsListType(right.Type))
             {
-                // var rightElementType = _typeResolver.GetListElementType(right.Type);
                 return BindCqlOperator(nameof(ICqlOperators.ListProperlyIncludesList), left, right);
             }
 
@@ -355,8 +353,6 @@ partial class CodeBuilderContext
 
         var compare = new CodeBinary(CodeBinaryOp.Equal, operand, new CodeConstant(null, operand.Type));
         return compare;
-        //var asNullableBool = compare.NewAssignToTypeExpression<bool?>();
-        //return asNullableBool;
     }
 
     #endregion
@@ -410,6 +406,9 @@ partial class CodeBuilderContext
                 {
                     var type = TypeFor(@as.asTypeSpecifier!)!;
                     var operand = TranslateArg(@as.operand!);
+                    if (AsOfKnownType(operand, type, castKind, @as) is { } known)
+                        return known;
+
                     var converted = ChangeType(operand, type, out var typeConversion, considerSafeUpcast: true);
                     switch (typeConversion)
                     {
@@ -426,11 +425,11 @@ partial class CodeBuilderContext
 
                         case TypeConversion.ExpressionTypeAs:
                         default:
-                            // NOTE(phase4): ported as-is — even when typeConversion came back as
-                            // ExactType (equal types; there is no case label for it above), this
-                            // falls into the default arm and still wraps in a cast/as node built
-                            // from the original operand, rather than returning operand or
-                            // converted directly.
+                            // NOTE(phase4): ported as-is — an operand of the type itself was returned
+                            // above, but ExactType also comes back for a constant ChangeType retyped
+                            // (there is no case label for it above), which falls into the default arm
+                            // and still wraps in a cast/as node built from the original operand,
+                            // rather than returning converted directly.
                             return new CodeCast(operand, type, castKind);
                     }
                 }
@@ -448,6 +447,9 @@ partial class CodeBuilderContext
                        ?? throw this.NewExpressionBuildingException($"Cannot resolve type {@as.asType.Name}");
 
             var operand = TranslateArg(@as.operand);
+            if (AsOfKnownType(operand, type, castKind, @as) is { } known)
+                return known;
+
             if (!type.IsAssignableTo(operand.Type))
             {
                 _logger.LogWarning(FormatMessage(
@@ -458,6 +460,27 @@ partial class CodeBuilderContext
             return new CodeCast(operand, type, castKind);
         }
     }
+
+    /// <summary>
+    /// <c>x as T</c> where the static type of <paramref name="operand"/> decides the result:
+    /// <paramref name="operand"/> itself when it already has type <paramref name="type"/>, the value
+    /// it upcasts when that has the type, and on a narrowed variable what <see cref="AsOfNarrowed"/>
+    /// makes of it; <see langword="null"/> when the cast is translated as usual.
+    /// </summary>
+    /// <remarks>
+    /// The upcast is typically to the ELM type of the operand, a choice, when the value's own type is
+    /// one of its alternatives: <c>choice.low</c> is a <c>Choice&lt;DateTime, Quantity&gt;</c> in the
+    /// ELM, and a <see cref="CqlQuantity"/> within the branch that narrows <c>choice</c> to an
+    /// <c>Interval&lt;Quantity&gt;</c>.
+    /// </remarks>
+    private CodeExpression? AsOfKnownType(CodeExpression operand, Type type, CodeCastKind castKind, Element element) =>
+        operand.Type == type
+            ? operand
+            : operand is CodeCast { Kind: CodeCastKind.Cast, Operand: var upcast } cast
+              && upcast.Type == type
+              && cast.Type.IsAssignableFrom(upcast.Type)
+                ? upcast
+                : AsOfNarrowed(operand, type, castKind, element);
 
     protected CodeExpression Is(Is @is) // @TODO: Cast - Is
     {
@@ -470,17 +493,17 @@ partial class CodeBuilderContext
                 var firstChoiceType = TypeFor(choice.choice[0], false) ??
                                       throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                CodeExpression result = op.NewTypeIsExpression(firstChoiceType);
+                CodeExpression result = ChoiceTypeTest(op, choice.choice[0], firstChoiceType);
                 for (int i = 1; i < choice.choice.Length; i++)
                 {
                     var cti = TypeFor(choice.choice[i], false) ??
                               throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                    var ie = op.NewTypeIsExpression(cti);
+                    var ie = ChoiceTypeTest(op, choice.choice[i], cti);
                     // NOTE(phase4): the old code used Expression.Or (a non-short-circuiting
                     // logical OR). The IR only models the short-circuiting form (OrElse); since
-                    // both operands are pure CodeTypeIs checks with no side effects, OrElse is
-                    // observably identical here.
+                    // both operands are type tests with no side effects, either a CodeTypeIs or a
+                    // call to ICqlOperators.Is, OrElse is observably identical here.
                     result = new CodeBinary(CodeBinaryOp.OrElse, result, ie);
                 }
 
@@ -501,9 +524,49 @@ partial class CodeBuilderContext
             throw this.NewExpressionBuildingException(
                 $"Could not identify Is type specifer via {nameof(@is.isTypeSpecifier)} or {nameof(@is.isType)}.");
 
-        var isExpression = op.NewTypeIsExpression(type);
+        var isExpression = TypeTest(op, @is.isTypeSpecifier, type);
         var nullable = isExpression.NewTypeAsExpression<bool?>();
         return nullable;
+    }
+
+    // A type test of operand for type, the .NET type that specifier resolves to (specifier is null for a type given
+    // by name). See NeedsCqlSubtypeTest for the types that ICqlOperators.Is tests.
+    private CodeExpression TypeTest(CodeExpression operand, TypeSpecifier? specifier, Type type) =>
+        NeedsCqlSubtypeTest(specifier)
+            ? _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.Is), [operand], [type])
+            : operand.NewTypeIsExpression(type);
+
+    // A list or interval type with Any in it, such as Interval<Any> or List<Interval<Any>>, is tested with
+    // ICqlOperators.Is, which applies the CQL subtype rules: a .NET type test fails for a CqlInterval<int?> tested as
+    // a CqlInterval<object>, because generic classes are not covariant, nor is IEnumerable<T> for a value type.
+    // Every other type keeps the .NET type test. The decision is made on the ELM type, not on the .NET type it
+    // resolves to, because a choice also resolves to object: List<Choice<Integer, String>> is not List<Any>.
+    // A narrowing test in an if or case condition (NarrowingTest) leaves these types to this test as well.
+    private static bool NeedsCqlSubtypeTest(TypeSpecifier? specifier) =>
+        specifier switch
+        {
+            ListTypeSpecifier list => ContainsAny(list.elementType),
+            IntervalTypeSpecifier interval => ContainsAny(interval.pointType),
+            _ => false,
+        };
+
+    private static bool ContainsAny(TypeSpecifier? specifier) =>
+        specifier switch
+        {
+            NamedTypeSpecifier named => named.name == SystemTypes.AnyType.name,
+            ListTypeSpecifier list => ContainsAny(list.elementType),
+            IntervalTypeSpecifier interval => ContainsAny(interval.pointType),
+            _ => false,
+        };
+
+    // A Boolean type test for one alternative of a choice, to combine with OrElse. ICqlOperators.Is returns a
+    // nullable Boolean that is never null.
+    private CodeExpression ChoiceTypeTest(CodeExpression operand, TypeSpecifier specifier, Type type)
+    {
+        var test = TypeTest(operand, specifier, type);
+        return test.Type == typeof(bool?)
+            ? new CodeBinary(CodeBinaryOp.Equal, test, new CodeConstant(true, typeof(bool?)))
+            : test;
     }
 
     #endregion
@@ -512,6 +575,9 @@ partial class CodeBuilderContext
 
     protected CodeExpression Case(Case ce)
     {
+        if (CaseAsTypeSwitch(ce) is { } typeSwitch)
+            return typeSwitch;
+
         //[{ when1, then1 }, { when2, then2}, { when3, then3 }]
         // when1 ? then 1 : (when2 ? then 2 : (when3 ? then 3 : else }
         if (ce.caseItem?.Length > 0 && ce.@else != null)
@@ -562,6 +628,9 @@ partial class CodeBuilderContext
 
     protected CodeExpression If(If @if)
     {
+        if (IfAsTypeSwitch(@if) is { } typeSwitch)
+            return typeSwitch;
+
         var rc = TranslateArg(@if.condition!);
         var condition = rc.Coalesce();
         var then = TranslateArg(@if.then!);
@@ -645,9 +714,6 @@ partial class CodeBuilderContext
 
 
         var (value, convertedType) = ConvertLiteral(lit, type);
-
-        // var result = _operatorBinding.ConvertToType(Expression.Constant(value), convertedType);
-        // return result;
 
         if (type.IsNullableValueType(out _))
         {
@@ -747,18 +813,21 @@ partial class CodeBuilderContext
         bool throwOnError = false,
         bool considerSafeUpcast = false) // @TODO: Cast - ChangeType
     {
-        // A covariant list conversion (e.g. IEnumerable<Derived> as IEnumerable<Base>) is not
-        // an option when compiler-generated tuple types are involved: the C# code generator
-        // lowers those element types to value tuples, and IEnumerable<T> covariance does not
-        // apply to value types, so the emitted 'as' cast would silently yield null at runtime
-        // (see #1354). Convert such lists element-wise below instead.
-        bool isTupleListConversion =
+        // A covariant list conversion (IEnumerable<Derived> as IEnumerable<Base>) is only an
+        // option between reference element types: IEnumerable<T> covariance does not apply to
+        // value types, so a whole-list 'as' cast is null at runtime when the input element type
+        // is a value type (an IEnumerable<int?> as IEnumerable<object>, which is how a
+        // List<Integer> as List<Any> arrives here) or a compiler-generated tuple type, which the
+        // C# code generator lowers to a value tuple. Such lists are converted element-wise below.
+        bool isListConversionWithoutCovariance =
             _typeResolver.GetListElementType(input.Type, throwError: false) is { } inputListElemType
             && _typeResolver.GetListElementType(outputType, throwError: false) is { } outputListElemType
             && inputListElemType != outputListElemType
-            && (inputListElemType.IsTupleBaseType() || outputListElemType.IsTupleBaseType());
+            && (inputListElemType.IsTupleBaseType()
+                || outputListElemType.IsTupleBaseType()
+                || (inputListElemType.IsValueType && !outputListElemType.IsValueType));
 
-        if (!isTupleListConversion)
+        if (!isListConversionWithoutCovariance)
         {
             var (expression, tc) = input.TryNewAssignToTypeExpression(outputType, false, considerSafeUpcast);
             if (tc != TypeConversion.NoMatch)
@@ -841,10 +910,9 @@ partial class CodeBuilderContext
             var select = BindCqlOperator(nameof(ICqlOperators.Select), input, lambda);
 
             // The element-wise Select is the conversion: callers such as the As handler must
-            // use it rather than fall back to a type-as cast on the whole list, which for
-            // tuple-typed elements would yield null at runtime after the C# code generator
-            // lowers them to value tuples (see #1354).
-            if (isTupleListConversion)
+            // use it rather than fall back to a type-as cast on the whole list, which is null at
+            // runtime for the element types listed above.
+            if (isListConversionWithoutCovariance)
                 typeConversion = TypeConversion.OperatorConvert;
 
             return select;

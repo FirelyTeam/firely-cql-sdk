@@ -73,9 +73,11 @@ namespace Hl7.Cql.Operators
         bool?                                    And(bool? left, Lazy<bool?> right);
         bool?                                    And(Lazy<bool?> left, bool? right);
         bool?                                    And(Lazy<bool?> left, Lazy<bool?> right);
+        bool?                                    AnyRelated<T>(IEnumerable<T>? related, Func<T, bool?> suchThat);
         bool?                                    AnyTrue(IEnumerable<bool?> argument);
         bool?                                    AnyTrue(IEnumerable<Lazy<bool?>> argument);
         decimal?                                 Avg(IEnumerable<decimal?>? argument);
+        CqlQuantity?                             Avg(IEnumerable<CqlQuantity?>? argument);
         bool?                                    Before(CqlDate? right,CqlInterval<CqlDate?>? left,string? precision);
         bool?                                    Before(CqlDateTime? right,CqlInterval<CqlDateTime?>? left,string? precision);
         bool?                                    Before(CqlInterval<CqlDate?>? left,CqlDate? right,string? precision);
@@ -197,6 +199,7 @@ namespace Hl7.Cql.Operators
         string?                                  ConvertLongToString(long? i);
         CqlQuantity?                             ConvertQuantity(CqlQuantity? argument, string? unit);
         string?                                  ConvertQuantityToString(CqlQuantity? q);
+        CqlQuantity?                             ConvertRatioToQuantity(CqlRatio? r);
         string?                                  ConvertRatioToString(CqlRatio? r);
         bool?                                    ConvertsToBoolean(object? o);
         bool?                                    ConvertsToDate(object? o);
@@ -205,6 +208,7 @@ namespace Hl7.Cql.Operators
         bool?                                    ConvertsToInteger(object? o);
         bool?                                    ConvertsToLong(object? o);
         bool?                                    ConvertsToQuantity(object? o);
+        bool?                                    ConvertsToRatio(object? o);
         bool?                                    ConvertsToString(object? o);
         bool?                                    ConvertsToTime(object? o);
         bool?                                    ConvertStringToBoolean(string? s);
@@ -214,6 +218,7 @@ namespace Hl7.Cql.Operators
         int?                                     ConvertStringToInteger(string? s);
         long?                                    ConvertStringToLong(string? s);
         CqlQuantity?                             ConvertStringToQuantity(string? s);
+        CqlRatio?                                ConvertStringToRatio(string? s);
         CqlTime?                                 ConvertStringToTime(string? s);
         string?                                  ConvertTimeToString(CqlTime? t);
         int?                                     Count<T>(IEnumerable<T>? source);
@@ -319,6 +324,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 IntervalSize(CqlInterval<decimal?>? argument);
         int?                                     IntervalSize(CqlInterval<int?>? argument);
         long?                                    IntervalSize(CqlInterval<long?>? argument);
+        bool?                                    Is<T>(object? argument);
 
         /// <summary>
         /// Determines whether the argument evaluates to false.
@@ -371,7 +377,6 @@ namespace Hl7.Cql.Operators
         bool?                                    IsTrue(bool? b);
         T?                                       Last<T>(IEnumerable<T> enumerable);
         int?                                     LastPositionOf(string? argument, string? pattern);
-        T                                        LateBoundProperty<T>(object? source, string propertyName);
         int?                                     Length(string argument);
         int?                                     Length<T>(IEnumerable<T>? list);
         bool?                                    Less(object? left, object? right);
@@ -401,6 +406,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Median(IEnumerable<decimal?> source);
         int?                                     Median(IEnumerable<int?> source);
         long?                                    Median(IEnumerable<long?> source);
+        CqlQuantity?                             Median(IEnumerable<CqlQuantity?>? source);
         bool?                                    Meets(CqlInterval<CqlDate?>? left,CqlInterval<CqlDate?>? right,string? precision);
         bool?                                    Meets(CqlInterval<CqlDateTime?>? left,CqlInterval<CqlDateTime?>? right,string? precision);
         bool?                                    Meets(CqlInterval<CqlQuantity?>? left,CqlInterval<CqlQuantity?>? right,string? precision);
@@ -527,6 +533,10 @@ namespace Hl7.Cql.Operators
         IEnumerable<TResult>?                    SelectManyResults<TSource, TCollection, TResult>(IEnumerable<TSource>? source,Func<TSource, IEnumerable<TCollection>> collectionSelector,Func<TSource, TCollection, TResult> resultSelector);
         IEnumerable<TR>?                         SelectWhere<T, TR>(IEnumerable<T?>? source, Func<T?, TR> select, Func<TR, bool?> lambda);
         T?                                       SingletonFrom<T>(IEnumerable<T>? source);
+        CqlQuantity?                             Size(CqlInterval<CqlQuantity?>? argument);
+        decimal?                                 Size(CqlInterval<decimal?>? argument);
+        int?                                     Size(CqlInterval<int?>? argument);
+        long?                                    Size(CqlInterval<long?>? argument);
         IEnumerable<T>?                          Slice<T>(IEnumerable<T>? source,int? startIndex,int? endIndex);
         IEnumerable<T>?                          SortBy<T>(IEnumerable<T>? source,Func<T, object> sortByExpr,ListSortDirection order);
         IEnumerable<string>?                     Split(string stringToSplit, string separator);
@@ -575,6 +585,7 @@ namespace Hl7.Cql.Operators
         CqlTime?                                 TimeComponent(CqlDateTime? argument);
         CqlTime?                                 TimeOfDay();
         decimal?                                 TimezoneOffsetFrom(CqlDateTime? argument);
+        IEnumerable<string>?                     ToChars(string? argument);
         CqlInterval<CqlDate?>?                   ToClosed(CqlInterval<CqlDate?>? interval);
         CqlInterval<CqlDateTime?>?               ToClosed(CqlInterval<CqlDateTime?>? interval);
         CqlInterval<CqlQuantity?>?               ToClosed(CqlInterval<CqlQuantity?>? interval);

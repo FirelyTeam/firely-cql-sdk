@@ -1,24 +1,4 @@
 ﻿#nullable enable
-abstract Hl7.Cql.Abstractions.TypeResolver.GetListElementType(System.Type! type, bool throwError = false) -> System.Type?
-abstract Hl7.Cql.Abstractions.TypeResolver.ResolveType(string! typeSpecifier, bool throwError = true) -> System.Type?
-abstract Hl7.Cql.Primitives.CqlVocabulary.<Clone>$() -> Hl7.Cql.Primitives.CqlVocabulary!
-const Hl7.Cql.Abstractions.UCUMUnits.Centimeter = "cm" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Day = "d" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Default = "1" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Foot = "[ft_i]" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Hour = "h" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Inch = "[in_i]" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Meter = "m" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Millisecond = "ms" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Minute = "min" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Month = "mo" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Second = "s" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Unary = "1" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Week = "wk" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Yard = "[yd_i]" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.Year = "a" -> string!
-const Hl7.Cql.Abstractions.UCUMUnits.DaysPerYearDouble = 365.25 -> double
-const Hl7.Cql.Abstractions.UCUMUnits.DaysPerMonthDouble = 30.4375 -> double
 Hl7.Cql.Abstractions.CqlCodeDefinitionAttribute
 Hl7.Cql.Abstractions.CqlCodeDefinitionAttribute.CodeDisplay.get -> string?
 Hl7.Cql.Abstractions.CqlCodeDefinitionAttribute.CodeId.get -> string!
@@ -42,9 +22,9 @@ Hl7.Cql.Abstractions.CqlFunctionParameterAttribute
 Hl7.Cql.Abstractions.CqlFunctionParameterAttribute.CqlFunctionParameterAttribute(string! cqlParameterName) -> void
 Hl7.Cql.Abstractions.CqlFunctionParameterAttribute.CqlParameterName.get -> string!
 Hl7.Cql.Abstractions.CqlLibraryAttribute
-Hl7.Cql.Abstractions.CqlLibraryAttribute.CqlLibraryAttribute(string! Identifier, string! Version) -> void
+Hl7.Cql.Abstractions.CqlLibraryAttribute.CqlLibraryAttribute(string! Identifier, string? Version) -> void
 Hl7.Cql.Abstractions.CqlLibraryAttribute.Identifier.get -> string!
-Hl7.Cql.Abstractions.CqlLibraryAttribute.Version.get -> string!
+Hl7.Cql.Abstractions.CqlLibraryAttribute.Version.get -> string?
 Hl7.Cql.Abstractions.CqlParameterDefinitionAttribute
 Hl7.Cql.Abstractions.CqlParameterDefinitionAttribute.CqlParameterDefinitionAttribute(string! name) -> void
 Hl7.Cql.Abstractions.CqlTagAttribute
@@ -58,7 +38,7 @@ Hl7.Cql.Abstractions.CqlValueSetDefinitionAttribute.ValueSetVersion.get -> strin
 Hl7.Cql.Abstractions.ILibrary
 Hl7.Cql.Abstractions.ILibrary.Dependencies.get -> Hl7.Cql.Abstractions.ILibrary![]!
 Hl7.Cql.Abstractions.ILibrary.Name.get -> string!
-Hl7.Cql.Abstractions.ILibrary.Version.get -> string!
+Hl7.Cql.Abstractions.ILibrary.Version.get -> string?
 Hl7.Cql.Abstractions.ISingleton<TSelf>
 Hl7.Cql.Abstractions.ISingleton<TSelf>.Instance.get -> TSelf
 Hl7.Cql.Abstractions.Mutator<T>
@@ -87,12 +67,30 @@ Hl7.Cql.Comparers.IEquivalenceComparer<T>
 Hl7.Cql.Comparers.IEquivalenceComparer<T>.Equivalent(T? x, T? y, string? precision) -> bool
 Hl7.Cql.Comparers.IEquivalentable<T>
 Hl7.Cql.Comparers.IEquivalentable<T>.EquivalentToValue(T! other, string? precision) -> bool
+Hl7.Cql.Exceptions.CqlErrorExtensions
+Hl7.Cql.Exceptions.CqlEvaluationFrame
+Hl7.Cql.Exceptions.CqlEvaluationFrame.<Clone>$() -> Hl7.Cql.Exceptions.CqlEvaluationFrame!
+Hl7.Cql.Exceptions.CqlEvaluationFrame.DefinitionName.get -> string!
+Hl7.Cql.Exceptions.CqlEvaluationFrame.Equals(Hl7.Cql.Exceptions.CqlEvaluationFrame? other) -> bool
+Hl7.Cql.Exceptions.CqlEvaluationFrame.LibraryName.get -> string!
+Hl7.Cql.Exceptions.CqlEvaluationFrame.LibraryVersion.get -> string?
+Hl7.Cql.Exceptions.CqlException
+Hl7.Cql.Exceptions.CqlException.CqlException(System.Exception? innerException = null) -> void
+Hl7.Cql.Exceptions.CqlException.Error.get -> Hl7.Cql.Exceptions.ICqlError!
+Hl7.Cql.Exceptions.CqlException.EvaluationFrames.get -> System.Collections.Generic.IReadOnlyList<Hl7.Cql.Exceptions.CqlEvaluationFrame!>!
+Hl7.Cql.Exceptions.CqlException<TError>
+Hl7.Cql.Exceptions.CqlException<TError>.CqlException(TError error, System.Exception? innerException = null) -> void
+Hl7.Cql.Exceptions.CqlException<TError>.Error.get -> TError
+Hl7.Cql.Exceptions.ICqlArithmeticError
+Hl7.Cql.Exceptions.ICqlError
+Hl7.Cql.Exceptions.ICqlError.GetMessage() -> string!
+Hl7.Cql.Exceptions.ICqlEvaluationError
 Hl7.Cql.Primitives.CqlCode
-Hl7.Cql.Primitives.CqlCode.code.get -> string?
-Hl7.Cql.Primitives.CqlCode.code.init -> void
 Hl7.Cql.Primitives.CqlCode.CqlCode(Hl7.Cql.Primitives.CqlCode! original) -> void
 Hl7.Cql.Primitives.CqlCode.CqlCode(string? code = null, string? system = null, string? version = null, string? display = null) -> void
 Hl7.Cql.Primitives.CqlCode.Deconstruct(out string? code, out string? system, out string? version, out string? display) -> void
+Hl7.Cql.Primitives.CqlCode.code.get -> string?
+Hl7.Cql.Primitives.CqlCode.code.init -> void
 Hl7.Cql.Primitives.CqlCode.display.get -> string?
 Hl7.Cql.Primitives.CqlCode.display.init -> void
 Hl7.Cql.Primitives.CqlCode.system.get -> string?
@@ -100,18 +98,18 @@ Hl7.Cql.Primitives.CqlCode.system.init -> void
 Hl7.Cql.Primitives.CqlCode.version.get -> string?
 Hl7.Cql.Primitives.CqlCode.version.init -> void
 Hl7.Cql.Primitives.CqlCodeSystem
-Hl7.Cql.Primitives.CqlCodeSystem.codes.get -> System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>!
-Hl7.Cql.Primitives.CqlCodeSystem.codes.init -> void
 Hl7.Cql.Primitives.CqlCodeSystem.CqlCodeSystem(Hl7.Cql.Primitives.CqlCodeSystem! original) -> void
 Hl7.Cql.Primitives.CqlCodeSystem.CqlCodeSystem(string! id, string? version, System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>! codes) -> void
 Hl7.Cql.Primitives.CqlCodeSystem.Deconstruct(out string! id, out string? version, out System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>! codes) -> void
+Hl7.Cql.Primitives.CqlCodeSystem.codes.get -> System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>!
+Hl7.Cql.Primitives.CqlCodeSystem.codes.init -> void
 Hl7.Cql.Primitives.CqlConcept
+Hl7.Cql.Primitives.CqlConcept.CqlConcept(Hl7.Cql.Primitives.CqlConcept! original) -> void
+Hl7.Cql.Primitives.CqlConcept.CqlConcept(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlCode!>? codes, string? display = null) -> void
+Hl7.Cql.Primitives.CqlConcept.CqlConcept(System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>? codes = null, string? display = null) -> void
+Hl7.Cql.Primitives.CqlConcept.Deconstruct(out System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>? codes, out string? display) -> void
 Hl7.Cql.Primitives.CqlConcept.codes.get -> System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>!
 Hl7.Cql.Primitives.CqlConcept.codes.init -> void
-Hl7.Cql.Primitives.CqlConcept.CqlConcept(Hl7.Cql.Primitives.CqlConcept! original) -> void
-Hl7.Cql.Primitives.CqlConcept.CqlConcept(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlCode!>? codes, string? display) -> void
-Hl7.Cql.Primitives.CqlConcept.CqlConcept(System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>? codes, string? display) -> void
-Hl7.Cql.Primitives.CqlConcept.Deconstruct(out System.Collections.Generic.IReadOnlyList<Hl7.Cql.Primitives.CqlCode!>? codes, out string? display) -> void
 Hl7.Cql.Primitives.CqlConcept.display.get -> string?
 Hl7.Cql.Primitives.CqlConcept.display.init -> void
 Hl7.Cql.Primitives.CqlDate
@@ -136,13 +134,14 @@ Hl7.Cql.Primitives.CqlDateTime.CompareToValue(Hl7.Cql.Primitives.CqlDateTime! ot
 Hl7.Cql.Primitives.CqlDateTime.Component(string! precision) -> int?
 Hl7.Cql.Primitives.CqlDateTime.CqlDateTime(Hl7.Cql.Iso8601.DateTimeIso8601! dateTime) -> void
 Hl7.Cql.Primitives.CqlDateTime.CqlDateTime(Hl7.Cql.Primitives.CqlDate! date) -> void
-Hl7.Cql.Primitives.CqlDateTime.CqlDateTime(int year, int? month, int? day, int? hour, int? minute, int? second, int? millisecond, int? offsetHours, int? offsetMinutes) -> void
 Hl7.Cql.Primitives.CqlDateTime.CqlDateTime(System.DateTimeOffset dto, Hl7.Cql.Iso8601.DateTimePrecision precision) -> void
+Hl7.Cql.Primitives.CqlDateTime.CqlDateTime(int year, int? month, int? day, int? hour, int? minute, int? second, int? millisecond, int? offsetHours, int? offsetMinutes) -> void
 Hl7.Cql.Primitives.CqlDateTime.DateOnly.get -> Hl7.Cql.Primitives.CqlDate!
 Hl7.Cql.Primitives.CqlDateTime.EquivalentToValue(Hl7.Cql.Primitives.CqlDateTime! other, string? precision) -> bool
 Hl7.Cql.Primitives.CqlDateTime.InUtc.get -> Hl7.Cql.Iso8601.DateTimeIso8601!
 Hl7.Cql.Primitives.CqlDateTime.Precision.get -> Hl7.Cql.Iso8601.DateTimePrecision
 Hl7.Cql.Primitives.CqlDateTime.Predecessor() -> Hl7.Cql.Primitives.CqlDateTime!
+Hl7.Cql.Primitives.CqlDateTime.Subtract(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlDateTime?
 Hl7.Cql.Primitives.CqlDateTime.Successor() -> Hl7.Cql.Primitives.CqlDateTime!
 Hl7.Cql.Primitives.CqlDateTime.TimeOnly.get -> Hl7.Cql.Primitives.CqlTime?
 Hl7.Cql.Primitives.CqlDateTime.Value.get -> Hl7.Cql.Iso8601.DateTimeIso8601!
@@ -193,6 +192,7 @@ Hl7.Cql.Primitives.CqlRatio.denominator.init -> void
 Hl7.Cql.Primitives.CqlRatio.numerator.get -> Hl7.Cql.Primitives.CqlQuantity?
 Hl7.Cql.Primitives.CqlRatio.numerator.init -> void
 Hl7.Cql.Primitives.CqlTime
+Hl7.Cql.Primitives.CqlTime.Add(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlTime?
 Hl7.Cql.Primitives.CqlTime.BoundariesBetween(Hl7.Cql.Primitives.CqlTime! high, string! precision) -> int?
 Hl7.Cql.Primitives.CqlTime.CompareToValue(Hl7.Cql.Primitives.CqlTime! other, string? precision = null) -> int?
 Hl7.Cql.Primitives.CqlTime.Component(string! precision) -> int?
@@ -201,8 +201,9 @@ Hl7.Cql.Primitives.CqlTime.CqlTime(int hour, int? minute, int? second, int? mill
 Hl7.Cql.Primitives.CqlTime.EquivalentToValue(Hl7.Cql.Primitives.CqlTime! other, string? precision) -> bool
 Hl7.Cql.Primitives.CqlTime.InUtc.get -> Hl7.Cql.Iso8601.TimeIso8601!
 Hl7.Cql.Primitives.CqlTime.Precision.get -> Hl7.Cql.Iso8601.DateTimePrecision
-Hl7.Cql.Primitives.CqlTime.Predecessor() -> Hl7.Cql.Primitives.CqlTime!
-Hl7.Cql.Primitives.CqlTime.Successor() -> Hl7.Cql.Primitives.CqlTime!
+Hl7.Cql.Primitives.CqlTime.Predecessor() -> Hl7.Cql.Primitives.CqlTime?
+Hl7.Cql.Primitives.CqlTime.Subtract(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlTime?
+Hl7.Cql.Primitives.CqlTime.Successor() -> Hl7.Cql.Primitives.CqlTime?
 Hl7.Cql.Primitives.CqlTime.Value.get -> Hl7.Cql.Iso8601.TimeIso8601!
 Hl7.Cql.Primitives.CqlTime.WholeCalendarPointsBetween(Hl7.Cql.Primitives.CqlTime! high, string! precision) -> int?
 Hl7.Cql.Primitives.CqlTupleMetadata
@@ -221,9 +222,49 @@ Hl7.Cql.Primitives.CqlVocabulary.id.get -> string!
 Hl7.Cql.Primitives.CqlVocabulary.id.init -> void
 Hl7.Cql.Primitives.CqlVocabulary.version.get -> string?
 Hl7.Cql.Primitives.CqlVocabulary.version.init -> void
+Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError
+Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.CqlUcumMonthArithmeticError() -> void
+Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.Equals(Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError other) -> bool
+Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.GetMessage() -> string!
+Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError
+Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.CqlUcumYearArithmeticError() -> void
+Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.Equals(Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError other) -> bool
+Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.GetMessage() -> string!
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.CqlUnsupportedTemporalUnitError() -> void
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.Equals(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError other) -> bool
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.GetMessage() -> string!
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.Type.get -> string!
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.Unit.get -> string!
 Hl7.Cql.Primitives.TupleBaseType
 Hl7.Cql.Primitives.TupleBaseType.TupleBaseType() -> void
 Hl7.Cql.Primitives.TypeExtensions
+abstract Hl7.Cql.Abstractions.TypeResolver.GetListElementType(System.Type! type, bool throwError = false) -> System.Type?
+abstract Hl7.Cql.Abstractions.TypeResolver.ResolveType(string! typeSpecifier, bool throwError = true) -> System.Type?
+abstract Hl7.Cql.Exceptions.CqlException.GetError() -> Hl7.Cql.Exceptions.ICqlError!
+abstract Hl7.Cql.Primitives.CqlVocabulary.<Clone>$() -> Hl7.Cql.Primitives.CqlVocabulary!
+const Hl7.Cql.Abstractions.UCUMUnits.Centimeter = "cm" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Day = "d" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.DaysPerMonthDouble = 30.4375 -> double
+const Hl7.Cql.Abstractions.UCUMUnits.DaysPerYearDouble = 365.25 -> double
+const Hl7.Cql.Abstractions.UCUMUnits.Default = "1" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Foot = "[ft_i]" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Hour = "h" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Inch = "[in_i]" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Meter = "m" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Millisecond = "ms" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Minute = "min" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Month = "mo" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Second = "s" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Unary = "1" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Week = "wk" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Yard = "[yd_i]" -> string!
+const Hl7.Cql.Abstractions.UCUMUnits.Year = "a" -> string!
+override Hl7.Cql.Exceptions.CqlEvaluationFrame.Equals(object? obj) -> bool
+override Hl7.Cql.Exceptions.CqlEvaluationFrame.GetHashCode() -> int
+override Hl7.Cql.Exceptions.CqlEvaluationFrame.ToString() -> string!
+override Hl7.Cql.Exceptions.CqlException.Message.get -> string!
+override Hl7.Cql.Exceptions.CqlException<TError>.GetError() -> Hl7.Cql.Exceptions.ICqlError!
 override Hl7.Cql.Primitives.CqlCode.Equals(object? obj) -> bool
 override Hl7.Cql.Primitives.CqlCode.GetHashCode() -> int
 override Hl7.Cql.Primitives.CqlCode.ToString() -> string!
@@ -262,9 +303,16 @@ override Hl7.Cql.Primitives.CqlValueSet.ToString() -> string!
 override Hl7.Cql.Primitives.CqlVocabulary.Equals(object? obj) -> bool
 override Hl7.Cql.Primitives.CqlVocabulary.GetHashCode() -> int
 override Hl7.Cql.Primitives.CqlVocabulary.ToString() -> string!
+override Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.GetHashCode() -> int
+override Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.GetHashCode() -> int
+override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.GetHashCode() -> int
 override sealed Hl7.Cql.Primitives.CqlCodeSystem.Equals(Hl7.Cql.Primitives.CqlVocabulary? other) -> bool
 override sealed Hl7.Cql.Primitives.CqlValueSet.Equals(Hl7.Cql.Primitives.CqlVocabulary? other) -> bool
 static Hl7.Cql.Comparers.CqlComparerExtensions.ToEqualityComparer<T>(this Hl7.Cql.Comparers.ICqlComparer<T>! comparer, string? precision = null, bool useEquivalence = false) -> System.Collections.Generic.IEqualityComparer<T>!
+static Hl7.Cql.Exceptions.CqlErrorExtensions.GetCqlEvaluationFrames(this System.Exception! exception) -> System.Collections.Generic.IReadOnlyList<Hl7.Cql.Exceptions.CqlEvaluationFrame!>!
+static Hl7.Cql.Exceptions.CqlErrorExtensions.ToException<TError>(this TError cqlError, System.Exception? innerException = null) -> Hl7.Cql.Exceptions.CqlException<TError>!
+static Hl7.Cql.Exceptions.CqlEvaluationFrame.operator !=(Hl7.Cql.Exceptions.CqlEvaluationFrame? left, Hl7.Cql.Exceptions.CqlEvaluationFrame? right) -> bool
+static Hl7.Cql.Exceptions.CqlEvaluationFrame.operator ==(Hl7.Cql.Exceptions.CqlEvaluationFrame? left, Hl7.Cql.Exceptions.CqlEvaluationFrame? right) -> bool
 static Hl7.Cql.Primitives.CqlCode.operator !=(Hl7.Cql.Primitives.CqlCode? left, Hl7.Cql.Primitives.CqlCode? right) -> bool
 static Hl7.Cql.Primitives.CqlCode.operator ==(Hl7.Cql.Primitives.CqlCode? left, Hl7.Cql.Primitives.CqlCode? right) -> bool
 static Hl7.Cql.Primitives.CqlCodeSystem.operator !=(Hl7.Cql.Primitives.CqlCodeSystem? left, Hl7.Cql.Primitives.CqlCodeSystem? right) -> bool
@@ -272,18 +320,32 @@ static Hl7.Cql.Primitives.CqlCodeSystem.operator ==(Hl7.Cql.Primitives.CqlCodeSy
 static Hl7.Cql.Primitives.CqlConcept.operator !=(Hl7.Cql.Primitives.CqlConcept? left, Hl7.Cql.Primitives.CqlConcept? right) -> bool
 static Hl7.Cql.Primitives.CqlConcept.operator ==(Hl7.Cql.Primitives.CqlConcept? left, Hl7.Cql.Primitives.CqlConcept? right) -> bool
 static Hl7.Cql.Primitives.CqlDate.TryParse(string! s, out Hl7.Cql.Primitives.CqlDate? cqlDate) -> bool
+static Hl7.Cql.Primitives.CqlDate.operator +(Hl7.Cql.Primitives.CqlDate? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDate?
+static Hl7.Cql.Primitives.CqlDate.operator -(Hl7.Cql.Primitives.CqlDate? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDate?
+static Hl7.Cql.Primitives.CqlDateTime.TryParse(string! s, out Hl7.Cql.Primitives.CqlDateTime? cqlDateTime) -> bool
 static Hl7.Cql.Primitives.CqlDateTime.implicit operator Hl7.Cql.Iso8601.DateTimeIso8601!(Hl7.Cql.Primitives.CqlDateTime! dateTime) -> Hl7.Cql.Iso8601.DateTimeIso8601!
 static Hl7.Cql.Primitives.CqlDateTime.implicit operator Hl7.Cql.Primitives.CqlDateTime!(Hl7.Cql.Iso8601.DateTimeIso8601! dateTime) -> Hl7.Cql.Primitives.CqlDateTime!
-static Hl7.Cql.Primitives.CqlDateTime.TryParse(string! s, out Hl7.Cql.Primitives.CqlDateTime? cqlDateTime) -> bool
+static Hl7.Cql.Primitives.CqlDateTime.operator +(Hl7.Cql.Primitives.CqlDateTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDateTime?
+static Hl7.Cql.Primitives.CqlDateTime.operator -(Hl7.Cql.Primitives.CqlDateTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDateTime?
+static Hl7.Cql.Primitives.CqlQuantity.Negate(Hl7.Cql.Primitives.CqlQuantity? cqlQuantity) -> Hl7.Cql.Primitives.CqlQuantity?
 static Hl7.Cql.Primitives.CqlQuantity.TryParse(string! s, out Hl7.Cql.Primitives.CqlQuantity? q) -> bool
+static Hl7.Cql.Primitives.CqlQuantity.operator -(Hl7.Cql.Primitives.CqlQuantity? value) -> Hl7.Cql.Primitives.CqlQuantity?
 static Hl7.Cql.Primitives.CqlRatio.TryParse(string! s, out Hl7.Cql.Primitives.CqlRatio? value) -> bool?
 static Hl7.Cql.Primitives.CqlTime.TryParse(string! s, out Hl7.Cql.Primitives.CqlTime? time) -> bool
+static Hl7.Cql.Primitives.CqlTime.operator +(Hl7.Cql.Primitives.CqlTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlTime?
+static Hl7.Cql.Primitives.CqlTime.operator -(Hl7.Cql.Primitives.CqlTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlTime?
 static Hl7.Cql.Primitives.CqlTupleMetadata.operator !=(Hl7.Cql.Primitives.CqlTupleMetadata? left, Hl7.Cql.Primitives.CqlTupleMetadata? right) -> bool
 static Hl7.Cql.Primitives.CqlTupleMetadata.operator ==(Hl7.Cql.Primitives.CqlTupleMetadata? left, Hl7.Cql.Primitives.CqlTupleMetadata? right) -> bool
 static Hl7.Cql.Primitives.CqlValueSet.operator !=(Hl7.Cql.Primitives.CqlValueSet? left, Hl7.Cql.Primitives.CqlValueSet? right) -> bool
 static Hl7.Cql.Primitives.CqlValueSet.operator ==(Hl7.Cql.Primitives.CqlValueSet? left, Hl7.Cql.Primitives.CqlValueSet? right) -> bool
 static Hl7.Cql.Primitives.CqlVocabulary.operator !=(Hl7.Cql.Primitives.CqlVocabulary? left, Hl7.Cql.Primitives.CqlVocabulary? right) -> bool
 static Hl7.Cql.Primitives.CqlVocabulary.operator ==(Hl7.Cql.Primitives.CqlVocabulary? left, Hl7.Cql.Primitives.CqlVocabulary? right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.operator !=(Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError left, Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.operator ==(Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError left, Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.operator !=(Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError left, Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.operator ==(Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError left, Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.operator !=(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError left, Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.operator ==(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError left, Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError right) -> bool
 static Hl7.Cql.Primitives.TypeExtensions.IsCqlInterval(this System.Type! type, out System.Type? elementType) -> bool
 static Hl7.Cql.Primitives.TypeExtensions.IsCqlValueTuple(this System.Type! type) -> bool
 static readonly Hl7.Cql.Abstractions.Units.DatePrecisionToCqlUnits -> System.Collections.Generic.IDictionary<string!, string!>!
@@ -308,47 +370,9 @@ virtual Hl7.Cql.Primitives.CqlValueSet.Equals(Hl7.Cql.Primitives.CqlValueSet? ot
 virtual Hl7.Cql.Primitives.CqlVocabulary.EqualityContract.get -> System.Type!
 virtual Hl7.Cql.Primitives.CqlVocabulary.Equals(Hl7.Cql.Primitives.CqlVocabulary? other) -> bool
 virtual Hl7.Cql.Primitives.CqlVocabulary.PrintMembers(System.Text.StringBuilder! builder) -> bool
-Hl7.Cql.Primitives.CqlDateTime.Subtract(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlDateTime?
-Hl7.Cql.Primitives.CqlTime.Add(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlTime?
-Hl7.Cql.Primitives.CqlTime.Subtract(Hl7.Cql.Primitives.CqlQuantity? quantity) -> Hl7.Cql.Primitives.CqlTime?
-static Hl7.Cql.Primitives.CqlDate.operator +(Hl7.Cql.Primitives.CqlDate? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDate?
-static Hl7.Cql.Primitives.CqlDate.operator -(Hl7.Cql.Primitives.CqlDate? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDate?
-static Hl7.Cql.Primitives.CqlDateTime.operator +(Hl7.Cql.Primitives.CqlDateTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDateTime?
-static Hl7.Cql.Primitives.CqlDateTime.operator -(Hl7.Cql.Primitives.CqlDateTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlDateTime?
-static Hl7.Cql.Primitives.CqlQuantity.Negate(Hl7.Cql.Primitives.CqlQuantity? cqlQuantity) -> Hl7.Cql.Primitives.CqlQuantity?
-static Hl7.Cql.Primitives.CqlQuantity.operator -(Hl7.Cql.Primitives.CqlQuantity? value) -> Hl7.Cql.Primitives.CqlQuantity?
-static Hl7.Cql.Primitives.CqlTime.operator +(Hl7.Cql.Primitives.CqlTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlTime?
-static Hl7.Cql.Primitives.CqlTime.operator -(Hl7.Cql.Primitives.CqlTime? left, Hl7.Cql.Primitives.CqlQuantity? right) -> Hl7.Cql.Primitives.CqlTime?
-
-Hl7.Cql.Exceptions.ICqlError
-Hl7.Cql.Exceptions.ICqlError.GetMessage() -> string!
-Hl7.Cql.Exceptions.ICqlArithmeticError
-Hl7.Cql.Exceptions.CqlException
-Hl7.Cql.Exceptions.CqlException.CqlException(System.Exception? innerException = null) -> void
-Hl7.Cql.Exceptions.CqlException.Error.get -> Hl7.Cql.Exceptions.ICqlError!
-abstract Hl7.Cql.Exceptions.CqlException.GetError() -> Hl7.Cql.Exceptions.ICqlError!
-override Hl7.Cql.Exceptions.CqlException.Message.get -> string!
-Hl7.Cql.Exceptions.CqlException<TError>
-Hl7.Cql.Exceptions.CqlException<TError>.CqlException(TError error, System.Exception? innerException = null) -> void
-Hl7.Cql.Exceptions.CqlException<TError>.Error.get -> TError
-override Hl7.Cql.Exceptions.CqlException<TError>.GetError() -> Hl7.Cql.Exceptions.ICqlError!
-Hl7.Cql.Exceptions.CqlErrorExtensions
-static Hl7.Cql.Exceptions.CqlErrorExtensions.ToException<TError>(this TError cqlError, System.Exception? innerException = null) -> Hl7.Cql.Exceptions.CqlException<TError>!
-Hl7.Cql.Primitives.CqlUcumYearArithmeticError
-Hl7.Cql.Primitives.CqlUcumYearArithmeticError.CqlUcumYearArithmeticError() -> void
-Hl7.Cql.Primitives.CqlUcumYearArithmeticError.Equals(Hl7.Cql.Primitives.CqlUcumYearArithmeticError other) -> bool
-override Hl7.Cql.Primitives.CqlUcumYearArithmeticError.GetHashCode() -> int
-Hl7.Cql.Primitives.CqlUcumYearArithmeticError.GetMessage() -> string!
-~override Hl7.Cql.Primitives.CqlUcumYearArithmeticError.Equals(object obj) -> bool
-~override Hl7.Cql.Primitives.CqlUcumYearArithmeticError.ToString() -> string
-static Hl7.Cql.Primitives.CqlUcumYearArithmeticError.operator !=(Hl7.Cql.Primitives.CqlUcumYearArithmeticError left, Hl7.Cql.Primitives.CqlUcumYearArithmeticError right) -> bool
-static Hl7.Cql.Primitives.CqlUcumYearArithmeticError.operator ==(Hl7.Cql.Primitives.CqlUcumYearArithmeticError left, Hl7.Cql.Primitives.CqlUcumYearArithmeticError right) -> bool
-Hl7.Cql.Primitives.CqlUcumMonthArithmeticError
-Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.CqlUcumMonthArithmeticError() -> void
-Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.Equals(Hl7.Cql.Primitives.CqlUcumMonthArithmeticError other) -> bool
-override Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.GetHashCode() -> int
-Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.GetMessage() -> string!
-~override Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.Equals(object obj) -> bool
-~override Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.ToString() -> string
-static Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.operator !=(Hl7.Cql.Primitives.CqlUcumMonthArithmeticError left, Hl7.Cql.Primitives.CqlUcumMonthArithmeticError right) -> bool
-static Hl7.Cql.Primitives.CqlUcumMonthArithmeticError.operator ==(Hl7.Cql.Primitives.CqlUcumMonthArithmeticError left, Hl7.Cql.Primitives.CqlUcumMonthArithmeticError right) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.Equals(object obj) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUcumMonthArithmeticError.ToString() -> string
+~override Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.Equals(object obj) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.ToString() -> string
+~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.Equals(object obj) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.ToString() -> string

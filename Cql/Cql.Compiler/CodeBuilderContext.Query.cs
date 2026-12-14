@@ -60,11 +60,15 @@ partial class CodeBuilderContext
             {
                 var sourceParameterName = TypeNameToIdentifier(returnElementType, this);
                 scopeParameter = new CodeLocal(returnElementType, sourceParameterName);
+                // Each tuple property stands for one aliased source; the scope keeps that source
+                // as the alias's element, so what is known about the source's elements is known
+                // about the alias.
                 var scopes =
                     (
                         from property in returnElementType!.GetProperties()
                         let propertyAccess = new CodeProperty(scopeParameter, property)
-                        select new CodeExpressionElementPairForIdentifier(property.Name, (propertyAccess, (Elm.Element)query))
+                        let aliasedSource = sources.FirstOrDefault(source => source.alias is { } alias && IdentifierNormalizer.Normalize(alias) == property.Name)
+                        select new CodeExpressionElementPairForIdentifier(property.Name, (propertyAccess, (Elm.Element?)aliasedSource ?? query))
                     )
                     .ToArray();
                 PushScopes(ImpliedAlias, scopes);
@@ -146,6 +150,19 @@ partial class CodeBuilderContext
             {
                 @return = new CodeNewArray(@return.Type, @return);
             }
+
+            // What is known about the query's elements, for an alias or a property over this
+            // query: the return expression's alternatives, or the single source's when the
+            // query keeps its source elements. An aggregate's result is not an element of its
+            // source. Resolved here, while the query's scopes are live.
+            var elementAlternatives = query.aggregate is not null
+                ? null
+                : query.@return?.expression is { } returned
+                    ? StaticValueFor(returned, throwIfNotFound: false)?.Alternatives
+                    : sources.Length == 1
+                        ? ReferenceStaticValue(ResolveScope(sources[0].alias)).Alternatives
+                        : null;
+            _staticValues[query] = new StaticValue(@return.Type, elementAlternatives);
 
             return @return;
         }
@@ -347,7 +364,11 @@ partial class CodeBuilderContext
         //[System.Xml.Serialization.XmlIncludeAttribute(typeof(ByDirection))]
         using (PushElement(query.sort))
         {
-            foreach (var by in query.sort.by)
+            // CQL sorts by the first item, then by each later item within ties of the earlier ones.
+            // SortBy keeps elements with equal keys in their source order, in both directions, so applying
+            // the items from last to first gives that order: each pass keeps the order of the previous pass
+            // among elements whose keys are equal. ListSort (a ByDirection item) is only ever the sole item.
+            foreach (var by in Enumerable.Reverse(query.sort.by))
             {
                 using (PushElement(by))
                 {
@@ -359,15 +380,19 @@ partial class CodeBuilderContext
                             var parameterName = "@this";
                             var returnElementType = _typeResolver.GetListElementType(@return.Type, true)!;
                             var sortMemberParameter = new CodeLocal(returnElementType, parameterName);
+                            // @this is an element of what the query returns.
+                            Elm.Element sortedElements = query.@return?.expression as Elm.Element
+                                                         ?? (query.source is [var single] ? single : query.sort);
                             using (PushScopes(parameterName,
-                                              new CodeExpressionElementPairForIdentifier(parameterName, (sortMemberParameter, (Elm.Element)byExpression.expression))))
+                                              new CodeExpressionElementPairForIdentifier(parameterName, (sortMemberParameter, sortedElements))))
                             {
                                 var sortMemberExpression = TranslateArg(byExpression.expression);
                                 var lambdaBody = _cqlOperatorsBinder.ConvertToType(sortMemberExpression, typeof(object));
                                 var sortLambda = new CodeLambda([sortMemberParameter], lambdaBody);
-                                return BindCqlOperator(nameof(ICqlOperators.SortBy), @return, sortLambda,
-                                                       new CodeConstant(order, typeof(ListSortDirection)));
+                                @return = BindCqlOperator(nameof(ICqlOperators.SortBy), @return, sortLambda,
+                                                          new CodeConstant(order, typeof(ListSortDirection)));
                             }
+                            break;
                         }
                         case ByColumn byColumn:
                         {
@@ -384,11 +409,13 @@ partial class CodeBuilderContext
                             var pathExpression = PropertyHelper(sortMemberParameter, byColumn.path, pathMemberType!);
                             var lambdaBody = _cqlOperatorsBinder.ConvertToType(pathExpression, typeof(object));
                             var sortLambda = new CodeLambda([sortMemberParameter], lambdaBody);
-                            return BindCqlOperator(nameof(ICqlOperators.SortBy), @return, sortLambda, new CodeConstant(order, typeof(ListSortDirection)));
+                            @return = BindCqlOperator(nameof(ICqlOperators.SortBy), @return, sortLambda, new CodeConstant(order, typeof(ListSortDirection)));
+                            break;
                         }
                         default:
                         {
-                            return BindCqlOperator(nameof(ICqlOperators.ListSort), @return, new CodeConstant(order, typeof(ListSortDirection)));
+                            @return = BindCqlOperator(nameof(ICqlOperators.ListSort), @return, new CodeConstant(order, typeof(ListSortDirection)));
+                            break;
                         }
                     }
                 }
@@ -417,11 +444,19 @@ partial class CodeBuilderContext
         //Func<Bundle, Context, IEnumerable<Encounter>> x = (bundle, ctx) =>
         //    bundle.Entry.ByResourceType<Encounter>()
         //    .Where(E =>
-        //        bundle.Entry.ByResourceType<Condition>() // <--
-        //            .Where(P => true) // such that goes here
-        //            .Any());          // negated for a 'without'
+        //        context.Operators.AnyRelated(
+        //            bundle.Entry.ByResourceType<Condition>(), // <--
+        //            P => true));                              // such that goes here
+        //                                                      // negated for a 'without'
         var source = TranslateArg(with.expression);
-        if (!_typeResolver.IsListType(source.Type))
+
+        // A list source relates through every one of its elements, null elements included, so it
+        // is tested with AnyRelated. A singleton source relates through its value only when that
+        // value is not null: a null singleton is an empty related source. Promoting the singleton
+        // to a one-element array and testing it with Exists(Where(...)) gives exactly that, since
+        // Exists ignores the null element such a promotion produces.
+        var sourceIsList = _typeResolver.IsListType(source.Type);
+        if (!sourceIsList)
         {
             // e.g.:
             // with "Index Prescription Start Date" IPSD
@@ -439,11 +474,12 @@ partial class CodeBuilderContext
             var suchThatBody = TranslateArg(with.suchThat);
 
             var whereLambda = new CodeLambda([whereLambdaParameter], suchThatBody);
-            var callWhereOnSource = BindCqlOperator(nameof(ICqlOperators.Where), source, whereLambda);
-            var exists = BindCqlOperator(nameof(ICqlOperators.Exists), callWhereOnSource);
+            var related = sourceIsList
+                ? BindCqlOperator(nameof(ICqlOperators.AnyRelated), [source, whereLambda], [sourceElementType])
+                : BindCqlOperator(nameof(ICqlOperators.Exists), BindCqlOperator(nameof(ICqlOperators.Where), source, whereLambda));
             if (with is Without)
-                exists = BindCqlOperator(nameof(ICqlOperators.Not), exists);
-            return new CodeLambda([rootScopeParameter], exists);
+                related = BindCqlOperator(nameof(ICqlOperators.Not), related);
+            return new CodeLambda([rootScopeParameter], related);
         }
     }
 
@@ -492,8 +528,11 @@ partial class CodeBuilderContext
                 // cast the null to the expression type.
                 var starting = TranslateArg(queryAggregate.starting!);
                 var startingValue = ChangeType(starting, lambdaBody.Type, throwOnError: true);
+                // CQL 1.5.3, Language Semantics, Query Evaluation, Iteration, Aggregate Clause:
+                // "If distinct is specified, it is applied to the items in the query prior to aggregation."
+                // Distinct therefore takes the element type of the source, not the aggregate's result type.
                 if (queryAggregate.distinct)
-                    @return = _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.Distinct), [@return], [resultType]);
+                    @return = BindCqlOperator(nameof(ICqlOperators.Distinct), [@return]);
                 var lambda = new CodeLambda([resultParameter, sourceParameter], lambdaBody);
 
                 return BindCqlOperator(nameof(ICqlOperators.Aggregate), @return, lambda, startingValue);
@@ -509,7 +548,7 @@ partial class CodeBuilderContext
     {
         if (string.Equals("$this", ire.name) && ImpliedAlias != null)
         {
-            var scopeExpression = GetScopeExpression(ImpliedAlias!);
+            var scopeExpression = ResolveScope(ImpliedAlias!).Value;
             return scopeExpression;
         }
 
@@ -528,8 +567,8 @@ partial class CodeBuilderContext
 
     protected CodeExpression OperandRef(OperandRef ore)
     {
-        if (_operands?.TryGetValue(ore.name!, out var expression) == true)
-            return expression;
+        if (ResolveReference(ore) is { } operand)
+            return operand.Value;
         throw this.NewExpressionBuildingException($"Operand reference to {ore.name} not found in definition operands.");
     }
 
@@ -541,86 +580,57 @@ partial class CodeBuilderContext
                 throw this.NewExpressionBuildingException("Property expression cannot have null or empty path");
             var path = op.path;
 
+            CodeExpression source;
+            StaticValue sourceValue;
             Type? expectedType;
-
             if (!string.IsNullOrWhiteSpace(op.scope))
             {
-                var (scopeExpression, scopeElement) = GetScope(op.scope!);
+                var scope = ResolveScope(op.scope!);
+                source = scope.Value;
+                sourceValue = ReferenceStaticValue(scope);
                 expectedType = TypeFor(op) ?? typeof(object);
-                var pathMemberInfo = _typeResolver.GetProperty(scopeExpression.Type, path!) ??
-                                     _typeResolver.GetProperty(scopeExpression.Type, op.path);
-                if (pathMemberInfo == null)
-                    return LateBoundProperty(scopeExpression, path!, expectedType, scopeElement, op);
-
-                var propogate = PropagateNull(scopeExpression, pathMemberInfo);
-                string message = $"TupleBuilderCache failed to resolve type.";
-                var resultType = TypeFor(op) ?? throw this.NewExpressionBuildingException(message);
-                if (resultType != propogate.Type)
-                {
-                    propogate = ChangeType(propogate, resultType, throwOnError: true);
-                }
-
-                return propogate;
             }
-
-            if (op.source == null)
-                throw this.NewExpressionBuildingException("Property expression cannot have an empty source when scope is empty");
-
-            var source = TranslateArg(op.source);
-            var parts = path.Split('.');
-            if (parts.Length > 1)
+            else
             {
-                // support paths like birthDate.value on Patient
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    var pathPart = parts[i];
-                    var pathMemberInfo = _typeResolver.GetProperty(source.Type, pathPart);
-                    if (pathMemberInfo != null)
-                    {
-                        var propertyAccess = PropagateNull(source, pathMemberInfo);
-                        source = propertyAccess;
-                    }
-                }
+                if (op.source == null)
+                    throw this.NewExpressionBuildingException("Property expression cannot have an empty source when scope is empty");
 
-                return source;
+                source = TranslateArg(op.source);
+                // The translated source has the authoritative .NET type; the ELM contributes the
+                // alternatives when that type erases a choice.
+                sourceValue = new StaticValue(source.Type, StaticValueFor(op.source, throwIfNotFound: false)?.Alternatives);
+                // Without a result type in the ELM, the type follows from resolving the path.
+                expectedType = TypeFor(op, throwIfNotFound: false);
             }
 
-            // If we cannot determine the type from the ELM, let's try
-            // if the POCO model can help us.
-            expectedType = TypeFor(op, throwIfNotFound: false)
-                           ?? _typeResolver.GetProperty(source.Type, path)?.PropertyType
-                           ?? throw this.NewExpressionBuildingException("Cannot resolve type for expression");
-
-            var result = PropertyHelper(source, path, expectedType, op.source);
-            return result;
+            return BindPropertyPath(source, sourceValue, path, expectedType, op);
         }
     }
 
     protected CodeExpression PropertyHelper(
         CodeExpression source,
         string? path,
-        Type expectedType,
-        Elm.Element? sourceElement = null)
+        Type expectedType)
     {
         CodeExpression? result = null;
         if (_typeResolver.ShouldUseSourceObject(source.Type, path!))
         {
-            result = source;
+            result = AsModelledValue(source, source.Type, path!, _typeResolver.GetProperty(source.Type, path!));
         }
         else
         {
             var pathMemberInfo = _typeResolver.GetProperty(source.Type, path!);
 
             if (pathMemberInfo == null)
-                return LateBoundProperty(source, path!, expectedType, sourceElement);
+                throw UnboundElement(path!, source.Type, _elementStack.TryPeek(out var current) ? current : null);
 
-            if (pathMemberInfo.DeclaringType != source.Type) // the property is on a derived type, so cast it
+            if (!pathMemberInfo.DeclaringType!.IsAssignableFrom(source.Type)) // the property is on a derived type, so cast it
             {
                 var isCheck = source.NewTypeIsExpression(pathMemberInfo.DeclaringType!);
                 var typeAs = source.NewTypeAsExpression(pathMemberInfo.DeclaringType!);
-                var pathAccess = new CodeProperty(typeAs, pathMemberInfo);
+                var pathAccess = AsModelledValue(new CodeProperty(typeAs, pathMemberInfo), pathMemberInfo.DeclaringType!, path!, pathMemberInfo);
                 CodeExpression? ifIs = pathAccess;
-                CodeExpression elseNull = new CodeConstant(null, pathMemberInfo.PropertyType);
+                CodeExpression elseNull = new CodeConstant(null, pathAccess.Type);
                 // some ops, like properties on alias refs, don't have type information on them.
                 // can't check against what we don't have.
                 if (expectedType != null)
@@ -640,7 +650,7 @@ partial class CodeBuilderContext
                 return condition;
             }
 
-            result = PropagateNull(source, pathMemberInfo);
+            result = AsModelledValue(PropagateNull(source, pathMemberInfo), source.Type, path!, pathMemberInfo);
         }
 
         if (expectedType != null && expectedType != result.Type)
@@ -652,81 +662,20 @@ partial class CodeBuilderContext
     }
 
     /// <summary>
-    /// Emits a late-bound read of <paramref name="path"/> off <paramref name="source"/>, recovering
-    /// the path's cardinality from <paramref name="sourceElement"/>'s choice type where the erased
-    /// .NET type no longer carries it.
+    /// <paramref name="read"/>, the element <paramref name="path"/> read off a value of
+    /// <paramref name="sourceType"/>, as the type the model declares for it. That differs from the
+    /// .NET member's type for a primitive's value (a dateTime's value is a System.DateTime, held as a
+    /// string), and the read must take it before any conversion to the type the expression
+    /// expects: a target the raw read is already assignable to, such as the object of a choice,
+    /// would otherwise leave it unconverted.
     /// </summary>
-    private CodeExpression LateBoundProperty(
-        CodeExpression source,
-        string path,
-        Type expectedType,
-        Elm.Element? sourceElement,
-        Elm.Element? element = null)
-    {
-        if (!_typeResolver.IsListType(source.Type)
-            && !_typeResolver.IsListType(expectedType)
-            && LateBoundListPropertyType(sourceElement, path) is { } listType)
-        {
-            expectedType = listType;
-        }
-
-        _logger.LogWarning(
-            FormatMessage(
-                $"Property {path} can't be known at design time and will be late-bound, which is slower and leaves the property's type and cardinality unchecked.  Consider casting the source first so that this property can be definitely bound.",
-                element));
-
-        return BindCqlOperator(nameof(ICqlOperators.LateBoundProperty), source, new CodeConstant(path, typeof(string)),
-                               new CodeConstant(expectedType, typeof(Type)));
-    }
-
-    /// <summary>
-    /// Resolves <paramref name="path"/> against the member types of <paramref name="sourceElement"/>'s
-    /// choice type, returning the list type to read it as, or <see langword="null"/> when the path
-    /// is not list-valued on every member that has it, when the members disagree, or when any
-    /// member's type cannot be inspected - an uninspectable member has unknown cardinality, so
-    /// recovery is abandoned rather than inferred from the resolvable subset.
-    /// </summary>
-    /// <remarks>
-    /// A choice type erases to <see cref="object"/>, so a path on it can only be late-bound, and a
-    /// late-bound read carries the value but not its cardinality. The query machinery decides list
-    /// versus singleton from the static type, so a list typed as <see cref="object"/> is wrapped in
-    /// a one-element array and cast to the element type - which yields <see langword="null"/>, and
-    /// with it a wrong answer rather than a failure. Reading the cardinality off the choice's
-    /// members keeps the emitted code the same shape as the strongly typed case.
-    /// </remarks>
-    private Type? LateBoundListPropertyType(
-        Elm.Element? sourceElement,
-        string path)
-    {
-        var typeSpecifier = sourceElement?.GetTypeSpecifier();
-        if (typeSpecifier is ListTypeSpecifier list)
-            typeSpecifier = list.elementType;
-
-        if (typeSpecifier is not ChoiceTypeSpecifier { choice: { Length: > 0 } choices })
-            return null;
-
-        Type? elementType = null;
-        foreach (var choiceTypeSpecifier in choices)
-        {
-            var memberType = TypeFor(choiceTypeSpecifier, throwIfNotFound: false);
-            if (memberType is null || memberType == typeof(object))
-                return null;
-
-            if (_typeResolver.GetProperty(memberType, path) is not { } property)
-                continue;
-
-            if (!_typeResolver.IsListType(property.PropertyType)
-                || _typeResolver.GetListElementType(property.PropertyType, throwError: false) is not { } memberElementType)
-                return null;
-
-            if (elementType != null && elementType != memberElementType)
-                return null;
-
-            elementType = memberElementType;
-        }
-
-        return elementType is null ? null : typeof(IEnumerable<>).MakeGenericType(elementType);
-    }
+    private CodeExpression AsModelledValue(CodeExpression read, Type sourceType, string path, PropertyInfo? member) =>
+        member is not null
+        && ElementTypeOf(sourceType, path, member) is var modelled
+        && modelled != member.PropertyType
+        && modelled != read.Type
+            ? ChangeType(read, modelled, throwOnError: true)
+            : read;
 
     internal static PropertyInfo? GetProperty(
         Type type,

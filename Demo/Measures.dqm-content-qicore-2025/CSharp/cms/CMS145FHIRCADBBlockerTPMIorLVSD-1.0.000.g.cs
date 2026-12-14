@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS145FHIRCADBBlockerTPMIorLVSD", "1.0.000")]
 public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingleton<CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000>
 {
@@ -294,13 +294,13 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
         ];
 
         bool? b_(Encounter Visit) {
-            bool? g_ = AHAOverall_4_1_000.Instance.isVerified(context, Diagnosis as Condition);
+            bool? g_ = AHAOverall_4_1_000.Instance.isVerified(context, Diagnosis);
             return g_;
         }
 
 
         bool? c_(Encounter Visit) {
-            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Diagnosis as Condition);
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, Diagnosis);
             Period i_ = Visit?.Period;
             CqlInterval<CqlDateTime> j_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, i_);
             bool? k_ = context.Operators.Overlaps(h_, j_, "day");
@@ -328,14 +328,14 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
             CqlValueSet d_ = this.Coronary_Artery_Disease_No_MI(context);
             IEnumerable<Condition> e_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
             IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-            IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_ as IEnumerable<Condition>, f_ as IEnumerable<Condition>);
+            IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_, f_);
 
             bool? h_(Condition CoronaryArteryDisease) {
-                bool? j_ = this.overlapsDayOfEncounter(context, CoronaryArteryDisease as Condition, ValidQualifyingEncounter);
+                bool? j_ = this.overlapsDayOfEncounter(context, CoronaryArteryDisease, ValidQualifyingEncounter);
                 return j_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Condition>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Condition>(g_, h_);
             return i_;
         }
 
@@ -423,7 +423,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return s_;
             }
 
-            bool? g_ = context.Operators.WhereAny<Procedure>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<Procedure>(e_, f_);
             return g_;
         }
 
@@ -479,7 +479,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return y_;
             }
 
-            bool? s_ = context.Operators.WhereAny<Encounter>(q_, r_);
+            bool? s_ = context.Operators.AnyRelated<Encounter>(q_, r_);
             return s_;
         }
 
@@ -506,7 +506,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
             CqlValueSet d_ = this.Myocardial_Infarction(context);
             IEnumerable<Condition> e_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
             IEnumerable<Condition> f_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, d_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-            IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_ as IEnumerable<Condition>, f_ as IEnumerable<Condition>);
+            IEnumerable<Condition> g_ = context.Operators.Union<Condition>(e_, f_);
 
             bool? h_(Condition MyocardialInfarction) {
                 CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, MyocardialInfarction);
@@ -529,7 +529,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return z_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Condition>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Condition>(g_, h_);
             return i_;
         }
 
@@ -677,7 +677,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return s_;
             }
 
-            bool? g_ = context.Operators.WhereAny<Encounter>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<Encounter>(e_, f_);
             return g_;
         }
 
@@ -821,18 +821,18 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
 
             bool? e_(object LVSDFindings) {
                 CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, LVSDFindings as Condition);
-                object h_ = context.Operators.LateBoundProperty<object>(LVSDFindings, "effective");
-                object i_ = FHIRHelpers_4_4_000.Instance.ToValue(context, h_);
-                CqlInterval<CqlDateTime> j_ = QICoreCommon_4_0_000.Instance.toInterval(context, i_);
-                CqlDateTime k_ = context.Operators.Start(g_ ?? j_);
-                Period l_ = EncounterWithCADProxy?.Period;
-                CqlInterval<CqlDateTime> m_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, l_);
-                CqlDateTime n_ = context.Operators.End(m_);
-                bool? o_ = context.Operators.Before(k_, n_, (string)default);
-                return o_;
+                object i_ = LVSDFindings is Observation h_ ? h_.Effective : null;
+                object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
+                CqlInterval<CqlDateTime> k_ = QICoreCommon_4_0_000.Instance.toInterval(context, j_);
+                CqlDateTime l_ = context.Operators.Start(g_ ?? k_);
+                Period m_ = EncounterWithCADProxy?.Period;
+                CqlInterval<CqlDateTime> n_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, m_);
+                CqlDateTime o_ = context.Operators.End(n_);
+                bool? p_ = context.Operators.Before(l_, o_, (string)default);
+                return p_;
             }
 
-            bool? f_ = context.Operators.WhereAny<object>(d_, e_);
+            bool? f_ = context.Operators.AnyRelated<object>(d_, e_);
             return f_;
         }
 
@@ -846,61 +846,36 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
     {
 
         bool? a_(Encounter Visit) {
-            if (Order is MedicationRequest)
+            if (Order is MedicationRequest d_)
             {
-                FhirDateTime d_ = Order?.AuthoredOnElement;
-                CqlDateTime e_ = context.Operators.Convert<CqlDateTime>(d_);
+                CqlDateTime e_ = context.Operators.Convert<CqlDateTime>(d_.AuthoredOnElement);
                 Period f_ = Visit?.Period;
                 CqlInterval<CqlDateTime> g_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, f_);
                 bool? h_ = context.Operators.In<CqlDateTime>(e_, g_, "day");
-                Code<MedicationRequest.MedicationrequestStatus> i_ = Order?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? j_ = i_?.Value;
-                string k_ = context.Operators.Convert<string>(j_);
-                string[] l_ = [
+                MedicationRequest.MedicationrequestStatus? i_ = d_.StatusElement?.Value;
+                string j_ = context.Operators.Convert<string>(i_);
+                string[] k_ = [
                     "active",
                     "completed",
                 ];
-                bool? m_ = context.Operators.In<string>(k_, (IEnumerable<string>)l_);
-                bool? n_ = context.Operators.And(h_, m_);
-                Code<MedicationRequest.MedicationRequestIntent> o_ = Order?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? p_ = o_?.Value;
-                string q_ = context.Operators.Convert<string>(p_);
-                string[] r_ = [
+                bool? l_ = context.Operators.In<string>(j_, (IEnumerable<string>)k_);
+                bool? m_ = context.Operators.And(h_, l_);
+                MedicationRequest.MedicationRequestIntent? n_ = d_.IntentElement?.Value;
+                string o_ = context.Operators.Convert<string>(n_);
+                string[] p_ = [
                     "order",
                     "original-order",
                     "reflex-order",
                     "filler-order",
                     "instance-order",
                 ];
-                bool? s_ = context.Operators.In<string>(q_, (IEnumerable<string>)r_);
-                bool? t_ = context.Operators.And(n_, s_);
-                FhirBoolean u_ = Order?.DoNotPerformElement;
-                bool? v_ = u_?.Value;
-                bool? w_ = context.Operators.IsTrue(v_);
-                bool? x_ = context.Operators.Not(w_);
-                bool? y_ = context.Operators.And(t_, x_);
-                return y_;
-            }
-            else if (Order is MedicationRequest)
-            {
-                FhirDateTime z_ = Order?.AuthoredOnElement;
-                CqlDateTime aa_ = context.Operators.Convert<CqlDateTime>(z_);
-                Period ab_ = Visit?.Period;
-                CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ab_);
-                bool? ad_ = context.Operators.In<CqlDateTime>(aa_, ac_, "day");
-                Code<MedicationRequest.MedicationRequestIntent> ae_ = Order?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? af_ = ae_?.Value;
-                string ag_ = context.Operators.Convert<string>(af_);
-                string[] ah_ = [
-                    "order",
-                    "original-order",
-                    "reflex-order",
-                    "filler-order",
-                    "instance-order",
-                ];
-                bool? ai_ = context.Operators.In<string>(ag_, (IEnumerable<string>)ah_);
-                bool? aj_ = context.Operators.And(ad_, ai_);
-                return aj_;
+                bool? q_ = context.Operators.In<string>(o_, (IEnumerable<string>)p_);
+                bool? r_ = context.Operators.And(m_, q_);
+                bool? s_ = d_.DoNotPerformElement?.Value;
+                bool? t_ = context.Operators.IsTrue(s_);
+                bool? u_ = context.Operators.Not(t_);
+                bool? v_ = context.Operators.And(r_, u_);
+                return v_;
             }
             else
             {
@@ -927,7 +902,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
 
         bool? c_(MedicationRequest BetaBlockerForLVSDOrdered) {
             IEnumerable<Encounter> e_ = this.Qualifying_CAD_Encounter_and_History_of_Moderate_or_Severe_LVSD(context);
-            bool? f_ = this.authoredDuringDayOfEncounter(context, BetaBlockerForLVSDOrdered as MedicationRequest, e_);
+            bool? f_ = this.authoredDuringDayOfEncounter(context, BetaBlockerForLVSDOrdered, e_);
             return f_;
         }
 
@@ -1018,7 +993,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return ab_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Encounter>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
             return i_;
         }
 
@@ -1081,7 +1056,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
 
         bool? c_(MedicationRequest BetaBlockerOrdered) {
             IEnumerable<Encounter> e_ = this.Qualifying_CAD_Encounter_and_Prior_MI(context);
-            bool? f_ = this.authoredDuringDayOfEncounter(context, BetaBlockerOrdered as MedicationRequest, e_);
+            bool? f_ = this.authoredDuringDayOfEncounter(context, BetaBlockerOrdered, e_);
             return f_;
         }
 
@@ -1172,7 +1147,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return ab_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Encounter>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
             return i_;
         }
 
@@ -1408,7 +1383,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return n_;
             }
 
-            bool? g_ = context.Operators.WhereAny<Encounter>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<Encounter>(e_, f_);
             return g_;
         }
 
@@ -1542,43 +1517,39 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
     {
 
         bool? a_(Encounter Visit) {
-            if (Event is AllergyIntolerance)
+            if (Event is AllergyIntolerance d_)
             {
-                object d_ = context.Operators.LateBoundProperty<object>(Event, "onset");
-                object e_ = FHIRHelpers_4_4_000.Instance.ToValue(context, d_);
-                CqlInterval<CqlDateTime> f_ = QICoreCommon_4_0_000.Instance.toInterval(context, e_);
-                CqlDateTime g_ = context.Operators.Start(f_);
-                object h_ = context.Operators.LateBoundProperty<object>(Event, "lastOccurrence");
-                CqlDateTime i_ = context.Operators.LateBoundProperty<CqlDateTime>(h_, "value");
-                CqlInterval<CqlDateTime> j_ = context.Operators.Interval(g_, i_, true, true);
+                object f_ = FHIRHelpers_4_4_000.Instance.ToValue(context, d_.Onset);
+                CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.toInterval(context, f_);
+                CqlDateTime h_ = context.Operators.Start(g_);
+                CqlDateTime i_ = context.Operators.Convert<CqlDateTime>(d_.LastOccurrenceElement);
+                CqlInterval<CqlDateTime> j_ = context.Operators.Interval(h_, i_, true, true);
                 Period k_ = Visit?.Period;
                 CqlInterval<CqlDateTime> l_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, k_);
                 bool? m_ = context.Operators.OverlapsAfter(j_, l_, "day");
-                object n_ = context.Operators.LateBoundProperty<object>(Event, "clinicalStatus");
-                CqlConcept o_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, n_ as CodeableConcept);
-                CqlCode p_ = QICoreCommon_4_0_000.Instance.allergy_active(context);
-                CqlConcept q_ = context.Operators.ConvertCodeToConcept(p_);
-                bool? r_ = context.Operators.Equivalent(o_, q_);
-                bool? s_ = context.Operators.Or((bool?)(o_ is null), r_);
-                bool? t_ = context.Operators.And(m_, s_);
-                object u_ = context.Operators.LateBoundProperty<object>(Event, "verificationStatus");
-                CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_ as CodeableConcept);
-                CqlCode w_ = QICoreCommon_4_0_000.Instance.allergy_confirmed(context);
-                CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
-                bool? y_ = context.Operators.Equivalent(v_, x_);
-                bool? z_ = context.Operators.Or((bool?)(v_ is null), y_);
-                bool? aa_ = context.Operators.And(t_, z_);
-                return aa_;
+                CqlConcept n_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, d_.ClinicalStatus);
+                CqlCode o_ = QICoreCommon_4_0_000.Instance.allergy_active(context);
+                CqlConcept p_ = context.Operators.ConvertCodeToConcept(o_);
+                bool? q_ = context.Operators.Equivalent(n_, p_);
+                bool? r_ = context.Operators.Or((bool?)(n_ is null), q_);
+                bool? s_ = context.Operators.And(m_, r_);
+                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, d_.VerificationStatus);
+                CqlCode u_ = QICoreCommon_4_0_000.Instance.allergy_confirmed(context);
+                CqlConcept v_ = context.Operators.ConvertCodeToConcept(u_);
+                bool? w_ = context.Operators.Equivalent(t_, v_);
+                bool? x_ = context.Operators.Or((bool?)(t_ is null), w_);
+                bool? y_ = context.Operators.And(s_, x_);
+                return y_;
             }
-            else if (Event is Condition)
+            else if (Event is Condition e_)
             {
-                bool? ab_ = AHAOverall_4_1_000.Instance.isVerified(context, Event as AllergyIntolerance);
-                CqlInterval<CqlDateTime> ac_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, (Event as Condition) as Condition);
-                Period ad_ = Visit?.Period;
-                CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ad_);
-                bool? af_ = context.Operators.OverlapsAfter(ac_, ae_, "day");
-                bool? ag_ = context.Operators.And(ab_, af_);
-                return ag_;
+                bool? z_ = AHAOverall_4_1_000.Instance.isVerified(context, Event as AllergyIntolerance);
+                CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, e_);
+                Period ab_ = Visit?.Period;
+                CqlInterval<CqlDateTime> ac_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ab_);
+                bool? ad_ = context.Operators.OverlapsAfter(aa_, ac_, "day");
+                bool? ae_ = context.Operators.And(z_, ad_);
+                return ae_;
             }
             else
             {
@@ -1833,11 +1804,11 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
         CqlValueSet a_ = this.Hypotension(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
 
         bool? e_(Condition HypotensionDiagnosis) {
             IEnumerable<Encounter> g_ = this.Qualifying_CAD_Encounter_and_Prior_MI(context);
-            bool? h_ = this.overlapsDayOfEncounter(context, HypotensionDiagnosis as Condition, g_);
+            bool? h_ = this.overlapsDayOfEncounter(context, HypotensionDiagnosis, g_);
             return h_;
         }
 
@@ -1895,7 +1866,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return n_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Encounter>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
             return i_;
         }
 
@@ -2003,7 +1974,7 @@ public partial class CMS145FHIRCADBBlockerTPMIorLVSD_1_0_000 : ILibrary, ISingle
                 return n_;
             }
 
-            bool? i_ = context.Operators.WhereAny<Encounter>(g_, h_);
+            bool? i_ = context.Operators.AnyRelated<Encounter>(g_, h_);
             return i_;
         }
 

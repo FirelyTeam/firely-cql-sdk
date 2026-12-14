@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS68FHIRDocumentationCurrentMeds", "1.0.000")]
 public partial class CMS68FHIRDocumentationCurrentMeds_1_0_000 : ILibrary, ISingleton<CMS68FHIRDocumentationCurrentMeds_1_0_000>
 {
@@ -322,7 +322,7 @@ public partial class CMS68FHIRDocumentationCurrentMeds_1_0_000 : ILibrary, ISing
                 return w_;
             }
 
-            bool? h_ = context.Operators.WhereAny<Procedure>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<Procedure>(f_, g_);
             return h_;
         }
 
@@ -347,56 +347,70 @@ public partial class CMS68FHIRDocumentationCurrentMeds_1_0_000 : ILibrary, ISing
             IEnumerable<Procedure> f_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, default, e_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedurenotdone"));
 
             bool? g_(Procedure MedicationsNotDocumented) {
+                List<Extension> i_ = MedicationsNotDocumented?.Extension;
 
-                bool? i_(Extension @this) {
-                    FhirUri ac_ = @this?.UrlElement;
-                    string ad_ = FHIRHelpers_4_4_000.Instance.ToString(context, ac_);
-                    bool? ae_ = context.Operators.Equal(ad_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
-                    return ae_;
+                bool? j_(Extension @this) {
+                    FhirUri ab_ = @this?.UrlElement;
+                    string ac_ = FHIRHelpers_4_4_000.Instance.ToString(context, ab_);
+                    bool? ad_ = context.Operators.Equal(ac_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-recorded");
+                    return ad_;
                 }
 
 
-                DataType j_(Extension @this) {
-                    DataType af_ = @this?.Value;
-                    return af_;
+                object k_(Extension @this) {
+                    DataType ae_ = @this?.Value;
+                    return ae_ switch
+                    {
+                        Base64Binary af_ => context.Operators.Convert<string>(af_.Value),
+                        FhirBoolean ag_ => ag_.Value,
+                        ContactPoint ah_ => ah_.ValueElement,
+                        Date ai_ => context.Operators.ConvertStringToDate(ai_.Value),
+                        FhirDateTime aj_ => context.Operators.Convert<CqlDateTime>(aj_),
+                        FhirDecimal ak_ => ak_.Value,
+                        Identifier al_ => al_.ValueElement,
+                        Instant am_ => context.Operators.Convert<CqlDateTime>(am_.Value),
+                        Money an_ => an_.ValueElement,
+                        Quantity ao_ => ao_.ValueElement,
+                        Time ap_ => context.Operators.ConvertStringToTime(ap_.Value),
+                        IValue<int?> aq_ => aq_.Value,
+                        UsageContext ar_ => ar_.Value,
+                        IValue<string> as_ => as_.Value,
+                        _ => null,
+                    };
                 }
 
-                IEnumerable<DataType> k_ = context.Operators.WhereSelect<Extension, DataType>((IEnumerable<Extension>)(MedicationsNotDocumented is DomainResource
-                    ? (MedicationsNotDocumented as DomainResource).Extension
-                    : default), i_, j_);
-                DataType l_ = context.Operators.SingletonFrom<DataType>(k_);
-                FhirDateTime m_ = context.Operators.Convert<FhirDateTime>(l_);
-                CqlDateTime n_ = context.Operators.Convert<CqlDateTime>(m_);
-                Period o_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> p_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, o_);
-                bool? q_ = context.Operators.In<CqlDateTime>(n_, p_, "day");
-                Code<EventStatus> r_ = MedicationsNotDocumented?.StatusElement;
-                EventStatus? s_ = r_?.Value;
-                string t_ = context.Operators.Convert<string>(s_);
-                bool? u_ = context.Operators.Equal(t_, "not-done");
-                bool? v_ = context.Operators.And(q_, u_);
-                List<CodeableConcept> w_ = MedicationsNotDocumented?.ReasonCode;
+                IEnumerable<object> l_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)i_, j_, k_);
+                object m_ = context.Operators.SingletonFrom<object>(l_);
+                Period n_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> o_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, n_);
+                bool? p_ = context.Operators.In<CqlDateTime>((CqlDateTime)m_, o_, "day");
+                Code<EventStatus> q_ = MedicationsNotDocumented?.StatusElement;
+                EventStatus? r_ = q_?.Value;
+                string s_ = context.Operators.Convert<string>(r_);
+                bool? t_ = context.Operators.Equal(s_, "not-done");
+                bool? u_ = context.Operators.And(p_, t_);
+                List<CodeableConcept> v_ = MedicationsNotDocumented?.ReasonCode;
 
-                CqlConcept x_(CodeableConcept @this) {
-                    CqlConcept ag_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                    return ag_;
+                CqlConcept w_(CodeableConcept @this) {
+                    CqlConcept at_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                    return at_;
                 }
 
 
-                bool? y_(CqlConcept reasonItem) {
-                    CqlCode ah_ = this.Acute_health_crisis__finding_(context);
-                    CqlConcept ai_ = context.Operators.ConvertCodeToConcept(ah_);
-                    bool? aj_ = context.Operators.Equivalent(reasonItem, ai_);
-                    return aj_;
+                bool? x_(CqlConcept reasonItem) {
+                    CqlCode au_ = this.Acute_health_crisis__finding_(context);
+                    CqlConcept av_ = context.Operators.ConvertCodeToConcept(au_);
+                    bool? aw_ = context.Operators.Equivalent(reasonItem, av_);
+                    return aw_;
                 }
 
-                IEnumerable<CqlConcept> z_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)w_, x_, y_);
-                bool? aa_ = context.Operators.Exists<CqlConcept>(z_);
-                bool? ab_ = context.Operators.And(v_, aa_);
-                return ab_;
+                IEnumerable<CqlConcept> y_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)v_, w_, x_);
+                bool? z_ = context.Operators.Exists<CqlConcept>(y_);
+                bool? aa_ = context.Operators.And(u_, z_);
+                return aa_;
             }
 
-            bool? h_ = context.Operators.WhereAny<Procedure>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<Procedure>(f_, g_);
             return h_;
         }
 

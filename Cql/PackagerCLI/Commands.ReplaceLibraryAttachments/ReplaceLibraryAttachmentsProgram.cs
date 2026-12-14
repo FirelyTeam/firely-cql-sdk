@@ -10,7 +10,6 @@ using Hl7.Cql.Packager.Commands.Global;
 using Hl7.Cql.Packager.Commands.Logging;
 using Hl7.Cql.Packager.Options;
 using Hl7.Cql.Packaging;
-using Hl7.Fhir.Model;
 
 namespace Hl7.Cql.Packager.Commands.ReplaceLibraryAttachments;
 
@@ -180,8 +179,8 @@ internal sealed class ReplaceLibraryAttachmentsProgram
         {
             try
             {
-                var elmJson = Encoding.UTF8.GetString(data);
-                var elmLibrary = ElmLibrary.ParseFromJson(elmJson);
+                using var elmStream = new MemoryStream(data, writable: false);
+                var elmLibrary = ElmLibrary.LoadFromJson(elmStream);
                 library.SetCqlOptionsParameterAndExtension(elmLibrary);
                 logger.LogInformation("Updated CQL options from ELM library");
             }
@@ -192,16 +191,12 @@ internal sealed class ReplaceLibraryAttachmentsProgram
         }
     }
 
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        ReplaceLibraryAttachmentsCommand replaceLibraryAttachmentsCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<ReplaceLibraryAttachmentsProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            replaceLibraryAttachmentsCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            ReplaceLibraryAttachmentsCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<ReplaceLibraryAttachmentsOptions>());
 }

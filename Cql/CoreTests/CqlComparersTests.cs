@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -27,9 +27,8 @@ public class CqlComparersTests
 
     private sealed class BaseThingComparer : CqlComparer<BaseThing>
     {
-        // CqlComparers (the top-level dispatcher under test) is configured with
-        // equalsImplementation: Compare, so its Equals always delegates to CompareValues on the
-        // resolved comparer, never EqualsValues -- override CompareValues here to match.
+        // CqlComparers (the top-level dispatcher under test) decides equality from Compare on the
+        // resolved comparer, never its EqualsValues -- override CompareValues here to match.
         protected override int? CompareValues(BaseThing x, BaseThing y, string? precision) =>
             x.Value.CompareTo(y.Value);
 
@@ -144,41 +143,35 @@ public class CqlComparersTests
             comparers.GetHashCode(obj);
     }
 
-    // Regression tests for the CqlConceptCqlComparer.CompareValues performance fix: the method
-    // used to re-sort both operands' code lists (an O(n log n) LINQ OrderBy) on every single
-    // Compare/Equals call, including every hash-collision check inside a hash-based Distinct/
-    // Union/Except over a list of concepts. The fix caches each CqlConcept instance's
-    // sorted-by-code array (keyed by reference identity via a ConditionalWeakTable, since
-    // CqlConcept.codes is init-only and can't change after construction). These tests prove the
-    // caching is purely an optimization: comparison semantics must be byte-for-byte identical to
-    // before.
+    // The codes of a Concept are a list, so concept equality compares them as `=` compares lists
+    // (spec §9.B, List Operators, Equal): "the same elements by value, in the same order".
+    // ConceptEqualityTests covers the display and the components each concept specifies.
 
     private static CqlConcept Concept(params string[] codes) =>
         new(codes.Select(c => new CqlCode(c, "sys")).ToArray(), display: null);
 
     /// <summary>
-    /// Same codes, different insertion order -- exercises the OrderBy underneath the cache. Two
-    /// concepts with the same set of codes, regardless of original order, must compare as equal.
+    /// Same codes in a different order: the lists of codes differ, so the concepts are not equal,
+    /// while they are equivalent, since they share a code.
     /// </summary>
     [TestMethod]
-    public void CqlConcept_SameCodesDifferentOrder_ComparesEqual()
+    public void CqlConcept_SameCodesDifferentOrder_IsNotEqualButEquivalent()
     {
         var comparers = new CqlComparers();
 
         var x = Concept("b", "a", "c");
         var y = Concept("c", "b", "a");
 
-        Assert.AreEqual(0, comparers.Compare(x, y, null));
-        Assert.AreEqual(true, comparers.Equals(x, y, null));
+        Assert.AreNotEqual(0, comparers.Compare(x, y, null));
+        Assert.AreEqual(false, comparers.Equals(x, y, null));
+        Assert.AreEqual(false, comparers.Equals(y, x, null));
+        Assert.IsTrue(comparers.Equivalent(x, y, null));
+        Assert.IsTrue(comparers.Equivalent(y, x, null));
     }
 
     /// <summary>
-    /// Two distinct CqlConcept instances that are structurally equal (same code content) must
-    /// each still be compared/hashed correctly. This isn't about the cache being "instance
-    /// unique" (an implementation detail of the ConditionalWeakTable) -- it's about correctness:
-    /// since CqlConcept is a record, x and y here are `==`-equal .NET objects but distinct
-    /// references, so this also confirms the cache is keyed in a way that doesn't require
-    /// reference equality between compared instances to work.
+    /// Two distinct CqlConcept instances with the same codes in the same order compare equal and
+    /// hash alike, so a hash-based Distinct/Union/Except treats them as one.
     /// </summary>
     [TestMethod]
     public void CqlConcept_StructurallyEqualDistinctInstances_CompareAndHashConsistently()
@@ -192,18 +185,11 @@ public class CqlComparersTests
         Assert.AreEqual(0, comparers.Compare(x, y, null));
         Assert.AreEqual(true, comparers.Equals(x, y, null));
         Assert.AreEqual(comparers.GetHashCode(x), comparers.GetHashCode(y));
-
-        // Each instance must still resolve its own correct sorted view when compared against a
-        // third, differently-ordered-but-equal concept.
-        var z = Concept("b", "a");
-        Assert.AreEqual(0, comparers.Compare(x, z, null));
-        Assert.AreEqual(0, comparers.Compare(y, z, null));
     }
 
     /// <summary>
-    /// Concepts with different numbers of codes must hit the early-exit length check and report a
-    /// non-zero, sign-correct comparison (matching <c>xCodes.Length - yCodes.Length</c>), not
-    /// throw or silently truncate via the removed <c>ElementAtOrDefault</c> handling.
+    /// Concepts with different numbers of codes report a non-zero, sign-correct comparison: the
+    /// difference in the number of codes.
     /// </summary>
     [TestMethod]
     public void CqlConcept_DifferentLengths_ComparesByLengthDifference()
@@ -219,9 +205,8 @@ public class CqlComparersTests
     }
 
     /// <summary>
-    /// Same length, but no codes in common -- the loop must run through comparing each sorted
-    /// pair positionally (not via equivalence/overlap) and report the first non-zero code
-    /// comparison, still not equal.
+    /// Same length, but no codes in common: the codes are compared pair by pair, in order (not by
+    /// equivalence or overlap), and the first non-zero code comparison makes them unequal.
     /// </summary>
     [TestMethod]
     public void CqlConcept_SameLengthNoMatchingCodes_ComparesUnequal()
@@ -506,6 +491,15 @@ public class CqlComparersTests
     }
 
     [TestMethod]
+    public void String_Comparer_UsesConfiguredEqualityAndCqlEquivalence()
+    {
+        var comparer = new StringCqlComparer(StringComparer.OrdinalIgnoreCase);
+
+        Assert.AreEqual(false, comparer.Equals("a\tb", "a b", null));
+        Assert.AreEqual(true, comparer.Equivalent("a\tb", "a b", null));
+    }
+
+    [TestMethod]
     public void String_InvalidUnicode_HashesWithoutThrowing()
     {
         var comparers = new CqlComparers();
@@ -567,15 +561,17 @@ public class CqlComparersTests
     }
 
     [TestMethod]
-    public void Interval_OpenNullLowBoundary_HashesWithoutThrowing_AndMatchesEqualInterval()
+    public void Interval_OpenNullLowBoundary_HashesWithoutThrowing_AndIsEquivalentButNotKnownEqual()
     {
         var operators = FhirCqlContext.WithDataSource().Operators;
         var comparers = new CqlComparers().AddIntervalComparisons(operators);
         var left = new CqlInterval<int?>(null, 5, false, true);
         var right = new CqlInterval<int?>(null, 5, false, true);
 
-        Assert.AreEqual(0, comparers.Compare(left, right, null));
-        Assert.IsTrue(comparers.Equals(left, right, null) is true);
+        // The starts are unknown, so the intervals are not known to be equal, but they are equivalent.
+        Assert.IsNull(comparers.Compare(left, right, null));
+        Assert.IsNull(comparers.Equals(left, right, null));
+        Assert.IsTrue(comparers.Equivalent(left, right, null));
         Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
     }
 
@@ -761,6 +757,157 @@ public class CqlComparersTests
     }
 
     /// <summary>
+    /// CQL 1.5.3 &#167;9.B (Equivalent): "For decimals, equivalent means the values are the same with
+    /// the comparison done on values rounded to the precision of the least precise operand;
+    /// trailing zeroes after the decimal are ignored in determining precision for equivalent
+    /// comparison." Trailing zeroes therefore do not raise an operand's precision, so 1.000 is as
+    /// precise as 1 and both operands are rounded to whole numbers before 1.001 is compared to it.
+    /// </summary>
+    [DataTestMethod]
+    // Trailing zeroes are ignored: 1.000 has precision 0, so both sides round to 1.
+    [DataRow("1.001", "1.000", true)]
+    [DataRow("1.0", "1.0", true)]
+    [DataRow("1.0", "1", true)]
+    // Rounding is away from zero, so 1.55 becomes 1.6 at precision 1, not 1.5.
+    [DataRow("1.5", "1.55", false)]
+    [DataRow("1.55", "1.5", false)]
+    [DataRow("1.50", "1.55", false)]
+    [DataRow("1.05", "1.1", true)]
+    [DataRow("-1.55", "-1.5", false)]
+    [DataRow("-1.5", "-1.55", false)]
+    [DataRow("0.1", "0.15", false)]
+    [DataRow("2", "2.4", true)]
+    [DataRow("2", "2.5", false)]
+    // Zero carries no precision however it is written.
+    [DataRow("0", "0.00", true)]
+    [DataRow("0.000", "0.4", true)]
+    [DataRow("0.000", "0.5", false)]
+    public void Decimal_Equivalent_RoundsToLeastPreciseOperandIgnoringTrailingZeroes(string leftText, string rightText, bool expected)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = decimal.Parse(leftText, CultureInfo.InvariantCulture);
+        var right = decimal.Parse(rightText, CultureInfo.InvariantCulture);
+
+        Assert.AreEqual(expected, comparers.Equivalent(left, right, null));
+        Assert.AreEqual(expected, operators.Equivalent(left, right));
+    }
+
+    /// <summary>
+    /// Equivalence rounds to the least precise operand; equality does not. Trailing zeroes are not
+    /// part of a decimal's value, so 1.5 equals 1.50, while 1.5 and 1.55 are different values.
+    /// </summary>
+    [TestMethod]
+    public void Decimal_Equality_IsUnaffectedByEquivalenceRounding()
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.IsTrue(comparers.Equals(1.5m, 1.50m, null) is true);
+        Assert.AreEqual(true, operators.Equal(1.5m, 1.50m));
+        Assert.AreEqual(0, comparers.Compare(1.5m, 1.50m, null));
+
+        Assert.IsTrue(comparers.Equals(1.5m, 1.55m, null) is false);
+        Assert.AreEqual(false, operators.Equal(1.5m, 1.55m));
+        Assert.AreNotEqual(0, comparers.Compare(1.5m, 1.55m, null));
+    }
+
+    /// <summary>
+    /// §9.B Equivalent: "For string values, equivalence returns true if the strings are the same value
+    /// while ignoring case and locale, and normalizing whitespace."
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("Abel", "abel")]
+    [DataRow("ABEL", "abel")]
+    [DataRow("abel", "abel")]
+    [DataRow("", "")]
+    public void String_Equivalent_IgnoresCase(string left, string right)
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        // Strings are scalars to the compiler, which binds them to the object overload of Equivalent;
+        // the casts take that same path rather than the IEnumerable<T> overload C# would pick here.
+        Assert.AreEqual(true, operators.Equivalent((object?)left, (object?)right));
+    }
+
+    /// <summary>
+    /// §9.B Equivalent: "Normalizing whitespace means that all whitespace characters are treated as
+    /// equivalent, with whitespace characters as defined in the whitespace lexical category" -- which
+    /// Appendix A, Lexer Rules, defines as <c>WS : [ \r\n\t]+</c>. Whitespace characters are equivalent
+    /// one for one; a run of them is not collapsed into one.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("a\tb", "a b", true)]
+    [DataRow("a\r\nb", "a  b", true)]
+    [DataRow("a\nb", "a\tb", true)]
+    [DataRow("a  b", "a b", false)]
+    [DataRow("a\r\nb", "a b", false)]
+    public void String_Equivalent_TreatsWhitespaceCharactersAsEquivalentWithoutCollapsingRuns(string left, string right, bool expected)
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(expected, operators.Equivalent((object?)left, (object?)right));
+    }
+
+    /// <summary>
+    /// Ignoring case and whitespace does not make unrelated strings equivalent.
+    /// </summary>
+    [TestMethod]
+    public void String_Equivalent_DifferingCharacters_IsFalse()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(false, operators.Equivalent((object?)"abc", (object?)"abd"));
+        Assert.AreEqual(false, operators.Equivalent((object?)"abc", (object?)"ab"));
+    }
+
+    /// <summary>
+    /// §9.B Equivalent: "Note that null is not equivalent to the empty string ('')."
+    /// </summary>
+    [TestMethod]
+    public void String_Equivalent_NullAndEmptyString_IsNotEquivalent()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(false, operators.Equivalent((object?)"", (object?)null));
+        Assert.AreEqual(false, operators.Equivalent((object?)null, (object?)""));
+        Assert.AreEqual(true, operators.Equivalent((object?)null, (object?)null));
+    }
+
+    /// <summary>
+    /// Equality (<c>=</c>) is unaffected by the equivalence semantics: it stays case-sensitive and
+    /// treats each whitespace character as the distinct character it is.
+    /// </summary>
+    [TestMethod]
+    public void String_Equal_StaysOrdinal()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(false, operators.Equal("Abel", "abel"));
+        Assert.AreEqual(false, operators.Equal("a\tb", "a b"));
+        Assert.AreEqual(true, operators.Equal("abel", "abel"));
+        Assert.AreEqual(true, operators.Equal("a b", "a b"));
+    }
+
+    /// <summary>
+    /// Ordering and the hash-based set operators are driven by <c>CompareValues</c>/<c>GetHashCodeValue</c>,
+    /// which stay ordinal, so strings differing only in case or in which whitespace character they use are
+    /// kept apart by <c>Distinct</c> and sort case-sensitively.
+    /// </summary>
+    [TestMethod]
+    public void String_DistinctAndSort_StayOrdinal()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        var deduplicated = operators.Distinct<string>(["Abel", "abel", "a\tb", "a b"])!.ToList();
+        Assert.AreEqual(4, deduplicated.Count);
+
+        var comparers = new CqlComparers();
+        Assert.AreNotEqual(0, comparers.Compare("Abel", "abel", null));
+        Assert.AreEqual(0, comparers.Compare("abel", "abel", null));
+    }
+
+    /// <summary>
     /// <c>Compare</c> gives null a total ordering -- null sorts above any value, and two nulls are
     /// equal -- so that <c>Sort</c>/<c>OrderBy</c> over a list containing nulls is deterministic.
     /// This is deliberately different from the CQL operators (<c>after</c>, <c>before</c>,
@@ -773,9 +920,319 @@ public class CqlComparersTests
         var comparers = new CqlComparers();
 
         var value = new CqlDateTime(2024, 1, 1, null, null, null, null, null, null);
-
         Assert.AreEqual(1, comparers.Compare(null, value, null));
         Assert.AreEqual(-1, comparers.Compare(value, null, null));
         Assert.AreEqual(0, comparers.Compare(null, null, null));
+        Assert.AreEqual(0, comparers.Compare(null, null, null));
+    }
+
+    private static CqlRatio Ratio(decimal? numerator, string numeratorUnit, decimal? denominator, string denominatorUnit) =>
+        new(new CqlQuantity(numerator, numeratorUnit), new CqlQuantity(denominator, denominatorUnit));
+
+    /// <summary>
+    /// Ratio equality compares numerator with numerator and denominator with denominator using
+    /// quantity equality semantics (CQL 1.5.3, Appendix B, Comparison Operators, "Equal": "For ratios,
+    /// this means that the numerator and denominator must be the same, using quantity equality
+    /// semantics."), including the specification's examples <c>1:8 = 1:8</c> and <c>1:8 = 2:16</c>.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equal_ComparesNumeratorsAndDenominators()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(true, operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(false, operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(1.1m, "cm", 2m, "cm")));
+        Assert.AreEqual(false, operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 2.1m, "cm")));
+        Assert.AreEqual(true, operators.Equal(Ratio(1m, "1", 8m, "1"), Ratio(1m, "1", 8m, "1")));
+        Assert.AreEqual(false, operators.Equal(Ratio(1m, "1", 8m, "1"), Ratio(2m, "1", 16m, "1")));
+        Assert.AreEqual(true, operators.NotEqual(Ratio(1m, "1", 8m, "1"), Ratio(2m, "1", 16m, "1")));
+
+        // Quantity equality converts units, so the parts may be written in different units.
+        Assert.AreEqual(true, operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(10m, "mm", 0.02m, "m")));
+    }
+
+    /// <summary>
+    /// A part whose quantity comparison is unknown makes the ratio comparison unknown, unless the
+    /// other part is known to differ. A null ratio operand gives null.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equal_IsNullWhenAPartIsUnknownAndNoPartDiffers()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        // Incommensurable denominators: quantity equality is null.
+        Assert.IsNull(operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 2m, "g")));
+        Assert.AreEqual(false, operators.Equal(Ratio(1m, "cm", 2m, "cm"), Ratio(3m, "cm", 2m, "g")));
+
+        var nullNumerator = new CqlRatio(null, new CqlQuantity(2m, "cm"));
+        Assert.IsNull(operators.Equal(nullNumerator, new CqlRatio(null, new CqlQuantity(2m, "cm"))));
+        Assert.IsNull(operators.Equal(nullNumerator, nullNumerator));
+        Assert.AreEqual(false, operators.Equal(nullNumerator, Ratio(1m, "cm", 3m, "cm")));
+
+        Assert.IsNull(operators.Equal(null, Ratio(1m, "cm", 2m, "cm")));
+        Assert.IsNull(operators.Equal(Ratio(1m, "cm", 2m, "cm"), null));
+    }
+
+    /// <summary>
+    /// Ratios are equivalent when they represent the same ratio (CQL 1.5.3, Appendix B, Comparison
+    /// Operators, "Equivalent": "For ratios, equivalent means that the numerator and denominator
+    /// represent the same ratio (e.g. 1:100 ~ 10:1000)."), that is, when numerator divided by
+    /// denominator is an equivalent quantity on both sides.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equivalent_ComparesTheRepresentedRatio()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "1", 100m, "1"), Ratio(10m, "1", 1000m, "1")));
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "1", 8m, "1"), Ratio(2m, "1", 16m, "1")));
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "mg", 2m, "mL"), Ratio(2m, "mg", 4m, "mL")));
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "g", 1m, "L"), Ratio(1m, "mg", 1m, "mL")));
+        Assert.AreEqual(true, operators.Equivalent(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "m", 2m, "m")));
+
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "cm", 2m, "cm"), Ratio(3m, "cm", 2m, "cm")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 3m, "cm")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "mg", 2m, "mL"), Ratio(2m, "mg", 3m, "mL")));
+    }
+
+    /// <summary>
+    /// Quotients of different dimensions are not equivalent: <c>mg/mL</c> is a concentration and
+    /// <c>cm/cm</c> is dimensionless, even where the numbers agree.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equivalent_IncommensurableQuotients_AreNotEquivalent()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "mg", 2m, "mL"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "cm", 2m, "g"), Ratio(1m, "cm", 2m, "cm")));
+    }
+
+    /// <summary>
+    /// A ratio that cannot be divided represents no ratio, so it is equivalent to no ratio: a zero
+    /// denominator, a null part, or units the metric service cannot divide. Equivalence still returns
+    /// true or false, never null.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equivalent_IsFalseWhenARatioCannotBeDivided()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "1", 0m, "1"), Ratio(2m, "1", 0m, "1")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "1", 0m, "1"), Ratio(1m, "1", 0m, "1")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "1", 0m, "1"), Ratio(1m, "1", 2m, "1")));
+
+        Assert.AreEqual(false, operators.Equivalent(
+            new CqlRatio(null, new CqlQuantity(2m, "cm")),
+            new CqlRatio(null, new CqlQuantity(2m, "cm"))));
+        Assert.AreEqual(false, operators.Equivalent(
+            new CqlRatio(new CqlQuantity(null, "cm"), new CqlQuantity(2m, "cm")),
+            Ratio(1m, "cm", 2m, "cm")));
+
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "widgets", 2m, "m"), Ratio(1m, "widgets", 2m, "m")));
+
+        // A zero denominator does not stop equality, which compares the parts.
+        Assert.AreEqual(true, operators.Equal(Ratio(1m, "1", 0m, "1"), Ratio(1m, "1", 0m, "1")));
+    }
+
+    /// <summary>
+    /// Null ratios follow the null rules of the Equivalent operator: null ~ null is true, and null ~ a
+    /// ratio is false.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equivalent_NullOperands()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(true, operators.Equivalent((CqlRatio?)null, (CqlRatio?)null));
+        Assert.AreEqual(false, operators.Equivalent(null, Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(false, operators.Equivalent(Ratio(1m, "cm", 2m, "cm"), null));
+    }
+
+    /// <summary>
+    /// The hash-based list operators deduplicate ratios by equality: equal ratios collapse, including
+    /// ratios whose parts are written in different units, while ratios that are only equivalent stay
+    /// apart.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_DistinctUnionExcept_DeduplicateByEquality()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        var distinct = operators.Distinct<CqlRatio>(
+        [
+            Ratio(1m, "cm", 2m, "cm"),
+            Ratio(1m, "cm", 2m, "cm"),
+            Ratio(10m, "mm", 0.02m, "m"),
+            Ratio(2m, "cm", 4m, "cm"),
+        ])!.ToList();
+        Assert.AreEqual(2, distinct.Count);
+
+        // Quantity equality treats the unit '1' as matching any unit, so these ratios are equal and
+        // must collapse even though their parts differ in unit.
+        var defaultUnit = operators.Distinct<CqlRatio>([Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")])!.ToList();
+        Assert.AreEqual(true, operators.Equal(Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(1, defaultUnit.Count);
+
+        var union = operators.Union<CqlRatio>([Ratio(1m, "cm", 2m, "cm")], [Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 3m, "cm")])!.ToList();
+        Assert.AreEqual(2, union.Count);
+
+        var except = operators.Except<CqlRatio>([Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 3m, "cm")], [Ratio(10m, "mm", 2m, "cm")])!.ToList();
+        Assert.AreEqual(1, except.Count);
+        Assert.AreEqual(3m, except[0].denominator!.value);
+    }
+
+    /// <summary>
+    /// A ratio that represents no ratio is not equivalent even to the same instance: the equivalence of
+    /// two references to one value is decided by the ratio comparer, not by reference equality.
+    /// </summary>
+    [TestMethod]
+    public void CqlRatio_Equivalent_SameInstance_IsDecidedByTheRatioComparer()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        var zeroDenominator = Ratio(1m, "1", 0m, "1");
+        Assert.AreEqual(false, operators.Equivalent(zeroDenominator, zeroDenominator));
+
+        var zeroDenominatorWithUnit = Ratio(2m, "1", 0m, "mL");
+        Assert.AreEqual(false, operators.Equivalent(zeroDenominatorWithUnit, zeroDenominatorWithUnit));
+
+        var nullPart = new CqlRatio(null, new CqlQuantity(2m, "cm"));
+        Assert.AreEqual(false, operators.Equivalent(nullPart, nullPart));
+
+        var valid = Ratio(1m, "mg", 2m, "mL");
+        Assert.AreEqual(true, operators.Equivalent(valid, valid));
+    }
+
+    /// <summary>
+    /// Values of other types stay equivalent to the same instance once the dispatcher hands
+    /// same-instance equivalence to the registered comparer.
+    /// </summary>
+    [TestMethod]
+    public void Equivalent_SameInstance_OfOtherTypes_IsTrue()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        var quantity = new CqlQuantity(1m, "cm");
+        Assert.AreEqual(true, operators.Equivalent(quantity, quantity));
+
+        var date = new CqlDate(2024, 1, 1);
+        Assert.AreEqual(true, operators.Equivalent(date, date));
+
+        var metadata = new CqlTupleMetadata([typeof(decimal?)], ["x"]);
+        object tuple = (metadata, (decimal?)1.5m);
+        Assert.AreEqual(true, operators.Equivalent(tuple, tuple));
+
+        var interval = new CqlInterval<int?>(1, 3, true, true);
+        Assert.AreEqual(true, operators.Equivalent(interval, interval));
+
+        object keyValuePair = new KeyValuePair<int, string>(1, "a");
+        Assert.AreEqual(true, operators.Equivalent(keyValuePair, keyValuePair));
+    }
+
+    [TestMethod]
+    public void CloseRegistration_ThenRegister_Throws()
+    {
+        var comparers = new CqlComparers().CloseRegistration();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.Register(typeof(BaseThing), new BaseThingComparer()));
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.Register(typeof(List<>), (_, _) => new BaseThingComparer()));
+        Assert.ThrowsExactly<InvalidOperationException>(() => comparers.ConfigureTypeSwapPredicates(predicates => predicates.Clear()));
+    }
+
+    [TestMethod]
+    public void CloseRegistration_ThenCompare_ResolvesComparersAsBefore()
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(typeof(BaseThing), new BaseThingComparer());
+        comparers.CloseRegistration();
+
+        // A registered type, a type resolved through its base type, a list and a type built by a factory.
+        Assert.AreEqual(true, comparers.Equals(new BaseThing { Value = 1 }, new BaseThing { Value = 1 }, null));
+        Assert.AreEqual(false, comparers.Equals(new DerivedThing { Value = 1 }, new DerivedThing { Value = 2 }, null));
+        Assert.AreEqual(true, comparers.Equals(new List<BaseThing> { new DerivedThing { Value = 1 } }, new List<BaseThing> { new BaseThing { Value = 1 } }, null));
+        Assert.AreEqual(true, comparers.Equals(new KeyValuePair<string, int?>("k", 1), new KeyValuePair<string, int?>("k", 1), null));
+        Assert.AreEqual(comparers.GetHashCode(new DerivedThing { Value = 1 }), comparers.GetHashCode(new BaseThing { Value = 1 }));
+    }
+
+    public class PublicThing
+    {
+        public int Value;
+    }
+
+    private sealed class PublicThingComparer : CqlComparer<PublicThing>
+    {
+        protected override int? CompareValues(PublicThing x, PublicThing y, string? precision) =>
+            x.Value.CompareTo(y.Value);
+
+        protected override int GetHashCodeValue(PublicThing value) =>
+            value.Value;
+    }
+
+    /// <summary>
+    /// Comparers can live longer than a collectible <see cref="System.Runtime.Loader.AssemblyLoadContext"/>.
+    /// They compare the values of a type from such a context, and keep no reference to the type.
+    /// </summary>
+    [TestMethod]
+    public void CollectibleType_IsCompared_AndCanStillBeUnloaded()
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(typeof(PublicThing), new PublicThingComparer());
+
+        var weakType = CompareValuesOfACollectibleType(comparers);
+
+        var collected = false;
+        for (var round = 0; round < 20 && !collected; round++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            collected = !weakType.IsAlive;
+        }
+
+        Assert.IsTrue(collected, "the comparers must keep no reference to a collectible type");
+        GC.KeepAlive(comparers);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CompareValuesOfACollectibleType(CqlComparers comparers)
+    {
+        var assembly = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("CollectibleThings"), System.Reflection.Emit.AssemblyBuilderAccess.RunAndCollect);
+        var type = assembly.DefineDynamicModule("CollectibleThings")
+            .DefineType("CollectibleThing", TypeAttributes.Public | TypeAttributes.Class, typeof(PublicThing))
+            .CreateType();
+        Assert.IsTrue(type.IsCollectible);
+
+        var one = (PublicThing)Activator.CreateInstance(type)!;
+        var same = (PublicThing)Activator.CreateInstance(type)!;
+        var other = (PublicThing)Activator.CreateInstance(type)!;
+        other.Value = 7;
+
+        // Resolved through the base type.
+        Assert.AreEqual(true, comparers.Equals(one, same, null));
+        Assert.AreEqual(false, comparers.Equals(one, other, null));
+        Assert.AreEqual(comparers.GetHashCode(one), comparers.GetHashCode(same));
+
+        // A list of the type, and a type that a factory builds a comparer for.
+        var listType = typeof(List<>).MakeGenericType(type);
+        Assert.AreEqual(true, comparers.Equals(newList(one), newList(same), null));
+        Assert.AreEqual(false, comparers.Equals(newList(one), newList(other), null));
+
+        var pairType = typeof(KeyValuePair<,>).MakeGenericType(typeof(string), type);
+        Assert.AreEqual(true, comparers.Equals(newPair(one), newPair(same), null));
+        Assert.AreEqual(false, comparers.Equals(newPair(one), newPair(other), null));
+
+        return new WeakReference(type);
+
+        object newList(PublicThing thing)
+        {
+            var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
+            list.Add(thing);
+            return list;
+        }
+
+        object newPair(PublicThing thing) => Activator.CreateInstance(pairType, "k", thing)!;
     }
 }

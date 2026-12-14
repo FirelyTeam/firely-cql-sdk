@@ -9,6 +9,8 @@
 
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Exceptions;
+using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.ValueSets;
 
@@ -16,6 +18,53 @@ namespace Hl7.Cql.Operators
 {
     internal partial class CqlOperators
     {
+        #region AnyRelated
+
+        /// <summary>
+        /// Evaluates the <c>such that</c> condition of a query relationship clause against its
+        /// related list: returns <see langword="true"/> when <paramref name="suchThat"/> is
+        /// <see langword="true"/> for at least one element of <paramref name="related"/>, and
+        /// <see langword="false"/> otherwise. A <c>with</c> clause keeps a source element exactly
+        /// when this is <see langword="true"/>, a <c>without</c> clause exactly when it is
+        /// <see langword="false"/>. Never returns <see langword="null"/>.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// A null element of <paramref name="related"/> is an element like any other: it is passed
+        /// to <paramref name="suchThat"/> and satisfies the clause whenever that returns
+        /// <see langword="true"/>. ELM logical specification, "With": <i>"The With clause restricts
+        /// the elements of a given source to only those elements that have elements in the related
+        /// source that satisfy the suchThat condition."</i> This is where the operator differs from
+        /// <c>Exists(Where(related, suchThat))</c> and its fused form <see cref="WhereAny{T}"/>,
+        /// which implement <c>exists (X where c)</c> and therefore ignore null elements.
+        /// </para>
+        /// <para>
+        /// A null <paramref name="related"/> list has no elements, so nothing satisfies the clause
+        /// and the result is <see langword="false"/>.
+        /// </para>
+        /// <para>
+        /// <paramref name="suchThat"/> is evaluated for every element, with no early exit after the
+        /// first match, so its <see cref="ICqlOperators.Message{T}"/> side effects are those of
+        /// <c>Where</c> over the whole related list.
+        /// </para>
+        /// </remarks>
+        public bool? AnyRelated<T>(IEnumerable<T>? related, Func<T, bool?> suchThat)
+        {
+            if (related == null)
+                return false;
+
+            var any = false;
+            foreach (var element in related)
+            {
+                // No early exit: the predicate runs for every element, as Where would run it.
+                if (suchThat(element) == true)
+                    any = true;
+            }
+            return any;
+        }
+
+        #endregion
+
         #region Contains
         public bool? Contains<T>(IEnumerable<T?>? list, T? item)
         {
@@ -82,18 +131,16 @@ namespace Hl7.Cql.Operators
         public IEnumerable<T>? Except<T>(IEnumerable<T>? left, IEnumerable<T>? right)
         {
             if (left == null)
-                return right;
-            else if (right == null)
-                return left;
-            else
-            {
-                var except = left
-                    .Cast<object>()
-                    .Except(right.Cast<object>(), EqualityComparer)
-                    .Cast<T>()
-                    .ToList();
-                return except;
-            }
+                return null;
+
+            // A null second list is treated as an empty one; Except still removes duplicates from the first.
+            right ??= [];
+            var except = left
+                .Cast<object>()
+                .Except(right.Cast<object>(), EqualityComparer)
+                .Cast<T>()
+                .ToList();
+            return except;
         }
 
         #endregion
@@ -135,7 +182,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument!, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlDate?>>();
             foreach (var item in collapsed)
@@ -184,7 +232,14 @@ namespace Hl7.Cql.Operators
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next?.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
 
                         // Only intervals of size per that end on or before the upper boundary are contributed.
                         var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
@@ -193,6 +248,8 @@ namespace Hl7.Cql.Operators
 
                         var listInterval = new CqlInterval<CqlDate?>(listItem, high, true, true);
                         expanded.Add(listInterval);
+                        if (next is null)
+                            break;
                         listItem = next;
                     }
                 }
@@ -208,7 +265,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlDateTime?>>();
             foreach (var item in collapsed)
@@ -251,7 +309,14 @@ namespace Hl7.Cql.Operators
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next?.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
 
                         // Only intervals of size per that end on or before the upper boundary are contributed.
                         var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval, null) <= 0;
@@ -260,7 +325,9 @@ namespace Hl7.Cql.Operators
 
                         var listInterval = new CqlInterval<CqlDateTime?>(listItem, high, true, true);
                         expanded.Add(listInterval);
-                        listItem = next!;
+                        if (next is null)
+                            break;
+                        listItem = next;
                     }
                 }
             }
@@ -276,7 +343,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument!, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<CqlTime?>>();
             foreach (var item in collapsed)
@@ -324,7 +392,14 @@ namespace Hl7.Cql.Operators
                         var onePrior = new CqlQuantity(1, cqlunits);
                         var next = listItem.Add(per);
 
-                        var high = next?.Subtract(onePrior);
+                        // Adding a per drops its decimal portion, so a per below one unit of its precision adds nothing: the
+                        // partitions never advance and, as for a per of zero, no expansion can be computed.
+                        if (next is not null && Comparer.Compare(next, listItem, null) <= 0)
+                            return null;
+
+                        // The partition ends one step before the next start. When that start cannot be represented, the end is
+                        // reached directly as start + (per - one step), so a partition ending at the type's maximum is still found.
+                        var high = next is not null ? next.Subtract(onePrior) : listItem.Add(PerLessOneStep(per, cqlunits));
 
                         // Only intervals of size per that end on or before the upper boundary are contributed.
                         var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highInterval!, null) <= 0;
@@ -333,6 +408,8 @@ namespace Hl7.Cql.Operators
 
                         var listInterval = new CqlInterval<CqlTime?>(listItem, high, true, true);
                         expanded.Add(listInterval);
+                        if (next is null)
+                            break;
                         listItem = next;
                     }
                 }
@@ -349,7 +426,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<decimal?>>();
             foreach (var item in collapsed)
@@ -394,7 +472,15 @@ namespace Hl7.Cql.Operators
 
                     while (true)
                     {
-                        var next = decimal.Add(listItem, perValue);
+                        // A next start beyond the range of Decimal lies beyond the upper boundary as well.
+                        if (OverflowGuard.Add(listItem, perValue) is not { } next)
+                            break;
+
+                        // Adding a per too small for the magnitude of the start rounds it away, so the partitions never advance
+                        // and, as for a per of zero, no expansion can be computed.
+                        if (next <= listItem)
+                            return null;
+
                         // Truncation expands at per's scale, so the interval ends one unit of that scale below the next
                         // start (N -> N-1 for an integer per), not at the decimal epsilon predecessor.
                         var high = needsTruncation ? decimal.Subtract(next, UnitAtScale(perScale)) : Predecessor(next);
@@ -422,7 +508,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<int?>>();
             foreach (var item in collapsed)
@@ -453,24 +540,23 @@ namespace Hl7.Cql.Operators
 
                     // A fractional per makes the spec produce intervals of Decimal, which this Integer overload cannot represent.
                     if (decimal.Truncate(perValue) != perValue)
-                        throw new NotSupportedException($"Expand of an interval of Integer with the fractional per '{perValue}' is not supported: the CQL specification requires the result to be a list of intervals of Decimal.");
+                        throw new CqlExpandFractionalPerError(perValue, per.unit, "Integer").ToException();
 
-                    var intQuantity = decimal.ToInt32(perValue);
                     var listItem = interval.low!.Value;
                     while (true)
                     {
-                        var next = listItem + intQuantity;
-                        var high = Predecessor(next);
-
-                        // Only intervals of size per that end on or before the upper boundary are contributed.
-                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, interval.high!, null) <= 0;
-                        if (!endsOnOrBeforeHigh)
+                        // Only a partition of size per that ends on or before the upper boundary is contributed. The end
+                        // is computed in a wider type so a partition reaching the type's maximum is still emitted,
+                        // after which there is no next start; an end beyond even that type lies beyond the upper boundary.
+                        if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
                             break;
 
-                        var listInterval = new CqlInterval<int?>(listItem, high, true, true);
+                        var listInterval = new CqlInterval<int?>(listItem, (int)end, true, true);
                         expanded.Add(listInterval);
 
-                        listItem = next;
+                        if (end == int.MaxValue)
+                            break;
+                        listItem = (int)(end + 1);
                     }
                 }
             }
@@ -486,7 +572,8 @@ namespace Hl7.Cql.Operators
             if (per?.value is <= 0)
                 return null;
 
-            var collapsed = Collapse(argument, null)!;
+            // An interval whose closed form lacks a boundary would contribute the whole domain, so it is left out before collapsing.
+            var collapsed = Collapse(argument.Where(HasKnownBoundaries).ToList(), null)!;
 
             var expanded = new List<CqlInterval<long?>>();
             foreach (var item in collapsed)
@@ -517,24 +604,23 @@ namespace Hl7.Cql.Operators
 
                     // A fractional per makes the spec produce intervals of Decimal, which this Long overload cannot represent.
                     if (decimal.Truncate(perValue) != perValue)
-                        throw new NotSupportedException($"Expand of an interval of Long with the fractional per '{perValue}' is not supported: the CQL specification requires the result to be a list of intervals of Decimal.");
+                        throw new CqlExpandFractionalPerError(perValue, per.unit, "Long").ToException();
 
-                    var intQuantity = decimal.ToInt64(perValue);
                     var listItem = interval.low!.Value;
                     while (true)
                     {
-                        var next = listItem + intQuantity;
-                        var high = Predecessor(next);
-
-                        // Only intervals of size per that end on or before the upper boundary are contributed.
-                        var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, interval.high!, null) <= 0;
-                        if (!endsOnOrBeforeHigh)
+                        // Only a partition of size per that ends on or before the upper boundary is contributed. The end
+                        // is computed in a wider type so a partition reaching the type's maximum is still emitted,
+                        // after which there is no next start; an end beyond even that type lies beyond the upper boundary.
+                        if (OverflowGuard.Add((decimal)listItem, perValue - 1) is not { } end || end > interval.high!.Value)
                             break;
 
-                        var listInterval = new CqlInterval<long?>(listItem, high, true, true);
+                        var listInterval = new CqlInterval<long?>(listItem, (long)end, true, true);
                         expanded.Add(listInterval);
 
-                        listItem = next;
+                        if (end == long.MaxValue)
+                            break;
+                        listItem = (long)(end + 1);
                     }
                 }
             }
@@ -552,6 +638,24 @@ namespace Hl7.Cql.Operators
             var coarsest = low < high ? low : high;
             Units.DatePrecisionToCqlUnits.TryGetValue(coarsest.ToString(), out var cqlUnits);
             return new CqlQuantity(1, cqlUnits);
+        }
+
+        /// <summary>
+        /// The per quantity shortened by one step of the boundary unit and expressed in that unit. A weekly per is
+        /// the only case where per and the boundary step differ in unit, since weeks align to day precision.
+        /// </summary>
+        private static CqlQuantity? PerLessOneStep(CqlQuantity per, string? stepUnit)
+        {
+            var value = per.value ?? 1;
+            if (per.unit is "week" or "weeks" or UCUMUnits.Week)
+            {
+                // A per whose number of days lies beyond the range of Decimal cannot be represented, and neither can
+                // the end of a partition that long.
+                if (OverflowGuard.Multiply(value, CqlDateTimeMath.DaysPerWeek) is not { } days)
+                    return null;
+                value = days;
+            }
+            return new CqlQuantity(value - 1, stepUnit);
         }
 
         /// <summary>
@@ -633,12 +737,6 @@ namespace Hl7.Cql.Operators
                     new CqlTime(time.Hour, time.Minute, time.Second, null, time.OffsetHour, time.OffsetMinute)
             };
         }
-
-        /// <summary>
-        /// One unit at the given scale, e.g. a scale of 2 yields 0.01.
-        /// </summary>
-        private static decimal UnitAtScale(int scale) =>
-            new(1, 0, 0, false, (byte)scale);
 
         private static decimal TruncateToScale(decimal value, int scale) =>
             Math.Round(value, scale, MidpointRounding.ToZero);
@@ -876,21 +974,17 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
-        #region Not Equal
-
-        // public bool? ListNotEqual<T>(IEnumerable<T>? left, IEnumerable<T>? right) moved to CqlOperators.ListOperators.cs
-
-        #endregion
-
-        #region Not Equivalent
-
-        // public bool? ListNotEquivalent<T>(IEnumerable<T>? left, IEnumerable<T>? right) moved to CqlOperators.ListOperators.cs
-
-        #endregion
-
         #region Properly Includes
 
-        public bool? ListProperlyIncludesElement<T>(IEnumerable<T>? left, T right) => ListProperlyIncludesList(left, new T[] { right });
+        /// <summary>
+        /// "For the singleton-list overload, this operator returns true if the list contains (i.e. includes) the
+        /// element, and it is not the only element in the list." (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
+        /// List Operators, section "Properly Includes"). A null list contains nothing, as for <c>contains</c>: "If the
+        /// second argument is null, the result is false." (section "In"); only the list-list overload is null for a
+        /// null argument.
+        /// </summary>
+        public bool? ListProperlyIncludesElement<T>(IEnumerable<T>? left, T right) =>
+            left is null ? false : ListProperlyIncludesList(left, new T[] { right });
 
         public bool? ListProperlyIncludesList<T>(IEnumerable<T>? left, IEnumerable<T>? right)
         {
@@ -921,8 +1015,22 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return (T?)(object?)null;
-            else
-                return source.SingleOrDefault();
+
+            using var enumerator = source.GetEnumerator();
+            if (!enumerator.MoveNext())
+                return default;
+
+            var element = enumerator.Current;
+            if (!enumerator.MoveNext())
+                return element;
+
+            if (!source.TryGetNonEnumeratedCount(out var elementCount))
+            {
+                elementCount = 2;
+                while (enumerator.MoveNext())
+                    elementCount++;
+            }
+            throw new CqlException<CqlSingletonFromMultipleElementsError>(new(elementCount, typeof(T)));
         }
 
 
@@ -1019,53 +1127,120 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return null;
+            if (order is not (ListSortDirection.Ascending or ListSortDirection.Descending))
+                throw new NotSupportedException($"Unknown sort order {order}");
 
-            var nullRecords = source.Where(w => w == null);
-            var nonNullRecords = source.Where(w => w != null);
-
-            if (order == ListSortDirection.Ascending)
-            {
-                var ordered = nonNullRecords
-                    .Cast<object>()
-                    .OrderBy(t => t, DataComparer)
-                    .Cast<T>()
-                    .ToList();
-                return nullRecords.Concat(ordered);
-            }
-            else if (order == ListSortDirection.Descending)
-            {
-                var ordered = nonNullRecords
-                    .Cast<object>()
-                    .OrderBy(t => t, DataComparer)
-                    .Reverse()
-                    .Cast<T>()
-                    .ToList();
-                return ordered.Concat(nullRecords);
-            }
-            else throw new NotSupportedException($"Unknown sort order {order}");
+            return new SortedSequence<T>(() => SortElements(source, order));
         }
 
         public IEnumerable<T>? SortBy<T>(IEnumerable<T>? source, Func<T, object> sortByExpr, ListSortDirection order)
         {
             if (source == null)
                 return null;
+            if (order is not (ListSortDirection.Ascending or ListSortDirection.Descending))
+                throw new NotSupportedException($"Unknown sort order {order}");
+
+            return new SortedSequence<T>(() => SortByKey(source, sortByExpr, order));
+        }
+
+        /// <summary>
+        /// Reads <paramref name="source"/> once and returns its elements in the order of their values. A null
+        /// element comes first in ascending order and last in descending order. Descending order is the reverse of
+        /// ascending order, so equal elements come out in the reverse of their order in the source.
+        /// </summary>
+        private List<T> SortElements<T>(IEnumerable<T> source, ListSortDirection order)
+        {
+            var nulls = new List<T>();
+            var values = source.TryGetNonEnumeratedCount(out var count) ? new List<object>(count) : new List<object>();
+            foreach (var item in source)
+            {
+                if (item == null)
+                    nulls.Add(item);
+                else
+                    values.Add(item);
+            }
+
+            var ascending = values.OrderBy(value => value, DataComparer).Cast<T>();
+            var sorted = new List<T>(nulls.Count + values.Count);
             if (order == ListSortDirection.Ascending)
             {
-                var nullRecords = source.Where(s => sortByExpr(s) == null);
-                var nonNullRecords = source.Where(s => sortByExpr(s) != null);
-                var ordered = nonNullRecords.OrderBy(source => sortByExpr(source), DataComparer);
-                var result = nullRecords.Concat(ordered);
-                return result;
+                sorted.AddRange(nulls);
+                sorted.AddRange(ascending);
             }
-            else if (order == ListSortDirection.Descending)
+            else
             {
-                var nullRecords = source.Where(s => sortByExpr(s) == null);
-                var nonNullRecords = source.Where(s => sortByExpr(s) != null);
-                var ordered = nonNullRecords.OrderByDescending(source => sortByExpr(source), DataComparer);
-                var result = ordered.Concat(nullRecords);
-                return result;
+                sorted.AddRange(ascending.Reverse());
+                sorted.AddRange(nulls);
             }
-            else throw new NotSupportedException($"Unknown sort order {order}");
+
+            return sorted;
+        }
+
+        /// <summary>
+        /// Reads <paramref name="source"/> once, calls <paramref name="sortByExpr"/> once per element, and returns the
+        /// elements in the order of their keys. An element without a key comes first in ascending order and last in
+        /// descending order. Elements with equal keys keep their order in the source.
+        /// </summary>
+        private List<T> SortByKey<T>(IEnumerable<T> source, Func<T, object> sortByExpr, ListSortDirection order)
+        {
+            var withoutKey = new List<T>();
+            var withKey = source.TryGetNonEnumeratedCount(out var count)
+                ? new List<(T Item, object Key)>(count)
+                : new List<(T Item, object Key)>();
+            foreach (var item in source)
+            {
+                var key = sortByExpr(item);
+                if (key == null)
+                    withoutKey.Add(item);
+                else
+                    withKey.Add((item, key));
+            }
+
+            var sorted = new List<T>(withoutKey.Count + withKey.Count);
+            if (order == ListSortDirection.Ascending)
+            {
+                sorted.AddRange(withoutKey);
+                sorted.AddRange(withKey.OrderBy(pair => pair.Key, DataComparer).Select(pair => pair.Item));
+            }
+            else
+            {
+                sorted.AddRange(withKey.OrderByDescending(pair => pair.Key, DataComparer).Select(pair => pair.Item));
+                sorted.AddRange(withoutKey);
+            }
+
+            return sorted;
+        }
+
+        /// <summary>
+        /// The result of a sort. Nothing is read or compared until the sequence is enumerated. The first enumeration
+        /// sorts, and every later enumeration returns the same list. Once sorted, the sequence holds only that list:
+        /// it lets go of the source and of the sort key.
+        /// </summary>
+        /// <remarks>
+        /// Two threads that enumerate for the first time together may each sort; the list of the first to finish is
+        /// the one both get, then and later.
+        /// </remarks>
+        private sealed class SortedSequence<T>(Func<List<T>> sort) : IEnumerable<T>
+        {
+            // Holds the source and the sort key until the sort has run; null afterwards, so that they can be collected.
+            private Func<List<T>>? _sort = sort;
+            private List<T>? _sorted;
+
+            public IEnumerator<T> GetEnumerator() => (Volatile.Read(ref _sorted) ?? Sort()).GetEnumerator();
+
+            private List<T> Sort()
+            {
+                // _sorted is written before _sort is cleared, so a thread that finds _sort cleared finds the list.
+                if (Volatile.Read(ref _sort) is not { } sort)
+                    return Volatile.Read(ref _sorted)!;
+
+                var sorted = sort();
+                sorted = Interlocked.CompareExchange(ref _sorted, sorted, null) ?? sorted;
+                Volatile.Write(ref _sort, null);
+                return sorted;
+            }
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
         #endregion

@@ -25,6 +25,178 @@ namespace CoreTests
             Hl7.Cql.Fhir.FhirTypeConverter.Create(ModelInfo.ModelInspector);
 
         [TestMethod]
+        public void ConvertCqlIntervalOfDateTime_Period_StepsExclusiveBoundariesInward()
+        {
+            // A FHIR Period is inclusive on both ends, so Interval(@2026-01-01T00:00:00.000Z, @2026-07-01T00:00:00.000Z)
+            // with both boundaries exclusive covers the first millisecond after the low and the last millisecond
+            // before the high.
+            var low = new CqlDateTime(2026, 1, 1, 0, 0, 0, 0, 0, 0);
+            var high = new CqlDateTime(2026, 7, 1, 0, 0, 0, 0, 0, 0);
+            var interval = new CqlInterval<CqlDateTime>(low, high, lowClosed: false, highClosed: false);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("2026-01-01T00:00:00.001Z", converted.Start);
+            Assert.AreEqual("2026-06-30T23:59:59.999Z", converted.End);
+            AssertValidFhirDateTimeBoundaries(converted);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfDateTime_Period_KeepsClosedBoundaries()
+        {
+            var low = new CqlDateTime(2026, 1, 1, 0, 0, 0, 0, 0, 0);
+            var high = new CqlDateTime(2026, 7, 1, 0, 0, 0, 0, 0, 0);
+            var interval = new CqlInterval<CqlDateTime>(low, high, lowClosed: true, highClosed: true);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("2026-01-01T00:00:00.000Z", converted.Start);
+            Assert.AreEqual("2026-07-01T00:00:00.000Z", converted.End);
+            AssertValidFhirDateTimeBoundaries(converted);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfDate_Period_StepsExclusiveHighToPreviousDay()
+        {
+            var low = new CqlDate(2026, 1, 1);
+            var high = new CqlDate(2027, 1, 1);
+            var interval = new CqlInterval<CqlDate>(low, high, lowClosed: true, highClosed: false);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("2026-01-01", converted.Start);
+            Assert.AreEqual("2026-12-31", converted.End);
+            AssertValidFhirDateBoundaries(converted);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfDateTime_Period_ExclusiveBoundaryAtTypeExtremum_IsEmittedUnstepped()
+        {
+            // The successor of the maximum DateTime and the predecessor of the minimum are not
+            // representable, so there is no inclusive equivalent to emit: the boundary is emitted as it
+            // stands rather than dereferencing a null step or dropping the boundary altogether (which
+            // would read as an unbounded Period).
+            var interval = new CqlInterval<CqlDateTime>(CqlDateTime.MaxValue, CqlDateTime.MaxValue, lowClosed: false, highClosed: true);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("9999-12-31T23:59:59.999Z", converted.Start);
+            AssertValidFhirDateTimeBoundaries(converted);
+
+            var atMinimum = new CqlInterval<CqlDateTime>(CqlDateTime.MinValue, CqlDateTime.MinValue, lowClosed: true, highClosed: false);
+
+            var convertedAtMinimum = FhirTypeConverter.Convert<Period>(atMinimum);
+
+            Assert.IsNotNull(convertedAtMinimum);
+            Assert.AreEqual("0001-01-01T00:00:00.000Z", convertedAtMinimum.End);
+            AssertValidFhirDateTimeBoundaries(convertedAtMinimum);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfDate_Period_ExclusiveBoundaryAtTypeExtremum_IsEmittedUnstepped()
+        {
+            var interval = new CqlInterval<CqlDate>(CqlDate.MaxValue, CqlDate.MaxValue, lowClosed: false, highClosed: true);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("9999-12-31", converted.Start);
+            AssertValidFhirDateBoundaries(converted);
+
+            var atMinimum = new CqlInterval<CqlDate>(CqlDate.MinValue, CqlDate.MinValue, lowClosed: true, highClosed: false);
+
+            var convertedAtMinimum = FhirTypeConverter.Convert<Period>(atMinimum);
+
+            Assert.IsNotNull(convertedAtMinimum);
+            Assert.AreEqual("0001-01-01", convertedAtMinimum.End);
+            AssertValidFhirDateBoundaries(convertedAtMinimum);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfDate_Period_ExclusiveYearPrecisionBoundaryAtTypeExtremum_IsEmittedUnstepped()
+        {
+            // The step is one unit of the boundary's own precision, so a year-precision @9999 overflows
+            // just as a fully specified @9999-12-31 does.
+            var interval = new CqlInterval<CqlDate>(new CqlDate(9999, null, null), new CqlDate(9999, null, null), lowClosed: false, highClosed: true);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("9999", converted.Start);
+            AssertValidFhirDateBoundaries(converted);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfTime_Period_ExclusiveBoundaryAtTypeExtremum_IsEmittedUnstepped()
+        {
+            // A CqlTime step neither overflows nor returns null: the successor of @T23:59:59.999 wraps to
+            // the start of the day and the predecessor of @T00:00:00.000 yields negative components, so
+            // both are rejected and the boundary is emitted as it stands.
+            var interval = new CqlInterval<CqlTime>(CqlTime.MaxValue, CqlTime.MaxValue, lowClosed: false, highClosed: true);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("0001-01-01T23:59:59.999Z", converted.Start);
+            AssertValidFhirDateTimeBoundaries(converted);
+
+            var atMinimum = new CqlInterval<CqlTime>(CqlTime.MinValue, CqlTime.MinValue, lowClosed: true, highClosed: false);
+
+            var convertedAtMinimum = FhirTypeConverter.Convert<Period>(atMinimum);
+
+            Assert.IsNotNull(convertedAtMinimum);
+            Assert.AreEqual("0001-01-01T00:00:00.000Z", convertedAtMinimum.End);
+            AssertValidFhirDateTimeBoundaries(convertedAtMinimum);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfTime_Period_ExclusiveHourPrecisionBoundaryAtTypeExtremum_IsEmittedUnstepped()
+        {
+            // @T23 steps by an hour and @T00 by an hour, so both wrap at hour precision too.
+            var interval = new CqlInterval<CqlTime>(new CqlTime(23, null, null, null, null, null), new CqlTime(0, null, null, null, null, null), lowClosed: false, highClosed: false);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("0001-01-01T23:00:00Z", converted.Start);
+            Assert.AreEqual("0001-01-01T00:00:00Z", converted.End);
+            AssertValidFhirDateTimeBoundaries(converted);
+        }
+
+        [TestMethod]
+        public void ConvertCqlIntervalOfTime_Period_StepsExclusiveBoundariesInward()
+        {
+            var interval = new CqlInterval<CqlTime>(new CqlTime(10, 30, 0, 0, 0, 0), new CqlTime(16, 45, 15, 123, 0, 0), lowClosed: false, highClosed: false);
+
+            var converted = FhirTypeConverter.Convert<Period>(interval);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual("0001-01-01T10:30:00.001Z", converted.Start);
+            Assert.AreEqual("0001-01-01T16:45:15.122Z", converted.End);
+            AssertValidFhirDateTimeBoundaries(converted);
+        }
+
+        private static void AssertValidFhirDateTimeBoundaries(Period period)
+        {
+            if (period.Start is { } start)
+                Assert.IsTrue(M.FhirDateTime.IsValidValue(start), $"Start is not a valid FHIR dateTime: {start}");
+            if (period.End is { } end)
+                Assert.IsTrue(M.FhirDateTime.IsValidValue(end), $"End is not a valid FHIR dateTime: {end}");
+        }
+
+        private static void AssertValidFhirDateBoundaries(Period period)
+        {
+            if (period.Start is { } start)
+                Assert.IsTrue(M.Date.IsValidValue(start), $"Start is not a valid FHIR date: {start}");
+            if (period.End is { } end)
+                Assert.IsTrue(M.Date.IsValidValue(end), $"End is not a valid FHIR date: {end}");
+        }
+
+        [TestMethod]
         public void ConvertCqlIntervalOfTime_Period_AnchorsTimesOnMinimumFhirDate()
         {
             var low = new CqlTime(10, 30, 0, null, 0, 0);
@@ -573,6 +745,121 @@ namespace CoreTests
             var options = new FhirCqlContextOptions { OverrideConverterTimezoneOffset = TimeSpan.Zero };
 
             Assert.AreEqual("2014-02-01T10:30:00Z", ConvertOffsetLessDateTimeThroughContext(now, options));
+        }
+
+        [TestMethod]
+        [DataRow(0, "Z", DisplayName = "UTC evaluation request")]
+        [DataRow(2, "+02:00", DisplayName = "+02:00 evaluation request")]
+        public void CreateOperators_OffsetLessMeasurementPeriod_EmitsEveryBoundaryAtTheEvaluationRequestOffset(
+            int requestOffsetHours, string expectedOffset)
+        {
+            // Interval[@2024-01-01T00:00:00.000, @2025-01-01T00:00:00.000) and @2024-01-01T00, built the
+            // way generated C# builds them, so each value is offset-less.
+            var now = new DateTimeOffset(2024, 6, 1, 9, 0, 0, TimeSpan.FromHours(requestOffsetHours));
+            var operators = FhirCqlContext.WithDataSource(now: now).Operators;
+            var low = operators.DateTime(2024, 1, 1, 0, 0, 0, 0, offset: null);
+            var high = operators.DateTime(2025, 1, 1, 0, 0, 0, 0, offset: null);
+            var hour = operators.DateTime(2024, 1, 1, 0, null, null, null, offset: null);
+
+            var period = operators.Convert<Period>(operators.Interval(low, high, true, false))!;
+            var lowValue = operators.Convert<FhirDateTime>(low)!.Value;
+            var hourValue = operators.Convert<FhirDateTime>(hour)!.Value;
+
+            foreach (var v in new[] { period.Start, period.End, lowValue, hourValue })
+                Assert.IsTrue(M.FhirDateTime.IsValidValue(v!), $"Not a valid FHIR dateTime: {v}");
+            Assert.AreEqual("2024-01-01T00:00:00.000" + expectedOffset, period.Start);
+            Assert.AreEqual("2024-12-31T23:59:59.999" + expectedOffset, period.End);
+            Assert.AreEqual(period.Start, lowValue);
+            Assert.AreEqual("2024-01-01T00:00:00" + expectedOffset, hourValue);
+
+            // Half an hour after the measurement period ends, in the evaluation request's timezone, is
+            // outside the period, so it has to be after the emitted Period's end as well.
+            var justAfterTheEnd = new DateTimeOffset(2025, 1, 1, 0, 30, 0, now.Offset);
+            var emittedEnd = DateTimeOffset.Parse(period.End!, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.IsTrue(emittedEnd < justAfterTheEnd, $"The emitted Period ends at {period.End}, after {justAfterTheEnd:O}");
+        }
+
+        private static Hl7.Cql.Operators.ICqlOperators OperatorsAtPlusTwo() =>
+            FhirCqlContext.WithDataSource(now: new DateTimeOffset(2024, 6, 1, 9, 0, 0, TimeSpan.FromHours(2))).Operators;
+
+        [TestMethod]
+        public void DateTime_WithoutOffset_CarriesTheEvaluationRequestOffset()
+        {
+            var operators = OperatorsAtPlusTwo();
+            var value = operators.DateTime(2014, 2, 1, 10, 30, 0, null, offset: null)!;
+
+            Assert.AreEqual(2m, operators.TimezoneOffsetFrom(value));
+            Assert.AreEqual(2m, operators.TimezoneOffsetFrom(operators.DateTime(2014, 2, 1, null, null, null, null, offset: null)));
+            Assert.AreEqual(-5m, operators.TimezoneOffsetFrom(operators.DateTime(2014, 2, 1, 10, null, null, null, offset: -5m)));
+
+            var emitted = operators.Convert<FhirDateTime>(value)!.Value;
+            Assert.AreEqual("2014-02-01T10:30:00+02:00", emitted);
+            Assert.IsTrue(M.FhirDateTime.IsValidValue(emitted!));
+        }
+
+        [TestMethod]
+        public void DateTime_WithoutOffset_NearMeasurementPeriodStart_ComparesAtTheEvaluationRequestOffset()
+        {
+            // 01:00 at +02:00 is 23:00Z on the previous day, so the value lies before a measurement period
+            // that starts at 2025-01-01T00:00Z; taken as UTC it would fall inside it.
+            var operators = OperatorsAtPlusTwo();
+            var value = operators.DateTime(2025, 1, 1, 1, 0, 0, 0, offset: null);
+            var periodStart = operators.DateTime(2025, 1, 1, 0, 0, 0, 0, offset: 0m);
+            var periodEnd = operators.DateTime(2026, 1, 1, 0, 0, 0, 0, offset: 0m);
+            var period = operators.Interval(periodStart, periodEnd, true, false);
+
+            Assert.IsFalse(operators.In(value, period, null));
+            Assert.IsFalse(operators.SameOrAfter(value, periodStart, "hour"));
+            Assert.AreEqual(1, operators.DurationBetween(value, periodStart, "hour"));
+            Assert.AreEqual("2025-01-01T01:00:00.000+02:00", operators.Convert<FhirDateTime>(value)!.Value);
+        }
+
+        [TestMethod]
+        public void TimeComponent_NormalizesToTheEvaluationRequestOffset()
+        {
+            var operators = OperatorsAtPlusTwo();
+            var utc = operators.DateTime(2014, 2, 1, 10, 30, 0, 0, offset: 0m);
+            var local = operators.DateTime(2014, 2, 1, 10, 30, 0, 0, offset: null);
+
+            Assert.AreEqual(12, operators.TimeComponent(utc)!.Value.Hour);
+            Assert.AreEqual(30, operators.TimeComponent(utc)!.Value.Minute);
+            Assert.AreEqual(10, operators.TimeComponent(local)!.Value.Hour);
+        }
+
+        [TestMethod]
+        public void NegativeFractionalRequestOffset_IsDefaultedConvertedAndUsedForTimeFrom()
+        {
+            var operators = FhirCqlContext.WithDataSource(now: new DateTimeOffset(2024, 6, 1, 9, 0, 0, new TimeSpan(-5, -30, 0))).Operators;
+            var low = operators.DateTime(2024, 1, 1, 0, 0, 0, 0, offset: null);
+            var high = operators.DateTime(2025, 1, 1, 0, 0, 0, 0, offset: null);
+
+            Assert.AreEqual(-5.5m, operators.TimezoneOffsetFrom(low));
+            var period = operators.Convert<Period>(operators.Interval(low, high, true, false))!;
+            Assert.IsTrue(M.FhirDateTime.IsValidValue(period.Start!));
+            Assert.IsTrue(M.FhirDateTime.IsValidValue(period.End!));
+            Assert.AreEqual("2024-01-01T00:00:00.000-05:30", period.Start);
+            Assert.AreEqual("2024-12-31T23:59:59.999-05:30", period.End);
+
+            // 10:30Z is 05:00 at -05:30.
+            var time = operators.TimeComponent(operators.DateTime(2014, 2, 1, 10, 30, 0, 0, offset: 0m))!.Value;
+            Assert.AreEqual(5, time.Hour);
+            Assert.AreEqual(0, time.Minute);
+        }
+
+        [TestMethod]
+        public void ToDateTimeFromString_WithoutOffset_CarriesTheEvaluationRequestOffset()
+        {
+            var operators = FhirCqlContext.WithDataSource(now: new DateTimeOffset(2024, 6, 1, 9, 0, 0, new TimeSpan(-5, -30, 0))).Operators;
+            var value = operators.ConvertStringToDateTime("2014-02-01T10:30:00")!;
+
+            Assert.AreEqual(-5.5m, value.Value.RationalOffset);
+            var emitted = operators.Convert<FhirDateTime>(value)!.Value;
+            Assert.AreEqual("2014-02-01T10:30:00-05:30", emitted);
+            Assert.IsTrue(M.FhirDateTime.IsValidValue(emitted!));
+            Assert.AreEqual(-2m, operators.TimezoneOffsetFrom(operators.ConvertStringToDateTime("2014-02-01T10:30:00-02:00")));
+            Assert.IsNull(operators.ConvertStringToDateTime("2014-02-01")!.Value.OffsetHour);
+            // 10:30 at -05:30 is 16:00Z.
+            Assert.IsTrue(operators.Before(value, operators.DateTime(2014, 2, 1, 16, 1, 0, 0, offset: 0m), "minute"));
         }
 
         [TestMethod]

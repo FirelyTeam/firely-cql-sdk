@@ -8,10 +8,12 @@
 
 #nullable enable
 
+using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler.CodeModel;
-using Hl7.Cql.Compiler.Infrastructure;
 using Hl7.Cql.Primitives;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace CoreTests;
 
@@ -42,6 +44,18 @@ internal sealed class CSharpEmitterTestTuple : TupleBaseType
     public string B { get; set; } = null!;
 }
 
+/// <summary>
+/// <see cref="CSharpEmitterTestTuple"/> with its elements renamed: a different CQL tuple type,
+/// whose C# value tuple differs from that of <see cref="CSharpEmitterTestTuple"/> only in its
+/// element names.
+/// </summary>
+internal sealed class CSharpEmitterTestTupleRenamed : TupleBaseType
+{
+    public int? C { get; set; }
+
+    public string D { get; set; } = null!;
+}
+
 /// <summary>Helper invoked by the local-function test so an <see cref="CodeLambda"/> has a real
 /// <c>Func&lt;,&gt;</c>-typed parameter to be hoisted into.</summary>
 internal static class CSharpEmitterTestHelpers
@@ -49,6 +63,10 @@ internal static class CSharpEmitterTestHelpers
     public static int? ApplyFunc(Func<int, int?> f, int x) => f(x);
 
     public static bool? IdentityBool(bool? value) => value;
+
+    public static bool IsPositive(int value) => value > 0;
+
+    public static bool Holds(Func<int, bool> predicate, int x) => predicate(x);
 }
 
 /// <summary>
@@ -388,6 +406,489 @@ public class CSharpEmitterTests
         Assert.AreEqual(expected, EmitBody(lambda));
     }
 
+    // The tests below build a conditional that prints as an inline ternary by its branches
+    // alone, and put a node that only prints as statements (an if-chain or a type switch) where
+    // an inline print would reach it. The emitter prints such a conditional in statement form.
+
+    private static readonly MethodInfo IsPositive =
+        ReflectionUtility.MethodOf(() => CSharpEmitterTestHelpers.IsPositive(default));
+
+    private static readonly MethodInfo Holds =
+        ReflectionUtility.MethodOf(() => CSharpEmitterTestHelpers.Holds(default!, default));
+
+    /// <summary><c>if (w) 1 else 2</c> as an if-chain, the node an ELM <c>Case</c> becomes.</summary>
+    private static CodeIfChain OneOrTwo(CodeLocal w) =>
+        new([(w, new CodeConstant(1, typeof(int)))], new CodeConstant(2, typeof(int)), typeof(int));
+
+    /// <summary><c>test ? 10 : 20</c>: both branches are constants.</summary>
+    private static CodeConditional TenOrTwenty(CodeExpression test) =>
+        new(test, new CodeConstant(10, typeof(int)), new CodeConstant(20, typeof(int)), typeof(int));
+
+    [TestMethod]
+    public void Conditional_IfChainInTest_PrintsStatementForm()
+    {
+        var w = new CodeLocal(typeof(bool), "w");
+        var conditional = TenOrTwenty(new CodeInvoke(null, IsPositive, OneOrTwo(w)));
+
+        var expected =
+            "{\n" +
+            "    int a_;\n" +
+            "    if (w)\n" +
+            "    {\n" +
+            "        a_ = 1;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        a_ = 2;\n" +
+            "    }\n" +
+            "    bool b_ = CSharpEmitterTestHelpers.IsPositive(a_);\n" +
+            "    if (b_)\n" +
+            "    {\n" +
+            "        return 10;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return 20;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([w], conditional));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int", "bool w");
+    }
+
+    [TestMethod]
+    public void Conditional_IfChainInLambdaInTest_PrintsLocalFunction()
+    {
+        // An inline print of the test would print the lambda as a lambda expression, and its
+        // body with it.
+        var w = new CodeLocal(typeof(bool), "w");
+        var n = new CodeLocal(typeof(int), "n");
+        var chain = new CodeIfChain(
+            [(w, new CodeInvoke(null, IsPositive, n))],
+            new CodeConstant(false, typeof(bool)),
+            typeof(bool));
+        var test = new CodeInvoke(null, Holds, new CodeLambda([n], chain), new CodeConstant(1, typeof(int)));
+
+        var expected =
+            "{\n" +
+            "\n" +
+            "    bool a_(int n) {\n" +
+            "        if (w)\n" +
+            "        {\n" +
+            "            bool c_ = CSharpEmitterTestHelpers.IsPositive(n);\n" +
+            "            return c_;\n" +
+            "        }\n" +
+            "        else\n" +
+            "        {\n" +
+            "            return false;\n" +
+            "        }\n" +
+            "    }\n" +
+            "\n" +
+            "    bool b_ = CSharpEmitterTestHelpers.Holds(a_, 1);\n" +
+            "    if (b_)\n" +
+            "    {\n" +
+            "        return 10;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return 20;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([w], TenOrTwenty(test)));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int", "bool w");
+    }
+
+    [TestMethod]
+    public void Conditional_TypeSwitchInTest_PrintsStatementForm()
+    {
+        var o = new CodeLocal(typeof(object), "o");
+        var asString = new CodeLocal(typeof(string), isNotNull: true);
+        var typeSwitch = new CodeTypeSwitch(
+            o,
+            [new CodeTypeSwitchArm(asString, new CodeProperty(asString, StringLength))],
+            new CodeConstant(0, typeof(int)),
+            typeof(int));
+
+        var expected =
+            "{\n" +
+            "    int b_ = o is string a_ ? a_.Length : 0;\n" +
+            "    bool c_ = CSharpEmitterTestHelpers.IsPositive(b_);\n" +
+            "    if (c_)\n" +
+            "    {\n" +
+            "        return 10;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return 20;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([o], TenOrTwenty(new CodeInvoke(null, IsPositive, typeSwitch))));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int", "object o");
+    }
+
+    [TestMethod]
+    public void Conditional_BranchIsAConditionalWithAnIfChainInItsTest_PrintsStatementForm()
+    {
+        // The true branch is itself a conditional with constant branches, so by its branches
+        // the outer conditional prints inline too.
+        var c = new CodeLocal(typeof(bool), "c");
+        var w = new CodeLocal(typeof(bool), "w");
+        var nested = TenOrTwenty(new CodeInvoke(null, IsPositive, OneOrTwo(w)));
+        var conditional = new CodeConditional(c, nested, new CodeConstant(30, typeof(int)), typeof(int));
+
+        var expected =
+            "{\n" +
+            "    if (c)\n" +
+            "    {\n" +
+            "        int a_;\n" +
+            "        if (w)\n" +
+            "        {\n" +
+            "            a_ = 1;\n" +
+            "        }\n" +
+            "        else\n" +
+            "        {\n" +
+            "            a_ = 2;\n" +
+            "        }\n" +
+            "        bool b_ = CSharpEmitterTestHelpers.IsPositive(a_);\n" +
+            "        if (b_)\n" +
+            "        {\n" +
+            "            return 10;\n" +
+            "        }\n" +
+            "        else\n" +
+            "        {\n" +
+            "            return 20;\n" +
+            "        }\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return 30;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([c, w], conditional));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int", "bool c, bool w");
+    }
+
+    [TestMethod]
+    public void IfChain_ConditionIsAConditionalWithAnIfChainBranch_PrintsConditionAsStatements()
+    {
+        // A conditional counts as one hoist in the budget of an inline condition (see
+        // Conditional_NonSimpleConditionalWhen_PrintsInlineTernary), whatever its branches hold.
+        var c = new CodeLocal(typeof(bool), "c");
+        var w = new CodeLocal(typeof(bool), "w");
+        var chain = new CodeIfChain(
+            [(w, new CodeConstant(true, typeof(bool)))],
+            new CodeConstant(false, typeof(bool)),
+            typeof(bool));
+        var when = new CodeConditional(c, chain, new CodeConstant(false, typeof(bool)), typeof(bool));
+        var ifTrue = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int))); // forces statement form
+        var conditional = new CodeConditional(when, ifTrue, new CodeConstant(2, typeof(int)), typeof(int));
+
+        var expected =
+            "{\n" +
+            "    bool a_;\n" +
+            "    if (c)\n" +
+            "    {\n" +
+            "        bool b_;\n" +
+            "        if (w)\n" +
+            "        {\n" +
+            "            b_ = true;\n" +
+            "        }\n" +
+            "        else\n" +
+            "        {\n" +
+            "            b_ = false;\n" +
+            "        }\n" +
+            "        a_ = b_;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        a_ = false;\n" +
+            "    }\n" +
+            "    if (a_)\n" +
+            "    {\n" +
+            "        int c_ = Math.Abs(-5);\n" +
+            "        return c_;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return 2;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([c, w], conditional));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int", "bool c, bool w");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_ArmHoldsAConditionalWithAnIfChainBranch_PrintsIfChainOverDeclarationPatterns()
+    {
+        // The arm's value is a cast, not a conditional, and stays within the budget of an inline
+        // condition, so by that rule alone the switch prints as one expression.
+        var o = new CodeLocal(typeof(object), "o");
+        var c = new CodeLocal(typeof(bool), "c");
+        var w = new CodeLocal(typeof(bool), "w");
+        var asString = new CodeLocal(typeof(string), isNotNull: true);
+        var armValue = new CodeCast(
+            new CodeConditional(c, OneOrTwo(w), new CodeConstant(0, typeof(int)), typeof(int)),
+            typeof(object),
+            CodeCastKind.Cast);
+        var typeSwitch = new CodeTypeSwitch(
+            o,
+            [new CodeTypeSwitchArm(asString, armValue)],
+            new CodeConstant(null, typeof(object)),
+            typeof(object));
+
+        var expected =
+            "{\n" +
+            "    if (o is string a_)\n" +
+            "    {\n" +
+            "        int b_;\n" +
+            "        if (c)\n" +
+            "        {\n" +
+            "            int c_;\n" +
+            "            if (w)\n" +
+            "            {\n" +
+            "                c_ = 1;\n" +
+            "            }\n" +
+            "            else\n" +
+            "            {\n" +
+            "                c_ = 2;\n" +
+            "            }\n" +
+            "            b_ = c_;\n" +
+            "        }\n" +
+            "        else\n" +
+            "        {\n" +
+            "            b_ = 0;\n" +
+            "        }\n" +
+            "        return b_;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        return null;\n" +
+            "    }\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([o, c, w], typeSwitch));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "object", "object o, bool c, bool w");
+    }
+
+    [TestMethod]
+    public void Conditional_IfChainBehindAConstantTest_PrintsInlineTernary()
+    {
+        // The emitter drops the branch a constant test rules out before it prints, so a node in
+        // that branch does not decide the form.
+        var w = new CodeLocal(typeof(bool), "w");
+        var behindConstantTest = new CodeConditional(
+            new CodeConstant(true, typeof(bool)),
+            w,
+            new CodeInvoke(null, IsPositive, OneOrTwo(w)),
+            typeof(bool));
+
+        var body = EmitBody(new CodeLambda([w], TenOrTwenty(behindConstantTest)));
+
+        Assert.AreEqual("{\n    return (w\n        ? 10\n        : 20);\n}", body);
+        AssertParsesAsMethodBody(body, "int", "bool w");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_InlineArms_PrintsSwitchExpression()
+    {
+        // Each arm reads off the narrowed variable, which is never null, so the access is plain.
+        var o = new CodeLocal(typeof(object), "o");
+        var asString = new CodeLocal(typeof(string), isNotNull: true);
+        var asVersion = new CodeLocal(typeof(Version), isNotNull: true);
+        var typeSwitch = new CodeTypeSwitch(
+            o,
+            [
+                new CodeTypeSwitchArm(asString, new CodeProperty(asString, StringLength)),
+                new CodeTypeSwitchArm(asVersion, new CodeProperty(asVersion, VersionMajor)),
+            ],
+            new CodeConstant(null, typeof(int?)),
+            typeof(int?));
+
+        var expected =
+            "{\n" +
+            "    return o switch\n" +
+            "    {\n" +
+            "        string a_ => a_.Length,\n" +
+            "        Version b_ => b_.Major,\n" +
+            "        _ => null,\n" +
+            "    };\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([o], typeSwitch));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "int?", "object o");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_SingleArm_PrintsConditionalOverADeclarationPattern()
+    {
+        // An operand that would print in place is hoisted first, so every test sees one value.
+        var e = new CodeLocal(typeof(Exception), "e");
+        var innerException = ReflectionUtility.PropertyOf(() => default(Exception)!.InnerException);
+        var paramName = ReflectionUtility.PropertyOf(() => default(ArgumentException)!.ParamName);
+        var asArgument = new CodeLocal(typeof(ArgumentException), isNotNull: true);
+        var typeSwitch = new CodeTypeSwitch(
+            new CodeProperty(e, innerException),
+            [new CodeTypeSwitchArm(asArgument, new CodeProperty(asArgument, paramName))],
+            new CodeConstant(null, typeof(string)),
+            typeof(string));
+
+        var expected =
+            "{\n" +
+            "    Exception a_ = e.InnerException;\n" +
+            "    return a_ is ArgumentException b_ ? b_.ParamName : null;\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([e], typeSwitch));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "string", "Exception e");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_OperandCastToObject_TestsTheVariableItself()
+    {
+        // A cast to object prints as nothing, so the operand already prints as a variable and is
+        // not copied into another one.
+        var e = new CodeLocal(typeof(Exception), "e");
+        var paramName = ReflectionUtility.PropertyOf(() => default(ArgumentException)!.ParamName);
+        var asArgument = new CodeLocal(typeof(ArgumentException), isNotNull: true);
+        var typeSwitch = new CodeTypeSwitch(
+            new CodeCast(e, typeof(object), CodeCastKind.Cast),
+            [new CodeTypeSwitchArm(asArgument, new CodeProperty(asArgument, paramName))],
+            new CodeConstant(null, typeof(string)),
+            typeof(string));
+
+        var expected =
+            "{\n" +
+            "    return e is ArgumentException a_ ? a_.ParamName : null;\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([e], typeSwitch));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "string", "Exception e");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_OperandOfASealedClassTestedForAnInterfaceItLacks_IsHoistedAsObject()
+    {
+        // string is sealed and not IFormattable, so "s is IFormattable" can never match and C#
+        // rejects it (CS8121). The operand is hoisted into a variable of its IR type, object.
+        var s = new CodeLocal(typeof(string), "s");
+        var asFormattable = new CodeLocal(typeof(IFormattable), isNotNull: true);
+        var typeSwitch = new CodeTypeSwitch(
+            new CodeCast(s, typeof(object), CodeCastKind.Cast),
+            [new CodeTypeSwitchArm(asFormattable, new CodeConstant(1, typeof(int?)))],
+            new CodeConstant(null, typeof(int?)),
+            typeof(int?));
+
+        var body = EmitBody(new CodeLambda([s], typeSwitch));
+        StringAssert.Contains(body, "object a_ = s;");
+        StringAssert.Contains(body, "a_ is IFormattable");
+        Assert.IsFalse(body.Contains("s is IFormattable"), body);
+        AssertParsesAsMethodBody(body, "int?", "string s");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_ArmWithStatements_PrintsIfChainOverDeclarationPatterns()
+    {
+        // An arm above the inline budget needs its own statements, so the switch becomes an if
+        // chain; the patterns test the one hoisted operand and bind the narrowed variables.
+        var o = new CodeLocal(typeof(object), "o");
+        var asString = new CodeLocal(typeof(string), isNotNull: true);
+        var asVersion = new CodeLocal(typeof(Version), isNotNull: true);
+        var twoCalls = new CodeInvoke(null, MathAbsInt, new CodeInvoke(null, MathAbsInt, new CodeProperty(asString, StringLength)));
+        var typeSwitch = new CodeTypeSwitch(
+            o,
+            [
+                new CodeTypeSwitchArm(asString, new CodeCast(twoCalls, typeof(int?), CodeCastKind.Cast)),
+                new CodeTypeSwitchArm(asVersion, new CodeCast(new CodeProperty(asVersion, VersionMajor), typeof(int?), CodeCastKind.Cast)),
+            ],
+            new CodeConstant(null, typeof(int?)),
+            typeof(int?));
+        var outer = new CodeInvoke(null, ReflectionUtility.MethodOf(() => Nullable.Equals(default(int?), default(int?))), typeSwitch, new CodeConstant(1, typeof(int?)));
+
+        var expected =
+            "{\n" +
+            "    int? c_;\n" +
+            "    if (o is string a_)\n" +
+            "    {\n" +
+            "        int e_ = Math.Abs(a_.Length);\n" +
+            "        int f_ = Math.Abs(e_);\n" +
+            "        c_ = (int?)f_;\n" +
+            "    }\n" +
+            "    else if (o is Version b_)\n" +
+            "    {\n" +
+            "        c_ = (int?)b_.Major;\n" +
+            "    }\n" +
+            "    else\n" +
+            "    {\n" +
+            "        c_ = default;\n" +
+            "    }\n" +
+            "    bool d_ = Nullable.Equals<int>(c_, 1);\n" +
+            "    return d_;\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([o], outer));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "bool", "object o");
+    }
+
+    [TestMethod]
+    public void TypeSwitch_Repeated_ReusesTheFirstLocal()
+    {
+        // Two reads of the same choice element build two switches with their own narrowed
+        // locals; they differ only in the names those get, so the second reuses the first.
+        var o = new CodeLocal(typeof(object), "o");
+        CodeTypeSwitch LengthOrMajor()
+        {
+            var asString = new CodeLocal(typeof(string), isNotNull: true);
+            var asVersion = new CodeLocal(typeof(Version), isNotNull: true);
+            return new CodeTypeSwitch(
+                o,
+                [
+                    new CodeTypeSwitchArm(asString, new CodeCast(new CodeProperty(asString, StringLength), typeof(int?), CodeCastKind.Cast)),
+                    new CodeTypeSwitchArm(asVersion, new CodeCast(new CodeProperty(asVersion, VersionMajor), typeof(int?), CodeCastKind.Cast)),
+                ],
+                new CodeConstant(null, typeof(int?)),
+                typeof(int?));
+        }
+        var outer = new CodeInvoke(null, ReflectionUtility.MethodOf(() => Nullable.Equals(default(int?), default(int?))), LengthOrMajor(), LengthOrMajor());
+
+        var expected =
+            "{\n" +
+            "    int? c_ = o switch\n" +
+            "    {\n" +
+            "        string a_ => (int?)a_.Length,\n" +
+            "        Version b_ => (int?)b_.Major,\n" +
+            "        _ => null,\n" +
+            "    };\n" +
+            "    bool d_ = Nullable.Equals<int>(c_, c_);\n" +
+            "    return d_;\n" +
+            "}";
+        var body = EmitBody(new CodeLambda([o], outer));
+        Assert.AreEqual(expected, body);
+        AssertParsesAsMethodBody(body, "bool", "object o");
+    }
+
+    private static readonly PropertyInfo StringLength =
+        ReflectionUtility.PropertyOf(() => default(string)!.Length);
+
+    private static readonly PropertyInfo VersionMajor =
+        ReflectionUtility.PropertyOf(() => default(Version)!.Major);
+
+    /// <summary>
+    /// Asserts that <paramref name="body"/> is a syntactically valid body for a method returning
+    /// <paramref name="returnType"/> with <paramref name="parameters"/>: the string assertions pin
+    /// the shape, this pins that the shape is C#. It checks syntax only: pattern-variable scope and
+    /// definite assignment are checked where generated libraries are compiled.
+    /// </summary>
+    private static void AssertParsesAsMethodBody(string body, string returnType, string parameters)
+    {
+        var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText($"class C {{ {returnType} M({parameters}) {body} }}");
+        var errors = tree.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ToList();
+        Assert.AreEqual(0, errors.Count, string.Join("\n", errors) + "\n" + body);
+    }
+
     [TestMethod]
     public void Property_Instance_NullConditional_And_Static()
     {
@@ -490,6 +991,68 @@ public class CSharpEmitterTests
     }
 
     [TestMethod]
+    [DataRow(typeof(CqlDate), typeof(CqlDateTime), "((object)x) as CqlDateTime", DisplayName = "unrelated classes")]
+    [DataRow(typeof(bool), typeof(decimal?), "((object)x) as decimal?", DisplayName = "bool to a number")]
+    [DataRow(typeof(string), typeof(int?), "((object)x) as int?", DisplayName = "string to a number")]
+    [DataRow(typeof(string), typeof(Hl7.Fhir.Model.Canonical), "((object)x) as Canonical", DisplayName = "user-defined conversion")]
+    [DataRow(typeof(CqlDateTime), typeof(CqlDateTime), "x as CqlDateTime", DisplayName = "identity")]
+    [DataRow(typeof(int?), typeof(decimal?), "x as decimal?", DisplayName = "nullable numeric conversion")]
+    [DataRow(typeof(IEnumerable<CqlDate>), typeof(CqlDateTime), "x as CqlDateTime", DisplayName = "interface to a class that is not sealed")]
+    [DataRow(typeof(CqlDate), typeof(IDisposable), "x as IDisposable", DisplayName = "class that is not sealed to an interface")]
+    [DataRow(typeof(object[]), typeof(IList<string>), "x as IList<string>", DisplayName = "array to a collection interface")]
+    [DataRow(typeof(Func<IDisposable>), typeof(Func<CqlDateTime>), "x as Func<CqlDateTime>", DisplayName = "delegate variance")]
+    [DataRow(typeof(CSharpEmitterTestTuple), typeof(CSharpEmitterTestTupleRenamed), "x as (CqlTupleMetadata, int? C, string D)?", DisplayName = "tuple names")]
+    public void Cast_AsOfAValueUpcastToObject_GoesThroughObjectWhereCSharpRequiresIt(Type valueType, Type targetType, string expected)
+    {
+        // A value upcast to object, as one cast to a choice is, prints as itself, so the 'as'
+        // that follows applies to the value's own type. Where C# has no conversion for 'as' from
+        // that type (CS0039), the emitter routes the value through object, and only there.
+        var x = new CodeLocal(valueType, "x");
+        var cast = new CodeCast(new CodeCast(x, typeof(object), CodeCastKind.As), targetType, CodeCastKind.As);
+
+        EmitBody(new CodeLambda([x], cast)).Should().Be($"{{\n    return {expected};\n}}");
+
+        var parameterType = new TypeToCSharpConverter().ToCSharp(valueType);
+        var direct = $"x as {new TypeToCSharpConverter().ToCSharp(targetType)}";
+        AsCastCompileErrors(parameterType, expected).Should().BeEmpty();
+        AsCastCompileErrors(parameterType, direct).Select(error => error.Split(':')[0])
+            .Should().Equal(expected == direct ? [] : new[] { "CS0039" });
+    }
+
+    private static readonly Lazy<MetadataReference[]> TrustedPlatformAssemblies = new(() =>
+        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+            .ToArray());
+
+    /// <summary>The errors C# reports for <paramref name="expression"/> over a parameter
+    /// <c>x</c> of type <paramref name="parameterType"/>, each as its id and message.</summary>
+    private static IEnumerable<string> AsCastCompileErrors(string parameterType, string expression)
+    {
+        var source = $$"""
+            using System;
+            using System.Collections.Generic;
+            using Hl7.Cql.Primitives;
+            using Canonical = Hl7.Fhir.Model.Canonical;
+
+            public static class AsCast
+            {
+                public static object? Evaluate({{parameterType}} x) => {{expression}};
+            }
+            """;
+        var compilation = CSharpCompilation.Create(
+            "AsCast",
+            [CSharpSyntaxTree.ParseText(source)],
+            TrustedPlatformAssemblies.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        return compilation.GetDiagnostics()
+                          .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                          .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.GetMessage()}")
+                          .ToList();
+    }
+
+    [TestMethod]
     public void TypeIs_ValueTypeOperandIsBoxed()
     {
         // C# type patterns cannot target a nullable value type (CS8116) and cannot match a
@@ -583,6 +1146,103 @@ public class CSharpEmitterTests
         Assert.AreEqual(
             "{\n    return s is not null;\n}",
             EmitBody(new CodeLambda([s], notEqualNull)));
+    }
+
+    /// <summary>
+    /// <c>Coalesce(x, 15, y)</c>: C# types <c>x ?? 15</c> as <c>int</c>, so printing the remaining <c>?? y</c> would
+    /// not compile (CS0019). The chain can never be null past the literal, so the emitter stops there, however many
+    /// operands follow.
+    /// </summary>
+    [TestMethod]
+    public void Coalesce_ChainPastAValueTypeLiteral_StopsAtTheLiteral()
+    {
+        var x = new CodeLocal(typeof(int?), "x");
+        var y = new CodeLocal(typeof(int?), "y");
+        var z = new CodeLocal(typeof(int?), "z");
+        var fifteen = new CodeConstant(15, typeof(int?));
+
+        var threeOperands = new CodeBinary(CodeBinaryOp.Coalesce, new CodeBinary(CodeBinaryOp.Coalesce, x, fifteen), y);
+        var fourOperands = new CodeBinary(CodeBinaryOp.Coalesce, threeOperands, z);
+
+        foreach (var coalesce in new[] { threeOperands, fourOperands })
+        {
+            var emitted = EmitBody(new CodeLambda([x, y, z], coalesce));
+            Assert.AreEqual("{\n    return x ?? 15;\n}", emitted);
+            AssertCompiles(emitted, "int? x, int? y, int? z", "int?");
+        }
+    }
+
+    /// <summary>
+    /// <c>IsNull(Coalesce(x, 15))</c> is always false; printing <c>(x ?? 15) is null</c> would not compile (CS0037),
+    /// because C# types the coalesce as <c>int</c>.
+    /// </summary>
+    [TestMethod]
+    public void IsNull_OfACoalesceEndingInAValueTypeLiteral_IsFalse()
+    {
+        var x = new CodeLocal(typeof(int?), "x");
+        var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, x, new CodeConstant(15, typeof(int?)));
+        var isNull = new CodeBinary(CodeBinaryOp.Equal, coalesce, new CodeConstant(null, typeof(int?)));
+
+        var emitted = EmitBody(new CodeLambda([x], isNull));
+
+        Assert.AreEqual("{\n    return false;\n}", emitted);
+        AssertCompiles(emitted, "int? x", "bool");
+    }
+
+    /// <summary>
+    /// <c>IsNull(Coalesce(s?.Length, 15))</c>: the coalesce reads more than locals and literals, so it is evaluated
+    /// and no local is left unused. The cast makes the null check legal, because C# types the coalesce as
+    /// <c>int</c>.
+    /// </summary>
+    [TestMethod]
+    public void IsNull_OfACoalesceOverAHoistedOperand_EvaluatesTheCoalesce()
+    {
+        var s = new CodeLocal(typeof(string), "s");
+        var length = new CodeProperty(s, ReflectionUtility.PropertyOf(() => default(string)!.Length), nullConditional: true);
+        var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, length, new CodeConstant(15, typeof(int?)));
+        var isNull = new CodeBinary(CodeBinaryOp.Equal, coalesce, new CodeConstant(null, typeof(int?)));
+
+        var emitted = EmitBody(new CodeLambda([s], isNull));
+
+        Assert.AreEqual("{\n    int? a_ = s?.Length;\n    return ((int?)(a_ ?? 15)) is null;\n}", emitted);
+        AssertCompiles(emitted, "string s", "bool");
+    }
+
+    /// <summary>
+    /// <c>IsNull(if false then y else 5)</c>, as <c>Message(5, false, …)</c> compiles: the conditional folds to the
+    /// literal <c>5</c>, so the null check is false, not the uncompilable <c>5 is null</c> (CS0037). A conditional
+    /// that folds to a null literal is null.
+    /// </summary>
+    [TestMethod]
+    [DataRow(5, "false")]
+    [DataRow(null, "true")]
+    public void IsNull_OfAConditionalWithAConstantTest_ChecksTheBranchItFoldsTo(int? folded, string expected)
+    {
+        var y = new CodeLocal(typeof(int?), "y");
+        var conditional = new CodeConditional(
+            new CodeConstant(false, typeof(bool)), y, new CodeConstant(folded, typeof(int?)), typeof(int?));
+        var isNull = new CodeBinary(CodeBinaryOp.Equal, conditional, new CodeConstant(null, typeof(int?)));
+
+        var emitted = EmitBody(new CodeLambda([y], isNull));
+
+        Assert.AreEqual($"{{\n    return {expected};\n}}", emitted);
+        AssertCompiles(emitted, "int? y", "bool");
+    }
+
+    /// <summary>Compiles an emitted body as a method, so a test checks the C# is valid as well as its text.</summary>
+    private static void AssertCompiles(string body, string parameters, string returnType)
+    {
+        var source = $"public static class EmittedBody {{ public static {returnType} Evaluate({parameters}) {body} }}";
+        var compilation = CSharpCompilation.Create(
+            "EmittedBody",
+            [CSharpSyntaxTree.ParseText(source)],
+            TrustedPlatformAssemblies.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        compilation.GetDiagnostics()
+                   .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                   .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.GetMessage()}")
+                   .Should().BeEmpty();
     }
 
     [TestMethod]

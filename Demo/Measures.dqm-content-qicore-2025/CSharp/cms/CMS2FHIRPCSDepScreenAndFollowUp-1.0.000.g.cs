@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS2FHIRPCSDepScreenAndFollowUp", "1.0.000")]
 public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingleton<CMS2FHIRPCSDepScreenAndFollowUp_1_0_000>
 {
@@ -243,7 +243,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             IEnumerable<Encounter> e_ = this.Qualifying_Encounter_During_Measurement_Period(context);
 
             bool? f_(Encounter QualifyingEncounter) {
-                CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BipolarDiagnosis as Condition);
+                CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, BipolarDiagnosis);
                 CqlDateTime i_ = context.Operators.Start(h_);
                 Period j_ = QualifyingEncounter?.Period;
                 CqlInterval<CqlDateTime> k_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, j_);
@@ -252,7 +252,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return m_;
             }
 
-            bool? g_ = context.Operators.WhereAny<Encounter>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<Encounter>(e_, f_);
             return g_;
         }
 
@@ -343,7 +343,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return ah_;
             }
 
-            bool? k_ = context.Operators.WhereAny<Encounter>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<Encounter>(i_, j_);
             return k_;
         }
 
@@ -406,20 +406,23 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             IEnumerable<Medication> s_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? t_(Medication M) {
-                object v_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object w_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> x_ = context.Operators.Split((string)w_, "/");
-                string y_ = context.Operators.Last<string>(x_);
-                bool? z_ = context.Operators.Equal(v_, y_);
-                CodeableConcept aa_ = M?.Code;
-                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aa_);
-                CqlValueSet ac_ = this.Adolescent_Depression_Medications(context);
-                bool? ad_ = context.Operators.ConceptInValueSet(ab_, ac_);
-                bool? ae_ = context.Operators.And(z_, ad_);
-                return ae_;
+                Id v_ = M?.IdElement;
+                string w_ = v_?.Value;
+                DataType x_ = MR?.Medication;
+                FhirString z_ = x_ is ResourceReference y_ ? y_.ReferenceElement : null;
+                string aa_ = z_?.Value;
+                IEnumerable<string> ab_ = context.Operators.Split(aa_, "/");
+                string ac_ = context.Operators.Last<string>(ab_);
+                bool? ad_ = context.Operators.Equal(w_, ac_);
+                CodeableConcept ae_ = M?.Code;
+                CqlConcept af_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ae_);
+                CqlValueSet ag_ = this.Adolescent_Depression_Medications(context);
+                bool? ah_ = context.Operators.ConceptInValueSet(af_, ag_);
+                bool? ai_ = context.Operators.And(ad_, ah_);
+                return ai_;
             }
 
-            bool? u_ = context.Operators.WhereAny<Medication>(s_, t_);
+            bool? u_ = context.Operators.AnyRelated<Medication>(s_, t_);
             return u_;
         }
 
@@ -429,66 +432,66 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest AdolescentMed) {
-            IEnumerable<Encounter> af_ = this.Qualifying_Encounter_During_Measurement_Period(context);
+            IEnumerable<Encounter> aj_ = this.Qualifying_Encounter_During_Measurement_Period(context);
 
-            bool? ag_(Encounter QualifyingEncounter) {
-                Observation ai_ = this.Most_Recent_Adolescent_Depression_Screening(context);
-                DataType aj_ = ai_?.Effective;
-                object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                CqlInterval<CqlDateTime> al_ = QICoreCommon_4_0_000.Instance.toInterval(context, ak_);
-                CqlDateTime am_ = context.Operators.Start(al_);
-                Period an_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> ao_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, an_);
-                CqlDateTime ap_ = context.Operators.Start(ao_);
-                CqlQuantity aq_ = context.Operators.Quantity(14m, "days");
-                CqlDateTime ar_ = context.Operators.Subtract(ap_, aq_);
-                CqlInterval<CqlDateTime> as_ = context.Operators.Interval(ar_, ap_, true, true);
-                bool? at_ = context.Operators.In<CqlDateTime>(am_, as_, "day");
-                bool? au_ = context.Operators.Not((bool?)(ap_ is null));
-                bool? av_ = context.Operators.And(at_, au_);
-                CqlInterval<CqlDate> aw_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AdolescentMed);
-                CqlDate ax_ = (aw_ as CqlInterval<CqlDate>)?.low;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                CqlDate az_ = (aw_ as CqlInterval<CqlDate>)?.high;
-                CqlDateTime ba_ = context.Operators.ConvertDateToDateTime(az_);
-                bool? bb_ = (aw_ as CqlInterval<CqlDate>)?.lowClosed;
-                bool? bc_ = (aw_ as CqlInterval<CqlDate>)?.highClosed;
-                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(ay_, ba_, bb_, bc_);
-                CqlInterval<CqlDateTime> be_ = QICoreCommon_4_0_000.Instance.toInterval(context, bd_);
-                bool? bf_ = context.Operators.OverlapsAfter(be_, ao_, "day");
-                bool? bg_ = context.Operators.And(av_, bf_);
-                DataType bh_ = ai_?.Value;
-                object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                CqlCode bj_ = this.Depression_screening_positive__finding_(context);
-                CqlConcept bk_ = context.Operators.ConvertCodeToConcept(bj_);
-                bool? bl_ = context.Operators.Equivalent(bi_ as CqlConcept, bk_);
-                bool? bm_ = context.Operators.And(bg_, bl_);
-                Code<MedicationRequest.MedicationrequestStatus> bn_ = AdolescentMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? bo_ = bn_?.Value;
-                string bp_ = context.Operators.Convert<string>(bo_);
-                string[] bq_ = [
+            bool? ak_(Encounter QualifyingEncounter) {
+                Observation am_ = this.Most_Recent_Adolescent_Depression_Screening(context);
+                DataType an_ = am_?.Effective;
+                object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                CqlInterval<CqlDateTime> ap_ = QICoreCommon_4_0_000.Instance.toInterval(context, ao_);
+                CqlDateTime aq_ = context.Operators.Start(ap_);
+                Period ar_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> as_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ar_);
+                CqlDateTime at_ = context.Operators.Start(as_);
+                CqlQuantity au_ = context.Operators.Quantity(14m, "days");
+                CqlDateTime av_ = context.Operators.Subtract(at_, au_);
+                CqlInterval<CqlDateTime> aw_ = context.Operators.Interval(av_, at_, true, true);
+                bool? ax_ = context.Operators.In<CqlDateTime>(aq_, aw_, "day");
+                bool? ay_ = context.Operators.Not((bool?)(at_ is null));
+                bool? az_ = context.Operators.And(ax_, ay_);
+                CqlInterval<CqlDate> ba_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AdolescentMed);
+                CqlDate bb_ = ba_?.low;
+                CqlDateTime bc_ = context.Operators.ConvertDateToDateTime(bb_);
+                CqlDate bd_ = ba_?.high;
+                CqlDateTime be_ = context.Operators.ConvertDateToDateTime(bd_);
+                bool? bf_ = ba_?.lowClosed;
+                bool? bg_ = ba_?.highClosed;
+                CqlInterval<CqlDateTime> bh_ = context.Operators.Interval(bc_, be_, bf_, bg_);
+                CqlInterval<CqlDateTime> bi_ = QICoreCommon_4_0_000.Instance.toInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsAfter(bi_, as_, "day");
+                bool? bk_ = context.Operators.And(az_, bj_);
+                DataType bl_ = am_?.Value;
+                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                CqlCode bn_ = this.Depression_screening_positive__finding_(context);
+                CqlConcept bo_ = context.Operators.ConvertCodeToConcept(bn_);
+                bool? bp_ = context.Operators.Equivalent(bm_ as CqlConcept, bo_);
+                bool? bq_ = context.Operators.And(bk_, bp_);
+                Code<MedicationRequest.MedicationrequestStatus> br_ = AdolescentMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? bs_ = br_?.Value;
+                string bt_ = context.Operators.Convert<string>(bs_);
+                string[] bu_ = [
                     "active",
                     "completed",
                 ];
-                bool? br_ = context.Operators.In<string>(bp_, (IEnumerable<string>)bq_);
-                bool? bs_ = context.Operators.And(bm_, br_);
-                Code<MedicationRequest.MedicationRequestIntent> bt_ = AdolescentMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? bu_ = bt_?.Value;
-                string bv_ = context.Operators.Convert<string>(bu_);
-                string[] bw_ = [
+                bool? bv_ = context.Operators.In<string>(bt_, (IEnumerable<string>)bu_);
+                bool? bw_ = context.Operators.And(bq_, bv_);
+                Code<MedicationRequest.MedicationRequestIntent> bx_ = AdolescentMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? by_ = bx_?.Value;
+                string bz_ = context.Operators.Convert<string>(by_);
+                string[] ca_ = [
                     "order",
                     "original-order",
                     "reflex-order",
                     "filler-order",
                     "instance-order",
                 ];
-                bool? bx_ = context.Operators.In<string>(bv_, (IEnumerable<string>)bw_);
-                bool? by_ = context.Operators.And(bs_, bx_);
-                return by_;
+                bool? cb_ = context.Operators.In<string>(bz_, (IEnumerable<string>)ca_);
+                bool? cc_ = context.Operators.And(bw_, cb_);
+                return cc_;
             }
 
-            bool? ah_ = context.Operators.WhereAny<Encounter>(af_, ag_);
-            return ah_;
+            bool? al_ = context.Operators.AnyRelated<Encounter>(aj_, ak_);
+            return al_;
         }
 
         IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
@@ -496,16 +499,16 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<ServiceRequest> j_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, i_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-servicerequest"));
 
         bool? k_(ServiceRequest AdolescentReferral) {
-            Code<RequestStatus> bz_ = AdolescentReferral?.StatusElement;
-            RequestStatus? ca_ = bz_?.Value;
-            Code<RequestStatus> cb_ = context.Operators.Convert<Code<RequestStatus>>(ca_);
-            string cc_ = context.Operators.Convert<string>(cb_);
-            string[] cd_ = [
+            Code<RequestStatus> cd_ = AdolescentReferral?.StatusElement;
+            RequestStatus? ce_ = cd_?.Value;
+            Code<RequestStatus> cf_ = context.Operators.Convert<Code<RequestStatus>>(ce_);
+            string cg_ = context.Operators.Convert<string>(cf_);
+            string[] ch_ = [
                 "active",
                 "completed",
             ];
-            bool? ce_ = context.Operators.In<string>(cc_, (IEnumerable<string>)cd_);
-            return ce_;
+            bool? ci_ = context.Operators.In<string>(cg_, (IEnumerable<string>)ch_);
+            return ci_;
         }
 
         IEnumerable<ServiceRequest> l_ = context.Operators.Where<ServiceRequest>(j_, k_);
@@ -514,15 +517,15 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<Procedure> o_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
         bool? p_(Procedure AdolescentFollowUp) {
-            Code<EventStatus> cf_ = AdolescentFollowUp?.StatusElement;
-            EventStatus? cg_ = cf_?.Value;
-            string ch_ = context.Operators.Convert<string>(cg_);
-            bool? ci_ = context.Operators.Equal(ch_, "completed");
-            return ci_;
+            Code<EventStatus> cj_ = AdolescentFollowUp?.StatusElement;
+            EventStatus? ck_ = cj_?.Value;
+            string cl_ = context.Operators.Convert<string>(ck_);
+            bool? cm_ = context.Operators.Equal(cl_, "completed");
+            return cm_;
         }
 
         IEnumerable<Procedure> q_ = context.Operators.Where<Procedure>(o_, p_);
-        IEnumerable<object> r_ = context.Operators.Union<object>(m_ as IEnumerable<object>, q_ as IEnumerable<object>);
+        IEnumerable<object> r_ = context.Operators.Union<object>(m_, q_ as IEnumerable<object>);
         return r_;
     }
 
@@ -570,47 +573,55 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             bool? ac_ = context.Operators.Equivalent(z_ as CqlConcept, ab_);
             bool? ad_ = context.Operators.And(x_, ac_);
             object ae_;
-            object az_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-            object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-            bool bb_ = ba_ is CqlDateTime;
-            if (bb_)
+            object bc_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+            object be_ = bc_ is Procedure bd_ ? bd_.Performed : null;
+            object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+            bool bg_ = bf_ is CqlDateTime;
+            if (bg_)
             {
-                object bc_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                ae_ = bd_ as CqlDateTime;
+                object bh_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                object bj_ = bh_ is Procedure bi_ ? bi_.Performed : null;
+                object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                ae_ = bk_ as CqlDateTime;
             }
             else
             {
-                object be_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                bool bg_ = bf_ is CqlQuantity;
-                if (bg_)
+                object bl_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                object bn_ = bl_ is Procedure bm_ ? bm_.Performed : null;
+                object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+                bool bp_ = bo_ is CqlQuantity;
+                if (bp_)
                 {
-                    object bh_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    ae_ = bi_ as CqlQuantity;
+                    object bq_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                    object bs_ = bq_ is Procedure br_ ? br_.Performed : null;
+                    object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                    ae_ = bt_ as CqlQuantity;
                 }
                 else
                 {
-                    object bj_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                    object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                    bool bl_ = bk_ is CqlInterval<CqlDateTime>;
-                    if (bl_)
+                    object bu_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                    object bw_ = bu_ is Procedure bv_ ? bv_.Performed : null;
+                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                    bool by_ = bx_ is CqlInterval<CqlDateTime>;
+                    if (by_)
                     {
-                        object bm_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                        object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                        ae_ = bn_ as CqlInterval<CqlDateTime>;
+                        object bz_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                        object cb_ = bz_ is Procedure ca_ ? ca_.Performed : null;
+                        object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                        ae_ = cc_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        object bo_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                        object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
-                        bool bq_ = bp_ is CqlInterval<CqlQuantity>;
-                        if (bq_)
+                        object cd_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                        object cf_ = cd_ is Procedure ce_ ? ce_.Performed : null;
+                        object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                        bool ch_ = cg_ is CqlInterval<CqlQuantity>;
+                        if (ch_)
                         {
-                            object br_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                            object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-                            ae_ = bs_ as CqlInterval<CqlQuantity>;
+                            object ci_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                            object ck_ = ci_ is Procedure cj_ ? cj_.Performed : null;
+                            object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                            ae_ = cl_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
@@ -622,80 +633,94 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             CqlInterval<CqlDateTime> af_ = QICoreCommon_4_0_000.Instance.toInterval(context, ae_);
             CqlDateTime ag_ = context.Operators.Start(af_);
             bool? ah_ = context.Operators.In<CqlDateTime>(ag_, q_, (string)default);
-            object ai_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "authoredOn");
-            CqlDateTime aj_ = context.Operators.LateBoundProperty<CqlDateTime>(ai_, "value");
-            CqlDateTime ak_ = context.Operators.End(q_);
-            CqlQuantity al_ = context.Operators.Quantity(2m, "days");
-            CqlDateTime am_ = context.Operators.Add(ak_, al_);
-            CqlInterval<CqlDateTime> an_ = context.Operators.Interval(ak_, am_, true, true);
-            bool? ao_ = context.Operators.In<CqlDateTime>(aj_, an_, "day");
-            bool? ap_ = context.Operators.Not((bool?)(ak_ is null));
-            bool? aq_ = context.Operators.And(ao_, ap_);
-            bool? ar_ = context.Operators.Or(ah_, aq_);
-            bool? as_ = context.Operators.And(ad_, ar_);
-            object at_;
-            object bt_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-            object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
-            bool bv_ = bu_ is CqlDateTime;
-            if (bv_)
+            object ai_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+            FhirDateTime al_ = ai_ switch
             {
-                object bw_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                at_ = bx_ as CqlDateTime;
+                MedicationRequest aj_ => aj_.AuthoredOnElement,
+                ServiceRequest ak_ => ak_.AuthoredOnElement,
+                _ => null,
+            };
+            CqlDateTime am_ = context.Operators.Convert<CqlDateTime>(al_);
+            CqlDateTime an_ = context.Operators.End(q_);
+            CqlQuantity ao_ = context.Operators.Quantity(2m, "days");
+            CqlDateTime ap_ = context.Operators.Add(an_, ao_);
+            CqlInterval<CqlDateTime> aq_ = context.Operators.Interval(an_, ap_, true, true);
+            bool? ar_ = context.Operators.In<CqlDateTime>(am_, aq_, "day");
+            bool? as_ = context.Operators.Not((bool?)(an_ is null));
+            bool? at_ = context.Operators.And(ar_, as_);
+            bool? au_ = context.Operators.Or(ah_, at_);
+            bool? av_ = context.Operators.And(ad_, au_);
+            object aw_;
+            object cm_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+            object co_ = cm_ is Procedure cn_ ? cn_.Performed : null;
+            object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
+            bool cq_ = cp_ is CqlDateTime;
+            if (cq_)
+            {
+                object cr_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                object ct_ = cr_ is Procedure cs_ ? cs_.Performed : null;
+                object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
+                aw_ = cu_ as CqlDateTime;
             }
             else
             {
-                object by_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-                bool ca_ = bz_ is CqlQuantity;
-                if (ca_)
+                object cv_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                object cx_ = cv_ is Procedure cw_ ? cw_.Performed : null;
+                object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                bool cz_ = cy_ is CqlQuantity;
+                if (cz_)
                 {
-                    object cb_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                    object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
-                    at_ = cc_ as CqlQuantity;
+                    object da_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                    object dc_ = da_ is Procedure db_ ? db_.Performed : null;
+                    object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
+                    aw_ = dd_ as CqlQuantity;
                 }
                 else
                 {
-                    object cd_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                    object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
-                    bool cf_ = ce_ is CqlInterval<CqlDateTime>;
-                    if (cf_)
+                    object de_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                    object dg_ = de_ is Procedure df_ ? df_.Performed : null;
+                    object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
+                    bool di_ = dh_ is CqlInterval<CqlDateTime>;
+                    if (di_)
                     {
-                        object cg_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                        object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
-                        at_ = ch_ as CqlInterval<CqlDateTime>;
+                        object dj_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                        object dl_ = dj_ is Procedure dk_ ? dk_.Performed : null;
+                        object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
+                        aw_ = dm_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        object ci_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                        object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
-                        bool ck_ = cj_ is CqlInterval<CqlQuantity>;
-                        if (ck_)
+                        object dn_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                        object dp_ = dn_ is Procedure do_ ? do_.Performed : null;
+                        object dq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dp_);
+                        bool dr_ = dq_ is CqlInterval<CqlQuantity>;
+                        if (dr_)
                         {
-                            object cl_ = context.Operators.LateBoundProperty<object>(tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, "performed");
-                            object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
-                            at_ = cm_ as CqlInterval<CqlQuantity>;
+                            object ds_ = tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen;
+                            object du_ = ds_ is Procedure dt_ ? dt_.Performed : null;
+                            object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
+                            aw_ = dv_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
-                            at_ = null;
+                            aw_ = null;
                         }
                     }
                 }
             }
-            CqlInterval<CqlDateTime> au_ = QICoreCommon_4_0_000.Instance.toInterval(context, at_);
-            CqlDateTime av_ = context.Operators.Start(au_);
-            CqlInterval<CqlDateTime> aw_ = this.Measurement_Period(context);
-            bool? ax_ = context.Operators.In<CqlDateTime>(av_ ?? aj_, aw_, "day");
-            bool? ay_ = context.Operators.And(as_, ax_);
-            return ay_;
+            CqlInterval<CqlDateTime> ax_ = QICoreCommon_4_0_000.Instance.toInterval(context, aw_);
+            CqlDateTime ay_ = context.Operators.Start(ax_);
+            CqlInterval<CqlDateTime> az_ = this.Measurement_Period(context);
+            bool? ba_ = context.Operators.In<CqlDateTime>(ay_ ?? am_, az_, "day");
+            bool? bb_ = context.Operators.And(av_, ba_);
+            return bb_;
         }
 
         IEnumerable<(CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)?> h_ = context.Operators.SelectWhere<ValueTuple<Observation, object, Encounter>, (CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)?>(e_, f_, g_);
 
         (CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)? i_((CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)? tuple_ewmohjtdtinujhphqjvbwmmhh) {
-            (CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)? cn_ = (CqlTupleMetadata_ZRHehPJEDEeRJPiLbCPjUggS, tuple_ewmohjtdtinujhphqjvbwmmhh?.LastAdolescentScreen, tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, tuple_ewmohjtdtinujhphqjvbwmmhh?.QualifyingEncounter);
-            return cn_;
+            (CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)? dw_ = (CqlTupleMetadata_ZRHehPJEDEeRJPiLbCPjUggS, tuple_ewmohjtdtinujhphqjvbwmmhh?.LastAdolescentScreen, tuple_ewmohjtdtinujhphqjvbwmmhh?.FollowUpPositiveAdolescentScreen, tuple_ewmohjtdtinujhphqjvbwmmhh?.QualifyingEncounter);
+            return dw_;
         }
 
         IEnumerable<(CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)?> j_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)?, (CqlTupleMetadata, Observation LastAdolescentScreen, object FollowUpPositiveAdolescentScreen, Encounter QualifyingEncounter)?>(h_, i_);
@@ -770,7 +795,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return ah_;
             }
 
-            bool? k_ = context.Operators.WhereAny<Encounter>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<Encounter>(i_, j_);
             return k_;
         }
 
@@ -833,20 +858,23 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             IEnumerable<Medication> s_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? t_(Medication M) {
-                object v_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object w_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> x_ = context.Operators.Split((string)w_, "/");
-                string y_ = context.Operators.Last<string>(x_);
-                bool? z_ = context.Operators.Equal(v_, y_);
-                CodeableConcept aa_ = M?.Code;
-                CqlConcept ab_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, aa_);
-                CqlValueSet ac_ = this.Adult_Depression_Medications(context);
-                bool? ad_ = context.Operators.ConceptInValueSet(ab_, ac_);
-                bool? ae_ = context.Operators.And(z_, ad_);
-                return ae_;
+                Id v_ = M?.IdElement;
+                string w_ = v_?.Value;
+                DataType x_ = MR?.Medication;
+                FhirString z_ = x_ is ResourceReference y_ ? y_.ReferenceElement : null;
+                string aa_ = z_?.Value;
+                IEnumerable<string> ab_ = context.Operators.Split(aa_, "/");
+                string ac_ = context.Operators.Last<string>(ab_);
+                bool? ad_ = context.Operators.Equal(w_, ac_);
+                CodeableConcept ae_ = M?.Code;
+                CqlConcept af_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ae_);
+                CqlValueSet ag_ = this.Adult_Depression_Medications(context);
+                bool? ah_ = context.Operators.ConceptInValueSet(af_, ag_);
+                bool? ai_ = context.Operators.And(ad_, ah_);
+                return ai_;
             }
 
-            bool? u_ = context.Operators.WhereAny<Medication>(s_, t_);
+            bool? u_ = context.Operators.AnyRelated<Medication>(s_, t_);
             return u_;
         }
 
@@ -856,66 +884,66 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest AdultMed) {
-            IEnumerable<Encounter> af_ = this.Qualifying_Encounter_During_Measurement_Period(context);
+            IEnumerable<Encounter> aj_ = this.Qualifying_Encounter_During_Measurement_Period(context);
 
-            bool? ag_(Encounter QualifyingEncounter) {
-                Observation ai_ = this.Most_Recent_Adult_Depression_Screening(context);
-                DataType aj_ = ai_?.Effective;
-                object ak_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aj_);
-                CqlInterval<CqlDateTime> al_ = QICoreCommon_4_0_000.Instance.toInterval(context, ak_);
-                CqlDateTime am_ = context.Operators.Start(al_);
-                Period an_ = QualifyingEncounter?.Period;
-                CqlInterval<CqlDateTime> ao_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, an_);
-                CqlDateTime ap_ = context.Operators.Start(ao_);
-                CqlQuantity aq_ = context.Operators.Quantity(14m, "days");
-                CqlDateTime ar_ = context.Operators.Subtract(ap_, aq_);
-                CqlInterval<CqlDateTime> as_ = context.Operators.Interval(ar_, ap_, true, true);
-                bool? at_ = context.Operators.In<CqlDateTime>(am_, as_, "day");
-                bool? au_ = context.Operators.Not((bool?)(ap_ is null));
-                bool? av_ = context.Operators.And(at_, au_);
-                CqlInterval<CqlDate> aw_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AdultMed);
-                CqlDate ax_ = (aw_ as CqlInterval<CqlDate>)?.low;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                CqlDate az_ = (aw_ as CqlInterval<CqlDate>)?.high;
-                CqlDateTime ba_ = context.Operators.ConvertDateToDateTime(az_);
-                bool? bb_ = (aw_ as CqlInterval<CqlDate>)?.lowClosed;
-                bool? bc_ = (aw_ as CqlInterval<CqlDate>)?.highClosed;
-                CqlInterval<CqlDateTime> bd_ = context.Operators.Interval(ay_, ba_, bb_, bc_);
-                CqlInterval<CqlDateTime> be_ = QICoreCommon_4_0_000.Instance.toInterval(context, bd_);
-                bool? bf_ = context.Operators.OverlapsAfter(be_, ao_, "day");
-                bool? bg_ = context.Operators.And(av_, bf_);
-                DataType bh_ = ai_?.Value;
-                object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                CqlCode bj_ = this.Depression_screening_positive__finding_(context);
-                CqlConcept bk_ = context.Operators.ConvertCodeToConcept(bj_);
-                bool? bl_ = context.Operators.Equivalent(bi_ as CqlConcept, bk_);
-                bool? bm_ = context.Operators.And(bg_, bl_);
-                Code<MedicationRequest.MedicationrequestStatus> bn_ = AdultMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? bo_ = bn_?.Value;
-                string bp_ = context.Operators.Convert<string>(bo_);
-                string[] bq_ = [
+            bool? ak_(Encounter QualifyingEncounter) {
+                Observation am_ = this.Most_Recent_Adult_Depression_Screening(context);
+                DataType an_ = am_?.Effective;
+                object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
+                CqlInterval<CqlDateTime> ap_ = QICoreCommon_4_0_000.Instance.toInterval(context, ao_);
+                CqlDateTime aq_ = context.Operators.Start(ap_);
+                Period ar_ = QualifyingEncounter?.Period;
+                CqlInterval<CqlDateTime> as_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ar_);
+                CqlDateTime at_ = context.Operators.Start(as_);
+                CqlQuantity au_ = context.Operators.Quantity(14m, "days");
+                CqlDateTime av_ = context.Operators.Subtract(at_, au_);
+                CqlInterval<CqlDateTime> aw_ = context.Operators.Interval(av_, at_, true, true);
+                bool? ax_ = context.Operators.In<CqlDateTime>(aq_, aw_, "day");
+                bool? ay_ = context.Operators.Not((bool?)(at_ is null));
+                bool? az_ = context.Operators.And(ax_, ay_);
+                CqlInterval<CqlDate> ba_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AdultMed);
+                CqlDate bb_ = ba_?.low;
+                CqlDateTime bc_ = context.Operators.ConvertDateToDateTime(bb_);
+                CqlDate bd_ = ba_?.high;
+                CqlDateTime be_ = context.Operators.ConvertDateToDateTime(bd_);
+                bool? bf_ = ba_?.lowClosed;
+                bool? bg_ = ba_?.highClosed;
+                CqlInterval<CqlDateTime> bh_ = context.Operators.Interval(bc_, be_, bf_, bg_);
+                CqlInterval<CqlDateTime> bi_ = QICoreCommon_4_0_000.Instance.toInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsAfter(bi_, as_, "day");
+                bool? bk_ = context.Operators.And(az_, bj_);
+                DataType bl_ = am_?.Value;
+                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
+                CqlCode bn_ = this.Depression_screening_positive__finding_(context);
+                CqlConcept bo_ = context.Operators.ConvertCodeToConcept(bn_);
+                bool? bp_ = context.Operators.Equivalent(bm_ as CqlConcept, bo_);
+                bool? bq_ = context.Operators.And(bk_, bp_);
+                Code<MedicationRequest.MedicationrequestStatus> br_ = AdultMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? bs_ = br_?.Value;
+                string bt_ = context.Operators.Convert<string>(bs_);
+                string[] bu_ = [
                     "active",
                     "completed",
                 ];
-                bool? br_ = context.Operators.In<string>(bp_, (IEnumerable<string>)bq_);
-                bool? bs_ = context.Operators.And(bm_, br_);
-                Code<MedicationRequest.MedicationRequestIntent> bt_ = AdultMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? bu_ = bt_?.Value;
-                string bv_ = context.Operators.Convert<string>(bu_);
-                string[] bw_ = [
+                bool? bv_ = context.Operators.In<string>(bt_, (IEnumerable<string>)bu_);
+                bool? bw_ = context.Operators.And(bq_, bv_);
+                Code<MedicationRequest.MedicationRequestIntent> bx_ = AdultMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? by_ = bx_?.Value;
+                string bz_ = context.Operators.Convert<string>(by_);
+                string[] ca_ = [
                     "order",
                     "original-order",
                     "reflex-order",
                     "filler-order",
                     "instance-order",
                 ];
-                bool? bx_ = context.Operators.In<string>(bv_, (IEnumerable<string>)bw_);
-                bool? by_ = context.Operators.And(bs_, bx_);
-                return by_;
+                bool? cb_ = context.Operators.In<string>(bz_, (IEnumerable<string>)ca_);
+                bool? cc_ = context.Operators.And(bw_, cb_);
+                return cc_;
             }
 
-            bool? ah_ = context.Operators.WhereAny<Encounter>(af_, ag_);
-            return ah_;
+            bool? al_ = context.Operators.AnyRelated<Encounter>(aj_, ak_);
+            return al_;
         }
 
         IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(f_, g_);
@@ -923,16 +951,16 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<ServiceRequest> j_ = context.Operators.Retrieve<ServiceRequest>(new RetrieveParameters(default, i_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-servicerequest"));
 
         bool? k_(ServiceRequest AdultReferral) {
-            Code<RequestStatus> bz_ = AdultReferral?.StatusElement;
-            RequestStatus? ca_ = bz_?.Value;
-            Code<RequestStatus> cb_ = context.Operators.Convert<Code<RequestStatus>>(ca_);
-            string cc_ = context.Operators.Convert<string>(cb_);
-            string[] cd_ = [
+            Code<RequestStatus> cd_ = AdultReferral?.StatusElement;
+            RequestStatus? ce_ = cd_?.Value;
+            Code<RequestStatus> cf_ = context.Operators.Convert<Code<RequestStatus>>(ce_);
+            string cg_ = context.Operators.Convert<string>(cf_);
+            string[] ch_ = [
                 "active",
                 "completed",
             ];
-            bool? ce_ = context.Operators.In<string>(cc_, (IEnumerable<string>)cd_);
-            return ce_;
+            bool? ci_ = context.Operators.In<string>(cg_, (IEnumerable<string>)ch_);
+            return ci_;
         }
 
         IEnumerable<ServiceRequest> l_ = context.Operators.Where<ServiceRequest>(j_, k_);
@@ -941,15 +969,15 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
         IEnumerable<Procedure> o_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
 
         bool? p_(Procedure AdultFollowUp) {
-            Code<EventStatus> cf_ = AdultFollowUp?.StatusElement;
-            EventStatus? cg_ = cf_?.Value;
-            string ch_ = context.Operators.Convert<string>(cg_);
-            bool? ci_ = context.Operators.Equal(ch_, "completed");
-            return ci_;
+            Code<EventStatus> cj_ = AdultFollowUp?.StatusElement;
+            EventStatus? ck_ = cj_?.Value;
+            string cl_ = context.Operators.Convert<string>(ck_);
+            bool? cm_ = context.Operators.Equal(cl_, "completed");
+            return cm_;
         }
 
         IEnumerable<Procedure> q_ = context.Operators.Where<Procedure>(o_, p_);
-        IEnumerable<object> r_ = context.Operators.Union<object>(m_ as IEnumerable<object>, q_ as IEnumerable<object>);
+        IEnumerable<object> r_ = context.Operators.Union<object>(m_, q_ as IEnumerable<object>);
         return r_;
     }
 
@@ -997,47 +1025,55 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             bool? ac_ = context.Operators.Equivalent(z_ as CqlConcept, ab_);
             bool? ad_ = context.Operators.And(x_, ac_);
             object ae_;
-            object az_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-            object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
-            bool bb_ = ba_ is CqlDateTime;
-            if (bb_)
+            object bc_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+            object be_ = bc_ is Procedure bd_ ? bd_.Performed : null;
+            object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
+            bool bg_ = bf_ is CqlDateTime;
+            if (bg_)
             {
-                object bc_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
-                ae_ = bd_ as CqlDateTime;
+                object bh_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                object bj_ = bh_ is Procedure bi_ ? bi_.Performed : null;
+                object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                ae_ = bk_ as CqlDateTime;
             }
             else
             {
-                object be_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                object bf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, be_);
-                bool bg_ = bf_ is CqlQuantity;
-                if (bg_)
+                object bl_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                object bn_ = bl_ is Procedure bm_ ? bm_.Performed : null;
+                object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+                bool bp_ = bo_ is CqlQuantity;
+                if (bp_)
                 {
-                    object bh_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                    object bi_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bh_);
-                    ae_ = bi_ as CqlQuantity;
+                    object bq_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                    object bs_ = bq_ is Procedure br_ ? br_.Performed : null;
+                    object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
+                    ae_ = bt_ as CqlQuantity;
                 }
                 else
                 {
-                    object bj_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                    object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
-                    bool bl_ = bk_ is CqlInterval<CqlDateTime>;
-                    if (bl_)
+                    object bu_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                    object bw_ = bu_ is Procedure bv_ ? bv_.Performed : null;
+                    object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
+                    bool by_ = bx_ is CqlInterval<CqlDateTime>;
+                    if (by_)
                     {
-                        object bm_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                        object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                        ae_ = bn_ as CqlInterval<CqlDateTime>;
+                        object bz_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                        object cb_ = bz_ is Procedure ca_ ? ca_.Performed : null;
+                        object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                        ae_ = cc_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        object bo_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                        object bp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bo_);
-                        bool bq_ = bp_ is CqlInterval<CqlQuantity>;
-                        if (bq_)
+                        object cd_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                        object cf_ = cd_ is Procedure ce_ ? ce_.Performed : null;
+                        object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                        bool ch_ = cg_ is CqlInterval<CqlQuantity>;
+                        if (ch_)
                         {
-                            object br_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                            object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-                            ae_ = bs_ as CqlInterval<CqlQuantity>;
+                            object ci_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                            object ck_ = ci_ is Procedure cj_ ? cj_.Performed : null;
+                            object cl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ck_);
+                            ae_ = cl_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
@@ -1049,80 +1085,94 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
             CqlInterval<CqlDateTime> af_ = QICoreCommon_4_0_000.Instance.toInterval(context, ae_);
             CqlDateTime ag_ = context.Operators.Start(af_);
             bool? ah_ = context.Operators.In<CqlDateTime>(ag_, q_, (string)default);
-            object ai_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "authoredOn");
-            CqlDateTime aj_ = context.Operators.LateBoundProperty<CqlDateTime>(ai_, "value");
-            CqlDateTime ak_ = context.Operators.End(q_);
-            CqlQuantity al_ = context.Operators.Quantity(2m, "days");
-            CqlDateTime am_ = context.Operators.Add(ak_, al_);
-            CqlInterval<CqlDateTime> an_ = context.Operators.Interval(ak_, am_, true, true);
-            bool? ao_ = context.Operators.In<CqlDateTime>(aj_, an_, "day");
-            bool? ap_ = context.Operators.Not((bool?)(ak_ is null));
-            bool? aq_ = context.Operators.And(ao_, ap_);
-            bool? ar_ = context.Operators.Or(ah_, aq_);
-            bool? as_ = context.Operators.And(ad_, ar_);
-            object at_;
-            object bt_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-            object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
-            bool bv_ = bu_ is CqlDateTime;
-            if (bv_)
+            object ai_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+            FhirDateTime al_ = ai_ switch
             {
-                object bw_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                at_ = bx_ as CqlDateTime;
+                MedicationRequest aj_ => aj_.AuthoredOnElement,
+                ServiceRequest ak_ => ak_.AuthoredOnElement,
+                _ => null,
+            };
+            CqlDateTime am_ = context.Operators.Convert<CqlDateTime>(al_);
+            CqlDateTime an_ = context.Operators.End(q_);
+            CqlQuantity ao_ = context.Operators.Quantity(2m, "days");
+            CqlDateTime ap_ = context.Operators.Add(an_, ao_);
+            CqlInterval<CqlDateTime> aq_ = context.Operators.Interval(an_, ap_, true, true);
+            bool? ar_ = context.Operators.In<CqlDateTime>(am_, aq_, "day");
+            bool? as_ = context.Operators.Not((bool?)(an_ is null));
+            bool? at_ = context.Operators.And(ar_, as_);
+            bool? au_ = context.Operators.Or(ah_, at_);
+            bool? av_ = context.Operators.And(ad_, au_);
+            object aw_;
+            object cm_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+            object co_ = cm_ is Procedure cn_ ? cn_.Performed : null;
+            object cp_ = FHIRHelpers_4_4_000.Instance.ToValue(context, co_);
+            bool cq_ = cp_ is CqlDateTime;
+            if (cq_)
+            {
+                object cr_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                object ct_ = cr_ is Procedure cs_ ? cs_.Performed : null;
+                object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
+                aw_ = cu_ as CqlDateTime;
             }
             else
             {
-                object by_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
-                bool ca_ = bz_ is CqlQuantity;
-                if (ca_)
+                object cv_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                object cx_ = cv_ is Procedure cw_ ? cw_.Performed : null;
+                object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                bool cz_ = cy_ is CqlQuantity;
+                if (cz_)
                 {
-                    object cb_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                    object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
-                    at_ = cc_ as CqlQuantity;
+                    object da_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                    object dc_ = da_ is Procedure db_ ? db_.Performed : null;
+                    object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
+                    aw_ = dd_ as CqlQuantity;
                 }
                 else
                 {
-                    object cd_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                    object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
-                    bool cf_ = ce_ is CqlInterval<CqlDateTime>;
-                    if (cf_)
+                    object de_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                    object dg_ = de_ is Procedure df_ ? df_.Performed : null;
+                    object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
+                    bool di_ = dh_ is CqlInterval<CqlDateTime>;
+                    if (di_)
                     {
-                        object cg_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                        object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
-                        at_ = ch_ as CqlInterval<CqlDateTime>;
+                        object dj_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                        object dl_ = dj_ is Procedure dk_ ? dk_.Performed : null;
+                        object dm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dl_);
+                        aw_ = dm_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        object ci_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                        object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
-                        bool ck_ = cj_ is CqlInterval<CqlQuantity>;
-                        if (ck_)
+                        object dn_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                        object dp_ = dn_ is Procedure do_ ? do_.Performed : null;
+                        object dq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dp_);
+                        bool dr_ = dq_ is CqlInterval<CqlQuantity>;
+                        if (dr_)
                         {
-                            object cl_ = context.Operators.LateBoundProperty<object>(tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, "performed");
-                            object cm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cl_);
-                            at_ = cm_ as CqlInterval<CqlQuantity>;
+                            object ds_ = tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen;
+                            object du_ = ds_ is Procedure dt_ ? dt_.Performed : null;
+                            object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
+                            aw_ = dv_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
-                            at_ = null;
+                            aw_ = null;
                         }
                     }
                 }
             }
-            CqlInterval<CqlDateTime> au_ = QICoreCommon_4_0_000.Instance.toInterval(context, at_);
-            CqlDateTime av_ = context.Operators.Start(au_);
-            CqlInterval<CqlDateTime> aw_ = this.Measurement_Period(context);
-            bool? ax_ = context.Operators.In<CqlDateTime>(av_ ?? aj_, aw_, "day");
-            bool? ay_ = context.Operators.And(as_, ax_);
-            return ay_;
+            CqlInterval<CqlDateTime> ax_ = QICoreCommon_4_0_000.Instance.toInterval(context, aw_);
+            CqlDateTime ay_ = context.Operators.Start(ax_);
+            CqlInterval<CqlDateTime> az_ = this.Measurement_Period(context);
+            bool? ba_ = context.Operators.In<CqlDateTime>(ay_ ?? am_, az_, "day");
+            bool? bb_ = context.Operators.And(av_, ba_);
+            return bb_;
         }
 
         IEnumerable<(CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)?> h_ = context.Operators.SelectWhere<ValueTuple<Observation, object, Encounter>, (CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)?>(e_, f_, g_);
 
         (CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)? i_((CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)? tuple_cgtoaqsajoehgwcararimqzsa) {
-            (CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)? cn_ = (CqlTupleMetadata_ICeCVaggPeLLMJUWQdWMZROe, tuple_cgtoaqsajoehgwcararimqzsa?.LastAdultScreen, tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, tuple_cgtoaqsajoehgwcararimqzsa?.QualifyingEncounter);
-            return cn_;
+            (CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)? dw_ = (CqlTupleMetadata_ICeCVaggPeLLMJUWQdWMZROe, tuple_cgtoaqsajoehgwcararimqzsa?.LastAdultScreen, tuple_cgtoaqsajoehgwcararimqzsa?.FollowUpPositiveAdultScreen, tuple_cgtoaqsajoehgwcararimqzsa?.QualifyingEncounter);
+            return dw_;
         }
 
         IEnumerable<(CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)?> j_ = context.Operators.SelectDistinct<(CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)?, (CqlTupleMetadata, Observation LastAdultScreen, object FollowUpPositiveAdultScreen, Encounter QualifyingEncounter)?>(h_, i_);
@@ -1206,58 +1256,55 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return p_;
             }
 
-            bool? j_ = context.Operators.WhereAny<Encounter>(h_, i_);
+            bool? j_ = context.Operators.AnyRelated<Encounter>(h_, i_);
             return j_;
         }
 
         IEnumerable<Observation> e_ = context.Operators.Where<Observation>(c_, d_);
 
         bool? f_(Observation NoAdolescentScreen) {
+            List<Extension> q_ = NoAdolescentScreen?.Extension;
 
-            bool? q_(Extension @this) {
-                FhirUri ag_ = @this?.UrlElement;
-                string ah_ = FHIRHelpers_4_4_000.Instance.ToString(context, ag_);
-                bool? ai_ = context.Operators.Equal(ah_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
-                return ai_;
-            }
-
-
-            object r_(Extension @this) {
-                DataType aj_ = @this?.Value;
+            bool? r_(Extension @this) {
+                FhirUri ah_ = @this?.UrlElement;
+                string ai_ = FHIRHelpers_4_4_000.Instance.ToString(context, ah_);
+                bool? aj_ = context.Operators.Equal(ai_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
                 return aj_;
             }
 
-            IEnumerable<object> s_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(NoAdolescentScreen is DomainResource
-                ? (NoAdolescentScreen as DomainResource).Extension
-                : default), q_, r_);
-            object t_ = context.Operators.SingletonFrom<object>(s_);
-            CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_ as CodeableConcept);
-            CqlCode v_ = this.Depression_screening_declined__situation_(context);
-            CqlConcept w_ = context.Operators.ConvertCodeToConcept(v_);
-            bool? x_ = context.Operators.Equivalent(u_, w_);
 
-            bool? y_(Extension @this) {
-                FhirUri ak_ = @this?.UrlElement;
-                string al_ = FHIRHelpers_4_4_000.Instance.ToString(context, ak_);
-                bool? am_ = context.Operators.Equal(al_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
-                return am_;
+            object s_(Extension @this) {
+                DataType ak_ = @this?.Value;
+                return ak_;
             }
 
+            IEnumerable<object> t_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)q_, r_, s_);
+            object u_ = context.Operators.SingletonFrom<object>(t_);
+            CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_ as CodeableConcept);
+            CqlCode w_ = this.Depression_screening_declined__situation_(context);
+            CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
+            bool? y_ = context.Operators.Equivalent(v_, x_);
 
-            object z_(Extension @this) {
-                DataType an_ = @this?.Value;
+            bool? z_(Extension @this) {
+                FhirUri al_ = @this?.UrlElement;
+                string am_ = FHIRHelpers_4_4_000.Instance.ToString(context, al_);
+                bool? an_ = context.Operators.Equal(am_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
                 return an_;
             }
 
-            IEnumerable<object> aa_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(NoAdolescentScreen is DomainResource
-                ? (NoAdolescentScreen as DomainResource).Extension
-                : default), y_, z_);
-            object ab_ = context.Operators.SingletonFrom<object>(aa_);
-            CqlConcept ac_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ab_ as CodeableConcept);
-            CqlValueSet ad_ = this.Medical_Reason(context);
-            bool? ae_ = context.Operators.ConceptInValueSet(ac_, ad_);
-            bool? af_ = context.Operators.Or(x_, ae_);
-            return af_;
+
+            object aa_(Extension @this) {
+                DataType ao_ = @this?.Value;
+                return ao_;
+            }
+
+            IEnumerable<object> ab_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)q_, z_, aa_);
+            object ac_ = context.Operators.SingletonFrom<object>(ab_);
+            CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_ as CodeableConcept);
+            CqlValueSet ae_ = this.Medical_Reason(context);
+            bool? af_ = context.Operators.ConceptInValueSet(ad_, ae_);
+            bool? ag_ = context.Operators.Or(y_, af_);
+            return ag_;
         }
 
         IEnumerable<Observation> g_ = context.Operators.Where<Observation>(e_, f_);
@@ -1311,7 +1358,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return ae_;
             }
 
-            bool? h_ = context.Operators.WhereAny<Encounter>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<Encounter>(f_, g_);
             return h_;
         }
 
@@ -1345,58 +1392,55 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return p_;
             }
 
-            bool? j_ = context.Operators.WhereAny<Encounter>(h_, i_);
+            bool? j_ = context.Operators.AnyRelated<Encounter>(h_, i_);
             return j_;
         }
 
         IEnumerable<Observation> e_ = context.Operators.Where<Observation>(c_, d_);
 
         bool? f_(Observation NoAdultScreen) {
+            List<Extension> q_ = NoAdultScreen?.Extension;
 
-            bool? q_(Extension @this) {
-                FhirUri ag_ = @this?.UrlElement;
-                string ah_ = FHIRHelpers_4_4_000.Instance.ToString(context, ag_);
-                bool? ai_ = context.Operators.Equal(ah_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
-                return ai_;
-            }
-
-
-            object r_(Extension @this) {
-                DataType aj_ = @this?.Value;
+            bool? r_(Extension @this) {
+                FhirUri ah_ = @this?.UrlElement;
+                string ai_ = FHIRHelpers_4_4_000.Instance.ToString(context, ah_);
+                bool? aj_ = context.Operators.Equal(ai_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
                 return aj_;
             }
 
-            IEnumerable<object> s_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(NoAdultScreen is DomainResource
-                ? (NoAdultScreen as DomainResource).Extension
-                : default), q_, r_);
-            object t_ = context.Operators.SingletonFrom<object>(s_);
-            CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_ as CodeableConcept);
-            CqlCode v_ = this.Depression_screening_declined__situation_(context);
-            CqlConcept w_ = context.Operators.ConvertCodeToConcept(v_);
-            bool? x_ = context.Operators.Equivalent(u_, w_);
 
-            bool? y_(Extension @this) {
-                FhirUri ak_ = @this?.UrlElement;
-                string al_ = FHIRHelpers_4_4_000.Instance.ToString(context, ak_);
-                bool? am_ = context.Operators.Equal(al_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
-                return am_;
+            object s_(Extension @this) {
+                DataType ak_ = @this?.Value;
+                return ak_;
             }
 
+            IEnumerable<object> t_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)q_, r_, s_);
+            object u_ = context.Operators.SingletonFrom<object>(t_);
+            CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_ as CodeableConcept);
+            CqlCode w_ = this.Depression_screening_declined__situation_(context);
+            CqlConcept x_ = context.Operators.ConvertCodeToConcept(w_);
+            bool? y_ = context.Operators.Equivalent(v_, x_);
 
-            object z_(Extension @this) {
-                DataType an_ = @this?.Value;
+            bool? z_(Extension @this) {
+                FhirUri al_ = @this?.UrlElement;
+                string am_ = FHIRHelpers_4_4_000.Instance.ToString(context, al_);
+                bool? an_ = context.Operators.Equal(am_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
                 return an_;
             }
 
-            IEnumerable<object> aa_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(NoAdultScreen is DomainResource
-                ? (NoAdultScreen as DomainResource).Extension
-                : default), y_, z_);
-            object ab_ = context.Operators.SingletonFrom<object>(aa_);
-            CqlConcept ac_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ab_ as CodeableConcept);
-            CqlValueSet ad_ = this.Medical_Reason(context);
-            bool? ae_ = context.Operators.ConceptInValueSet(ac_, ad_);
-            bool? af_ = context.Operators.Or(x_, ae_);
-            return af_;
+
+            object aa_(Extension @this) {
+                DataType ao_ = @this?.Value;
+                return ao_;
+            }
+
+            IEnumerable<object> ab_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)q_, z_, aa_);
+            object ac_ = context.Operators.SingletonFrom<object>(ab_);
+            CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_ as CodeableConcept);
+            CqlValueSet ae_ = this.Medical_Reason(context);
+            bool? af_ = context.Operators.ConceptInValueSet(ad_, ae_);
+            bool? ag_ = context.Operators.Or(y_, af_);
+            return ag_;
         }
 
         IEnumerable<Observation> g_ = context.Operators.Where<Observation>(e_, f_);
@@ -1450,7 +1494,7 @@ public partial class CMS2FHIRPCSDepScreenAndFollowUp_1_0_000 : ILibrary, ISingle
                 return ae_;
             }
 
-            bool? h_ = context.Operators.WhereAny<Encounter>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<Encounter>(f_, g_);
             return h_;
         }
 

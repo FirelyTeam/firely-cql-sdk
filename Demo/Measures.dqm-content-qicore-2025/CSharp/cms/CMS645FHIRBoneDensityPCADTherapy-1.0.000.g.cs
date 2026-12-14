@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS645FHIRBoneDensityPCADTherapy", "1.0.000")]
 public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingleton<CMS645FHIRBoneDensityPCADTherapy_1_0_000>
 {
@@ -137,20 +137,23 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
             IEnumerable<Medication> k_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? l_(Medication M) {
-                object n_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object o_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> p_ = context.Operators.Split((string)o_, "/");
-                string q_ = context.Operators.Last<string>(p_);
-                bool? r_ = context.Operators.Equal(n_, q_);
-                CodeableConcept s_ = M?.Code;
-                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, s_);
-                CqlValueSet u_ = this.Androgen_Deprivation_Therapy_for_Urology_Care(context);
-                bool? v_ = context.Operators.ConceptInValueSet(t_, u_);
-                bool? w_ = context.Operators.And(r_, v_);
-                return w_;
+                Id n_ = M?.IdElement;
+                string o_ = n_?.Value;
+                DataType p_ = MR?.Medication;
+                FhirString r_ = p_ is ResourceReference q_ ? q_.ReferenceElement : null;
+                string s_ = r_?.Value;
+                IEnumerable<string> t_ = context.Operators.Split(s_, "/");
+                string u_ = context.Operators.Last<string>(t_);
+                bool? v_ = context.Operators.Equal(o_, u_);
+                CodeableConcept w_ = M?.Code;
+                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
+                CqlValueSet y_ = this.Androgen_Deprivation_Therapy_for_Urology_Care(context);
+                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
+                bool? aa_ = context.Operators.And(v_, z_);
+                return aa_;
             }
 
-            bool? m_ = context.Operators.WhereAny<Medication>(k_, l_);
+            bool? m_ = context.Operators.AnyRelated<Medication>(k_, l_);
             return m_;
         }
 
@@ -160,200 +163,193 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest ADTActive) {
-            Code<MedicationRequest.MedicationrequestStatus> x_ = ADTActive?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? y_ = x_?.Value;
-            string z_ = context.Operators.Convert<string>(y_);
-            string[] aa_ = [
+            Code<MedicationRequest.MedicationrequestStatus> ab_ = ADTActive?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? ac_ = ab_?.Value;
+            string ad_ = context.Operators.Convert<string>(ac_);
+            string[] ae_ = [
                 "active",
                 "completed",
             ];
-            bool? ab_ = context.Operators.In<string>(z_, (IEnumerable<string>)aa_);
-            Code<MedicationRequest.MedicationRequestIntent> ac_ = ADTActive?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? ad_ = ac_?.Value;
-            string ae_ = context.Operators.Convert<string>(ad_);
-            string[] af_ = [
+            bool? af_ = context.Operators.In<string>(ad_, (IEnumerable<string>)ae_);
+            Code<MedicationRequest.MedicationRequestIntent> ag_ = ADTActive?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? ah_ = ag_?.Value;
+            string ai_ = context.Operators.Convert<string>(ah_);
+            string[] aj_ = [
                 "order",
                 "original-order",
                 "reflex-order",
                 "filler-order",
                 "instance-order",
             ];
-            bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
-            bool? ah_ = context.Operators.And(ab_, ag_);
-            return ah_;
+            bool? ak_ = context.Operators.In<string>(ai_, (IEnumerable<string>)aj_);
+            bool? al_ = context.Operators.And(af_, ak_);
+            return al_;
         }
 
 
         CqlDateTime h_(MedicationRequest ADTActive) {
-            List<Dosage> ai_ = ADTActive?.DosageInstruction;
+            List<Dosage> am_ = ADTActive?.DosageInstruction;
 
-            bool? aj_(Dosage @this) {
-                Timing by_ = @this?.Timing;
-                bool? bz_ = context.Operators.Not((bool?)(by_ is null));
-                return bz_;
+            bool? an_(Dosage @this) {
+                Timing cc_ = @this?.Timing;
+                bool? cd_ = context.Operators.Not((bool?)(cc_ is null));
+                return cd_;
             }
 
 
-            Timing ak_(Dosage @this) {
-                Timing ca_ = @this?.Timing;
-                return ca_;
+            Timing ao_(Dosage @this) {
+                Timing ce_ = @this?.Timing;
+                return ce_;
             }
 
-            IEnumerable<Timing> al_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ai_, aj_, ak_);
+            IEnumerable<Timing> ap_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)am_, an_, ao_);
 
-            CqlDateTime am_(Timing dosageTiming) {
-                List<FhirDateTime> cb_ = dosageTiming?.EventElement;
+            CqlDateTime aq_(Timing dosageTiming) {
+                List<FhirDateTime> cf_ = dosageTiming?.EventElement;
 
-                string cc_(FhirDateTime @this) {
-                    string ci_ = @this?.Value;
-                    return ci_;
+                CqlDateTime cg_(FhirDateTime @this) {
+                    CqlDateTime ck_ = context.Operators.Convert<CqlDateTime>(@this);
+                    return ck_;
                 }
 
-                IEnumerable<string> cd_ = context.Operators.Select<FhirDateTime, string>((IEnumerable<FhirDateTime>)cb_, cc_);
-
-                CqlDateTime ce_(string @string) {
-                    CqlDateTime cj_ = context.Operators.ConvertStringToDateTime(@string);
-                    return cj_;
-                }
-
-                IEnumerable<CqlDateTime> cf_ = context.Operators.Select<string, CqlDateTime>(cd_, ce_);
-                IEnumerable<CqlDateTime> cg_ = context.Operators.ListSort<CqlDateTime>(cf_, System.ComponentModel.ListSortDirection.Ascending);
-                CqlDateTime ch_ = context.Operators.First<CqlDateTime>(cg_);
-                return ch_;
+                IEnumerable<CqlDateTime> ch_ = context.Operators.Select<FhirDateTime, CqlDateTime>((IEnumerable<FhirDateTime>)cf_, cg_);
+                IEnumerable<CqlDateTime> ci_ = context.Operators.ListSort<CqlDateTime>(ch_, System.ComponentModel.ListSortDirection.Ascending);
+                CqlDateTime cj_ = context.Operators.First<CqlDateTime>(ci_);
+                return cj_;
             }
 
-            IEnumerable<CqlDateTime> an_ = context.Operators.SelectDistinct<Timing, CqlDateTime>(al_, am_);
-            IEnumerable<CqlDateTime> ao_ = context.Operators.ListSort<CqlDateTime>(an_, System.ComponentModel.ListSortDirection.Ascending);
-            CqlDateTime ap_ = context.Operators.First<CqlDateTime>(ao_);
+            IEnumerable<CqlDateTime> ar_ = context.Operators.SelectDistinct<Timing, CqlDateTime>(ap_, aq_);
+            IEnumerable<CqlDateTime> as_ = context.Operators.ListSort<CqlDateTime>(ar_, System.ComponentModel.ListSortDirection.Ascending);
+            CqlDateTime at_ = context.Operators.First<CqlDateTime>(as_);
 
-            bool? aq_(Dosage @this) {
-                Timing ck_ = @this?.Timing;
-                bool? cl_ = context.Operators.Not((bool?)(ck_ is null));
-                return cl_;
-            }
-
-
-            Timing ar_(Dosage @this) {
-                Timing cm_ = @this?.Timing;
+            bool? au_(Dosage @this) {
+                Timing cl_ = @this?.Timing;
+                bool? cm_ = context.Operators.Not((bool?)(cl_ is null));
                 return cm_;
             }
 
-            IEnumerable<Timing> as_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ai_, aq_, ar_);
 
-            bool? at_(Timing @this) {
-                Timing.RepeatComponent cn_ = @this?.Repeat;
-                bool? co_ = context.Operators.Not((bool?)(cn_ is null));
-                return co_;
+            Timing av_(Dosage @this) {
+                Timing cn_ = @this?.Timing;
+                return cn_;
             }
 
+            IEnumerable<Timing> aw_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)am_, au_, av_);
 
-            Timing.RepeatComponent au_(Timing @this) {
-                Timing.RepeatComponent cp_ = @this?.Repeat;
+            bool? ax_(Timing @this) {
+                Timing.RepeatComponent co_ = @this?.Repeat;
+                bool? cp_ = context.Operators.Not((bool?)(co_ is null));
                 return cp_;
             }
 
-            IEnumerable<Timing.RepeatComponent> av_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(as_, at_, au_);
 
-            bool? aw_(Timing.RepeatComponent @this) {
-                DataType cq_ = @this?.Bounds;
-                object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
-                bool? cs_ = context.Operators.Not((bool?)(cr_ is null));
-                return cs_;
+            Timing.RepeatComponent ay_(Timing @this) {
+                Timing.RepeatComponent cq_ = @this?.Repeat;
+                return cq_;
+            }
+
+            IEnumerable<Timing.RepeatComponent> az_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(aw_, ax_, ay_);
+
+            bool? ba_(Timing.RepeatComponent @this) {
+                DataType cr_ = @this?.Bounds;
+                object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
+                bool? ct_ = context.Operators.Not((bool?)(cs_ is null));
+                return ct_;
             }
 
 
-            object ax_(Timing.RepeatComponent @this) {
-                DataType ct_ = @this?.Bounds;
-                object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
-                return cu_;
-            }
-
-            IEnumerable<object> ay_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(av_, aw_, ax_);
-
-            CqlInterval<CqlDateTime> az_(object DoseTime) {
-                CqlInterval<CqlDateTime> cv_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
+            object bb_(Timing.RepeatComponent @this) {
+                DataType cu_ = @this?.Bounds;
+                object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
                 return cv_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> ba_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(ay_, az_);
-            IEnumerable<CqlInterval<CqlDateTime>> bb_ = context.Operators.Collapse(ba_, (string)default);
+            IEnumerable<object> bc_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(az_, ba_, bb_);
 
-            object bc_(CqlInterval<CqlDateTime> @this) {
-                CqlDateTime cw_ = context.Operators.Start(@this);
+            CqlInterval<CqlDateTime> bd_(object DoseTime) {
+                CqlInterval<CqlDateTime> cw_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
                 return cw_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> bd_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bb_, bc_, System.ComponentModel.ListSortDirection.Ascending);
-            CqlInterval<CqlDateTime> be_ = context.Operators.First<CqlInterval<CqlDateTime>>(bd_);
-            CqlDateTime bf_ = context.Operators.Start(be_);
+            IEnumerable<CqlInterval<CqlDateTime>> be_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(bc_, bd_);
+            IEnumerable<CqlInterval<CqlDateTime>> bf_ = context.Operators.Collapse(be_, (string)default);
 
-            bool? bg_(Dosage @this) {
-                Timing cx_ = @this?.Timing;
-                bool? cy_ = context.Operators.Not((bool?)(cx_ is null));
-                return cy_;
+            object bg_(CqlInterval<CqlDateTime> @this) {
+                CqlDateTime cx_ = context.Operators.Start(@this);
+                return cx_;
             }
 
+            IEnumerable<CqlInterval<CqlDateTime>> bh_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bf_, bg_, System.ComponentModel.ListSortDirection.Ascending);
+            CqlInterval<CqlDateTime> bi_ = context.Operators.First<CqlInterval<CqlDateTime>>(bh_);
+            CqlDateTime bj_ = context.Operators.Start(bi_);
 
-            Timing bh_(Dosage @this) {
-                Timing cz_ = @this?.Timing;
+            bool? bk_(Dosage @this) {
+                Timing cy_ = @this?.Timing;
+                bool? cz_ = context.Operators.Not((bool?)(cy_ is null));
                 return cz_;
             }
 
-            IEnumerable<Timing> bi_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ai_, bg_, bh_);
 
-            bool? bj_(Timing @this) {
-                Timing.RepeatComponent da_ = @this?.Repeat;
-                bool? db_ = context.Operators.Not((bool?)(da_ is null));
-                return db_;
+            Timing bl_(Dosage @this) {
+                Timing da_ = @this?.Timing;
+                return da_;
             }
 
+            IEnumerable<Timing> bm_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)am_, bk_, bl_);
 
-            Timing.RepeatComponent bk_(Timing @this) {
-                Timing.RepeatComponent dc_ = @this?.Repeat;
+            bool? bn_(Timing @this) {
+                Timing.RepeatComponent db_ = @this?.Repeat;
+                bool? dc_ = context.Operators.Not((bool?)(db_ is null));
                 return dc_;
             }
 
-            IEnumerable<Timing.RepeatComponent> bl_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(bi_, bj_, bk_);
 
-            bool? bm_(Timing.RepeatComponent @this) {
-                DataType dd_ = @this?.Bounds;
-                object de_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dd_);
-                bool? df_ = context.Operators.Not((bool?)(de_ is null));
-                return df_;
+            Timing.RepeatComponent bo_(Timing @this) {
+                Timing.RepeatComponent dd_ = @this?.Repeat;
+                return dd_;
+            }
+
+            IEnumerable<Timing.RepeatComponent> bp_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(bm_, bn_, bo_);
+
+            bool? bq_(Timing.RepeatComponent @this) {
+                DataType de_ = @this?.Bounds;
+                object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
+                bool? dg_ = context.Operators.Not((bool?)(df_ is null));
+                return dg_;
             }
 
 
-            object bn_(Timing.RepeatComponent @this) {
-                DataType dg_ = @this?.Bounds;
-                object dh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dg_);
-                return dh_;
-            }
-
-            IEnumerable<object> bo_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(bl_, bm_, bn_);
-
-            CqlInterval<CqlDateTime> bp_(object DoseTime) {
-                CqlInterval<CqlDateTime> di_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
+            object br_(Timing.RepeatComponent @this) {
+                DataType dh_ = @this?.Bounds;
+                object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
                 return di_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> bq_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(bo_, bp_);
-            IEnumerable<CqlInterval<CqlDateTime>> br_ = context.Operators.Collapse(bq_, (string)default);
+            IEnumerable<object> bs_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(bp_, bq_, br_);
 
-            object bs_(CqlInterval<CqlDateTime> @this) {
-                CqlDateTime dj_ = context.Operators.Start(@this);
+            CqlInterval<CqlDateTime> bt_(object DoseTime) {
+                CqlInterval<CqlDateTime> dj_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
                 return dj_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> bt_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(br_, bs_, System.ComponentModel.ListSortDirection.Ascending);
-            CqlInterval<CqlDateTime> bu_ = context.Operators.First<CqlInterval<CqlDateTime>>(bt_);
-            CqlDateTime bv_ = context.Operators.End(bu_);
-            CqlDateTime[] bw_ = [
-                ap_,
-                bf_,
-                bv_,
+            IEnumerable<CqlInterval<CqlDateTime>> bu_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(bs_, bt_);
+            IEnumerable<CqlInterval<CqlDateTime>> bv_ = context.Operators.Collapse(bu_, (string)default);
+
+            object bw_(CqlInterval<CqlDateTime> @this) {
+                CqlDateTime dk_ = context.Operators.Start(@this);
+                return dk_;
+            }
+
+            IEnumerable<CqlInterval<CqlDateTime>> bx_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bv_, bw_, System.ComponentModel.ListSortDirection.Ascending);
+            CqlInterval<CqlDateTime> by_ = context.Operators.First<CqlInterval<CqlDateTime>>(bx_);
+            CqlDateTime bz_ = context.Operators.End(by_);
+            CqlDateTime[] ca_ = [
+                at_,
+                bj_,
+                bz_,
             ];
-            CqlDateTime bx_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)bw_);
-            return bx_;
+            CqlDateTime cb_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)ca_);
+            return cb_;
         }
 
         IEnumerable<CqlDateTime> i_ = context.Operators.WhereSelect<MedicationRequest, CqlDateTime>(f_, g_, h_);
@@ -376,20 +372,23 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
             IEnumerable<Medication> k_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? l_(Medication M) {
-                object n_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object o_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> p_ = context.Operators.Split((string)o_, "/");
-                string q_ = context.Operators.Last<string>(p_);
-                bool? r_ = context.Operators.Equal(n_, q_);
-                CodeableConcept s_ = M?.Code;
-                CqlConcept t_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, s_);
-                CqlValueSet u_ = this.Androgen_Deprivation_Therapy_for_Urology_Care(context);
-                bool? v_ = context.Operators.ConceptInValueSet(t_, u_);
-                bool? w_ = context.Operators.And(r_, v_);
-                return w_;
+                Id n_ = M?.IdElement;
+                string o_ = n_?.Value;
+                DataType p_ = MR?.Medication;
+                FhirString r_ = p_ is ResourceReference q_ ? q_.ReferenceElement : null;
+                string s_ = r_?.Value;
+                IEnumerable<string> t_ = context.Operators.Split(s_, "/");
+                string u_ = context.Operators.Last<string>(t_);
+                bool? v_ = context.Operators.Equal(o_, u_);
+                CodeableConcept w_ = M?.Code;
+                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_);
+                CqlValueSet y_ = this.Androgen_Deprivation_Therapy_for_Urology_Care(context);
+                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
+                bool? aa_ = context.Operators.And(v_, z_);
+                return aa_;
             }
 
-            bool? m_ = context.Operators.WhereAny<Medication>(k_, l_);
+            bool? m_ = context.Operators.AnyRelated<Medication>(k_, l_);
             return m_;
         }
 
@@ -399,163 +398,163 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest ADTOrder) {
-            Code<MedicationRequest.MedicationrequestStatus> x_ = ADTOrder?.StatusElement;
-            MedicationRequest.MedicationrequestStatus? y_ = x_?.Value;
-            string z_ = context.Operators.Convert<string>(y_);
-            string[] aa_ = [
+            Code<MedicationRequest.MedicationrequestStatus> ab_ = ADTOrder?.StatusElement;
+            MedicationRequest.MedicationrequestStatus? ac_ = ab_?.Value;
+            string ad_ = context.Operators.Convert<string>(ac_);
+            string[] ae_ = [
                 "active",
                 "completed",
             ];
-            bool? ab_ = context.Operators.In<string>(z_, (IEnumerable<string>)aa_);
-            Code<MedicationRequest.MedicationRequestIntent> ac_ = ADTOrder?.IntentElement;
-            MedicationRequest.MedicationRequestIntent? ad_ = ac_?.Value;
-            string ae_ = context.Operators.Convert<string>(ad_);
-            string[] af_ = [
+            bool? af_ = context.Operators.In<string>(ad_, (IEnumerable<string>)ae_);
+            Code<MedicationRequest.MedicationRequestIntent> ag_ = ADTOrder?.IntentElement;
+            MedicationRequest.MedicationRequestIntent? ah_ = ag_?.Value;
+            string ai_ = context.Operators.Convert<string>(ah_);
+            string[] aj_ = [
                 "order",
                 "original-order",
                 "reflex-order",
                 "filler-order",
                 "instance-order",
             ];
-            bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
-            bool? ah_ = context.Operators.And(ab_, ag_);
-            return ah_;
+            bool? ak_ = context.Operators.In<string>(ai_, (IEnumerable<string>)aj_);
+            bool? al_ = context.Operators.And(af_, ak_);
+            return al_;
         }
 
 
         CqlDateTime h_(MedicationRequest ADTOrder) {
-            FhirDateTime ai_ = ADTOrder?.AuthoredOnElement;
-            CqlDateTime aj_ = context.Operators.Convert<CqlDateTime>(ai_);
-            List<Dosage> ak_ = ADTOrder?.DosageInstruction;
+            FhirDateTime am_ = ADTOrder?.AuthoredOnElement;
+            CqlDateTime an_ = context.Operators.Convert<CqlDateTime>(am_);
+            List<Dosage> ao_ = ADTOrder?.DosageInstruction;
 
-            bool? al_(Dosage @this) {
-                Timing bt_ = @this?.Timing;
-                bool? bu_ = context.Operators.Not((bool?)(bt_ is null));
-                return bu_;
-            }
-
-
-            Timing am_(Dosage @this) {
-                Timing bv_ = @this?.Timing;
-                return bv_;
-            }
-
-            IEnumerable<Timing> an_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ak_, al_, am_);
-
-            bool? ao_(Timing @this) {
-                Timing.RepeatComponent bw_ = @this?.Repeat;
-                bool? bx_ = context.Operators.Not((bool?)(bw_ is null));
-                return bx_;
-            }
-
-
-            Timing.RepeatComponent ap_(Timing @this) {
-                Timing.RepeatComponent by_ = @this?.Repeat;
+            bool? ap_(Dosage @this) {
+                Timing bx_ = @this?.Timing;
+                bool? by_ = context.Operators.Not((bool?)(bx_ is null));
                 return by_;
             }
 
-            IEnumerable<Timing.RepeatComponent> aq_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(an_, ao_, ap_);
 
-            bool? ar_(Timing.RepeatComponent @this) {
-                DataType bz_ = @this?.Bounds;
-                object ca_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bz_);
+            Timing aq_(Dosage @this) {
+                Timing bz_ = @this?.Timing;
+                return bz_;
+            }
+
+            IEnumerable<Timing> ar_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ao_, ap_, aq_);
+
+            bool? as_(Timing @this) {
+                Timing.RepeatComponent ca_ = @this?.Repeat;
                 bool? cb_ = context.Operators.Not((bool?)(ca_ is null));
                 return cb_;
             }
 
 
-            object as_(Timing.RepeatComponent @this) {
-                DataType cc_ = @this?.Bounds;
-                object cd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cc_);
-                return cd_;
+            Timing.RepeatComponent at_(Timing @this) {
+                Timing.RepeatComponent cc_ = @this?.Repeat;
+                return cc_;
             }
 
-            IEnumerable<object> at_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(aq_, ar_, as_);
+            IEnumerable<Timing.RepeatComponent> au_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(ar_, as_, at_);
 
-            CqlInterval<CqlDateTime> au_(object DoseTime) {
-                CqlInterval<CqlDateTime> ce_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
-                return ce_;
-            }
-
-            IEnumerable<CqlInterval<CqlDateTime>> av_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(at_, au_);
-            IEnumerable<CqlInterval<CqlDateTime>> aw_ = context.Operators.Collapse(av_, (string)default);
-
-            object ax_(CqlInterval<CqlDateTime> @this) {
-                CqlDateTime cf_ = context.Operators.Start(@this);
+            bool? av_(Timing.RepeatComponent @this) {
+                DataType cd_ = @this?.Bounds;
+                object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                bool? cf_ = context.Operators.Not((bool?)(ce_ is null));
                 return cf_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> ay_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(aw_, ax_, System.ComponentModel.ListSortDirection.Ascending);
-            CqlInterval<CqlDateTime> az_ = context.Operators.First<CqlInterval<CqlDateTime>>(ay_);
-            CqlDateTime ba_ = context.Operators.Start(az_);
 
-            bool? bb_(Dosage @this) {
-                Timing cg_ = @this?.Timing;
-                bool? ch_ = context.Operators.Not((bool?)(cg_ is null));
+            object aw_(Timing.RepeatComponent @this) {
+                DataType cg_ = @this?.Bounds;
+                object ch_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cg_);
                 return ch_;
             }
 
+            IEnumerable<object> ax_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(au_, av_, aw_);
 
-            Timing bc_(Dosage @this) {
-                Timing ci_ = @this?.Timing;
+            CqlInterval<CqlDateTime> ay_(object DoseTime) {
+                CqlInterval<CqlDateTime> ci_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
                 return ci_;
             }
 
-            IEnumerable<Timing> bd_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ak_, bb_, bc_);
+            IEnumerable<CqlInterval<CqlDateTime>> az_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(ax_, ay_);
+            IEnumerable<CqlInterval<CqlDateTime>> ba_ = context.Operators.Collapse(az_, (string)default);
 
-            bool? be_(Timing @this) {
-                Timing.RepeatComponent cj_ = @this?.Repeat;
-                bool? ck_ = context.Operators.Not((bool?)(cj_ is null));
-                return ck_;
+            object bb_(CqlInterval<CqlDateTime> @this) {
+                CqlDateTime cj_ = context.Operators.Start(@this);
+                return cj_;
             }
 
+            IEnumerable<CqlInterval<CqlDateTime>> bc_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(ba_, bb_, System.ComponentModel.ListSortDirection.Ascending);
+            CqlInterval<CqlDateTime> bd_ = context.Operators.First<CqlInterval<CqlDateTime>>(bc_);
+            CqlDateTime be_ = context.Operators.Start(bd_);
 
-            Timing.RepeatComponent bf_(Timing @this) {
-                Timing.RepeatComponent cl_ = @this?.Repeat;
+            bool? bf_(Dosage @this) {
+                Timing ck_ = @this?.Timing;
+                bool? cl_ = context.Operators.Not((bool?)(ck_ is null));
                 return cl_;
             }
 
-            IEnumerable<Timing.RepeatComponent> bg_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(bd_, be_, bf_);
 
-            bool? bh_(Timing.RepeatComponent @this) {
-                DataType cm_ = @this?.Bounds;
-                object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+            Timing bg_(Dosage @this) {
+                Timing cm_ = @this?.Timing;
+                return cm_;
+            }
+
+            IEnumerable<Timing> bh_ = context.Operators.WhereSelect<Dosage, Timing>((IEnumerable<Dosage>)ao_, bf_, bg_);
+
+            bool? bi_(Timing @this) {
+                Timing.RepeatComponent cn_ = @this?.Repeat;
                 bool? co_ = context.Operators.Not((bool?)(cn_ is null));
                 return co_;
             }
 
 
-            object bi_(Timing.RepeatComponent @this) {
-                DataType cp_ = @this?.Bounds;
-                object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                return cq_;
+            Timing.RepeatComponent bj_(Timing @this) {
+                Timing.RepeatComponent cp_ = @this?.Repeat;
+                return cp_;
             }
 
-            IEnumerable<object> bj_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(bg_, bh_, bi_);
+            IEnumerable<Timing.RepeatComponent> bk_ = context.Operators.WhereSelect<Timing, Timing.RepeatComponent>(bh_, bi_, bj_);
 
-            CqlInterval<CqlDateTime> bk_(object DoseTime) {
-                CqlInterval<CqlDateTime> cr_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
-                return cr_;
-            }
-
-            IEnumerable<CqlInterval<CqlDateTime>> bl_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(bj_, bk_);
-            IEnumerable<CqlInterval<CqlDateTime>> bm_ = context.Operators.Collapse(bl_, (string)default);
-
-            object bn_(CqlInterval<CqlDateTime> @this) {
-                CqlDateTime cs_ = context.Operators.Start(@this);
+            bool? bl_(Timing.RepeatComponent @this) {
+                DataType cq_ = @this?.Bounds;
+                object cr_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cq_);
+                bool? cs_ = context.Operators.Not((bool?)(cr_ is null));
                 return cs_;
             }
 
-            IEnumerable<CqlInterval<CqlDateTime>> bo_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bm_, bn_, System.ComponentModel.ListSortDirection.Ascending);
-            CqlInterval<CqlDateTime> bp_ = context.Operators.First<CqlInterval<CqlDateTime>>(bo_);
-            CqlDateTime bq_ = context.Operators.End(bp_);
-            CqlDateTime[] br_ = [
-                aj_,
-                ba_,
-                bq_,
+
+            object bm_(Timing.RepeatComponent @this) {
+                DataType ct_ = @this?.Bounds;
+                object cu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ct_);
+                return cu_;
+            }
+
+            IEnumerable<object> bn_ = context.Operators.WhereSelect<Timing.RepeatComponent, object>(bk_, bl_, bm_);
+
+            CqlInterval<CqlDateTime> bo_(object DoseTime) {
+                CqlInterval<CqlDateTime> cv_ = QICoreCommon_4_0_000.Instance.toInterval(context, DoseTime);
+                return cv_;
+            }
+
+            IEnumerable<CqlInterval<CqlDateTime>> bp_ = context.Operators.SelectDistinct<object, CqlInterval<CqlDateTime>>(bn_, bo_);
+            IEnumerable<CqlInterval<CqlDateTime>> bq_ = context.Operators.Collapse(bp_, (string)default);
+
+            object br_(CqlInterval<CqlDateTime> @this) {
+                CqlDateTime cw_ = context.Operators.Start(@this);
+                return cw_;
+            }
+
+            IEnumerable<CqlInterval<CqlDateTime>> bs_ = context.Operators.SortBy<CqlInterval<CqlDateTime>>(bq_, br_, System.ComponentModel.ListSortDirection.Ascending);
+            CqlInterval<CqlDateTime> bt_ = context.Operators.First<CqlInterval<CqlDateTime>>(bs_);
+            CqlDateTime bu_ = context.Operators.End(bt_);
+            CqlDateTime[] bv_ = [
+                an_,
+                be_,
+                bu_,
             ];
-            CqlDateTime bs_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)br_);
-            return bs_;
+            CqlDateTime bw_ = context.Operators.Min<CqlDateTime>((IEnumerable<CqlDateTime>)bv_);
+            return bw_;
         }
 
         IEnumerable<CqlDateTime> i_ = context.Operators.WhereSelect<MedicationRequest, CqlDateTime>(f_, g_, h_);
@@ -602,7 +601,7 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
         CqlValueSet a_ = this.Prostate_Cancer(context);
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
         IEnumerable<Condition> c_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_ as IEnumerable<Condition>, c_ as IEnumerable<Condition>);
+        IEnumerable<Condition> d_ = context.Operators.Union<Condition>(b_, c_);
 
         bool? e_(Condition ProstateCancer) {
             CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.prevalenceInterval(context, ProstateCancer);
@@ -648,7 +647,7 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
                 return u_;
             }
 
-            bool? j_ = context.Operators.WhereAny<Condition>(h_, i_);
+            bool? j_ = context.Operators.AnyRelated<Condition>(h_, i_);
             return j_;
         }
 
@@ -780,7 +779,7 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
                 return af_;
             }
 
-            bool? p_ = context.Operators.WhereAny<ServiceRequest>(n_, o_);
+            bool? p_ = context.Operators.AnyRelated<ServiceRequest>(n_, o_);
             return p_;
         }
 
@@ -833,7 +832,7 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
                 return bm_;
             }
 
-            bool? at_ = context.Operators.WhereAny<ServiceRequest>(ar_, as_);
+            bool? at_ = context.Operators.AnyRelated<ServiceRequest>(ar_, as_);
             return at_;
         }
 
@@ -898,32 +897,31 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
                 bool? p_ = context.Operators.In<CqlDateTime>(j_, o_, "day");
                 bool? q_ = context.Operators.Not((bool?)(l_ is null));
                 bool? r_ = context.Operators.And(p_, q_);
+                List<Extension> s_ = DEXANotOrdered?.Extension;
 
-                bool? s_(Extension @this) {
-                    FhirUri aa_ = @this?.UrlElement;
-                    string ab_ = FHIRHelpers_4_4_000.Instance.ToString(context, aa_);
-                    bool? ac_ = context.Operators.Equal(ab_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-doNotPerformReason");
-                    return ac_;
-                }
-
-
-                object t_(Extension @this) {
-                    DataType ad_ = @this?.Value;
+                bool? t_(Extension @this) {
+                    FhirUri ab_ = @this?.UrlElement;
+                    string ac_ = FHIRHelpers_4_4_000.Instance.ToString(context, ab_);
+                    bool? ad_ = context.Operators.Equal(ac_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-doNotPerformReason");
                     return ad_;
                 }
 
-                IEnumerable<object> u_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(DEXANotOrdered is DomainResource
-                    ? (DEXANotOrdered as DomainResource).Extension
-                    : default), s_, t_);
-                object v_ = context.Operators.SingletonFrom<object>(u_);
-                CqlConcept w_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, v_ as CodeableConcept);
-                CqlValueSet x_ = this.Patient_Declined(context);
-                bool? y_ = context.Operators.ConceptInValueSet(w_, x_);
-                bool? z_ = context.Operators.And(r_, y_);
-                return z_;
+
+                object u_(Extension @this) {
+                    DataType ae_ = @this?.Value;
+                    return ae_;
+                }
+
+                IEnumerable<object> v_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)s_, t_, u_);
+                object w_ = context.Operators.SingletonFrom<object>(v_);
+                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_ as CodeableConcept);
+                CqlValueSet y_ = this.Patient_Declined(context);
+                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
+                bool? aa_ = context.Operators.And(r_, z_);
+                return aa_;
             }
 
-            bool? h_ = context.Operators.WhereAny<ServiceRequest>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<ServiceRequest>(f_, g_);
             return h_;
         }
 
@@ -959,32 +957,31 @@ public partial class CMS645FHIRBoneDensityPCADTherapy_1_0_000 : ILibrary, ISingl
                 bool? q_ = context.Operators.In<CqlDateTime>(k_, p_, "day");
                 bool? r_ = context.Operators.Not((bool?)(m_ is null));
                 bool? s_ = context.Operators.And(q_, r_);
+                List<Extension> t_ = DEXANotPerformed?.Extension;
 
-                bool? t_(Extension @this) {
-                    FhirUri ab_ = @this?.UrlElement;
-                    string ac_ = FHIRHelpers_4_4_000.Instance.ToString(context, ab_);
-                    bool? ad_ = context.Operators.Equal(ac_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
-                    return ad_;
-                }
-
-
-                object u_(Extension @this) {
-                    DataType ae_ = @this?.Value;
+                bool? u_(Extension @this) {
+                    FhirUri ac_ = @this?.UrlElement;
+                    string ad_ = FHIRHelpers_4_4_000.Instance.ToString(context, ac_);
+                    bool? ae_ = context.Operators.Equal(ad_, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-notDoneReason");
                     return ae_;
                 }
 
-                IEnumerable<object> v_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(DEXANotPerformed is DomainResource
-                    ? (DEXANotPerformed as DomainResource).Extension
-                    : default), t_, u_);
-                object w_ = context.Operators.SingletonFrom<object>(v_);
-                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, w_ as CodeableConcept);
-                CqlValueSet y_ = this.Patient_Declined(context);
-                bool? z_ = context.Operators.ConceptInValueSet(x_, y_);
-                bool? aa_ = context.Operators.And(s_, z_);
-                return aa_;
+
+                object v_(Extension @this) {
+                    DataType af_ = @this?.Value;
+                    return af_;
+                }
+
+                IEnumerable<object> w_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)t_, u_, v_);
+                object x_ = context.Operators.SingletonFrom<object>(w_);
+                CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_ as CodeableConcept);
+                CqlValueSet z_ = this.Patient_Declined(context);
+                bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                bool? ab_ = context.Operators.And(s_, aa_);
+                return ab_;
             }
 
-            bool? h_ = context.Operators.WhereAny<ServiceRequest>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<ServiceRequest>(f_, g_);
             return h_;
         }
 

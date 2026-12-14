@@ -10,6 +10,7 @@ using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Iso8601;
+using Hl7.Cql.Primitives.Errors;
 
 namespace Hl7.Cql.Primitives
 {
@@ -20,6 +21,7 @@ namespace Hl7.Cql.Primitives
     [CqlPrimitiveType(CqlPrimitiveType.DateTime)]
     public class CqlDateTime :
         ICqlComparable<CqlDateTime>,
+        IEquatable<CqlDateTime>,
         IEquivalentable<CqlDateTime>,
         IAdditionOperators<CqlDateTime?, CqlQuantity?, CqlDateTime?>,
         ISubtractionOperators<CqlDateTime?, CqlQuantity?, CqlDateTime?>
@@ -147,7 +149,7 @@ namespace Hl7.Cql.Primitives
         /// </summary>
         /// <param name="quantity">The quantity to add.</param>
         /// <returns>A new date time with <paramref name="quantity"/> added to it, or <see langword="null"/> if the operation would result in an overflow.</returns>
-        /// <exception cref="ArgumentException">If the quantity is not expressed in supported units.</exception>
+        /// <exception cref="CqlException{TError}">If the quantity is not expressed in supported units.</exception>
         public CqlDateTime? Add(CqlQuantity? quantity)
         {
             if (quantity is not { value: { } value, unit: { } unit })
@@ -155,32 +157,33 @@ namespace Hl7.Cql.Primitives
 
             var dto = Value.DateTimeOffset;
             
-            try
-            {
-                dto = unit switch
-                {
-                    UCUMUnits.Year                          => throw new CqlUcumYearArithmeticError().ToException(),
-                    "year" or "years"                       => dto.AddYears((int)value),
-                    UCUMUnits.Month                         => throw new CqlUcumMonthArithmeticError().ToException(),
-                    "month" or "months"                     => dto.AddMonths((int)value),
-                    "wk" or "week" or "weeks"               => dto.AddDays((int)(value! * CqlDateTimeMath.DaysPerWeek)),
-                    "d" or "day" or "days"                  => dto.AddDays((int)value!),
-                    "h" or "hour" or "hours"                => dto.AddHours(Math.Truncate((double)value)),
-                    "min" or "minute" or "minutes"          => dto.AddMinutes(Math.Truncate((double)value)),
-                    "s" or "second" or "seconds"            => dto.AddSeconds(Math.Truncate((double)value)),
-                    "ms" or "millisecond" or "milliseconds" => dto.AddMilliseconds(Math.Truncate((double)value)),
-                    _                                       => throw new ArgumentException($"Unknown date unit {unit} supplied")
-                };
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                // Return null when the operation would result in an overflow
+            // A quantity in a unit finer than the value's precision is applied at that precision; one whose conversion
+            // leaves the decimal range cannot be applied.
+            if (CqlDateTimeMath.ConvertToPrecision(value, unit, Value.Precision, DateTimePrecision.Millisecond) is not { } converted)
                 return null;
-            }
+            (value, unit) = converted;
 
-            var newIsoDate = new DateTimeIso8601(dto, Value.Precision);
-            var result = new CqlDateTime(newIsoDate);
-            return result;
+            var shifted = unit switch
+            {
+                UCUMUnits.Year                          => throw new CqlUcumYearArithmeticError().ToException(),
+                "year" or "years"                       => OverflowGuard.Shift(dto, value, static (d, v) => d.AddYears(decimal.ToInt32(v))),
+                UCUMUnits.Month                         => throw new CqlUcumMonthArithmeticError().ToException(),
+                "month" or "months"                     => OverflowGuard.Shift(dto, value, static (d, v) => d.AddMonths(decimal.ToInt32(v))),
+                "wk" or "week" or "weeks"               => OverflowGuard.Shift(dto, value, static (d, v) => d.AddDays(decimal.ToInt32(v * CqlDateTimeMath.DaysPerWeek))),
+                "d" or "day" or "days"                  => OverflowGuard.Shift(dto, value, static (d, v) => d.AddDays(decimal.ToInt32(v))),
+                "h" or "hour" or "hours"                => OverflowGuard.Shift(dto, value, static (d, v) => d.AddHours(Math.Truncate((double)v))),
+                "min" or "minute" or "minutes"          => OverflowGuard.Shift(dto, value, static (d, v) => d.AddMinutes(Math.Truncate((double)v))),
+                "s" or "second" or "seconds"            => OverflowGuard.Shift(dto, value, static (d, v) => d.AddSeconds(Math.Truncate((double)v))),
+                "ms" or "millisecond" or "milliseconds" => OverflowGuard.Shift(dto, value, static (d, v) => d.AddMilliseconds(Math.Truncate((double)v))),
+                _                                       => throw new CqlUnsupportedTemporalUnitError(unit, "DateTime").ToException(),
+            };
+
+            // A result outside the range of a date time cannot be represented.
+            if (shifted is not { } result)
+                return null;
+
+            var newIsoDate = new DateTimeIso8601(result, Value.Precision);
+            return new CqlDateTime(newIsoDate);
         }
 
         /// <summary>
@@ -188,7 +191,7 @@ namespace Hl7.Cql.Primitives
         /// </summary>
         /// <param name="quantity">The quantity to subtract.</param>
         /// <returns>A new date time with <paramref name="quantity"/> subtracted from it, or <see langword="null"/> if the operation would result in an overflow.</returns>
-        /// <exception cref="ArgumentException">If the quantity is not expressed in supported units.</exception>
+        /// <exception cref="CqlException{TError}">If the quantity is not expressed in supported units.</exception>
         public CqlDateTime? Subtract(CqlQuantity? quantity) => Add(-quantity);
 
         /// <summary>
@@ -223,7 +226,20 @@ namespace Hl7.Cql.Primitives
         /// <param name="high">The high date time bound against which to calculate.</param>
         /// <param name="precision">The calendar precision to count.</param>
         /// <returns>The number of <paramref name="precision"/> whole calendar periods between this date time and <paramref name="high"/>.</returns>
-        public int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision) => CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high?.Value?.DateTimeOffset, precision);
+        /// <remarks>
+        /// For years and months, the times of day on the anniversary date are compared only as far as both values
+        /// specify them, so when one value specifies the time of day further than the other, the result is the count at
+        /// the coarser precision. The specification defines such a duration as an uncertainty interval wherever the
+        /// components only one value specifies can change the count (CQL Language Semantics, "Determining Difference and
+        /// Duration"). This count is one end of that interval, and the result cannot represent the interval. Uncertainty
+        /// is tracked in <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/132">issue #132</see>.
+        /// </remarks>
+        public int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision) =>
+            CqlDateTimeMath.WholeCalendarPeriodsBetween(
+                Value.DateTimeOffset,
+                high?.Value?.DateTimeOffset,
+                precision,
+                high is null ? DateTimePrecision.Unknown : (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision));
 
         /// <summary>
         /// Gets the immediate predecessor of this value in its precision.
@@ -331,8 +347,11 @@ namespace Hl7.Cql.Primitives
                 // to the timezone offset of the evaluation request timestamp, but only when the comparison precision is hours, minutes, seconds, or milliseconds.
                 // https://cql.hl7.org/09-b-cqlreference.html#before
                 // It doesn't actually have to be the request timezone; the dates just have to be in the same (any) timezone.
-                // Tests demonstrate that when one datetime has a timezone specified and the other does not,
-                // the timezone should be ignored.  Functionally, this means don't normalize.
+                // CqlOperators.DateTime and ConvertStringToDateTime default an absent offset to the evaluation request's offset whenever an hour is
+                // present, so DateTimes constructed by CQL always carry an offset at these precisions and take the
+                // normalized path. Exactly one side lacks an offset only for values built outside CQL evaluation, which
+                // cannot see the evaluation request here; for those, comparing wall-clock components is the only
+                // choice that does not invent an offset, so the four arms below keep doing that.
                 case DateTimePrecision.Hour:
                     {
                         var left = selfInUtc;
@@ -495,11 +514,22 @@ namespace Hl7.Cql.Primitives
         public override string ToString() => Value.ToString();
 
         /// <summary>
+        /// Whether <paramref name="other"/> holds the same <see cref="Value"/>. This is the equality of .NET, which
+        /// sets and dictionaries use; it is not the CQL <c>=</c> operator.
+        /// </summary>
+        /// <param name="other">The value to compare with.</param>
+        /// <returns><see langword="true"/> if equal.</returns>
+        public bool Equals(CqlDateTime? other) =>
+            other is not null
+            && other.GetType() == GetType()
+            && Value.Equals(other.Value);
+
+        /// <summary>
         /// Compares this object to <paramref name="obj"/> for equality.
         /// </summary>
         /// <param name="obj">The object to compare against this value.</param>
         /// <returns><see langword="true"/> if equal.</returns>
-        public override bool Equals(object? obj) => Value.Equals((obj as CqlDateTime)?.Value!);
+        public override bool Equals(object? obj) => Equals(obj as CqlDateTime);
 
         /// <summary>
         /// Gets the value of <see cref="DateTimeIso8601.GetHashCode"/> for <see cref="Value"/>.

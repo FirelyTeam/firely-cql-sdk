@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using Hl7.Cql.Abstractions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.CqlToElm.Toolkit;
@@ -17,7 +16,6 @@ using Hl7.Cql.Packager.Options;
 using Hl7.Cql.Packager.Reporting;
 using Hl7.Cql.Packaging.Toolkit;
 using Hl7.Cql.Packaging.Toolkit.Extensions;
-using Hl7.Cql.Runtime;
 using Hl7.Cql.Runtime.IO;
 using Hl7.Cql.Toolkit;
 
@@ -73,6 +71,11 @@ internal sealed class ElmToFhirProgram
             }
 
             // Create subdirectory preserver if not flattening hierarchy
+            // Read the model info files before any output is written, so an unusable file stops the run unchanged.
+            var cqlToolkitConfig = (opt.CqlInDir, opt.FhirOutDir ?? opt.LibrariesOutDir ?? opt.MeasuresOutDir) is (not null, not null)
+                ? cqlOpt.WithModelInfoFiles()
+                : null;
+
             SubdirectoryPreserver? subdirectoryPreserver = opt.FlattenDirHierarchy
                 ? null
                 : new SubdirectoryPreserver();
@@ -191,9 +194,9 @@ internal sealed class ElmToFhirProgram
                 }
             }
 
-            if ((opt.CqlInDir, opt.FhirOutDir ?? opt.LibrariesOutDir ?? opt.MeasuresOutDir) is (not null, not null))
+            if ((opt.CqlInDir, cqlToolkitConfig) is (not null, not null))
             {
-                CqlToolkit cqlToolkit = new CqlToolkit(loggerFactory, cqlOpt)
+                CqlToolkit cqlToolkit = new CqlToolkit(loggerFactory, cqlToolkitConfig)
                                         .SetIgnoreEnumerationExceptions()
                                         .AddCqlLibrariesFromDirectory(
                                             opt.CqlInDir,
@@ -277,16 +280,12 @@ internal sealed class ElmToFhirProgram
         }
     }
 
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        ElmToFhirCommand elmToFhirCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<ElmToFhirProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            elmToFhirCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            ElmToFhirCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<ElmToFhirOptions>());
 }

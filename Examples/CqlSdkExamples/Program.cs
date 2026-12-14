@@ -24,6 +24,7 @@ internal partial class Program
             case "222": LoadElmFromDirWithCSharpNamespaceSaveCSharpToDir(); return;
             case "230": PackageCqlElmCSharpAndDllFromDirsSaveFhirResourcesToDir(); return;
             case "240": PackageViaCqlAndElmToolkitsSaveFhirResourcesToDir(); return;
+            case "241": PackageWithElmOnlyDependencySaveFhirResourcesToDir(); return;
             case "250": PackageViaCqlToolkitsSaveFhirResourcesToDir(); return;
             case "251": PackageInclDebugSymbolsViaCqlToolkitsSaveFhirResourcesToDir(); return;
             case "310": InvokingCqlHelloWorld(); return;
@@ -33,6 +34,7 @@ internal partial class Program
             case "350": PoolingLibrarySetInvokers(); return;
             case "400": InvokingFromAllFhirResourcesInDirectory(); return;
             case "410": InvokingFromFhirResourceAndDependenciesInDirectory(); return;
+            case "420": CheckAssembliesInFhirResourcesBeforeInvoking(); return;
             case "500": ExtendingFunctionalityLogLibraryStatements(); return;
         }
         // </codegen-switch>
@@ -47,12 +49,12 @@ internal partial class Program
     private static readonly string InitialCurrentDirectory = Environment.CurrentDirectory;
 
     private static readonly string LibrarySetsDirectory =
-        (new DirectoryInfo(Environment.CurrentDirectory)
-             .FindParentDirectoryContaining("LibrarySets")
-         ?? throw new DirectoryNotFoundException("Could not find LibrarySets directory in any of the parent directories.")
-        )
-        .CreateSubdirectory("LibrarySets")
-        .FullName;
+        Path.Combine(
+            (new DirectoryInfo(Environment.CurrentDirectory)
+                 .FindParentDirectoryContaining("Cql-Sdk.slnf")
+             ?? throw new DirectoryNotFoundException("Could not find the repository root (Cql-Sdk.slnf) in any of the parent directories.")
+            ).FullName,
+            "Cql", "CoreTests", "Input", "LibrarySets");
 }
 
 file static class DirectoryInfoExtensions

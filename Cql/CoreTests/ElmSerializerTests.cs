@@ -8,7 +8,7 @@
 
 #nullable disable
 
-using Hl7.Cql.Compiler.Infrastructure;
+using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Elm.Serialization;
 using Hl7.Fhir.Model;
@@ -33,7 +33,7 @@ namespace CoreTests
                 }
                 """;
 
-            var options = Library.BuildSerializerOptions(allowOldStyleTypeDiscriminators: true);
+            var options = LibraryJsonSerializer.BuildSerializerOptions(allowOldStyleTypeDiscriminators: true);
             var ts = JsonSerializer.Deserialize<ChoiceTypeSpecifier>(json, options);
             var cts = ts.Should().BeOfType<ChoiceTypeSpecifier>().Subject;
             cts.choice.Should().HaveCount(1);

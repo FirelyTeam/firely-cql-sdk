@@ -176,6 +176,39 @@ Replace or add attachments in an existing FHIR Library resource. This command is
 **Formatting Options:**
 - `--json-pretty` - Output JSON using multiline and indentation
 
+### ELM Attachment Formatting
+
+Every packaged FHIR `Library` embeds its ELM as an `application/elm+json` attachment. Its formatting is
+set in the `Packaging` section of the settings file (there is no command-line flag):
+
+```jsonc
+"Packaging": {
+  "ElmAttachmentFormatting": "Passthrough"
+}
+```
+
+- `Passthrough` (default) - embed the ELM as it was read, without reformatting it.
+- `Indented` - format the ELM JSON with indentation and line breaks.
+- `Compact` - format the ELM JSON without indentation, for a smaller attachment.
+
+All three change formatting only, never content. Where a library was read from a file its JSON is reused,
+so none of them rebuilds the ELM from the object graph — that rebuild walks every ELM node through the
+polymorphic type resolver and dominated packaging time. A library built in memory is serialized with the
+requested indentation. Only `Passthrough` reproduces the source file byte for byte; `Indented` and
+`Compact` rewrite the text, so their string escaping may also differ from the source.
+
+Reused JSON is not identical to what serializing the graph produces: it keeps empty collections such as
+`annotation` and `signature`, and lacks what serialization adds — `accessLevel` written out explicitly,
+and `resultTypeSpecifier` derived from a legacy `type` discriminator. Either form parses back to an
+equivalent library through this SDK.
+
+All three normalize line endings to LF, so the attachment does not depend on how the ELM file was checked
+out.
+
+This is distinct from `--json-pretty`, which controls indentation of the FHIR resource JSON written out.
+
+See [docs/cql-packager.md](../../docs/cql-packager.md) for the full reference.
+
 ### Disclaimer
 
 While this repository includes a .NET-based CQL to ELM converter (accessible via the `cql` command), 
@@ -204,6 +237,7 @@ cql-package elm --elm input/elm --cql input/cql --fhir output/fhir --cs output/c
 
 - Packages ELM JSON files from the directory `input/elm` into FHIR Library resources saving them to `output/fhir`.
 - The CQL files in `input/cql` are included in the FHIR Library resources, if they match the ELM files by file name.
+- An ELM file without a matching CQL file produces no FHIR Library resource, but resolves the includes of the libraries that are packaged.
 - The generated C# source code is saved to directory `output/csharp`.
 - **Subdirectories are preserved**: If `input/elm` contains `measures/MyMeasure.json`, the output will be `output/fhir/measures/Library-MyMeasure.json`.
 

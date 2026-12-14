@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS1017FHIRHHFI", "1.0.000")]
 public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRHHFI_1_0_000>
 {
@@ -244,7 +244,7 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
         Condition b_(ResourceReference EncDiag) {
             IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
             IEnumerable<Condition> e_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-problems-health-concerns"));
-            IEnumerable<Condition> f_ = context.Operators.Union<Condition>(d_ as IEnumerable<Condition>, e_ as IEnumerable<Condition>);
+            IEnumerable<Condition> f_ = context.Operators.Union<Condition>(d_, e_);
 
             bool? g_(Condition Cond) {
                 Id j_ = Cond?.IdElement;
@@ -335,7 +335,7 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 return m_;
             }
 
-            bool? g_ = context.Operators.WhereAny<AdverseEvent>(e_, f_);
+            bool? g_ = context.Operators.AnyRelated<AdverseEvent>(e_, f_);
             return g_;
         }
 
@@ -640,7 +640,7 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 return x_;
             }
 
-            bool? h_ = context.Operators.WhereAny<Encounter>(f_, g_);
+            bool? h_ = context.Operators.AnyRelated<Encounter>(f_, g_);
             return h_;
         }
 
@@ -648,7 +648,7 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
         CqlQuantity c_(Observation BMI) {
             DataType y_ = BMI?.Value;
             CqlQuantity z_ = FHIRHelpers_4_4_000.Instance.ToQuantity(context, y_ as Quantity);
-            return z_ as CqlQuantity;
+            return z_;
         }
 
         IEnumerable<CqlQuantity> d_ = context.Operators.WhereSelect<Observation, CqlQuantity>(a_, b_, c_);
@@ -871,20 +871,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Anticoagulants_for_All_Indications(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Anticoagulants_for_All_Indications(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -894,58 +897,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest Anticoagulants) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = Anticoagulants?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = Anticoagulants?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = Anticoagulants?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = Anticoagulants?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, Anticoagulants as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, Anticoagulants);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = Anticoagulants?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = Anticoagulants?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, Anticoagulants);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, Anticoagulants);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 
@@ -971,20 +964,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Anticoagulants_for_All_Indications(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Anticoagulants_for_All_Indications(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -994,25 +990,25 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationAdministration> i_ = context.Operators.Union<MedicationAdministration>(f_, h_);
 
             bool? j_(MedicationAdministration Anticoagulants) {
-                DataType y_ = Anticoagulants?.Effective;
-                object z_ = FHIRHelpers_4_4_000.Instance.ToValue(context, y_);
-                CqlInterval<CqlDateTime> aa_ = QICoreCommon_4_0_000.Instance.toInterval(context, z_);
-                CqlDateTime ab_ = context.Operators.Start(aa_);
-                CqlInterval<CqlDateTime> ac_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientEncounter);
-                bool? ad_ = context.Operators.In<CqlDateTime>(ab_, ac_, (string)default);
-                Code<MedicationAdministration.MedicationAdministrationStatusCodes> ae_ = Anticoagulants?.StatusElement;
-                MedicationAdministration.MedicationAdministrationStatusCodes? af_ = ae_?.Value;
-                string ag_ = context.Operators.Convert<string>(af_);
-                string[] ah_ = [
+                DataType ac_ = Anticoagulants?.Effective;
+                object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                CqlInterval<CqlDateTime> ae_ = QICoreCommon_4_0_000.Instance.toInterval(context, ad_);
+                CqlDateTime af_ = context.Operators.Start(ae_);
+                CqlInterval<CqlDateTime> ag_ = CQMCommon_4_1_000.Instance.hospitalizationWithObservation(context, InpatientEncounter);
+                bool? ah_ = context.Operators.In<CqlDateTime>(af_, ag_, (string)default);
+                Code<MedicationAdministration.MedicationAdministrationStatusCodes> ai_ = Anticoagulants?.StatusElement;
+                MedicationAdministration.MedicationAdministrationStatusCodes? aj_ = ai_?.Value;
+                string ak_ = context.Operators.Convert<string>(aj_);
+                string[] al_ = [
                     "in-progress",
                     "completed",
                 ];
-                bool? ai_ = context.Operators.In<string>(ag_, (IEnumerable<string>)ah_);
-                bool? aj_ = context.Operators.And(ad_, ai_);
-                return aj_;
+                bool? am_ = context.Operators.In<string>(ak_, (IEnumerable<string>)al_);
+                bool? an_ = context.Operators.And(ah_, am_);
+                return an_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationAdministration>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationAdministration>(i_, j_);
             return k_;
         }
 
@@ -1038,20 +1034,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Antidepressants(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Antidepressants(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -1061,58 +1060,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest AntidepressantMed) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = AntidepressantMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = AntidepressantMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = AntidepressantMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = AntidepressantMed?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, AntidepressantMed as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AntidepressantMed);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = AntidepressantMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = AntidepressantMed?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, AntidepressantMed);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, AntidepressantMed);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 
@@ -1138,20 +1127,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Antihypertensives(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Antihypertensives(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -1161,58 +1153,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest BPMed) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = BPMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = BPMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = BPMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = BPMed?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, BPMed as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, BPMed);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = BPMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = BPMed?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, BPMed);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, BPMed);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 
@@ -1238,20 +1220,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Central_Nervous_System_Depressants(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Central_Nervous_System_Depressants(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -1261,58 +1246,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest CNSMed) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = CNSMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = CNSMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = CNSMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = CNSMed?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, CNSMed as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, CNSMed);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = CNSMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = CNSMed?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, CNSMed);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, CNSMed);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 
@@ -1338,20 +1313,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Diuretics(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Diuretics(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -1361,58 +1339,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest DiureticMed) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = DiureticMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = DiureticMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = DiureticMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = DiureticMed?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, DiureticMed as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, DiureticMed);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = DiureticMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = DiureticMed?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, DiureticMed);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, DiureticMed);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 
@@ -1438,20 +1406,23 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
                 IEnumerable<Medication> l_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? m_(Medication M) {
-                    object o_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object p_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> q_ = context.Operators.Split((string)p_, "/");
-                    string r_ = context.Operators.Last<string>(q_);
-                    bool? s_ = context.Operators.Equal(o_, r_);
-                    CodeableConcept t_ = M?.Code;
-                    CqlConcept u_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, t_);
-                    CqlValueSet v_ = this.Opioids(context);
-                    bool? w_ = context.Operators.ConceptInValueSet(u_, v_);
-                    bool? x_ = context.Operators.And(s_, w_);
-                    return x_;
+                    Id o_ = M?.IdElement;
+                    string p_ = o_?.Value;
+                    DataType q_ = MR?.Medication;
+                    FhirString s_ = q_ is ResourceReference r_ ? r_.ReferenceElement : null;
+                    string t_ = s_?.Value;
+                    IEnumerable<string> u_ = context.Operators.Split(t_, "/");
+                    string v_ = context.Operators.Last<string>(u_);
+                    bool? w_ = context.Operators.Equal(p_, v_);
+                    CodeableConcept x_ = M?.Code;
+                    CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, x_);
+                    CqlValueSet z_ = this.Opioids(context);
+                    bool? aa_ = context.Operators.ConceptInValueSet(y_, z_);
+                    bool? ab_ = context.Operators.And(w_, aa_);
+                    return ab_;
                 }
 
-                bool? n_ = context.Operators.WhereAny<Medication>(l_, m_);
+                bool? n_ = context.Operators.AnyRelated<Medication>(l_, m_);
                 return n_;
             }
 
@@ -1461,58 +1432,48 @@ public partial class CMS1017FHIRHHFI_1_0_000 : ILibrary, ISingleton<CMS1017FHIRH
             IEnumerable<MedicationRequest> i_ = context.Operators.Union<MedicationRequest>(f_, h_);
 
             bool? j_(MedicationRequest OpioidMed) {
-                Code<MedicationRequest.MedicationrequestStatus> y_ = OpioidMed?.StatusElement;
-                MedicationRequest.MedicationrequestStatus? z_ = y_?.Value;
-                string aa_ = context.Operators.Convert<string>(z_);
-                string[] ab_ = [
+                Code<MedicationRequest.MedicationrequestStatus> ac_ = OpioidMed?.StatusElement;
+                MedicationRequest.MedicationrequestStatus? ad_ = ac_?.Value;
+                string ae_ = context.Operators.Convert<string>(ad_);
+                string[] af_ = [
                     "active",
                     "completed",
                 ];
-                bool? ac_ = context.Operators.In<string>(aa_, (IEnumerable<string>)ab_);
-                Code<MedicationRequest.MedicationRequestIntent> ad_ = OpioidMed?.IntentElement;
-                MedicationRequest.MedicationRequestIntent? ae_ = ad_?.Value;
-                string af_ = context.Operators.Convert<string>(ae_);
-                bool? ag_ = context.Operators.Equal(af_, "order");
-                bool? ah_ = context.Operators.Equal(af_, "plan");
-                ResourceReference ai_ = OpioidMed?.Subject;
-                FhirString aj_ = ai_?.ReferenceElement;
-                string ak_ = aj_?.Value;
-                string al_ = QICoreCommon_4_0_000.Instance.getId(context, ak_);
-                Id am_;
-                Patient bg_ = this.Patient(context);
-                bool bh_ = bg_ is Resource;
-                if (bh_)
-                {
-                    Patient bi_ = this.Patient(context);
-                    am_ = (bi_ as Resource).IdElement;
-                }
-                else
-                {
-                    am_ = default;
-                }
-                string an_ = am_?.Value;
-                bool? ao_ = context.Operators.Equal(al_, an_);
-                bool? ap_ = context.Operators.And(ah_, ao_);
-                bool? aq_ = context.Operators.Or(ag_, ap_);
-                bool? ar_ = context.Operators.And(ac_, aq_);
-                bool? as_ = QICoreCommon_4_0_000.Instance.isCommunity(context, OpioidMed as MedicationRequest);
-                bool? at_ = context.Operators.And(ar_, as_);
-                CqlInterval<CqlDate> au_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, OpioidMed);
-                CqlDate av_ = au_?.low;
-                CqlDateTime aw_ = context.Operators.ConvertDateToDateTime(av_);
-                CqlDate ax_ = au_?.high;
-                CqlDateTime ay_ = context.Operators.ConvertDateToDateTime(ax_);
-                bool? az_ = au_?.lowClosed;
-                bool? ba_ = au_?.highClosed;
-                CqlInterval<CqlDateTime> bb_ = context.Operators.Interval(aw_, ay_, az_, ba_);
-                Period bc_ = InpatientEncounter?.Period;
-                CqlInterval<CqlDateTime> bd_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bc_);
-                bool? be_ = context.Operators.OverlapsBefore(bb_, bd_, "day");
-                bool? bf_ = context.Operators.And(at_, be_);
-                return bf_;
+                bool? ag_ = context.Operators.In<string>(ae_, (IEnumerable<string>)af_);
+                Code<MedicationRequest.MedicationRequestIntent> ah_ = OpioidMed?.IntentElement;
+                MedicationRequest.MedicationRequestIntent? ai_ = ah_?.Value;
+                string aj_ = context.Operators.Convert<string>(ai_);
+                bool? ak_ = context.Operators.Equal(aj_, "order");
+                bool? al_ = context.Operators.Equal(aj_, "plan");
+                ResourceReference am_ = OpioidMed?.Subject;
+                FhirString an_ = am_?.ReferenceElement;
+                string ao_ = an_?.Value;
+                string ap_ = QICoreCommon_4_0_000.Instance.getId(context, ao_);
+                Patient aq_ = this.Patient(context);
+                Id ar_ = aq_?.IdElement;
+                string as_ = ar_?.Value;
+                bool? at_ = context.Operators.Equal(ap_, as_);
+                bool? au_ = context.Operators.And(al_, at_);
+                bool? av_ = context.Operators.Or(ak_, au_);
+                bool? aw_ = context.Operators.And(ag_, av_);
+                bool? ax_ = QICoreCommon_4_0_000.Instance.isCommunity(context, OpioidMed);
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                CqlInterval<CqlDate> az_ = CumulativeMedicationDuration_6_0_000.Instance.medicationRequestPeriod(context, OpioidMed);
+                CqlDate ba_ = az_?.low;
+                CqlDateTime bb_ = context.Operators.ConvertDateToDateTime(ba_);
+                CqlDate bc_ = az_?.high;
+                CqlDateTime bd_ = context.Operators.ConvertDateToDateTime(bc_);
+                bool? be_ = az_?.lowClosed;
+                bool? bf_ = az_?.highClosed;
+                CqlInterval<CqlDateTime> bg_ = context.Operators.Interval(bb_, bd_, be_, bf_);
+                Period bh_ = InpatientEncounter?.Period;
+                CqlInterval<CqlDateTime> bi_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bh_);
+                bool? bj_ = context.Operators.OverlapsBefore(bg_, bi_, "day");
+                bool? bk_ = context.Operators.And(ay_, bj_);
+                return bk_;
             }
 
-            bool? k_ = context.Operators.WhereAny<MedicationRequest>(i_, j_);
+            bool? k_ = context.Operators.AnyRelated<MedicationRequest>(i_, j_);
             return k_;
         }
 

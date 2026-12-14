@@ -48,12 +48,16 @@ namespace Hl7.Cql.CqlToElm
         }
 
         // Split the typename on the first '.'.  If there is no '.', return ("", typename).
-        private static (string modelPrefix, string typename) splitTypeName(string typename) => typename.Split('.', 2) switch
+        private static (string modelPrefix, string typename) splitTypeName(string typename)
         {
-            string[] parts when parts.Length == 2 => (parts[0], parts[1]),
-            string[] parts when parts.Length == 1 => ("", parts[0]),
-            _ => throw new ArgumentException($"Type name {typename} is not valid.")
-        };
+            ArgumentNullException.ThrowIfNull(typename);
+            return typename.Split('.', 2) switch
+            {
+                string[] parts when parts.Length == 2 => (parts[0], parts[1]),
+                string[] parts when parts.Length == 1 => ("", parts[0]),
+                _ => throw new ArgumentException($"Type name {typename} is not valid.")
+            };
+        }
         public static IEnumerable<TypeInfo> GetBaseTypes(this IModelProvider provider, TypeInfo type)
         {
             yield return type;
@@ -94,27 +98,6 @@ namespace Hl7.Cql.CqlToElm
         }
  
         private static readonly Regex UriPrefixedTypeName = new Regex("{(?'uri'\\S+)}(?'name'\\S+)", RegexOptions.Compiled);
-        /// <summary>
-        /// Gets the model from a qualified name, e.g. {http://hl7.org/fhir}Period
-        /// </summary>
-        /// <param name="provider">This model provider</param>
-        /// <param name="namedType">The named type whose model to derive.</param>
-        /// <param name="model">The located model.</param>
-        /// <returns>True if found; false otherwise.</returns>
-        public static bool TryGetModelFromNamedType(this IModelProvider provider, 
-            Elm.NamedTypeSpecifier namedType,
-            out ModelInfo? model)
-        {
-            var match = UriPrefixedTypeName.Match(namedType.name.Name);
-            if (match.Success)
-            {
-                var uri = match.Groups["uri"].Value;
-                return provider.TryGetModelFromUri(uri, out model);
-            }
-            model = null;
-            return false;
-        }
-
         public static bool TryMakeQualifiedNameFromType(this IModelProvider provider,
             Elm.NamedTypeSpecifier namedType,
             out string? qualifiedName)

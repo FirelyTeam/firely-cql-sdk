@@ -10,18 +10,46 @@
 
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
+using Hl7.Cql.Primitives;
 
 namespace CoreTests;
 
 /// <summary>
-/// Regression tests for the aggregate operators (<c>Avg</c>, <c>Median</c>, <c>GeometricMean</c>): the values they
-/// return per spec §9.B, and the fact that each of them reads its source exactly once.
+/// Regression tests for the aggregate operators (<c>Avg</c>, <c>Median</c>, <c>GeometricMean</c>, <c>Product</c>,
+/// <c>StdDev</c>, <c>Variance</c> and their population forms): the values they return per spec §9.B, null with a
+/// warning where a result cannot be represented, and the fact that the first three read their source exactly once.
 /// </summary>
 [TestClass]
 [TestCategory("UnitTest")]
 public class AggregateOperatorTests
 {
     private static ICqlOperators Operators() => FhirCqlContext.WithDataSource().Operators;
+
+    /// <summary>
+    /// Invokes an operator and returns its result together with the codes of the warnings it reported.
+    /// </summary>
+    private static (T Result, List<string?> Warnings) WithWarnings<T>(Func<ICqlOperators, T> invoke)
+    {
+        var operators = Operators();
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+        return (invoke(operators), warnings);
+    }
+
+    private static void AssertNullWithOneWarning<T>(Func<ICqlOperators, T> invoke, string code)
+    {
+        var (result, warnings) = WithWarnings(invoke);
+
+        Assert.IsNull(result);
+        CollectionAssert.AreEqual(new[] { code }, warnings);
+    }
+
+    /// <summary>The midpoint of <see cref="decimal.MaxValue"/> and 1.</summary>
+    private const decimal MidpointOfMaxValueAndOne = 39614081257132168796771975168m;
 
     #region Median
 
@@ -129,6 +157,17 @@ public class AggregateOperatorTests
         Assert.AreEqual(-2L, operators.Median(new long?[] { -3L, -2L }));
     }
 
+    /// <summary>
+    /// The sum of the two middle values leaves the Decimal range, but their midpoint lies between them and is returned.
+    /// </summary>
+    [TestMethod]
+    public void Median_Decimal_EvenCountOfLargeValues_IsTheirMidpoint()
+    {
+        Assert.AreEqual(decimal.MaxValue, Operators().Median(new decimal?[] { decimal.MaxValue, decimal.MaxValue }));
+        Assert.AreEqual(MidpointOfMaxValueAndOne, Operators().Median(new decimal?[] { decimal.MaxValue, 1m }));
+        Assert.AreEqual(-MidpointOfMaxValueAndOne, Operators().Median(new decimal?[] { decimal.MinValue, -1m }));
+    }
+
     [TestMethod]
     public void Median_EmptySource_IsNull()
     {
@@ -186,6 +225,46 @@ public class AggregateOperatorTests
         Assert.IsNull(operators.Median((IEnumerable<decimal?>)null!));
         Assert.IsNull(operators.Median((IEnumerable<int?>)null!));
         Assert.IsNull(operators.Median((IEnumerable<long?>)null!));
+    }
+
+    /// <summary>
+    /// The Quantity median is the median of the values in their shared unit (§9.B Median:
+    /// <c>Median({ 1.0 'mg', 2.0 'mg', 3.0 'mg' })</c> is <c>2.0 'mg'</c>), with null elements and quantities without a
+    /// value ignored.
+    /// </summary>
+    [TestMethod]
+    public void Median_Quantity_IsTheMedianInTheSharedUnit()
+    {
+        var odd = Operators().Median([new CqlQuantity(3.0m, "mg"), null, new CqlQuantity(1.0m, "mg"), new CqlQuantity(2.0m, "mg")]);
+        Assert.AreEqual(2.0m, odd?.value);
+        Assert.AreEqual("mg", odd?.unit);
+
+        var even = Operators().Median([new CqlQuantity(4m, "mg"), new CqlQuantity(1m, "mg"), new CqlQuantity(null, "mg"), new CqlQuantity(2m, "mg"), new CqlQuantity(3m, "mg")]);
+        Assert.AreEqual(2.5m, even?.value);
+        Assert.AreEqual("mg", even?.unit);
+    }
+
+    /// <summary>
+    /// §9.B Median: a source with no non-null elements, such as <c>{ null as Quantity, null as Quantity }</c>, or a null
+    /// source, gives null.
+    /// </summary>
+    [TestMethod]
+    public void Median_Quantity_NoValuesOrNullSource_IsNull()
+    {
+        var operators = Operators();
+
+        Assert.IsNull(operators.Median(new CqlQuantity?[] { null, null }));
+        Assert.IsNull(operators.Median(new CqlQuantity?[] { }));
+        Assert.IsNull(operators.Median((IEnumerable<CqlQuantity?>?)null));
+    }
+
+    /// <summary>Quantities in different units are not brought to a common unit, so their median is null.</summary>
+    [TestMethod]
+    public void Median_Quantity_DifferentUnits_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(
+            o => o.Median([new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "g")]),
+            "CqlOperators.AggregateFunctions.Median");
     }
 
     #endregion
@@ -291,7 +370,311 @@ public class AggregateOperatorTests
     [TestMethod]
     public void Avg_NullSource_IsNull()
     {
-        Assert.IsNull(Operators().Avg(null));
+        Assert.IsNull(Operators().Avg((IEnumerable<decimal?>?)null));
+    }
+
+    [TestMethod]
+    public void Avg_TotalOutsideDecimalRange_IsNullWithOneWarning()
+    {
+        var (result, warnings) = WithWarnings(o => o.Avg(new decimal?[] { decimal.MaxValue, null, decimal.MaxValue }));
+
+        Assert.IsNull(result);
+        CollectionAssert.AreEqual(new[] { "CqlOperators.AggregateFunctions.Avg" }, warnings);
+    }
+
+    [TestMethod]
+    public void Avg_WithinRange_IsTheMeanOfTheValues()
+    {
+        var (result, warnings) = WithWarnings(o => o.Avg(new decimal?[] { 1m, 2m }));
+
+        Assert.AreEqual(1.5m, result);
+        Assert.AreEqual(0, warnings.Count);
+    }
+
+    /// <summary>
+    /// The mean of zeroes is a genuine zero, not a result too small to represent.
+    /// </summary>
+    [TestMethod]
+    public void Avg_OfZeroes_IsZeroWithoutWarning()
+    {
+        var (result, warnings) = WithWarnings(o => o.Avg(new decimal?[] { 0m, 0m }));
+
+        Assert.AreEqual(0m, result);
+        Assert.AreEqual(0, warnings.Count);
+    }
+
+    /// <summary>
+    /// A nonzero mean too small in magnitude to represent is null, as for <c>/</c>, rather than rounded to zero.
+    /// </summary>
+    [TestMethod]
+    public void Avg_NonzeroMeanTooSmallToRepresent_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(o => o.Avg(new decimal?[] { 1e-28m, 0m }), "CqlOperators.AggregateFunctions.Avg");
+        AssertNullWithOneWarning(o => o.Avg(new decimal?[] { -1e-28m, null, 0m }), "CqlOperators.AggregateFunctions.Avg");
+    }
+
+    /// <summary>
+    /// The Quantity average is the average of the values in their shared unit (§9.B Avg:
+    /// <c>Avg({ 5.5 'cm', 4.7 'cm', 4.8 'cm' })</c> is <c>5.0 'cm'</c>), with null elements and quantities without a
+    /// value ignored.
+    /// </summary>
+    [TestMethod]
+    public void Avg_Quantity_IsTheAverageInTheSharedUnit()
+    {
+        var average = Operators().Avg([new CqlQuantity(5.5m, "cm"), null, new CqlQuantity(4.7m, "cm"), new CqlQuantity(null, "cm"), new CqlQuantity(4.8m, "cm")]);
+
+        Assert.AreEqual(5.0m, average?.value);
+        Assert.AreEqual("cm", average?.unit);
+    }
+
+    /// <summary>§9.B Avg: a source with no non-null elements, or a null source, gives null.</summary>
+    [TestMethod]
+    public void Avg_Quantity_NoValuesOrNullSource_IsNull()
+    {
+        var operators = Operators();
+
+        Assert.IsNull(operators.Avg(new CqlQuantity?[] { null, null }));
+        Assert.IsNull(operators.Avg(new CqlQuantity?[] { }));
+        Assert.IsNull(operators.Avg((IEnumerable<CqlQuantity?>?)null));
+    }
+
+    /// <summary>
+    /// Quantities in different units are not brought to a common unit, and a total outside the Decimal range cannot
+    /// be represented; either way the average is null, with a warning.
+    /// </summary>
+    [TestMethod]
+    public void Avg_Quantity_DifferentUnitsOrTotalOutsideDecimalRange_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(
+            o => o.Avg([new CqlQuantity(1m, "cm"), new CqlQuantity(1m, "m")]),
+            "CqlOperators.AggregateFunctions.Avg");
+        AssertNullWithOneWarning(
+            o => o.Avg([new CqlQuantity(decimal.MaxValue, "cm"), new CqlQuantity(decimal.MaxValue, "cm")]),
+            "CqlOperators.AggregateFunctions.Avg");
+    }
+
+    #endregion
+
+    #region Product
+
+    [TestMethod]
+    public void Product_WithinRange_IsTheProductOfTheValuesThatAreNotNull()
+    {
+        Assert.AreEqual(6, Operators().Product(new int?[] { 2, null, 3 }));
+        Assert.AreEqual(6L, Operators().Product(new long?[] { 2L, null, 3L }));
+        Assert.AreEqual(7.5m, Operators().Product(new decimal?[] { 2.5m, null, 3m }));
+        var quantity = Operators().Product([new CqlQuantity(2.5m, "mg"), null, new CqlQuantity(3m, "mg")]);
+        Assert.AreEqual(7.5m, quantity?.value);
+        Assert.AreEqual("mg", quantity?.unit);
+    }
+
+    /// <summary>
+    /// An Integer or Long product outside the type's range is null, not the value it wraps around to.
+    /// </summary>
+    [TestMethod]
+    public void Product_OutsideRange_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(o => o.Product(new int?[] { int.MaxValue, 2 }), "CqlOperators.AggregateFunctions.Product");
+        AssertNullWithOneWarning(o => o.Product(new long?[] { long.MaxValue, 2L }), "CqlOperators.AggregateFunctions.Product");
+        AssertNullWithOneWarning(o => o.Product(new decimal?[] { decimal.MaxValue, 2m }), "CqlOperators.AggregateFunctions.Product");
+        AssertNullWithOneWarning(
+            o => o.Product([new CqlQuantity(decimal.MaxValue, "mg"), new CqlQuantity(2m, "mg")]),
+            "CqlOperators.AggregateFunctions.Product");
+    }
+
+    /// <summary>
+    /// A Decimal product of nonzero values too small in magnitude to represent is null, as for <c>*</c>.
+    /// </summary>
+    [TestMethod]
+    public void Product_DecimalTooSmallToRepresent_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(o => o.Product(new decimal?[] { 1e-20m, 1e-20m }), "CqlOperators.AggregateFunctions.Product");
+    }
+
+    [TestMethod]
+    public void Product_QuantitiesOfDifferentUnits_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(
+            o => o.Product([new CqlQuantity(2m, "mg"), new CqlQuantity(3m, "g")]),
+            "CqlOperators.AggregateFunctions.Product");
+    }
+
+    #endregion
+
+    #region Count
+
+    /// <summary>
+    /// "If the list is null, the result is 0" (§9.B Count): unlike the numeric aggregates, Count of a null source is
+    /// 0, not null.
+    /// </summary>
+    [TestMethod]
+    public void Count_NullSource_IsZero() =>
+        Assert.AreEqual(0, Operators().Count<int?>(null));
+
+    /// <summary>"If the list contains no non-null elements, the result is 0" (§9.B Count).</summary>
+    [TestMethod]
+    public void Count_AllNull_IsZero() =>
+        Assert.AreEqual(0, Operators().Count<int?>([null, null, null]));
+
+    [TestMethod]
+    public void Count_SourceWithNullElements_CountsOnlyTheNonNullElements() =>
+        Assert.AreEqual(2, Operators().Count<int?>([1, null, 3]));
+
+    #endregion
+
+    #region StdDev, Variance, PopulationStdDev, PopulationVariance
+
+    /// <summary>
+    /// The sample standard deviation and variance divide by one less than the number of values, which is zero for a
+    /// single value; division by zero results in null.
+    /// </summary>
+    [TestMethod]
+    public void StdDevAndVariance_SingleValue_AreNull()
+    {
+        Assert.IsNull(Operators().StdDev(new decimal?[] { 1m, null }));
+        Assert.IsNull(Operators().Variance(new decimal?[] { 1m, null }));
+        Assert.IsNull(Operators().StdDev([new CqlQuantity(1m, "mg")]));
+        Assert.IsNull(Operators().Variance([new CqlQuantity(1m, "mg")]));
+    }
+
+    [TestMethod]
+    public void StdDev_OutsideDecimalRange_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(o => o.StdDev(new decimal?[] { decimal.MaxValue, decimal.MinValue }), "CqlOperators.AggregateFunctions.StdDev");
+        AssertNullWithOneWarning(
+            o => o.StdDev([new CqlQuantity(decimal.MaxValue, "mg"), new CqlQuantity(decimal.MinValue, "mg")]),
+            "CqlOperators.AggregateFunctions.StdDev");
+    }
+
+    /// <summary>
+    /// The standard deviation of these values is representable, its square is not.
+    /// </summary>
+    [TestMethod]
+    public void Variance_OutsideDecimalRange_IsNullWithOneWarning()
+    {
+        AssertNullWithOneWarning(o => o.Variance(new decimal?[] { 1e15m, -1e15m }), "CqlOperators.AggregateFunctions.Variance");
+        AssertNullWithOneWarning(
+            o => o.Variance([new CqlQuantity(1e15m, "mg"), new CqlQuantity(-1e15m, "mg")]),
+            "CqlOperators.AggregateFunctions.Variance");
+    }
+
+    /// <summary>
+    /// The standard deviation of these values, computed in <see cref="double"/>, is nonzero and too small in magnitude
+    /// to represent as a Decimal, and so is the variance.
+    /// </summary>
+    [TestMethod]
+    public void StdDevAndVariance_NonzeroStdDevTooSmallToRepresent_AreNullWithOneWarning()
+    {
+        decimal?[] values = [0m, 0m, 0m, 0m, 1e-28m];
+        var quantities = values.Select(v => (CqlQuantity?)new CqlQuantity(v, "mg")).ToArray();
+
+        AssertNullWithOneWarning(o => o.StdDev(values), "CqlOperators.AggregateFunctions.StdDev");
+        AssertNullWithOneWarning(o => o.StdDev(quantities), "CqlOperators.AggregateFunctions.StdDev");
+        AssertNullWithOneWarning(o => o.Variance(values), "CqlOperators.AggregateFunctions.Variance");
+        AssertNullWithOneWarning(o => o.Variance(quantities), "CqlOperators.AggregateFunctions.Variance");
+    }
+
+    /// <summary>
+    /// The standard deviation of these values is representable, its square is nonzero and too small in magnitude to
+    /// represent.
+    /// </summary>
+    [TestMethod]
+    public void Variance_NonzeroVarianceTooSmallToRepresent_IsNullWithOneWarning()
+    {
+        var (stdDev, stdDevWarnings) = WithWarnings(o => o.StdDev(new decimal?[] { 0m, 1e-15m }));
+        Assert.IsTrue(stdDev > 0m);
+        Assert.AreEqual(0, stdDevWarnings.Count);
+
+        AssertNullWithOneWarning(o => o.Variance(new decimal?[] { 0m, 1e-15m }), "CqlOperators.AggregateFunctions.Variance");
+        AssertNullWithOneWarning(
+            o => o.Variance([new CqlQuantity(0m, "mg"), new CqlQuantity(1e-15m, "mg")]),
+            "CqlOperators.AggregateFunctions.Variance");
+    }
+
+    /// <summary>
+    /// Equal values have a standard deviation and variance of exactly zero, which is no underflow.
+    /// </summary>
+    [TestMethod]
+    public void StdDevAndVariance_EqualValues_AreZeroWithoutWarning()
+    {
+        var (stdDev, stdDevWarnings) = WithWarnings(o => o.StdDev(new decimal?[] { 1e-28m, 1e-28m }));
+        var (variance, varianceWarnings) = WithWarnings(o => o.Variance(new decimal?[] { 1e-28m, 1e-28m }));
+
+        Assert.AreEqual(0m, stdDev);
+        Assert.AreEqual(0m, variance);
+        Assert.AreEqual(0, stdDevWarnings.Count + varianceWarnings.Count);
+    }
+
+    [TestMethod]
+    public void StdDevAndVariance_QuantitiesOfDifferentUnits_AreNullWithOneWarning()
+    {
+        CqlQuantity?[] quantities = [new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "g")];
+
+        AssertNullWithOneWarning(o => o.StdDev(quantities), "CqlOperators.AggregateFunctions.StdDev");
+        AssertNullWithOneWarning(o => o.Variance(quantities), "CqlOperators.AggregateFunctions.Variance");
+    }
+
+    /// <summary>
+    /// A squared deviation too small to represent adds nothing to the sum of squares, so the variance of nearly equal
+    /// values is zero rather than null.
+    /// </summary>
+    [TestMethod]
+    public void PopulationVariance_SquaredDeviationTooSmallToRepresent_CountsAsZero()
+    {
+        var (result, warnings) = WithWarnings(o => o.PopulationVariance(new decimal?[] { 0.3333333333333333333333333333m, 0.3333333333333333333333333334m }));
+
+        Assert.AreEqual(0m, result);
+        Assert.AreEqual(0, warnings.Count);
+    }
+
+    /// <summary>
+    /// The squared deviations of these values are representable, but their mean, the population variance, is nonzero
+    /// and too small in magnitude to represent.
+    /// </summary>
+    [TestMethod]
+    public void PopulationStdDevAndVariance_NonzeroVarianceTooSmallToRepresent_AreNullWithOneWarning()
+    {
+        decimal?[] values = [1e-14m, -1e-14m, 0m, 0m, 0m];
+        var quantities = values.Select(v => (CqlQuantity?)new CqlQuantity(v, "mg")).ToArray();
+
+        AssertNullWithOneWarning(o => o.PopulationVariance(values), "CqlOperators.AggregateFunctions.PopulationVariance");
+        AssertNullWithOneWarning(o => o.PopulationVariance(quantities), "CqlOperators.AggregateFunctions.PopulationVariance");
+        AssertNullWithOneWarning(o => o.PopulationStdDev(values), "CqlOperators.AggregateFunctions.PopulationStdDev");
+        AssertNullWithOneWarning(o => o.PopulationStdDev(quantities), "CqlOperators.AggregateFunctions.PopulationStdDev");
+    }
+
+    /// <summary>
+    /// The mean of these values is too small to represent and rounds to zero, which moves each deviation by less than
+    /// the smallest Decimal step; the variance itself is close to one and is representable.
+    /// </summary>
+    [TestMethod]
+    public void PopulationVariance_MeanTooSmallToRepresent_IsTheVarianceAroundZero()
+    {
+        var (result, warnings) = WithWarnings(o => o.PopulationVariance(new decimal?[] { 1m, -0.9999999999999999999999999999m }));
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(1m, result.Value, 1e-27m);
+        Assert.AreEqual(0, warnings.Count);
+    }
+
+    /// <summary>
+    /// The total of the values, a deviation from their mean or its square leaves the Decimal range.
+    /// </summary>
+    [TestMethod]
+    public void PopulationStdDevAndVariance_OutsideDecimalRange_AreNullWithOneWarning()
+    {
+        foreach (var values in new[] { new decimal?[] { decimal.MaxValue, decimal.MaxValue }, [decimal.MaxValue, decimal.MinValue], [1e15m, -1e15m] })
+        {
+            AssertNullWithOneWarning(o => o.PopulationVariance(values), "CqlOperators.AggregateFunctions.PopulationVariance");
+            AssertNullWithOneWarning(
+                o => o.PopulationVariance(values.Select(v => (CqlQuantity?)new CqlQuantity(v, "mg"))),
+                "CqlOperators.AggregateFunctions.PopulationVariance");
+        }
+
+        AssertNullWithOneWarning(o => o.PopulationStdDev(new decimal?[] { decimal.MaxValue, decimal.MinValue }), "CqlOperators.AggregateFunctions.PopulationStdDev");
+        AssertNullWithOneWarning(
+            o => o.PopulationStdDev([new CqlQuantity(decimal.MaxValue, "mg"), new CqlQuantity(decimal.MinValue, "mg")]),
+            "CqlOperators.AggregateFunctions.PopulationStdDev");
     }
 
     #endregion

@@ -198,8 +198,57 @@ internal partial class CSharpEmitter
             CodeLambda lambda => PrintInlineLambda(lambda),
             CodeIfChain => throw new NotSupportedException(
                 "An if-chain cannot print as an inline expression; this subtree should not have been classified inline-only."),
+            CodeTypeSwitch => throw new NotSupportedException(
+                "A type switch binds variables and cannot print as an inline expression; this subtree should not have been classified inline-only."),
             _ => PrintShallow(node, child => new Atom(PrintFullyInline(child), child)),
         };
+    }
+
+    /// <summary>
+    /// Whether <see cref="PrintFullyInline"/> can print <paramref name="node"/>: no node it would
+    /// visit is an if-chain or a type switch, which print as statements or bind pattern variables.
+    /// </summary>
+    /// <remarks>
+    /// Visits what <see cref="PrintFullyInline"/> visits: it folds a constant test first, and
+    /// <see cref="PrintShallow"/> names the children a compound node prints.
+    /// </remarks>
+    internal bool CanPrintFullyInline(CodeExpression node)
+    {
+        node = FoldConstantTest(node);
+        if (_canPrintFullyInline.TryGetValue(node, out var known))
+            return known;
+
+        bool result;
+        switch (node)
+        {
+            case CodeConstant or CodeDefault or CodeContextParameter or CodeLocal:
+                return true;
+
+            case CodeIfChain or CodeTypeSwitch:
+                return false;
+
+            case CodeConditional conditional:
+                result = CanPrintFullyInline(conditional.Test)
+                         && CanPrintFullyInline(conditional.IfTrue)
+                         && CanPrintFullyInline(conditional.IfFalse);
+                break;
+
+            case CodeLambda lambda:
+                result = CanPrintFullyInline(lambda.Body);
+                break;
+
+            default:
+                result = true;
+                // The printed text is discarded: the print only reports which children it asks for.
+                PrintShallow(node, child =>
+                {
+                    result = result && CanPrintFullyInline(child);
+                    return new Atom("_", child);
+                });
+                break;
+        }
+
+        return _canPrintFullyInline[node] = result;
     }
 
     /// <summary>
@@ -329,7 +378,17 @@ internal partial class CSharpEmitter
         var typeName = _typeToCSharpConverter.ToCSharp(cast.Type);
 
         if (cast.Kind == CodeCastKind.As)
+        {
+            // The printed operand can be narrower than its IR type: a value cast to a choice is
+            // upcast to object, which prints as the value itself, so a Date prints as a CqlDate.
+            // When C# has no conversion for 'as' from that type to the target (CS0039), route
+            // the operand through object; the cast then gives null at run time, as ELM's
+            // non-strict As does for a value of another type.
+            if (!MayCastWithAs(GetPrintedType(atom.Node), cast.Type))
+                operand = $"((object){operand})";
+
             return $"{operand} as {typeName}";
+        }
 
         // When no direct C# conversion exists from the printed operand's type to the target
         // type (e.g. a bool constant typed as object printing as its literal), route the cast
@@ -344,32 +403,109 @@ internal partial class CSharpEmitter
     private string PrintTypeIs(CodeTypeIs typeIs, Func<CodeExpression, Atom> child)
     {
         var atom = child(typeIs.Operand);
-        var operand = atom.Code;
 
         // C# type patterns cannot test against nullable value types (CS8116); test the
         // underlying type instead — same runtime semantics (null never matches).
         var testedType = Nullable.GetUnderlyingType(typeIs.TestedType) ?? typeIs.TestedType;
 
-        // Tuple types print in C# tuple syntax, which is not legal in a type pattern;
-        // use the equivalent ValueTuple<...> form there instead.
-        string typeName;
-        if (_typeToCSharpConverter.ShouldUseTupleType(testedType))
+        return $"{PatternOperand(atom, testedType)} is {PatternTypeName(testedType)}";
+    }
+
+    /// <summary>
+    /// The operand of a type pattern. A value-typed operand must be boxed for the type test
+    /// to be legal C# (CS8121).
+    /// </summary>
+    private string PatternOperand(Atom operand, Type testedType) =>
+        operand.Type.IsValueType
+        || _typeToCSharpConverter.ShouldUseTupleType(operand.Type)
+        || testedType.IsValueType
+            ? $"((object){operand.Code.ParenthesizeIfNeeded()})"
+            : operand.Code;
+
+    /// <summary>
+    /// The type of a type pattern. Tuple types print in C# tuple syntax, which is not legal in
+    /// a type pattern; the equivalent <c>ValueTuple&lt;…&gt;</c> form is used there instead.
+    /// </summary>
+    private string PatternTypeName(Type testedType)
+    {
+        if (!_typeToCSharpConverter.ShouldUseTupleType(testedType))
+            return _typeToCSharpConverter.ToCSharp(testedType);
+
+        var elementTypes = _typeToCSharpConverter
+            .GetTupleProperties(testedType)
+            .Select(p => _typeToCSharpConverter.ToCSharp(p.Type));
+        return $"ValueTuple<{nameof(CqlTupleMetadata)}, {string.Join(", ", elementTypes)}>";
+    }
+
+    /// <summary>
+    /// The declaration pattern testing <paramref name="operand"/> for the type of
+    /// <paramref name="narrowed"/> and binding it to that variable: <c>x is T v</c>.
+    /// </summary>
+    private string PrintTypePattern(Atom operand, CodeLocal narrowed) =>
+        $"{SwitchOperand(operand, narrowed.Type)} is {PatternDesignation(narrowed)}";
+
+    /// <summary>
+    /// The operand of a type switch's pattern, parenthesized unless it is a single term, since
+    /// both <c>is</c> and <c>switch</c> bind tighter than most operators it may print with.
+    /// </summary>
+    private string SwitchOperand(Atom operand, Type testedType)
+    {
+        var code = PatternOperand(operand, testedType);
+        return code == operand.Code ? code.ParenthesizeIfNeeded() : code;
+    }
+
+    /// <summary>
+    /// The <c>T v</c> designation a type switch arm binds its narrowed value with, or just the
+    /// type when the arm binds no variable (see <see cref="BindsPatternVariable"/>).
+    /// </summary>
+    private string PatternDesignation(CodeLocal narrowed) =>
+        BindsPatternVariable(narrowed)
+            ? $"{PatternTypeName(narrowed.Type)} {_assignedNames[narrowed]}"
+            : PatternTypeName(narrowed.Type);
+
+    /// <summary>
+    /// Whether a type switch arm binds its narrowed value to a pattern variable. An arm for a
+    /// tuple type cannot: a type pattern names the tuple as <c>ValueTuple&lt;…&gt;</c>, which
+    /// carries no element names, so a variable of that type could not be read by element name.
+    /// Such an arm stands for its narrowed value with <see cref="PrintNarrowingCast"/> instead.
+    /// </summary>
+    internal bool BindsPatternVariable(CodeLocal narrowed) =>
+        !_typeToCSharpConverter.ShouldUseTupleType(narrowed.Type);
+
+    /// <summary>
+    /// The code that stands for the narrowed value of an arm that binds no pattern variable: the
+    /// operand, a variable, cast to the arm's type in its named form.
+    /// </summary>
+    private string PrintNarrowingCast(Atom operand, CodeLocal narrowed) =>
+        $"(({_typeToCSharpConverter.ToCSharp(narrowed.Type)}){operand.Code})";
+
+    /// <summary>
+    /// Prints a type switch whose arms all print inline as one expression. A single arm prints
+    /// as a conditional over a declaration pattern, more as a switch expression; the no-match
+    /// value prints <c>null</c> rather than <c>default</c>, so it cannot take the non-nullable
+    /// type of an arm when the expression's natural type is inferred.
+    /// </summary>
+    private string PrintTypeSwitchExpression(CodeTypeSwitch typeSwitch, Atom operand)
+    {
+        var otherwise = typeSwitch.Otherwise is CodeConstant { Value: null } && CodeTypeRules.IsNullAssignable(typeSwitch.Type)
+            ? "null"
+            : PrintFullyInline(typeSwitch.Otherwise);
+
+        if (typeSwitch.Arms is [var arm])
+            return $"{PrintTypePattern(operand, arm.Narrowed)} ? {PrintFullyInline(arm.Body)} : {otherwise}";
+
+        var testedTypes = typeSwitch.Arms.Select(a => a.Narrowed.Type);
+        var isb = new IndentedStringBuilder();
+        isb.AppendLine($"{SwitchOperand(operand, testedTypes.FirstOrDefault(t => t.IsValueType) ?? typeof(object))} switch");
+        isb.AppendLine("{");
+        using (isb.Indent())
         {
-            var elementTypes = _typeToCSharpConverter
-                .GetTupleProperties(testedType)
-                .Select(p => _typeToCSharpConverter.ToCSharp(p.Type));
-            typeName = $"ValueTuple<{nameof(CqlTupleMetadata)}, {string.Join(", ", elementTypes)}>";
+            foreach (var a in typeSwitch.Arms)
+                isb.AppendLine($"{PatternDesignation(a.Narrowed)} => {PrintFullyInline(a.Body)},");
+            isb.AppendLine($"_ => {otherwise},");
         }
-        else
-            typeName = _typeToCSharpConverter.ToCSharp(testedType);
-
-        // A value-typed operand must be boxed for the type test to be legal C# (CS8121).
-        if (atom.Type.IsValueType
-            || _typeToCSharpConverter.ShouldUseTupleType(atom.Type)
-            || testedType.IsValueType)
-            operand = $"((object){operand.ParenthesizeIfNeeded()})";
-
-        return $"{operand} is {typeName}";
+        isb.Append("}");
+        return isb;
     }
 
     private string PrintBinary(CodeBinary binary, Func<CodeExpression, Atom> child)
@@ -388,6 +524,12 @@ internal partial class CSharpEmitter
 
             // a (not null) ?? x => a
             if (leftExpression is CodeConstant { Value: not null })
+                return child(leftExpression).Code;
+
+            // (a ?? 15) ?? x => a ?? 15: once a coalesce reaches a value-type literal it can never be
+            // null, and C# types "a ?? 15" as the non-nullable underlying type, on which a further
+            // "?? x" does not compile (CS0019).
+            if (EndsInValueTypeLiteral(leftExpression))
                 return child(leftExpression).Code;
 
             var isNullableType = !leftExpression.Type.IsValueType || Nullable.GetUnderlyingType(leftExpression.Type) is not null;
@@ -418,11 +560,18 @@ internal partial class CSharpEmitter
             // "is null" can't match), unlike "==" which target-types the literal against the
             // nullable operand. IsNull(<non-null-constant>) is always false and
             // IsNull(<null constant>) is always true, so these fold directly to the boolean
-            // literal instead of emitting the (potentially illegal) pattern text. This is only
-            // reachable from IsNull (the sole builder of CodeBinaryOp.Equal), so binary.Left is
-            // never a boxing-cast-wrapped constant here.
-            CodeBinaryOp.Equal when right is "null" or "default" && binary.Left is CodeConstant { Value: ValueType } => "false",
-            CodeBinaryOp.Equal when right is "null" or "default" && binary.Left is CodeConstant { Value: null } => "true",
+            // literal instead of emitting the (potentially illegal) pattern text. Of the builders
+            // of CodeBinaryOp.Equal, only IsNull compares against null or default (Is compares a
+            // call to ICqlOperators.Is with true), so binary.Left is never a boxing-cast-wrapped
+            // constant here.
+            CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: ValueType } => "false",
+            CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: null } => "true",
+            // A coalesce that reaches a value-type literal is never null. The check prints as
+            // "false" only when the coalesce reads nothing but locals and literals; a call in it
+            // may raise an error, so that coalesce is evaluated and NullPatternOperand keeps the
+            // check legal.
+            CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is var operand
+                && EndsInValueTypeLiteral(operand) && ReadsOnlyLocalsAndLiterals(operand) => "false",
             // "default" rewrites to "null" in patterns: a default literal is not a legal
             // pattern (CS8505) — the old writer's rule.
             CodeBinaryOp.Equal when right is "null" or "default" => $"{NullPatternOperand(leftAtom, left)} is null",
@@ -435,6 +584,27 @@ internal partial class CSharpEmitter
             _ => throw new NotSupportedException($"Don't know how to print binary operator {binary.Op}."),
         };
     }
+
+    /// <summary>
+    /// Whether <paramref name="expression"/> is a coalesce chain that reaches a non-null value-type literal, such as
+    /// <c>a ?? 15</c> or <c>(a ?? 15) ?? b</c>, and so can never be null.
+    /// </summary>
+    private static bool EndsInValueTypeLiteral(CodeExpression expression) =>
+        expression is CodeBinary { Op: CodeBinaryOp.Coalesce } coalesce
+        && (coalesce.Right is CodeConstant { Value: ValueType } || EndsInValueTypeLiteral(coalesce.Left));
+
+    /// <summary>
+    /// Whether <paramref name="expression"/> is a local, a literal, or a coalesce of those, so that evaluating it
+    /// cannot raise an error.
+    /// </summary>
+    private static bool ReadsOnlyLocalsAndLiterals(CodeExpression expression) =>
+        expression switch
+        {
+            CodeLocal or CodeConstant or CodeDefault => true,
+            CodeBinary { Op: CodeBinaryOp.Coalesce } coalesce =>
+                ReadsOnlyLocalsAndLiterals(coalesce.Left) && ReadsOnlyLocalsAndLiterals(coalesce.Right),
+            _ => false,
+        };
 
     private static CodeExpression SimplifyCoalesceLeft(CodeExpression expression)
     {
@@ -498,6 +668,7 @@ internal partial class CSharpEmitter
     /// </summary>
     private string NullPatternOperand(Atom leftAtom, string left) =>
         leftAtom.Node is CodeConditional conditional && TernaryPrintsWithoutNaturalNullableType(conditional)
+        || EndsInValueTypeLiteral(FoldConstantTest(leftAtom.Node))
             ? $"(({_typeToCSharpConverter.ToCSharp(leftAtom.Type)}){left})"
             : left;
 
@@ -606,6 +777,27 @@ internal partial class CSharpEmitter
     }
 
     /// <summary>
+    /// Whether <paramref name="atom"/> prints as a variable of a reference type: a local, a
+    /// parameter, or a cast of one that prints as nothing (see <see cref="PrintCast"/>).
+    /// </summary>
+    private static bool PrintsAsVariable(Atom atom) =>
+        SyntaxFacts.IsValidIdentifier(atom.Code)
+        && SyntaxFacts.GetKeywordKind(atom.Code) == SyntaxKind.None // not a literal such as null
+        && !GetPrintedType(atom.Node).IsValueType;
+
+    /// <summary>
+    /// Whether C# accepts a pattern testing a value of static type <paramref name="operandType"/>
+    /// for <paramref name="testedType"/>: it rejects one that can never match (CS8121), such as a
+    /// variable of one resource type tested for another, or of a sealed class tested for an
+    /// interface it does not implement.
+    /// </summary>
+    private static bool CanPatternMatch(Type operandType, Type testedType) =>
+        operandType.IsAssignableFrom(testedType)
+        || testedType.IsAssignableFrom(operandType)
+        || (operandType.IsInterface && !testedType.IsSealed)
+        || (testedType.IsInterface && !operandType.IsSealed);
+
+    /// <summary>
     /// The static C# type of the code printed for a simple node, which can be narrower than
     /// its IR type: constants typed as object print as their underlying literal, and a
     /// value-typed-operand cast to object is boxing-elided (see <see cref="PrintCast"/>) so it
@@ -626,4 +818,39 @@ internal partial class CSharpEmitter
                 => value.GetType(),
             _ => node.Type,
         };
+
+    /// <summary>
+    /// Whether C# may accept <c>x as T</c> for an <c>x</c> of static type <paramref name="from"/>
+    /// and a T of <paramref name="to"/>. <c>as</c> takes an identity, reference, boxing, unboxing
+    /// or nullable conversion, never a user-defined one (CS0039). The test never rejects a pair
+    /// C# accepts, so <see cref="PrintCast"/> routes an operand through object only where C#
+    /// requires it. Where C#'s rules look past the two types themselves it accepts the pair: an
+    /// interface with a value type, an array with an array or interface, two delegates, and a
+    /// type that contains a CQL tuple type, which prints as a C# value tuple.
+    /// </summary>
+    private bool MayCastWithAs(Type from, Type to)
+    {
+        from = Nullable.GetUnderlyingType(from) ?? from;
+        to = Nullable.GetUnderlyingType(to) ?? to;
+
+        static bool IsSealedClass(Type type) => type is { IsClass: true, IsSealed: true, IsArray: false };
+        static bool IsDelegate(Type type) => typeof(Delegate).IsAssignableFrom(type);
+        static bool IsNumericOrEnum(Type type) => Type.GetTypeCode(type) is >= TypeCode.Char and <= TypeCode.Decimal;
+
+        return from == to
+               || to.IsAssignableFrom(from) // implicit reference and boxing conversions
+               || from.IsAssignableFrom(to) // explicit reference and unboxing conversions
+               || from.IsInterface && !IsSealedClass(to)
+               || to.IsInterface && !from.IsSealed
+               || from.IsArray && (to.IsArray || to.IsInterface)
+               || IsDelegate(from) && IsDelegate(to)
+               || IsNumericOrEnum(from) && IsNumericOrEnum(to) // nullable conversions, always null
+               || ContainsTupleType(from)
+               || ContainsTupleType(to);
+    }
+
+    private bool ContainsTupleType(Type type) =>
+        _typeToCSharpConverter.ShouldUseTupleType(type)
+        || type.HasElementType && ContainsTupleType(type.GetElementType()!)
+        || type.IsGenericType && type.GetGenericArguments().Any(ContainsTupleType);
 }

@@ -26,9 +26,14 @@ internal record CqlToolkitServices(
     IServiceScope ServiceScope,
     LibraryVisitor LibraryVisitor) : IDisposable
 {
-    private static readonly (CqlModel CqlModel, ModelInfo ModelInfo)[] AllMappedModelsInOrder = [
-        (CqlModel.ElmR1, Models.ElmR1),
-        (CqlModel.Fhir401, Models.Fhir401)];
+    // A model info is only deserialized when a configuration selects it.
+    private static readonly (CqlModel CqlModel, Func<ModelInfo> GetModelInfo)[] AllMappedModelsInOrder = [
+        (CqlModel.ElmR1, () => Models.ElmR1),
+        (CqlModel.Fhir401, () => Models.Fhir401),
+        (CqlModel.USCore311, () => Models.USCore311),
+        (CqlModel.QICore411, () => Models.QICore411),
+        (CqlModel.USCore610, () => Models.USCore610),
+        (CqlModel.QICore600, () => Models.QICore600)];
 
     /// <summary>
     /// Creates an instance of <see cref="CqlToolkitServices"/>.
@@ -93,15 +98,72 @@ internal record CqlToolkitServices(
 
         Action<IModelProvider> ConfigureModelProvider()
         {
-            var modelInfos = AllMappedModelsInOrder
-                             .SelectWhereNotNull(t => config.Models.Contains(t.CqlModel) ? t.ModelInfo : null)
-                             .Concat(config.ModelInfos);
+            var modelInfos = InDependencyOrder(
+                AllMappedModelsInOrder
+                    .SelectWhereNotNull(t => config.Models.Contains(t.CqlModel) ? t.GetModelInfo() : null)
+                    .Concat(config.ModelInfos)
+                    .Distinct()
+                    .ToList());
+
+            // The provider keys a model by url and version, so a second copy of one model, such as a model info
+            // loaded from a file for a model also selected through Models, cannot be added.
+            var duplicateModel = modelInfos
+                                 .GroupBy(m => (m.url, m.version))
+                                 .FirstOrDefault(g => g.Count() > 1);
+            if (duplicateModel is not null)
+            {
+                var first = duplicateModel.First();
+                throw new ArgumentException(
+                    $"Model {first.name} ({first.url}) version '{first.version}' is configured more than once. " +
+                    "Select each model once, either through Models or through ModelInfos.",
+                    nameof(config));
+            }
+
+            // A type is identified by its model's url and its name, without the model's version, so the
+            // translator can only resolve types when each model url is configured in a single version.
+            var multiVersionModel = modelInfos
+                                    .GroupBy(m => m.url)
+                                    .FirstOrDefault(g => g.Select(m => m.version).Distinct().Count() > 1);
+            if (multiVersionModel is not null)
+            {
+                var first = multiVersionModel.First();
+                var versions = string.Join(", ", multiVersionModel.Select(m => $"'{m.version}'").Distinct());
+                throw new ArgumentException(
+                    $"Model {first.name} ({multiVersionModel.Key}) is selected in more than one version ({versions}). " +
+                    "Select one version of each model per toolkit, and translate libraries using another version with a separate toolkit.",
+                    nameof(config));
+            }
+
             return modelProvider =>
             {
                 foreach (var modelInfo in modelInfos)
                     modelProvider.Add(modelInfo);
             };
         }
+    }
+
+    /// <summary>
+    /// Orders model infos so that each comes after the models it declares in <c>requiredModelInfo</c>, because the
+    /// model provider refuses a model whose required models were not added before it. Models keep their given order
+    /// otherwise. A required model that is not in the list, or a cycle, is left for the provider to report.
+    /// </summary>
+    internal static List<ModelInfo> InDependencyOrder(IReadOnlyList<ModelInfo> modelInfos)
+    {
+        var ordered = new List<ModelInfo>(modelInfos.Count);
+        var remaining = modelInfos.ToList();
+        while (remaining.Count > 0)
+        {
+            var next = remaining.FirstOrDefault(model => (model.requiredModelInfo ?? [])
+                                                    .All(required => !remaining.Any(other => other != model && Satisfies(other, required))))
+                       ?? remaining[0];
+            remaining.Remove(next);
+            ordered.Add(next);
+        }
+
+        return ordered;
+
+        static bool Satisfies(ModelInfo model, ModelSpecifier required) =>
+            model.name == required.name && (required.version is null || model.version == required.version);
     }
 
     /// <summary>

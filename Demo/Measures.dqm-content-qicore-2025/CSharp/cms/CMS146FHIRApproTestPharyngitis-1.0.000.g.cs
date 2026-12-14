@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS146FHIRApproTestPharyngitis", "1.0.000")]
 public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISingleton<CMS146FHIRApproTestPharyngitis_1_0_000>
 {
@@ -311,20 +311,23 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
                 IEnumerable<Medication> m_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
                 bool? n_(Medication M) {
-                    object p_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                    object q_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                    IEnumerable<string> r_ = context.Operators.Split((string)q_, "/");
-                    string s_ = context.Operators.Last<string>(r_);
-                    bool? t_ = context.Operators.Equal(p_, s_);
-                    CodeableConcept u_ = M?.Code;
-                    CqlConcept v_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, u_);
-                    CqlValueSet w_ = this.Antibiotic_Medications_for_Pharyngitis(context);
-                    bool? x_ = context.Operators.ConceptInValueSet(v_, w_);
-                    bool? y_ = context.Operators.And(t_, x_);
-                    return y_;
+                    Id p_ = M?.IdElement;
+                    string q_ = p_?.Value;
+                    DataType r_ = MR?.Medication;
+                    FhirString t_ = r_ is ResourceReference s_ ? s_.ReferenceElement : null;
+                    string u_ = t_?.Value;
+                    IEnumerable<string> v_ = context.Operators.Split(u_, "/");
+                    string w_ = context.Operators.Last<string>(v_);
+                    bool? x_ = context.Operators.Equal(q_, w_);
+                    CodeableConcept y_ = M?.Code;
+                    CqlConcept z_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, y_);
+                    CqlValueSet aa_ = this.Antibiotic_Medications_for_Pharyngitis(context);
+                    bool? ab_ = context.Operators.ConceptInValueSet(z_, aa_);
+                    bool? ac_ = context.Operators.And(x_, ab_);
+                    return ac_;
                 }
 
-                bool? o_ = context.Operators.WhereAny<Medication>(m_, n_);
+                bool? o_ = context.Operators.AnyRelated<Medication>(m_, n_);
                 return o_;
             }
 
@@ -335,22 +338,22 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
             IEnumerable<MedicationRequest> j_ = Status_1_15_000.Instance.isMedicationOrder(context, i_);
 
             bool? k_(MedicationRequest AntibioticOrdered) {
-                Period z_ = EDOrAmbulatoryVisit?.Period;
-                CqlInterval<CqlDateTime> aa_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, z_);
-                CqlInterval<CqlDateTime> ab_ = QICoreCommon_4_0_000.Instance.toInterval(context, aa_);
-                CqlDateTime ac_ = context.Operators.Start(ab_);
-                FhirDateTime ad_ = AntibioticOrdered?.AuthoredOnElement;
-                CqlDateTime ae_ = context.Operators.Convert<CqlDateTime>(ad_);
-                CqlQuantity af_ = context.Operators.Quantity(3m, "days");
-                CqlDateTime ag_ = context.Operators.Subtract(ae_, af_);
-                CqlInterval<CqlDateTime> ah_ = context.Operators.Interval(ag_, ae_, true, true);
-                bool? ai_ = context.Operators.In<CqlDateTime>(ac_, ah_, "day");
-                bool? aj_ = context.Operators.Not((bool?)(ae_ is null));
-                bool? ak_ = context.Operators.And(ai_, aj_);
-                return ak_;
+                Period ad_ = EDOrAmbulatoryVisit?.Period;
+                CqlInterval<CqlDateTime> ae_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ad_);
+                CqlInterval<CqlDateTime> af_ = QICoreCommon_4_0_000.Instance.toInterval(context, ae_);
+                CqlDateTime ag_ = context.Operators.Start(af_);
+                FhirDateTime ah_ = AntibioticOrdered?.AuthoredOnElement;
+                CqlDateTime ai_ = context.Operators.Convert<CqlDateTime>(ah_);
+                CqlQuantity aj_ = context.Operators.Quantity(3m, "days");
+                CqlDateTime ak_ = context.Operators.Subtract(ai_, aj_);
+                CqlInterval<CqlDateTime> al_ = context.Operators.Interval(ak_, ai_, true, true);
+                bool? am_ = context.Operators.In<CqlDateTime>(ag_, al_, "day");
+                bool? an_ = context.Operators.Not((bool?)(ai_ is null));
+                bool? ao_ = context.Operators.And(am_, an_);
+                return ao_;
             }
 
-            bool? l_ = context.Operators.WhereAny<MedicationRequest>(j_, k_);
+            bool? l_ = context.Operators.AnyRelated<MedicationRequest>(j_, k_);
             return l_;
         }
 
@@ -372,7 +375,7 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
         CqlValueSet c_ = this.Acute_Tonsillitis(context);
         IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
         IEnumerable<Condition> e_ = context.Operators.Union<Condition>(b_, d_);
-        Condition f_(Condition X) => X as Condition;
+        Condition f_(Condition X) => X;
         IEnumerable<Condition> g_ = context.Operators.Select<Condition, Condition>(e_, f_);
         IEnumerable<Condition> h_ = Status_1_15_000.Instance.verified(context, g_);
         return h_;
@@ -488,10 +491,10 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
         IEnumerable<Encounter> b_ = this.Encounter_With_Pharyngitis_or_Tonsillitis_With_Antibiotic(context);
         CqlValueSet c_ = this.Comorbid_Conditions_for_Respiratory_Conditions(context);
         IEnumerable<Condition> d_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, c_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        Condition e_(Condition X) => X as Condition;
+        Condition e_(Condition X) => X;
         IEnumerable<Condition> f_ = context.Operators.Select<Condition, Condition>(d_, e_);
         IEnumerable<Condition> g_ = Status_1_15_000.Instance.verified(context, f_);
-        Condition h_(Condition X) => X as Condition;
+        Condition h_(Condition X) => X;
         IEnumerable<Condition> i_ = context.Operators.Select<Condition, Condition>(g_, h_);
         IEnumerable<Encounter> j_ = Antibiotic_1_11_000.Instance.Encounter_with_Comorbid_Condition_History(context, b_, i_);
         IEnumerable<Encounter> k_ = context.Operators.Union<Encounter>(a_, j_);
@@ -501,20 +504,23 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
             IEnumerable<Medication> ad_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? ae_(Medication M) {
-                object ag_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ah_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> ai_ = context.Operators.Split((string)ah_, "/");
-                string aj_ = context.Operators.Last<string>(ai_);
-                bool? ak_ = context.Operators.Equal(ag_, aj_);
-                CodeableConcept al_ = M?.Code;
-                CqlConcept am_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, al_);
-                CqlValueSet an_ = this.Antibiotic_Medications_for_Pharyngitis(context);
-                bool? ao_ = context.Operators.ConceptInValueSet(am_, an_);
-                bool? ap_ = context.Operators.And(ak_, ao_);
-                return ap_;
+                Id ag_ = M?.IdElement;
+                string ah_ = ag_?.Value;
+                DataType ai_ = MR?.Medication;
+                FhirString ak_ = ai_ is ResourceReference aj_ ? aj_.ReferenceElement : null;
+                string al_ = ak_?.Value;
+                IEnumerable<string> am_ = context.Operators.Split(al_, "/");
+                string an_ = context.Operators.Last<string>(am_);
+                bool? ao_ = context.Operators.Equal(ah_, an_);
+                CodeableConcept ap_ = M?.Code;
+                CqlConcept aq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ap_);
+                CqlValueSet ar_ = this.Antibiotic_Medications_for_Pharyngitis(context);
+                bool? as_ = context.Operators.ConceptInValueSet(aq_, ar_);
+                bool? at_ = context.Operators.And(ao_, as_);
+                return at_;
             }
 
-            bool? af_ = context.Operators.WhereAny<Medication>(ad_, ae_);
+            bool? af_ = context.Operators.AnyRelated<Medication>(ad_, ae_);
             return af_;
         }
 
@@ -526,10 +532,10 @@ public partial class CMS146FHIRApproTestPharyngitis_1_0_000 : ILibrary, ISinglet
         IEnumerable<Encounter> s_ = Antibiotic_1_11_000.Instance.Encounter_with_Antibiotic_Medication_History(context, b_, r_);
         CqlValueSet t_ = this.Competing_Conditions_for_Respiratory_Conditions(context);
         IEnumerable<Condition> u_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, t_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-        Condition v_(Condition X) => X as Condition;
+        Condition v_(Condition X) => X;
         IEnumerable<Condition> w_ = context.Operators.Select<Condition, Condition>(u_, v_);
         IEnumerable<Condition> x_ = Status_1_15_000.Instance.verified(context, w_);
-        Condition y_(Condition X) => X as Condition;
+        Condition y_(Condition X) => X;
         IEnumerable<Condition> z_ = context.Operators.Select<Condition, Condition>(x_, y_);
         IEnumerable<Encounter> aa_ = Antibiotic_1_11_000.Instance.Encounter_with_Competing_Diagnosis_History(context, b_, z_);
         IEnumerable<Encounter> ab_ = context.Operators.Union<Encounter>(s_, aa_);

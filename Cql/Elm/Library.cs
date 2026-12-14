@@ -46,6 +46,27 @@ public partial class Library
         EqualityComparerFactory.For<Library>.CreateByKey(lib => lib.VersionedLibraryIdentifier);
 
     internal string? OriginalFilePath { get; private set; }
+
+    /// <summary>
+    /// The UTF-8 JSON this library was loaded from, when it was loaded from a file. Consumers that need
+    /// the content of the file rather than of the object graph use this in preference to
+    /// <see cref="SerializeToJson"/>. Serializing costs less once the serializer's metadata is built, but
+    /// re-formatting this saves building that metadata in a process that serializes nothing else.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// This is the JSON as it was on disk apart from its line endings, which are normalized to LF so the
+    /// same file produces the same bytes however it was checked out. Line endings between JSON tokens are
+    /// insignificant, and a CR inside a string literal is escaped rather than literal, so the content is
+    /// unchanged.
+    /// </para>
+    /// <para>
+    /// It is not identical to what <see cref="SerializeToJson"/> produces: serialization omits empty
+    /// collections, writes defaulted properties such as <c>accessLevel</c> explicitly, and carries the
+    /// legacy-construct corrections applied while reading.
+    /// </para>
+    /// </remarks>
+    internal byte[]? SourceJsonUtf8 { get; set; }
 }
 
 internal class LibraryByVersionedIdentifierHashSet : HashSet<Library>

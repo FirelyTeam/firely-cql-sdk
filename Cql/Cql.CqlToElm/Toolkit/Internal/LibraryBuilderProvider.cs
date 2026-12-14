@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Collections.Immutable;
 using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CqlToElm.Toolkit.Internal;
@@ -25,6 +26,20 @@ internal sealed class LibraryBuilderProvider(
 
     public CqlToolkitArtifactsById.Builder CqlToolkitArtifactsByIdBuilder { get; set; } = cqlToolkitArtifactsByIdBuilder;
 
+    /// <summary>
+    /// The ELM libraries that resolve an include when the toolkit holds no CQL for it.
+    /// </summary>
+    public ImmutableDictionary<CqlVersionedLibraryIdentifier, ElmLibrary> ReferenceLibrariesById { get; set; } =
+        ImmutableDictionary<CqlVersionedLibraryIdentifier, ElmLibrary>.Empty;
+
+    private readonly Dictionary<CqlVersionedLibraryIdentifier, LibraryBuilder> _referenceBuildersById = [];
+
+    /// <summary>
+    /// The libraries whose CQL is being parsed, outermost first. Parsing a library resolves its includes, so a library on
+    /// this chain that is resolved again is included by itself or by a library it includes, which CQL does not allow.
+    /// </summary>
+    private readonly List<CqlVersionedLibraryIdentifier> _librariesBeingParsed = [];
+
     bool ILibraryProvider.TryResolveLibrary(
         string libraryName,
         string? version,
@@ -40,7 +55,7 @@ internal sealed class LibraryBuilderProvider(
         libraryBuilder = null;
 
         if (!CqlToolkitArtifactsByIdBuilder.TryGetValue(libVer, out var elmTranslation))
-            return false;
+            return TryResolveReferenceLibrary(libVer, out libraryBuilder, out error);
 
         if (elmTranslation.LibraryBuilder is { } lb)
         {
@@ -49,16 +64,80 @@ internal sealed class LibraryBuilderProvider(
         }
 
         Debug.Assert(CqlToElmTranslatorServices is not null);
-        if (CqlToElmTranslatorServices is not null)
+        if (CqlToElmTranslatorServices is null)
+            return false;
+
+        // The builder of a library is stored once its CQL is parsed, and parsing it resolves its includes. A library
+        // resolved while its own CQL is being parsed is on a cycle of includes, which CQL does not allow, and parsing it
+        // again would resolve the same includes again, without end.
+        var cycleStart = _librariesBeingParsed.IndexOf(libVer);
+        if (cycleStart >= 0)
         {
-            var logger = CqlToElmTranslatorServices.LoggerFactory.CreateLogger<LibraryBuilderProvider>();
-            logger.LogInformation("Parsing CQL for {id}", libVer);
-            libraryBuilder = CqlToElmTranslatorServices.CqlToElmConverter.GetBuilder(CqlToElmTranslatorServices.LibraryVisitor, elmTranslation.SourceCqlLibrary.Cql);
-            CqlToolkitArtifactsByIdBuilder[libVer] = elmTranslation with { LibraryBuilder = libraryBuilder };
-            return true;
+            error = DescribeIncludeCycle(_librariesBeingParsed.Skip(cycleStart).ToList());
+            return false;
         }
 
+        var logger = CqlToElmTranslatorServices.LoggerFactory.CreateLogger<LibraryBuilderProvider>();
+        logger.LogInformation("Parsing CQL for {id}", libVer);
+        _librariesBeingParsed.Add(libVer);
+        try
+        {
+            libraryBuilder = CqlToElmTranslatorServices.CqlToElmConverter.GetBuilder(CqlToElmTranslatorServices.LibraryVisitor, elmTranslation.SourceCqlLibrary.Cql);
+        }
+        finally
+        {
+            _librariesBeingParsed.RemoveAt(_librariesBeingParsed.Count - 1);
+        }
 
-        return false;
+        CqlToolkitArtifactsByIdBuilder[libVer] = elmTranslation with { LibraryBuilder = libraryBuilder };
+        return true;
+    }
+
+    // The error for a cycle of includes, which names each library along it, the first repeated at the end. Where the cycle
+    // is met depends on the library the translation starts from, so the cycle is reported from the library that sorts
+    // first, and the error reads the same wherever it is met. The libraries are sorted by identifier and then by version,
+    // not by their formatted name, which can be the same for two libraries: "A-1.0.0" without a version, and A version '1.0.0'.
+    private string DescribeIncludeCycle(IReadOnlyList<CqlVersionedLibraryIdentifier> cycle)
+    {
+        var start = cycle
+            .Select((library, index) => (Library: library, Index: index))
+            .OrderBy(entry => entry.Library.Identifier)
+            .ThenBy(entry => entry.Library.Version)
+            .First()
+            .Index;
+        var fromStart = cycle.Skip(start).Concat(cycle.Take(start)).Select(DescribeLibrary).ToList();
+        var messaging = CqlToElmTranslatorServices!.ServiceProvider.GetRequiredService<MessageProvider>();
+        return messaging.UnableToResolveLibraryOnIncludeCycle(fromStart[0], fromStart.Append(fromStart[0]));
+    }
+
+    // A library as the messages name one: "A version '1.0.0'", or "A" when it declares no version.
+    private static string DescribeLibrary(CqlVersionedLibraryIdentifier libVer) =>
+        libVer.Version is { } version ? $"{libVer.Identifier} version '{version}'" : libVer.Identifier.ToString();
+
+    private bool TryResolveReferenceLibrary(
+        CqlVersionedLibraryIdentifier libVer,
+        [NotNullWhen(true)] out LibraryBuilder? libraryBuilder,
+        out string? error)
+    {
+        error = null;
+        if (_referenceBuildersById.TryGetValue(libVer, out libraryBuilder))
+            return true;
+
+        if (!ReferenceLibrariesById.TryGetValue(libVer, out var elmLibrary) || CqlToElmTranslatorServices is null)
+            return false;
+
+        var logger = CqlToElmTranslatorServices.LoggerFactory.CreateLogger<LibraryBuilderProvider>();
+        logger.LogInformation("Resolving {id} from its ELM", libVer);
+        var builder = CqlToElmTranslatorServices.LibraryVisitor.CreateReferenceBuilder(elmLibrary, out var conflictingNames);
+        if (conflictingNames.Count > 0)
+        {
+            var messaging = CqlToElmTranslatorServices.ServiceProvider.GetRequiredService<MessageProvider>();
+            error = messaging.UnableToResolveReferenceLibrary(libVer.Identifier.ToString(), libVer.Version?.ToString(), conflictingNames);
+            return false;
+        }
+
+        libraryBuilder = builder;
+        _referenceBuildersById[libVer] = libraryBuilder;
+        return true;
     }
 }

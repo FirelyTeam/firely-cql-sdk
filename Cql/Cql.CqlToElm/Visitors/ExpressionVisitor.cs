@@ -35,6 +35,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         private string NextId() => LibraryBuilder.NextId();
 
+        /// <summary>
+        /// A construct without a translation becomes a <see cref="Null"/> of type Any that carries an error
+        /// naming the construct, so translation continues and the gap is reported.
+        /// </summary>
+        protected override Expression UnhandledRule(Antlr4.Runtime.ParserRuleContext context) =>
+            new Null()
+                .AddError(MessagingProvider.ConstructNotImplemented(RuleName(context), SourceText(context)))
+                .WithLocator(context.Locator())
+                .WithResultType(SystemTypes.AnyType);
+
 
         // 'Interval' ('['|'(') expression ',' expression (']'|')')
         // TODO: make a system function & validate it
@@ -60,7 +70,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var high = Visit(expressions[1]);
 
             // When enabled, allow Interval<Any> to be created for Interval[null, null].
-            // This is normally disabled.
             if ((CqlToElmOptions.AllowNullIntervals ?? false)
                 && low is Null
                 && low.resultTypeSpecifier == SystemTypes.AnyType
@@ -122,30 +131,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithResultType((typeSpecifier ?? SystemTypes.AnyType).ToListType());
             else
             {
-                var nonNullElements = elements
-                    .Except(elements
-                        .OfType<Null>()
-                        .Where(@null => @null.resultTypeSpecifier == SystemTypes.AnyType))
-                    .ToArray();
-                var distinctTypes = nonNullElements
-                    .Select(ele => ele.resultTypeSpecifier)
-                    .Distinct()
-                    .ToArray();
                 var typedElements = new Expression[elements.Length];
-                TypeSpecifier elementType = SystemTypes.AnyType;
-                if (distinctTypes.Length == 1)
+                // A declared element type governs; otherwise the elements are unified pairwise like the
+                // branches of a conditional, except that elements with no common type make a List<Any>
+                // rather than a list of a choice, as the reference translator does.
+                var elementType = typeSpecifier ?? SystemTypes.AnyType;
+                if (typeSpecifier is null)
                 {
-                    elementType = distinctTypes[0];
-                }
-                else
-                {
-                    var numericTypes = distinctTypes
-                        .OfType<NamedTypeSpecifier>()
-                        .Where(NumericTypeSpecifierComparer.IsNumeric)
-                        .ToArray();
-                    if (numericTypes.Length > 0 && numericTypes.Length == distinctTypes.Length)
+                    foreach (var candidate in elements.Select(ele => ele.resultTypeSpecifier).Distinct())
                     {
-                        elementType = numericTypes.Max(NumericTypeSpecifierComparer.Default)!;
+                        var common = CoercionProvider.FindCompatibleType(elementType, candidate);
+                        if (common is ChoiceTypeSpecifier && common != elementType && common != candidate)
+                        {
+                            elementType = SystemTypes.AnyType;
+                            break;
+                        }
+                        elementType = common;
                     }
                 }
 
@@ -157,7 +158,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         typedElements[i] = result.Result;
                     else
                     {
-                        typedElements[i] = ei.AddError($"Expected an expression of type '{elementType}', but found an expression of type '{ei.resultTypeSpecifier}'.");
+                        typedElements[i] = ei.AddError(MessagingProvider.TypeFoundIsNotExpected(ei.resultTypeSpecifier, elementType));
                     }
                 }
 
@@ -174,34 +175,41 @@ namespace Hl7.Cql.CqlToElm.Visitors
         //  '[' (contextIdentifier '->')? namedTypeSpecifier (':' (codePath codeComparator)? terminology)? ']'
         public override Expression VisitRetrieve([Antlr4.Runtime.Misc.NotNull] cqlParser.RetrieveContext context)
         {
-            var contextName = context.contextIdentifier()?.GetText();
+            var contextExpression = context.contextIdentifier() is { } contextIdentifier
+                ? Visit(contextIdentifier.qualifiedIdentifierExpression())
+                : null;
             var codePath = context.codePath()?.GetText();
             var codeComparator = context.codeComparator()?.GetText();
             var contextTerm = context.terminology();
             var terminology = contextTerm is null ? null : Visit(contextTerm);
             var type = (NamedTypeSpecifier)TypeSpecifierVisitor.Visit(context.namedTypeSpecifier());
 
-            var contextExpressionRef = contextName switch
+            if (terminology is not null)
             {
-                { } => new ExpressionRef { name = contextName },
-                _ => null
-            };
-
-            if (terminology is CodeRef)
-            {
-                codeComparator = "~";
-                codePath = "code";
-                terminology = new ToList
+                // Both are written into the ELM so that a consumer without the model information can
+                // process the retrieve: a list or a vocabulary (value set, code system) matches with
+                // `in`, a code or a concept with `~`, as in the reference translator.
+                codePath ??= ModelProvider.GetPrimaryCodePath(type);
+                var terminologyType = terminology.resultTypeSpecifier;
+                if (terminologyType is ListTypeSpecifier
+                    || terminologyType == SystemTypes.ValueSetType
+                    || terminologyType == SystemTypes.CodeSystemType)
+                    codeComparator ??= "in";
+                else
                 {
-                    operand = terminology
-                };
+                    codeComparator ??= "~";
+                    terminology = new ToList
+                    {
+                        operand = terminology
+                    };
+                }
             }
 
             var retrieve = new Retrieve
             {
                 dataType = type.name,
                 templateId = ModelProvider.GetDefaultProfileUriForType(type),
-                context = contextExpressionRef,
+                context = contextExpression,
                 codeComparator = codeComparator,
                 codes = terminology,
                 codeProperty = codePath,
@@ -219,18 +227,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return Visit(qie);
         }
 
-
-        protected Expression ErrorMessage(string message, string locator)
-        {
-            return new Message()
-            {
-                message = ElmFactory.Literal(message),
-                source = new Null().WithResultType(SystemTypes.AnyType)
-            }
-            .AddError(message)
-            .WithLocator(locator)
-            .WithResultType(SystemTypes.AnyType);
-        }
 
         private Expression VisitBinaryWithPrecision(OverloadedFunctionDef systemFunction,
             Antlr4.Runtime.ParserRuleContext context,
@@ -296,15 +292,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return null;
                 else return ElmFactory.Literal(name);
             }
-        }
-
-        private enum ListElementPromotion
-        {
-            None,
-            Integer,
-            Long,
-            Decimal,
-            Quantity
         }
     }
 }

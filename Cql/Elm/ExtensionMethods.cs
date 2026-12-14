@@ -46,14 +46,6 @@ namespace Hl7.Cql.Elm
         }
 
         /// <summary>
-        /// Determines whether a given symbol is visible for the kind of access given in <paramref name="access"/>.
-        /// </summary>
-        internal static bool IsVisible(this IDefinitionElement symbol, AccessModifier access)
-        {
-            return access >= symbol.Access;
-        }
-
-        /// <summary>
         /// Retrieves all error nodes in the ELM tree rooted in <paramref name="root"/>.
         /// </summary>
         public static CqlToElmError[] GetErrors(this Element root)
@@ -102,8 +94,15 @@ namespace Hl7.Cql.Elm
         /// <summary>
         /// Adds an error to the given node.
         /// </summary>
+        /// <remarks>
+        /// An error without a source position takes the position of <paramref name="node"/>'s locator. When the node
+        /// has no locator yet, the error takes the position once one is set (see <c>Initializers.WithLocator</c>).
+        /// </remarks>
         public static T AddError<T>(this T node, CqlToElmError error) where T : Element
         {
+            if (!error.HasPosition())
+                error.TrySetPosition(node.locator);
+
             node.annotation = node.annotation is { } annotations
                 ? annotations.Append(error).ToArray()
                 : new[] { error };

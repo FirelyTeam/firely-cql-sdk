@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("CMS137FHIRSUDTxInitEngagement", "1.0.000")]
 public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleton<CMS137FHIRSUDTxInitEngagement_1_0_000>
 {
@@ -165,7 +165,7 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         bool? b_(Encounter ValidEncounters) {
             CqlValueSet j_ = this.Substance_Use_Disorder(context);
             IEnumerable<Condition> k_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-condition-encounter-diagnosis"));
-            Condition l_(Condition X) => X as Condition;
+            Condition l_(Condition X) => X;
             IEnumerable<Condition> m_ = context.Operators.Select<Condition, Condition>(k_, l_);
             IEnumerable<Condition> n_ = Status_1_15_000.Instance.verified(context, m_);
 
@@ -186,7 +186,7 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
                 return ac_;
             }
 
-            bool? p_ = context.Operators.WhereAny<Condition>(n_, o_);
+            bool? p_ = context.Operators.AnyRelated<Condition>(n_, o_);
             return p_;
         }
 
@@ -399,20 +399,23 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> dd_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? de_(Medication M) {
-                object dg_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object dh_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> di_ = context.Operators.Split((string)dh_, "/");
-                string dj_ = context.Operators.Last<string>(di_);
-                bool? dk_ = context.Operators.Equal(dg_, dj_);
-                CodeableConcept dl_ = M?.Code;
-                CqlConcept dm_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, dl_);
-                CqlValueSet dn_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
-                bool? do_ = context.Operators.ConceptInValueSet(dm_, dn_);
-                bool? dp_ = context.Operators.And(dk_, do_);
-                return dp_;
+                Id dg_ = M?.IdElement;
+                string dh_ = dg_?.Value;
+                DataType di_ = MR?.Medication;
+                FhirString dk_ = di_ is ResourceReference dj_ ? dj_.ReferenceElement : null;
+                string dl_ = dk_?.Value;
+                IEnumerable<string> dm_ = context.Operators.Split(dl_, "/");
+                string dn_ = context.Operators.Last<string>(dm_);
+                bool? do_ = context.Operators.Equal(dh_, dn_);
+                CodeableConcept dp_ = M?.Code;
+                CqlConcept dq_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, dp_);
+                CqlValueSet dr_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
+                bool? ds_ = context.Operators.ConceptInValueSet(dq_, dr_);
+                bool? dt_ = context.Operators.And(do_, ds_);
+                return dt_;
             }
 
-            bool? df_ = context.Operators.WhereAny<Medication>(dd_, de_);
+            bool? df_ = context.Operators.AnyRelated<Medication>(dd_, de_);
             return df_;
         }
 
@@ -422,24 +425,27 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> ab_ = context.Operators.Union<MedicationRequest>(y_, aa_);
 
         bool? ac_(MedicationRequest MR) {
-            IEnumerable<Medication> dq_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> du_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? dr_(Medication M) {
-                object dt_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object du_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> dv_ = context.Operators.Split((string)du_, "/");
-                string dw_ = context.Operators.Last<string>(dv_);
-                bool? dx_ = context.Operators.Equal(dt_, dw_);
-                CodeableConcept dy_ = M?.Code;
-                CqlConcept dz_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, dy_);
-                CqlValueSet ea_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
-                bool? eb_ = context.Operators.ConceptInValueSet(dz_, ea_);
-                bool? ec_ = context.Operators.And(dx_, eb_);
-                return ec_;
+            bool? dv_(Medication M) {
+                Id dx_ = M?.IdElement;
+                string dy_ = dx_?.Value;
+                DataType dz_ = MR?.Medication;
+                FhirString eb_ = dz_ is ResourceReference ea_ ? ea_.ReferenceElement : null;
+                string ec_ = eb_?.Value;
+                IEnumerable<string> ed_ = context.Operators.Split(ec_, "/");
+                string ee_ = context.Operators.Last<string>(ed_);
+                bool? ef_ = context.Operators.Equal(dy_, ee_);
+                CodeableConcept eg_ = M?.Code;
+                CqlConcept eh_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, eg_);
+                CqlValueSet ei_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
+                bool? ej_ = context.Operators.ConceptInValueSet(eh_, ei_);
+                bool? ek_ = context.Operators.And(ef_, ej_);
+                return ek_;
             }
 
-            bool? ds_ = context.Operators.WhereAny<Medication>(dq_, dr_);
-            return ds_;
+            bool? dw_ = context.Operators.AnyRelated<Medication>(du_, dv_);
+            return dw_;
         }
 
         IEnumerable<MedicationRequest> ad_ = context.Operators.Where<MedicationRequest>(w_, ac_);
@@ -450,35 +456,35 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> ai_ = Status_1_15_000.Instance.isMedicationOrder(context, ah_);
 
         bool? aj_(MedicationRequest SUDMedication) {
-            Encounter ed_ = this.First_SUD_Episode_During_Measurement_Period(context);
-            Encounter[] ee_ = [
-                ed_,
+            Encounter el_ = this.First_SUD_Episode_During_Measurement_Period(context);
+            Encounter[] em_ = [
+                el_,
             ];
 
-            bool? ef_(Encounter FirstSUDEpisode) {
-                FhirDateTime eh_ = SUDMedication?.AuthoredOnElement;
-                CqlDateTime ei_ = context.Operators.Convert<CqlDateTime>(eh_);
-                Period ej_ = FirstSUDEpisode?.Period;
-                CqlInterval<CqlDateTime> ek_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ej_);
-                CqlDateTime el_ = context.Operators.Start(ek_);
-                CqlDate em_ = context.Operators.DateFrom(el_);
-                CqlQuantity en_ = context.Operators.Quantity(60m, "days");
-                CqlDate eo_ = context.Operators.Subtract(em_, en_);
-                CqlDateTime ep_ = context.Operators.ConvertDateToDateTime(eo_);
-                CqlDateTime eq_ = context.Operators.ConvertDateToDateTime(em_);
-                CqlInterval<CqlDateTime> er_ = context.Operators.Interval(ep_, eq_, true, false);
-                bool? es_ = context.Operators.In<CqlDateTime>(ei_, er_, "day");
-                bool? et_ = context.Operators.Not((bool?)(em_ is null));
-                bool? eu_ = context.Operators.And(es_, et_);
-                return eu_;
+            bool? en_(Encounter FirstSUDEpisode) {
+                FhirDateTime ep_ = SUDMedication?.AuthoredOnElement;
+                CqlDateTime eq_ = context.Operators.Convert<CqlDateTime>(ep_);
+                Period er_ = FirstSUDEpisode?.Period;
+                CqlInterval<CqlDateTime> es_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, er_);
+                CqlDateTime et_ = context.Operators.Start(es_);
+                CqlDate eu_ = context.Operators.DateFrom(et_);
+                CqlQuantity ev_ = context.Operators.Quantity(60m, "days");
+                CqlDate ew_ = context.Operators.Subtract(eu_, ev_);
+                CqlDateTime ex_ = context.Operators.ConvertDateToDateTime(ew_);
+                CqlDateTime ey_ = context.Operators.ConvertDateToDateTime(eu_);
+                CqlInterval<CqlDateTime> ez_ = context.Operators.Interval(ex_, ey_, true, false);
+                bool? fa_ = context.Operators.In<CqlDateTime>(eq_, ez_, "day");
+                bool? fb_ = context.Operators.Not((bool?)(eu_ is null));
+                bool? fc_ = context.Operators.And(fa_, fb_);
+                return fc_;
             }
 
-            bool? eg_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)ee_, ef_);
-            return eg_;
+            bool? eo_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)em_, en_);
+            return eo_;
         }
 
         IEnumerable<MedicationRequest> ak_ = context.Operators.Where<MedicationRequest>(ai_, aj_);
-        IEnumerable<object> al_ = context.Operators.Union<object>(v_ as IEnumerable<object>, ak_ as IEnumerable<object>);
+        IEnumerable<object> al_ = context.Operators.Union<object>(v_, ak_ as IEnumerable<object>);
         return al_;
     }
 
@@ -605,47 +611,47 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
 
             bool? k_(Encounter FirstSUDEpisode) {
                 object m_;
-                object af_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
-                bool ah_ = ag_ is CqlDateTime;
-                if (ah_)
+                object ah_ = PsychosocialVisitProcedure is Procedure ag_ ? ag_.Performed : null;
+                object ai_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ah_);
+                bool aj_ = ai_ is CqlDateTime;
+                if (aj_)
                 {
-                    object ai_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                    object aj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ai_);
-                    m_ = aj_ as CqlDateTime;
+                    object al_ = PsychosocialVisitProcedure is Procedure ak_ ? ak_.Performed : null;
+                    object am_ = FHIRHelpers_4_4_000.Instance.ToValue(context, al_);
+                    m_ = am_ as CqlDateTime;
                 }
                 else
                 {
-                    object ak_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                    object al_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ak_);
-                    bool am_ = al_ is CqlQuantity;
-                    if (am_)
+                    object ao_ = PsychosocialVisitProcedure is Procedure an_ ? an_.Performed : null;
+                    object ap_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ao_);
+                    bool aq_ = ap_ is CqlQuantity;
+                    if (aq_)
                     {
-                        object an_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                        object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                        m_ = ao_ as CqlQuantity;
+                        object as_ = PsychosocialVisitProcedure is Procedure ar_ ? ar_.Performed : null;
+                        object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
+                        m_ = at_ as CqlQuantity;
                     }
                     else
                     {
-                        object ap_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                        object aq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ap_);
-                        bool ar_ = aq_ is CqlInterval<CqlDateTime>;
-                        if (ar_)
+                        object av_ = PsychosocialVisitProcedure is Procedure au_ ? au_.Performed : null;
+                        object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
+                        bool ax_ = aw_ is CqlInterval<CqlDateTime>;
+                        if (ax_)
                         {
-                            object as_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                            object at_ = FHIRHelpers_4_4_000.Instance.ToValue(context, as_);
-                            m_ = at_ as CqlInterval<CqlDateTime>;
+                            object az_ = PsychosocialVisitProcedure is Procedure ay_ ? ay_.Performed : null;
+                            object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                            m_ = ba_ as CqlInterval<CqlDateTime>;
                         }
                         else
                         {
-                            object au_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                            object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
-                            bool aw_ = av_ is CqlInterval<CqlQuantity>;
-                            if (aw_)
+                            object bc_ = PsychosocialVisitProcedure is Procedure bb_ ? bb_.Performed : null;
+                            object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
+                            bool be_ = bd_ is CqlInterval<CqlQuantity>;
+                            if (be_)
                             {
-                                object ax_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                                object ay_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ax_);
-                                m_ = ay_ as CqlInterval<CqlQuantity>;
+                                object bg_ = PsychosocialVisitProcedure is Procedure bf_ ? bf_.Performed : null;
+                                object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
+                                m_ = bh_ as CqlInterval<CqlQuantity>;
                             }
                             else
                             {
@@ -665,14 +671,14 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
                 CqlDate v_ = context.Operators.Add(t_, u_);
                 CqlInterval<CqlDate> w_ = context.Operators.Interval(t_, v_, true, false);
                 bool? x_ = context.Operators.In<CqlDate>(p_, w_, (string)default);
-                object y_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "id");
-                string z_ = context.Operators.LateBoundProperty<string>(y_, "value");
-                Id aa_ = FirstSUDEpisode?.IdElement;
-                string ab_ = aa_?.Value;
-                bool? ac_ = context.Operators.Equivalent(z_, ab_);
-                bool? ad_ = context.Operators.Not(ac_);
-                bool? ae_ = context.Operators.And(x_, ad_);
-                return ae_;
+                Id z_ = PsychosocialVisitProcedure is Resource y_ ? y_.IdElement : null;
+                string aa_ = z_?.Value;
+                Id ab_ = FirstSUDEpisode?.IdElement;
+                string ac_ = ab_?.Value;
+                bool? ad_ = context.Operators.Equivalent(aa_, ac_);
+                bool? ae_ = context.Operators.Not(ad_);
+                bool? af_ = context.Operators.And(x_, ae_);
+                return af_;
             }
 
             bool? l_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)j_, k_);
@@ -681,104 +687,104 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
 
 
         CqlDate c_(object PsychosocialVisitProcedure) {
-            object az_;
-            object bd_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-            object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
-            bool bf_ = be_ is CqlDateTime;
-            if (bf_)
+            object bi_;
+            object bn_ = PsychosocialVisitProcedure is Procedure bm_ ? bm_.Performed : null;
+            object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+            bool bp_ = bo_ is CqlDateTime;
+            if (bp_)
             {
-                object bg_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
-                az_ = bh_ as CqlDateTime;
+                object br_ = PsychosocialVisitProcedure is Procedure bq_ ? bq_.Performed : null;
+                object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
+                bi_ = bs_ as CqlDateTime;
             }
             else
             {
-                object bi_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
-                bool bk_ = bj_ is CqlQuantity;
-                if (bk_)
+                object bu_ = PsychosocialVisitProcedure is Procedure bt_ ? bt_.Performed : null;
+                object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
+                bool bw_ = bv_ is CqlQuantity;
+                if (bw_)
                 {
-                    object bl_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                    object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                    az_ = bm_ as CqlQuantity;
+                    object by_ = PsychosocialVisitProcedure is Procedure bx_ ? bx_.Performed : null;
+                    object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
+                    bi_ = bz_ as CqlQuantity;
                 }
                 else
                 {
-                    object bn_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                    object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
-                    bool bp_ = bo_ is CqlInterval<CqlDateTime>;
-                    if (bp_)
+                    object cb_ = PsychosocialVisitProcedure is Procedure ca_ ? ca_.Performed : null;
+                    object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
+                    bool cd_ = cc_ is CqlInterval<CqlDateTime>;
+                    if (cd_)
                     {
-                        object bq_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                        object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
-                        az_ = br_ as CqlInterval<CqlDateTime>;
+                        object cf_ = PsychosocialVisitProcedure is Procedure ce_ ? ce_.Performed : null;
+                        object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                        bi_ = cg_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        object bs_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                        object bt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bs_);
-                        bool bu_ = bt_ is CqlInterval<CqlQuantity>;
-                        if (bu_)
+                        object ci_ = PsychosocialVisitProcedure is Procedure ch_ ? ch_.Performed : null;
+                        object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+                        bool ck_ = cj_ is CqlInterval<CqlQuantity>;
+                        if (ck_)
                         {
-                            object bv_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitProcedure, "performed");
-                            object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
-                            az_ = bw_ as CqlInterval<CqlQuantity>;
+                            object cm_ = PsychosocialVisitProcedure is Procedure cl_ ? cl_.Performed : null;
+                            object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
+                            bi_ = cn_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
-                            az_ = null;
+                            bi_ = null;
                         }
                     }
                 }
             }
-            CqlInterval<CqlDateTime> ba_ = QICoreCommon_4_0_000.Instance.toInterval(context, az_);
-            CqlDateTime bb_ = context.Operators.Start(ba_);
-            CqlDate bc_ = context.Operators.DateFrom(bb_);
-            return bc_;
+            CqlInterval<CqlDateTime> bj_ = QICoreCommon_4_0_000.Instance.toInterval(context, bi_);
+            CqlDateTime bk_ = context.Operators.Start(bj_);
+            CqlDate bl_ = context.Operators.DateFrom(bk_);
+            return bl_;
         }
 
         IEnumerable<CqlDate> d_ = context.Operators.WhereSelect<object, CqlDate>(a_, b_, c_);
 
         bool? e_(object PsychosocialVisitEncounter) {
-            Encounter bx_ = this.First_SUD_Episode_During_Measurement_Period(context);
-            Encounter[] by_ = [
-                bx_,
+            Encounter co_ = this.First_SUD_Episode_During_Measurement_Period(context);
+            Encounter[] cp_ = [
+                co_,
             ];
 
-            bool? bz_(Encounter FirstSUDEpisode) {
-                object cb_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitEncounter, "period");
-                CqlInterval<CqlDateTime> cc_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cb_ as Period);
-                CqlDateTime cd_ = context.Operators.Start(cc_);
-                CqlDate ce_ = context.Operators.DateFrom(cd_);
-                Period cf_ = FirstSUDEpisode?.Period;
-                CqlInterval<CqlDateTime> cg_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cf_);
-                CqlDateTime ch_ = context.Operators.Start(cg_);
-                CqlDate ci_ = context.Operators.DateFrom(ch_);
-                CqlQuantity cj_ = context.Operators.Quantity(14m, "days");
-                CqlDate ck_ = context.Operators.Add(ci_, cj_);
-                CqlInterval<CqlDate> cl_ = context.Operators.Interval(ci_, ck_, true, false);
-                bool? cm_ = context.Operators.In<CqlDate>(ce_, cl_, (string)default);
-                object cn_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitEncounter, "id");
-                string co_ = context.Operators.LateBoundProperty<string>(cn_, "value");
-                Id cp_ = FirstSUDEpisode?.IdElement;
-                string cq_ = cp_?.Value;
-                bool? cr_ = context.Operators.Equivalent(co_, cq_);
-                bool? cs_ = context.Operators.Not(cr_);
-                bool? ct_ = context.Operators.And(cm_, cs_);
-                return ct_;
+            bool? cq_(Encounter FirstSUDEpisode) {
+                Period ct_ = PsychosocialVisitEncounter is Encounter cs_ ? cs_.Period : null;
+                CqlInterval<CqlDateTime> cu_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ct_);
+                CqlDateTime cv_ = context.Operators.Start(cu_);
+                CqlDate cw_ = context.Operators.DateFrom(cv_);
+                Period cx_ = FirstSUDEpisode?.Period;
+                CqlInterval<CqlDateTime> cy_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cx_);
+                CqlDateTime cz_ = context.Operators.Start(cy_);
+                CqlDate da_ = context.Operators.DateFrom(cz_);
+                CqlQuantity db_ = context.Operators.Quantity(14m, "days");
+                CqlDate dc_ = context.Operators.Add(da_, db_);
+                CqlInterval<CqlDate> dd_ = context.Operators.Interval(da_, dc_, true, false);
+                bool? de_ = context.Operators.In<CqlDate>(cw_, dd_, (string)default);
+                Id dg_ = PsychosocialVisitEncounter is Resource df_ ? df_.IdElement : null;
+                string dh_ = dg_?.Value;
+                Id di_ = FirstSUDEpisode?.IdElement;
+                string dj_ = di_?.Value;
+                bool? dk_ = context.Operators.Equivalent(dh_, dj_);
+                bool? dl_ = context.Operators.Not(dk_);
+                bool? dm_ = context.Operators.And(de_, dl_);
+                return dm_;
             }
 
-            bool? ca_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)by_, bz_);
-            return ca_;
+            bool? cr_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)cp_, cq_);
+            return cr_;
         }
 
 
         CqlDate f_(object PsychosocialVisitEncounter) {
-            object cu_ = context.Operators.LateBoundProperty<object>(PsychosocialVisitEncounter, "period");
-            CqlInterval<CqlDateTime> cv_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cu_ as Period);
-            CqlDateTime cw_ = context.Operators.Start(cv_);
-            CqlDate cx_ = context.Operators.DateFrom(cw_);
-            return cx_;
+            Period do_ = PsychosocialVisitEncounter is Encounter dn_ ? dn_.Period : null;
+            CqlInterval<CqlDateTime> dp_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, do_);
+            CqlDateTime dq_ = context.Operators.Start(dp_);
+            CqlDate dr_ = context.Operators.DateFrom(dq_);
+            return dr_;
         }
 
         IEnumerable<CqlDate> g_ = context.Operators.WhereSelect<object, CqlDate>(a_, e_, f_);
@@ -801,20 +807,23 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> aa_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? ab_(Medication M) {
-                object ad_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ae_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> af_ = context.Operators.Split((string)ae_, "/");
-                string ag_ = context.Operators.Last<string>(af_);
-                bool? ah_ = context.Operators.Equal(ad_, ag_);
-                CodeableConcept ai_ = M?.Code;
-                CqlConcept aj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ai_);
-                CqlValueSet ak_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
-                bool? al_ = context.Operators.ConceptInValueSet(aj_, ak_);
-                bool? am_ = context.Operators.And(ah_, al_);
-                return am_;
+                Id ad_ = M?.IdElement;
+                string ae_ = ad_?.Value;
+                DataType af_ = MR?.Medication;
+                FhirString ah_ = af_ is ResourceReference ag_ ? ag_.ReferenceElement : null;
+                string ai_ = ah_?.Value;
+                IEnumerable<string> aj_ = context.Operators.Split(ai_, "/");
+                string ak_ = context.Operators.Last<string>(aj_);
+                bool? al_ = context.Operators.Equal(ae_, ak_);
+                CodeableConcept am_ = M?.Code;
+                CqlConcept an_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, am_);
+                CqlValueSet ao_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
+                bool? ap_ = context.Operators.ConceptInValueSet(an_, ao_);
+                bool? aq_ = context.Operators.And(al_, ap_);
+                return aq_;
             }
 
-            bool? ac_ = context.Operators.WhereAny<Medication>(aa_, ab_);
+            bool? ac_ = context.Operators.AnyRelated<Medication>(aa_, ab_);
             return ac_;
         }
 
@@ -824,24 +833,27 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> f_ = context.Operators.Union<MedicationRequest>(c_, e_);
 
         bool? g_(MedicationRequest MR) {
-            IEnumerable<Medication> an_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> ar_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? ao_(Medication M) {
-                object aq_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object ar_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> as_ = context.Operators.Split((string)ar_, "/");
-                string at_ = context.Operators.Last<string>(as_);
-                bool? au_ = context.Operators.Equal(aq_, at_);
-                CodeableConcept av_ = M?.Code;
-                CqlConcept aw_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, av_);
-                CqlValueSet ax_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
-                bool? ay_ = context.Operators.ConceptInValueSet(aw_, ax_);
-                bool? az_ = context.Operators.And(au_, ay_);
-                return az_;
+            bool? as_(Medication M) {
+                Id au_ = M?.IdElement;
+                string av_ = au_?.Value;
+                DataType aw_ = MR?.Medication;
+                FhirString ay_ = aw_ is ResourceReference ax_ ? ax_.ReferenceElement : null;
+                string az_ = ay_?.Value;
+                IEnumerable<string> ba_ = context.Operators.Split(az_, "/");
+                string bb_ = context.Operators.Last<string>(ba_);
+                bool? bc_ = context.Operators.Equal(av_, bb_);
+                CodeableConcept bd_ = M?.Code;
+                CqlConcept be_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bd_);
+                CqlValueSet bf_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
+                bool? bg_ = context.Operators.ConceptInValueSet(be_, bf_);
+                bool? bh_ = context.Operators.And(bc_, bg_);
+                return bh_;
             }
 
-            bool? ap_ = context.Operators.WhereAny<Medication>(an_, ao_);
-            return ap_;
+            bool? at_ = context.Operators.AnyRelated<Medication>(ar_, as_);
+            return at_;
         }
 
         IEnumerable<MedicationRequest> h_ = context.Operators.Where<MedicationRequest>(a_, g_);
@@ -852,40 +864,40 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> m_ = Status_1_15_000.Instance.isMedicationOrder(context, l_);
 
         bool? n_(MedicationRequest SUDMedication) {
-            Encounter ba_ = this.First_SUD_Episode_During_Measurement_Period(context);
-            Encounter[] bb_ = [
-                ba_,
+            Encounter bi_ = this.First_SUD_Episode_During_Measurement_Period(context);
+            Encounter[] bj_ = [
+                bi_,
             ];
 
-            bool? bc_(Encounter FirstSUDEpisode) {
-                FhirDateTime be_ = SUDMedication?.AuthoredOnElement;
-                CqlDateTime bf_ = context.Operators.Convert<CqlDateTime>(be_);
-                CqlInterval<CqlDateTime> bg_ = QICoreCommon_4_0_000.Instance.toInterval(context, bf_);
-                CqlDateTime bh_ = context.Operators.Start(bg_);
-                CqlDate bi_ = context.Operators.DateFrom(bh_);
-                Period bj_ = FirstSUDEpisode?.Period;
-                CqlInterval<CqlDateTime> bk_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, bj_);
-                CqlDateTime bl_ = context.Operators.Start(bk_);
-                CqlDate bm_ = context.Operators.DateFrom(bl_);
-                CqlQuantity bn_ = context.Operators.Quantity(14m, "days");
-                CqlDate bo_ = context.Operators.Add(bm_, bn_);
-                CqlInterval<CqlDate> bp_ = context.Operators.Interval(bm_, bo_, true, false);
-                bool? bq_ = context.Operators.In<CqlDate>(bi_, bp_, (string)default);
-                return bq_;
+            bool? bk_(Encounter FirstSUDEpisode) {
+                FhirDateTime bm_ = SUDMedication?.AuthoredOnElement;
+                CqlDateTime bn_ = context.Operators.Convert<CqlDateTime>(bm_);
+                CqlInterval<CqlDateTime> bo_ = QICoreCommon_4_0_000.Instance.toInterval(context, bn_);
+                CqlDateTime bp_ = context.Operators.Start(bo_);
+                CqlDate bq_ = context.Operators.DateFrom(bp_);
+                Period br_ = FirstSUDEpisode?.Period;
+                CqlInterval<CqlDateTime> bs_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, br_);
+                CqlDateTime bt_ = context.Operators.Start(bs_);
+                CqlDate bu_ = context.Operators.DateFrom(bt_);
+                CqlQuantity bv_ = context.Operators.Quantity(14m, "days");
+                CqlDate bw_ = context.Operators.Add(bu_, bv_);
+                CqlInterval<CqlDate> bx_ = context.Operators.Interval(bu_, bw_, true, false);
+                bool? by_ = context.Operators.In<CqlDate>(bq_, bx_, (string)default);
+                return by_;
             }
 
-            bool? bd_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)bb_, bc_);
-            return bd_;
+            bool? bl_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)bj_, bk_);
+            return bl_;
         }
 
 
         CqlDate o_(MedicationRequest SUDMedication) {
-            FhirDateTime br_ = SUDMedication?.AuthoredOnElement;
-            CqlDateTime bs_ = context.Operators.Convert<CqlDateTime>(br_);
-            CqlInterval<CqlDateTime> bt_ = QICoreCommon_4_0_000.Instance.toInterval(context, bs_);
-            CqlDateTime bu_ = context.Operators.Start(bt_);
-            CqlDate bv_ = context.Operators.DateFrom(bu_);
-            return bv_;
+            FhirDateTime bz_ = SUDMedication?.AuthoredOnElement;
+            CqlDateTime ca_ = context.Operators.Convert<CqlDateTime>(bz_);
+            CqlInterval<CqlDateTime> cb_ = QICoreCommon_4_0_000.Instance.toInterval(context, ca_);
+            CqlDateTime cc_ = context.Operators.Start(cb_);
+            CqlDate cd_ = context.Operators.DateFrom(cc_);
+            return cd_;
         }
 
         IEnumerable<CqlDate> p_ = context.Operators.WhereSelect<MedicationRequest, CqlDate>(m_, n_, o_);
@@ -897,136 +909,136 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<Procedure> v_ = Status_1_15_000.Instance.isProcedurePerformed(context, u_);
 
         bool? w_(Procedure SUDMedAdministration) {
-            Encounter bw_ = this.First_SUD_Episode_During_Measurement_Period(context);
-            Encounter[] bx_ = [
-                bw_,
+            Encounter ce_ = this.First_SUD_Episode_During_Measurement_Period(context);
+            Encounter[] cf_ = [
+                ce_,
             ];
 
-            bool? by_(Encounter FirstSUDEpisode) {
-                object ca_;
-                DataType cm_ = SUDMedAdministration?.Performed;
-                object cn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cm_);
-                bool co_ = cn_ is CqlDateTime;
-                if (co_)
+            bool? cg_(Encounter FirstSUDEpisode) {
+                object ci_;
+                DataType cu_ = SUDMedAdministration?.Performed;
+                object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
+                bool cw_ = cv_ is CqlDateTime;
+                if (cw_)
                 {
-                    DataType cp_ = SUDMedAdministration?.Performed;
-                    object cq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cp_);
-                    ca_ = cq_ as CqlDateTime;
+                    DataType cx_ = SUDMedAdministration?.Performed;
+                    object cy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cx_);
+                    ci_ = cy_ as CqlDateTime;
                 }
                 else
                 {
-                    DataType cr_ = SUDMedAdministration?.Performed;
-                    object cs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cr_);
-                    bool ct_ = cs_ is CqlQuantity;
-                    if (ct_)
+                    DataType cz_ = SUDMedAdministration?.Performed;
+                    object da_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cz_);
+                    bool db_ = da_ is CqlQuantity;
+                    if (db_)
                     {
-                        DataType cu_ = SUDMedAdministration?.Performed;
-                        object cv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cu_);
-                        ca_ = cv_ as CqlQuantity;
+                        DataType dc_ = SUDMedAdministration?.Performed;
+                        object dd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dc_);
+                        ci_ = dd_ as CqlQuantity;
                     }
                     else
                     {
-                        DataType cw_ = SUDMedAdministration?.Performed;
-                        object cx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cw_);
-                        bool cy_ = cx_ is CqlInterval<CqlDateTime>;
-                        if (cy_)
+                        DataType de_ = SUDMedAdministration?.Performed;
+                        object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
+                        bool dg_ = df_ is CqlInterval<CqlDateTime>;
+                        if (dg_)
                         {
-                            DataType cz_ = SUDMedAdministration?.Performed;
-                            object da_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cz_);
-                            ca_ = da_ as CqlInterval<CqlDateTime>;
+                            DataType dh_ = SUDMedAdministration?.Performed;
+                            object di_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dh_);
+                            ci_ = di_ as CqlInterval<CqlDateTime>;
                         }
                         else
                         {
-                            DataType db_ = SUDMedAdministration?.Performed;
-                            object dc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, db_);
-                            bool dd_ = dc_ is CqlInterval<CqlQuantity>;
-                            if (dd_)
+                            DataType dj_ = SUDMedAdministration?.Performed;
+                            object dk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dj_);
+                            bool dl_ = dk_ is CqlInterval<CqlQuantity>;
+                            if (dl_)
                             {
-                                DataType de_ = SUDMedAdministration?.Performed;
-                                object df_ = FHIRHelpers_4_4_000.Instance.ToValue(context, de_);
-                                ca_ = df_ as CqlInterval<CqlQuantity>;
+                                DataType dm_ = SUDMedAdministration?.Performed;
+                                object dn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dm_);
+                                ci_ = dn_ as CqlInterval<CqlQuantity>;
                             }
                             else
                             {
-                                ca_ = null;
+                                ci_ = null;
                             }
                         }
                     }
                 }
-                CqlInterval<CqlDateTime> cb_ = QICoreCommon_4_0_000.Instance.toInterval(context, ca_);
-                CqlDateTime cc_ = context.Operators.Start(cb_);
-                CqlDate cd_ = context.Operators.DateFrom(cc_);
-                Period ce_ = FirstSUDEpisode?.Period;
-                CqlInterval<CqlDateTime> cf_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ce_);
-                CqlDateTime cg_ = context.Operators.Start(cf_);
-                CqlDate ch_ = context.Operators.DateFrom(cg_);
-                CqlQuantity ci_ = context.Operators.Quantity(14m, "days");
-                CqlDate cj_ = context.Operators.Add(ch_, ci_);
-                CqlInterval<CqlDate> ck_ = context.Operators.Interval(ch_, cj_, true, false);
-                bool? cl_ = context.Operators.In<CqlDate>(cd_, ck_, (string)default);
-                return cl_;
+                CqlInterval<CqlDateTime> cj_ = QICoreCommon_4_0_000.Instance.toInterval(context, ci_);
+                CqlDateTime ck_ = context.Operators.Start(cj_);
+                CqlDate cl_ = context.Operators.DateFrom(ck_);
+                Period cm_ = FirstSUDEpisode?.Period;
+                CqlInterval<CqlDateTime> cn_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, cm_);
+                CqlDateTime co_ = context.Operators.Start(cn_);
+                CqlDate cp_ = context.Operators.DateFrom(co_);
+                CqlQuantity cq_ = context.Operators.Quantity(14m, "days");
+                CqlDate cr_ = context.Operators.Add(cp_, cq_);
+                CqlInterval<CqlDate> cs_ = context.Operators.Interval(cp_, cr_, true, false);
+                bool? ct_ = context.Operators.In<CqlDate>(cl_, cs_, (string)default);
+                return ct_;
             }
 
-            bool? bz_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)bx_, by_);
-            return bz_;
+            bool? ch_ = context.Operators.WhereAny<Encounter>((IEnumerable<Encounter>)cf_, cg_);
+            return ch_;
         }
 
 
         CqlDate x_(Procedure SUDMedAdministration) {
-            object dg_;
-            DataType dk_ = SUDMedAdministration?.Performed;
-            object dl_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dk_);
-            bool dm_ = dl_ is CqlDateTime;
-            if (dm_)
+            object do_;
+            DataType ds_ = SUDMedAdministration?.Performed;
+            object dt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ds_);
+            bool du_ = dt_ is CqlDateTime;
+            if (du_)
             {
-                DataType dn_ = SUDMedAdministration?.Performed;
-                object do_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dn_);
-                dg_ = do_ as CqlDateTime;
+                DataType dv_ = SUDMedAdministration?.Performed;
+                object dw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dv_);
+                do_ = dw_ as CqlDateTime;
             }
             else
             {
-                DataType dp_ = SUDMedAdministration?.Performed;
-                object dq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dp_);
-                bool dr_ = dq_ is CqlQuantity;
-                if (dr_)
+                DataType dx_ = SUDMedAdministration?.Performed;
+                object dy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dx_);
+                bool dz_ = dy_ is CqlQuantity;
+                if (dz_)
                 {
-                    DataType ds_ = SUDMedAdministration?.Performed;
-                    object dt_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ds_);
-                    dg_ = dt_ as CqlQuantity;
+                    DataType ea_ = SUDMedAdministration?.Performed;
+                    object eb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ea_);
+                    do_ = eb_ as CqlQuantity;
                 }
                 else
                 {
-                    DataType du_ = SUDMedAdministration?.Performed;
-                    object dv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, du_);
-                    bool dw_ = dv_ is CqlInterval<CqlDateTime>;
-                    if (dw_)
+                    DataType ec_ = SUDMedAdministration?.Performed;
+                    object ed_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ec_);
+                    bool ee_ = ed_ is CqlInterval<CqlDateTime>;
+                    if (ee_)
                     {
-                        DataType dx_ = SUDMedAdministration?.Performed;
-                        object dy_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dx_);
-                        dg_ = dy_ as CqlInterval<CqlDateTime>;
+                        DataType ef_ = SUDMedAdministration?.Performed;
+                        object eg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ef_);
+                        do_ = eg_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        DataType dz_ = SUDMedAdministration?.Performed;
-                        object ea_ = FHIRHelpers_4_4_000.Instance.ToValue(context, dz_);
-                        bool eb_ = ea_ is CqlInterval<CqlQuantity>;
-                        if (eb_)
+                        DataType eh_ = SUDMedAdministration?.Performed;
+                        object ei_ = FHIRHelpers_4_4_000.Instance.ToValue(context, eh_);
+                        bool ej_ = ei_ is CqlInterval<CqlQuantity>;
+                        if (ej_)
                         {
-                            DataType ec_ = SUDMedAdministration?.Performed;
-                            object ed_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ec_);
-                            dg_ = ed_ as CqlInterval<CqlQuantity>;
+                            DataType ek_ = SUDMedAdministration?.Performed;
+                            object el_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ek_);
+                            do_ = el_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
-                            dg_ = null;
+                            do_ = null;
                         }
                     }
                 }
             }
-            CqlInterval<CqlDateTime> dh_ = QICoreCommon_4_0_000.Instance.toInterval(context, dg_);
-            CqlDateTime di_ = context.Operators.Start(dh_);
-            CqlDate dj_ = context.Operators.DateFrom(di_);
-            return dj_;
+            CqlInterval<CqlDateTime> dp_ = QICoreCommon_4_0_000.Instance.toInterval(context, do_);
+            CqlDateTime dq_ = context.Operators.Start(dp_);
+            CqlDate dr_ = context.Operators.DateFrom(dq_);
+            return dr_;
         }
 
         IEnumerable<CqlDate> y_ = context.Operators.WhereSelect<Procedure, CqlDate>(v_, w_, x_);
@@ -1064,7 +1076,7 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         CqlValueSet b_ = this.Substance_Use_Disorder_Short_Acting_Medication_Administration(context);
         IEnumerable<Procedure> c_ = context.Operators.Retrieve<Procedure>(new RetrieveParameters(default, b_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-procedure"));
         IEnumerable<Procedure> d_ = Status_1_15_000.Instance.isProcedurePerformed(context, c_);
-        IEnumerable<object> e_ = context.Operators.Union<object>(a_ as IEnumerable<object>, d_ as IEnumerable<object>);
+        IEnumerable<object> e_ = context.Operators.Union<object>(a_, d_ as IEnumerable<object>);
 
         bool? f_(object ShortActingTreatment) {
             IEnumerable<CqlDate> v_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
@@ -1077,47 +1089,47 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
 
             bool? aa_(CqlDate InitiationTreatmentDate) {
                 object ac_;
-                object at_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                object au_ = FHIRHelpers_4_4_000.Instance.ToValue(context, at_);
-                bool av_ = au_ is CqlDateTime;
-                if (av_)
+                object av_ = ShortActingTreatment is Procedure au_ ? au_.Performed : null;
+                object aw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, av_);
+                bool ax_ = aw_ is CqlDateTime;
+                if (ax_)
                 {
-                    object aw_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                    object ax_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aw_);
-                    ac_ = ax_ as CqlDateTime;
+                    object az_ = ShortActingTreatment is Procedure ay_ ? ay_.Performed : null;
+                    object ba_ = FHIRHelpers_4_4_000.Instance.ToValue(context, az_);
+                    ac_ = ba_ as CqlDateTime;
                 }
                 else
                 {
-                    object ay_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                    object az_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ay_);
-                    bool ba_ = az_ is CqlQuantity;
-                    if (ba_)
+                    object bc_ = ShortActingTreatment is Procedure bb_ ? bb_.Performed : null;
+                    object bd_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bc_);
+                    bool be_ = bd_ is CqlQuantity;
+                    if (be_)
                     {
-                        object bb_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                        object bc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bb_);
-                        ac_ = bc_ as CqlQuantity;
+                        object bg_ = ShortActingTreatment is Procedure bf_ ? bf_.Performed : null;
+                        object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
+                        ac_ = bh_ as CqlQuantity;
                     }
                     else
                     {
-                        object bd_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                        object be_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bd_);
-                        bool bf_ = be_ is CqlInterval<CqlDateTime>;
-                        if (bf_)
+                        object bj_ = ShortActingTreatment is Procedure bi_ ? bi_.Performed : null;
+                        object bk_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bj_);
+                        bool bl_ = bk_ is CqlInterval<CqlDateTime>;
+                        if (bl_)
                         {
-                            object bg_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                            object bh_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bg_);
-                            ac_ = bh_ as CqlInterval<CqlDateTime>;
+                            object bn_ = ShortActingTreatment is Procedure bm_ ? bm_.Performed : null;
+                            object bo_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bn_);
+                            ac_ = bo_ as CqlInterval<CqlDateTime>;
                         }
                         else
                         {
-                            object bi_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                            object bj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bi_);
-                            bool bk_ = bj_ is CqlInterval<CqlQuantity>;
-                            if (bk_)
+                            object bq_ = ShortActingTreatment is Procedure bp_ ? bp_.Performed : null;
+                            object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+                            bool bs_ = br_ is CqlInterval<CqlQuantity>;
+                            if (bs_)
                             {
-                                object bl_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "performed");
-                                object bm_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bl_);
-                                ac_ = bm_ as CqlInterval<CqlQuantity>;
+                                object bu_ = ShortActingTreatment is Procedure bt_ ? bt_.Performed : null;
+                                object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
+                                ac_ = bv_ as CqlInterval<CqlQuantity>;
                             }
                             else
                             {
@@ -1135,14 +1147,14 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
                 bool? aj_ = context.Operators.In<CqlDate>(af_, ai_, (string)default);
                 bool? ak_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
                 bool? al_ = context.Operators.And(aj_, ak_);
-                object am_ = context.Operators.LateBoundProperty<object>(ShortActingTreatment, "period");
-                CqlInterval<CqlDateTime> an_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, am_ as Period);
-                CqlDateTime ao_ = context.Operators.Start(an_);
-                CqlDate ap_ = context.Operators.DateFrom(ao_);
-                bool? aq_ = context.Operators.In<CqlDate>(ap_, ai_, (string)default);
-                bool? ar_ = context.Operators.And(aq_, ak_);
-                bool? as_ = context.Operators.Or(al_, ar_);
-                return as_;
+                Period an_ = ShortActingTreatment is Encounter am_ ? am_.Period : null;
+                CqlInterval<CqlDateTime> ao_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, an_);
+                CqlDateTime ap_ = context.Operators.Start(ao_);
+                CqlDate aq_ = context.Operators.DateFrom(ap_);
+                bool? ar_ = context.Operators.In<CqlDate>(aq_, ai_, (string)default);
+                bool? as_ = context.Operators.And(ar_, ak_);
+                bool? at_ = context.Operators.Or(al_, as_);
+                return at_;
             }
 
             bool? ab_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)z_, aa_);
@@ -1154,24 +1166,27 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> i_ = context.Operators.Retrieve<MedicationRequest>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medicationrequest"));
 
         bool? j_(MedicationRequest MR) {
-            IEnumerable<Medication> bn_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
+            IEnumerable<Medication> bw_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
-            bool? bo_(Medication M) {
-                object bq_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object br_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> bs_ = context.Operators.Split((string)br_, "/");
-                string bt_ = context.Operators.Last<string>(bs_);
-                bool? bu_ = context.Operators.Equal(bq_, bt_);
-                CodeableConcept bv_ = M?.Code;
-                CqlConcept bw_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, bv_);
-                CqlValueSet bx_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
-                bool? by_ = context.Operators.ConceptInValueSet(bw_, bx_);
-                bool? bz_ = context.Operators.And(bu_, by_);
-                return bz_;
+            bool? bx_(Medication M) {
+                Id bz_ = M?.IdElement;
+                string ca_ = bz_?.Value;
+                DataType cb_ = MR?.Medication;
+                FhirString cd_ = cb_ is ResourceReference cc_ ? cc_.ReferenceElement : null;
+                string ce_ = cd_?.Value;
+                IEnumerable<string> cf_ = context.Operators.Split(ce_, "/");
+                string cg_ = context.Operators.Last<string>(cf_);
+                bool? ch_ = context.Operators.Equal(ca_, cg_);
+                CodeableConcept ci_ = M?.Code;
+                CqlConcept cj_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ci_);
+                CqlValueSet ck_ = this.Substance_Use_Disorder_Short_Acting_Medication(context);
+                bool? cl_ = context.Operators.ConceptInValueSet(cj_, ck_);
+                bool? cm_ = context.Operators.And(ch_, cl_);
+                return cm_;
             }
 
-            bool? bp_ = context.Operators.WhereAny<Medication>(bn_, bo_);
-            return bp_;
+            bool? by_ = context.Operators.AnyRelated<Medication>(bw_, bx_);
+            return by_;
         }
 
         IEnumerable<MedicationRequest> k_ = context.Operators.Where<MedicationRequest>(i_, j_);
@@ -1181,36 +1196,36 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> o_ = Status_1_15_000.Instance.isMedicationOrder(context, n_);
 
         bool? p_(MedicationRequest ShortActingMedOrder) {
-            IEnumerable<CqlDate> ca_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
-            IEnumerable<CqlDate> cb_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
-            IEnumerable<CqlDate> cc_ = context.Operators.Union<CqlDate>(ca_, cb_);
-            CqlDate cd_ = context.Operators.Min<CqlDate>(cc_);
-            CqlDate[] ce_ = [
-                cd_,
+            IEnumerable<CqlDate> cn_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
+            IEnumerable<CqlDate> co_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
+            IEnumerable<CqlDate> cp_ = context.Operators.Union<CqlDate>(cn_, co_);
+            CqlDate cq_ = context.Operators.Min<CqlDate>(cp_);
+            CqlDate[] cr_ = [
+                cq_,
             ];
 
-            bool? cf_(CqlDate InitiationTreatmentDate) {
-                FhirDateTime ch_ = ShortActingMedOrder?.AuthoredOnElement;
-                CqlDateTime ci_ = context.Operators.Convert<CqlDateTime>(ch_);
-                CqlInterval<CqlDateTime> cj_ = QICoreCommon_4_0_000.Instance.toInterval(context, ci_);
-                CqlDateTime ck_ = context.Operators.Start(cj_);
-                CqlDate cl_ = context.Operators.DateFrom(ck_);
-                CqlQuantity cm_ = context.Operators.Quantity(34m, "days");
-                CqlDate cn_ = context.Operators.Add(InitiationTreatmentDate, cm_);
-                CqlInterval<CqlDate> co_ = context.Operators.Interval(InitiationTreatmentDate, cn_, false, true);
-                bool? cp_ = context.Operators.In<CqlDate>(cl_, co_, (string)default);
-                bool? cq_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
-                bool? cr_ = context.Operators.And(cp_, cq_);
-                return cr_;
+            bool? cs_(CqlDate InitiationTreatmentDate) {
+                FhirDateTime cu_ = ShortActingMedOrder?.AuthoredOnElement;
+                CqlDateTime cv_ = context.Operators.Convert<CqlDateTime>(cu_);
+                CqlInterval<CqlDateTime> cw_ = QICoreCommon_4_0_000.Instance.toInterval(context, cv_);
+                CqlDateTime cx_ = context.Operators.Start(cw_);
+                CqlDate cy_ = context.Operators.DateFrom(cx_);
+                CqlQuantity cz_ = context.Operators.Quantity(34m, "days");
+                CqlDate da_ = context.Operators.Add(InitiationTreatmentDate, cz_);
+                CqlInterval<CqlDate> db_ = context.Operators.Interval(InitiationTreatmentDate, da_, false, true);
+                bool? dc_ = context.Operators.In<CqlDate>(cy_, db_, (string)default);
+                bool? dd_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
+                bool? de_ = context.Operators.And(dc_, dd_);
+                return de_;
             }
 
-            bool? cg_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)ce_, cf_);
-            return cg_;
+            bool? ct_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)cr_, cs_);
+            return ct_;
         }
 
         MedicationRequest q_(MedicationRequest ShortActingMedOrder) => ShortActingMedOrder;
         IEnumerable<MedicationRequest> r_ = context.Operators.WhereSelect<MedicationRequest, MedicationRequest>(o_, p_, q_);
-        IEnumerable<object> s_ = context.Operators.Union<object>(h_ as IEnumerable<object>, r_ as IEnumerable<object>);
+        IEnumerable<object> s_ = context.Operators.Union<object>(h_, r_ as IEnumerable<object>);
         int? t_ = context.Operators.Count<object>(s_);
         bool? u_ = context.Operators.GreaterOrEqual(t_, 2);
         return u_;
@@ -1231,20 +1246,23 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
             IEnumerable<Medication> q_ = context.Operators.Retrieve<Medication>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-medication"));
 
             bool? r_(Medication M) {
-                object t_ = context.Operators.LateBoundProperty<object>(M, "id.value");
-                object u_ = context.Operators.LateBoundProperty<object>(MR, "medication.reference.value");
-                IEnumerable<string> v_ = context.Operators.Split((string)u_, "/");
-                string w_ = context.Operators.Last<string>(v_);
-                bool? x_ = context.Operators.Equal(t_, w_);
-                CodeableConcept y_ = M?.Code;
-                CqlConcept z_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, y_);
-                CqlValueSet aa_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
-                bool? ab_ = context.Operators.ConceptInValueSet(z_, aa_);
-                bool? ac_ = context.Operators.And(x_, ab_);
-                return ac_;
+                Id t_ = M?.IdElement;
+                string u_ = t_?.Value;
+                DataType v_ = MR?.Medication;
+                FhirString x_ = v_ is ResourceReference w_ ? w_.ReferenceElement : null;
+                string y_ = x_?.Value;
+                IEnumerable<string> z_ = context.Operators.Split(y_, "/");
+                string aa_ = context.Operators.Last<string>(z_);
+                bool? ab_ = context.Operators.Equal(u_, aa_);
+                CodeableConcept ac_ = M?.Code;
+                CqlConcept ad_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, ac_);
+                CqlValueSet ae_ = this.Substance_Use_Disorder_Long_Acting_Medication(context);
+                bool? af_ = context.Operators.ConceptInValueSet(ad_, ae_);
+                bool? ag_ = context.Operators.And(ab_, af_);
+                return ag_;
             }
 
-            bool? s_ = context.Operators.WhereAny<Medication>(q_, r_);
+            bool? s_ = context.Operators.AnyRelated<Medication>(q_, r_);
             return s_;
         }
 
@@ -1255,31 +1273,31 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<MedicationRequest> g_ = Status_1_15_000.Instance.isMedicationOrder(context, f_);
 
         bool? h_(MedicationRequest LongActingMedOrder) {
-            IEnumerable<CqlDate> ad_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
-            IEnumerable<CqlDate> ae_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
-            IEnumerable<CqlDate> af_ = context.Operators.Union<CqlDate>(ad_, ae_);
-            CqlDate ag_ = context.Operators.Min<CqlDate>(af_);
-            CqlDate[] ah_ = [
-                ag_,
+            IEnumerable<CqlDate> ah_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
+            IEnumerable<CqlDate> ai_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
+            IEnumerable<CqlDate> aj_ = context.Operators.Union<CqlDate>(ah_, ai_);
+            CqlDate ak_ = context.Operators.Min<CqlDate>(aj_);
+            CqlDate[] al_ = [
+                ak_,
             ];
 
-            bool? ai_(CqlDate InitiationTreatmentDate) {
-                FhirDateTime ak_ = LongActingMedOrder?.AuthoredOnElement;
-                CqlDateTime al_ = context.Operators.Convert<CqlDateTime>(ak_);
-                CqlInterval<CqlDateTime> am_ = QICoreCommon_4_0_000.Instance.toInterval(context, al_);
-                CqlDateTime an_ = context.Operators.Start(am_);
-                CqlDate ao_ = context.Operators.DateFrom(an_);
-                CqlQuantity ap_ = context.Operators.Quantity(34m, "days");
-                CqlDate aq_ = context.Operators.Add(InitiationTreatmentDate, ap_);
-                CqlInterval<CqlDate> ar_ = context.Operators.Interval(InitiationTreatmentDate, aq_, false, true);
-                bool? as_ = context.Operators.In<CqlDate>(ao_, ar_, (string)default);
-                bool? at_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
-                bool? au_ = context.Operators.And(as_, at_);
-                return au_;
+            bool? am_(CqlDate InitiationTreatmentDate) {
+                FhirDateTime ao_ = LongActingMedOrder?.AuthoredOnElement;
+                CqlDateTime ap_ = context.Operators.Convert<CqlDateTime>(ao_);
+                CqlInterval<CqlDateTime> aq_ = QICoreCommon_4_0_000.Instance.toInterval(context, ap_);
+                CqlDateTime ar_ = context.Operators.Start(aq_);
+                CqlDate as_ = context.Operators.DateFrom(ar_);
+                CqlQuantity at_ = context.Operators.Quantity(34m, "days");
+                CqlDate au_ = context.Operators.Add(InitiationTreatmentDate, at_);
+                CqlInterval<CqlDate> av_ = context.Operators.Interval(InitiationTreatmentDate, au_, false, true);
+                bool? aw_ = context.Operators.In<CqlDate>(as_, av_, (string)default);
+                bool? ax_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
+                bool? ay_ = context.Operators.And(aw_, ax_);
+                return ay_;
             }
 
-            bool? aj_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)ah_, ai_);
-            return aj_;
+            bool? an_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)al_, am_);
+            return an_;
         }
 
         IEnumerable<MedicationRequest> i_ = context.Operators.Where<MedicationRequest>(g_, h_);
@@ -1288,79 +1306,79 @@ public partial class CMS137FHIRSUDTxInitEngagement_1_0_000 : ILibrary, ISingleto
         IEnumerable<Procedure> l_ = Status_1_15_000.Instance.isProcedurePerformed(context, k_);
 
         bool? m_(Procedure LongActingTreatment) {
-            IEnumerable<CqlDate> av_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
-            IEnumerable<CqlDate> aw_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
-            IEnumerable<CqlDate> ax_ = context.Operators.Union<CqlDate>(av_, aw_);
-            CqlDate ay_ = context.Operators.Min<CqlDate>(ax_);
-            CqlDate[] az_ = [
-                ay_,
+            IEnumerable<CqlDate> az_ = this.Treatment_Initiation_With_Non_Medication_Intervention_Dates(context);
+            IEnumerable<CqlDate> ba_ = this.Treatment_Initiation_With_Medication_Order_Dates(context);
+            IEnumerable<CqlDate> bb_ = context.Operators.Union<CqlDate>(az_, ba_);
+            CqlDate bc_ = context.Operators.Min<CqlDate>(bb_);
+            CqlDate[] bd_ = [
+                bc_,
             ];
 
-            bool? ba_(CqlDate InitiationTreatmentDate) {
-                object bc_;
-                DataType bm_ = LongActingTreatment?.Performed;
-                object bn_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bm_);
-                bool bo_ = bn_ is CqlDateTime;
-                if (bo_)
+            bool? be_(CqlDate InitiationTreatmentDate) {
+                object bg_;
+                DataType bq_ = LongActingTreatment?.Performed;
+                object br_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bq_);
+                bool bs_ = br_ is CqlDateTime;
+                if (bs_)
                 {
-                    DataType bp_ = LongActingTreatment?.Performed;
-                    object bq_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bp_);
-                    bc_ = bq_ as CqlDateTime;
+                    DataType bt_ = LongActingTreatment?.Performed;
+                    object bu_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bt_);
+                    bg_ = bu_ as CqlDateTime;
                 }
                 else
                 {
-                    DataType br_ = LongActingTreatment?.Performed;
-                    object bs_ = FHIRHelpers_4_4_000.Instance.ToValue(context, br_);
-                    bool bt_ = bs_ is CqlQuantity;
-                    if (bt_)
+                    DataType bv_ = LongActingTreatment?.Performed;
+                    object bw_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bv_);
+                    bool bx_ = bw_ is CqlQuantity;
+                    if (bx_)
                     {
-                        DataType bu_ = LongActingTreatment?.Performed;
-                        object bv_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bu_);
-                        bc_ = bv_ as CqlQuantity;
+                        DataType by_ = LongActingTreatment?.Performed;
+                        object bz_ = FHIRHelpers_4_4_000.Instance.ToValue(context, by_);
+                        bg_ = bz_ as CqlQuantity;
                     }
                     else
                     {
-                        DataType bw_ = LongActingTreatment?.Performed;
-                        object bx_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bw_);
-                        bool by_ = bx_ is CqlInterval<CqlDateTime>;
-                        if (by_)
+                        DataType ca_ = LongActingTreatment?.Performed;
+                        object cb_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ca_);
+                        bool cc_ = cb_ is CqlInterval<CqlDateTime>;
+                        if (cc_)
                         {
-                            DataType bz_ = LongActingTreatment?.Performed;
-                            object ca_ = FHIRHelpers_4_4_000.Instance.ToValue(context, bz_);
-                            bc_ = ca_ as CqlInterval<CqlDateTime>;
+                            DataType cd_ = LongActingTreatment?.Performed;
+                            object ce_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cd_);
+                            bg_ = ce_ as CqlInterval<CqlDateTime>;
                         }
                         else
                         {
-                            DataType cb_ = LongActingTreatment?.Performed;
-                            object cc_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cb_);
-                            bool cd_ = cc_ is CqlInterval<CqlQuantity>;
-                            if (cd_)
+                            DataType cf_ = LongActingTreatment?.Performed;
+                            object cg_ = FHIRHelpers_4_4_000.Instance.ToValue(context, cf_);
+                            bool ch_ = cg_ is CqlInterval<CqlQuantity>;
+                            if (ch_)
                             {
-                                DataType ce_ = LongActingTreatment?.Performed;
-                                object cf_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ce_);
-                                bc_ = cf_ as CqlInterval<CqlQuantity>;
+                                DataType ci_ = LongActingTreatment?.Performed;
+                                object cj_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ci_);
+                                bg_ = cj_ as CqlInterval<CqlQuantity>;
                             }
                             else
                             {
-                                bc_ = null;
+                                bg_ = null;
                             }
                         }
                     }
                 }
-                CqlInterval<CqlDateTime> bd_ = QICoreCommon_4_0_000.Instance.toInterval(context, bc_);
-                CqlDateTime be_ = context.Operators.Start(bd_);
-                CqlDate bf_ = context.Operators.DateFrom(be_);
-                CqlQuantity bg_ = context.Operators.Quantity(34m, "days");
-                CqlDate bh_ = context.Operators.Add(InitiationTreatmentDate, bg_);
-                CqlInterval<CqlDate> bi_ = context.Operators.Interval(InitiationTreatmentDate, bh_, false, true);
-                bool? bj_ = context.Operators.In<CqlDate>(bf_, bi_, (string)default);
-                bool? bk_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
-                bool? bl_ = context.Operators.And(bj_, bk_);
-                return bl_;
+                CqlInterval<CqlDateTime> bh_ = QICoreCommon_4_0_000.Instance.toInterval(context, bg_);
+                CqlDateTime bi_ = context.Operators.Start(bh_);
+                CqlDate bj_ = context.Operators.DateFrom(bi_);
+                CqlQuantity bk_ = context.Operators.Quantity(34m, "days");
+                CqlDate bl_ = context.Operators.Add(InitiationTreatmentDate, bk_);
+                CqlInterval<CqlDate> bm_ = context.Operators.Interval(InitiationTreatmentDate, bl_, false, true);
+                bool? bn_ = context.Operators.In<CqlDate>(bj_, bm_, (string)default);
+                bool? bo_ = context.Operators.Not((bool?)(InitiationTreatmentDate is null));
+                bool? bp_ = context.Operators.And(bn_, bo_);
+                return bp_;
             }
 
-            bool? bb_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)az_, ba_);
-            return bb_;
+            bool? bf_ = context.Operators.WhereAny<CqlDate>((IEnumerable<CqlDate>)bd_, be_);
+            return bf_;
         }
 
         IEnumerable<Procedure> n_ = context.Operators.Where<Procedure>(l_, m_);

@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "5.2.0.0")]
+[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
 [CqlLibrary("QICoreCommon", "4.0.000")]
 public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_0_000>
 {
@@ -834,25 +834,24 @@ public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_
     [CqlTag("deprecated", "This function is no longer required in QICore 6.0.0 and above")]
     public bool? doNotPerform(CqlContext context, DeviceRequest deviceRequest)
     {
+        List<Extension> a_ = deviceRequest?.ModifierExtension;
 
-        bool? a_(Extension @this) {
-            FhirUri e_ = @this?.UrlElement;
-            string f_ = FHIRHelpers_4_4_000.Instance.ToString(context, e_);
-            bool? g_ = context.Operators.Equal(f_, "http://hl7.org/fhir/5.0/StructureDefinition/extension-DeviceRequest.doNotPerform");
-            return g_;
-        }
-
-
-        object b_(Extension @this) {
-            DataType h_ = @this?.Value;
+        bool? b_(Extension @this) {
+            FhirUri f_ = @this?.UrlElement;
+            string g_ = FHIRHelpers_4_4_000.Instance.ToString(context, f_);
+            bool? h_ = context.Operators.Equal(g_, "http://hl7.org/fhir/5.0/StructureDefinition/extension-DeviceRequest.doNotPerform");
             return h_;
         }
 
-        IEnumerable<object> c_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)(deviceRequest is DomainResource
-            ? (deviceRequest as DomainResource).ModifierExtension
-            : default), a_, b_);
-        object d_ = context.Operators.SingletonFrom<object>(c_);
-        return (bool?)d_;
+
+        object c_(Extension @this) {
+            DataType i_ = @this?.Value;
+            return i_;
+        }
+
+        IEnumerable<object> d_ = context.Operators.WhereSelect<Extension, object>((IEnumerable<Extension>)a_, b_, c_);
+        object e_ = context.Operators.SingletonFrom<object>(d_);
+        return (bool?)e_;
     }
 
 
@@ -862,50 +861,48 @@ public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_
     [CqlTag("deprecated", "This function is deprecated. Use the fluent function `toInterval()` instead")]
     public CqlInterval<CqlDateTime> ToInterval(CqlContext context, object choice)
     {
-        if (choice is CqlDateTime)
+        if (choice is CqlDateTime a_)
         {
-            CqlInterval<CqlDateTime> a_ = context.Operators.Interval(choice as CqlDateTime, choice as CqlDateTime, true, true);
-            return a_;
+            CqlInterval<CqlDateTime> f_ = context.Operators.Interval(a_, a_, true, true);
+            return f_;
         }
-        else if (choice is CqlInterval<CqlDateTime>)
+        else if (choice is CqlInterval<CqlDateTime> b_)
         {
-            return choice as CqlInterval<CqlDateTime>;
+            return b_;
         }
-        else if (choice is CqlQuantity)
+        else if (choice is CqlQuantity c_)
         {
-            Patient b_ = this.Patient(context);
-            Date c_ = b_?.BirthDateElement;
-            string d_ = c_?.Value;
-            CqlDate e_ = context.Operators.ConvertStringToDate(d_);
-            CqlDate f_ = context.Operators.Add(e_, choice as CqlQuantity);
-            CqlDateTime g_ = context.Operators.ConvertDateToDateTime(f_);
-            CqlQuantity h_ = context.Operators.Quantity(1m, "year");
-            CqlDate i_ = context.Operators.Add(f_, h_);
-            CqlDateTime j_ = context.Operators.ConvertDateToDateTime(i_);
-            CqlInterval<CqlDateTime> k_ = context.Operators.Interval(g_, j_, true, false);
-            return k_;
+            Patient g_ = this.Patient(context);
+            Date h_ = g_?.BirthDateElement;
+            string i_ = h_?.Value;
+            CqlDate j_ = context.Operators.ConvertStringToDate(i_);
+            CqlDate k_ = context.Operators.Add(j_, c_);
+            CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
+            CqlQuantity m_ = context.Operators.Quantity(1m, "year");
+            CqlDate n_ = context.Operators.Add(k_, m_);
+            CqlDateTime o_ = context.Operators.ConvertDateToDateTime(n_);
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(l_, o_, true, false);
+            return p_;
         }
-        else if (choice is CqlInterval<CqlQuantity>)
+        else if (choice is CqlInterval<CqlQuantity> d_)
         {
-            Patient l_ = this.Patient(context);
-            Date m_ = l_?.BirthDateElement;
-            string n_ = m_?.Value;
-            CqlDate o_ = context.Operators.ConvertStringToDate(n_);
-            object p_ = context.Operators.LateBoundProperty<object>(choice, "low");
-            CqlDate q_ = context.Operators.Add(o_, p_ as CqlQuantity);
-            CqlDateTime r_ = context.Operators.ConvertDateToDateTime(q_);
-            object s_ = context.Operators.LateBoundProperty<object>(choice, "high");
-            CqlDate t_ = context.Operators.Add(o_, s_ as CqlQuantity);
-            CqlQuantity u_ = context.Operators.Quantity(1m, "year");
-            CqlDate v_ = context.Operators.Add(t_, u_);
-            CqlDateTime w_ = context.Operators.ConvertDateToDateTime(v_);
-            CqlInterval<CqlDateTime> x_ = context.Operators.Interval(r_, w_, true, false);
-            return x_;
+            Patient q_ = this.Patient(context);
+            Date r_ = q_?.BirthDateElement;
+            string s_ = r_?.Value;
+            CqlDate t_ = context.Operators.ConvertStringToDate(s_);
+            CqlDate u_ = context.Operators.Add(t_, d_.low);
+            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(u_);
+            CqlDate w_ = context.Operators.Add(t_, d_.high);
+            CqlQuantity x_ = context.Operators.Quantity(1m, "year");
+            CqlDate y_ = context.Operators.Add(w_, x_);
+            CqlDateTime z_ = context.Operators.ConvertDateToDateTime(y_);
+            CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(v_, z_, true, false);
+            return aa_;
         }
-        else if (choice is Timing)
+        else if (choice is Timing e_)
         {
-            object y_ = context.Operators.Message<object>((object)null, "NOT_IMPLEMENTED", "Error", "Calculation of an interval from a Timing value is not supported");
-            return y_ as CqlInterval<CqlDateTime>;
+            object ab_ = context.Operators.Message<object>((object)null, "NOT_IMPLEMENTED", "Error", "Calculation of an interval from a Timing value is not supported");
+            return ab_ as CqlInterval<CqlDateTime>;
         }
         else
         {
@@ -919,50 +916,48 @@ public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_
     [CqlTag("comment", "Normalizes a choice type of DateTime, Quanitty, Interval<DateTime>, or Interval<Quantity> types\nto an equivalent interval. This selection of choice types is a superset of the majority of choice types that are used as possible\nrepresentations for timing-valued elements in QICore, allowing this function to be used across any resource.\nThe input can be provided as a DateTime, Quantity, Interval<DateTime> or Interval<Quantity>.\nThe intent of this function is to provide a clear and concise mechanism to treat single\nelements that have multiple possible representations as intervals so that logic doesn't have to account\nfor the variability. More complex calculations (such as medication request period or dispense period\ncalculation) need specific guidance and consideration. That guidance may make use of this function, but\nthe focus of this function is on single element calculations where the semantics are unambiguous.\nIf the input is a DateTime, the result a DateTime Interval beginning and ending on that DateTime.\nIf the input is a Quantity, the quantity is expected to be a calendar-duration interpreted as an Age,\nand the result is a DateTime Interval beginning on the Date the patient turned that age and ending immediately before one year later.\nIf the input is a DateTime Interval, the result is the input.\nIf the input is a Quantity Interval, the quantities are expected to be calendar-durations interpreted as an Age, and the result\nis a DateTime Interval beginning on the date the patient turned the age given as the start of the quantity interval, and ending\nimmediately before one year later than the date the patient turned the age given as the end of the quantity interval.\nIf the input is a Timing, an error will be thrown indicating that Timing calculations are not implemented. Any other input will reslt in a null DateTime Interval")]
     public CqlInterval<CqlDateTime> toInterval(CqlContext context, object choice)
     {
-        if (choice is CqlDateTime)
+        if (choice is CqlDateTime a_)
         {
-            CqlInterval<CqlDateTime> a_ = context.Operators.Interval(choice as CqlDateTime, choice as CqlDateTime, true, true);
-            return a_;
+            CqlInterval<CqlDateTime> f_ = context.Operators.Interval(a_, a_, true, true);
+            return f_;
         }
-        else if (choice is CqlInterval<CqlDateTime>)
+        else if (choice is CqlInterval<CqlDateTime> b_)
         {
-            return choice as CqlInterval<CqlDateTime>;
+            return b_;
         }
-        else if (choice is CqlQuantity)
+        else if (choice is CqlQuantity c_)
         {
-            Patient b_ = this.Patient(context);
-            Date c_ = b_?.BirthDateElement;
-            string d_ = c_?.Value;
-            CqlDate e_ = context.Operators.ConvertStringToDate(d_);
-            CqlDate f_ = context.Operators.Add(e_, choice as CqlQuantity);
-            CqlDateTime g_ = context.Operators.ConvertDateToDateTime(f_);
-            CqlQuantity h_ = context.Operators.Quantity(1m, "year");
-            CqlDate i_ = context.Operators.Add(f_, h_);
-            CqlDateTime j_ = context.Operators.ConvertDateToDateTime(i_);
-            CqlInterval<CqlDateTime> k_ = context.Operators.Interval(g_, j_, true, false);
-            return k_;
+            Patient g_ = this.Patient(context);
+            Date h_ = g_?.BirthDateElement;
+            string i_ = h_?.Value;
+            CqlDate j_ = context.Operators.ConvertStringToDate(i_);
+            CqlDate k_ = context.Operators.Add(j_, c_);
+            CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
+            CqlQuantity m_ = context.Operators.Quantity(1m, "year");
+            CqlDate n_ = context.Operators.Add(k_, m_);
+            CqlDateTime o_ = context.Operators.ConvertDateToDateTime(n_);
+            CqlInterval<CqlDateTime> p_ = context.Operators.Interval(l_, o_, true, false);
+            return p_;
         }
-        else if (choice is CqlInterval<CqlQuantity>)
+        else if (choice is CqlInterval<CqlQuantity> d_)
         {
-            Patient l_ = this.Patient(context);
-            Date m_ = l_?.BirthDateElement;
-            string n_ = m_?.Value;
-            CqlDate o_ = context.Operators.ConvertStringToDate(n_);
-            object p_ = context.Operators.LateBoundProperty<object>(choice, "low");
-            CqlDate q_ = context.Operators.Add(o_, p_ as CqlQuantity);
-            CqlDateTime r_ = context.Operators.ConvertDateToDateTime(q_);
-            object s_ = context.Operators.LateBoundProperty<object>(choice, "high");
-            CqlDate t_ = context.Operators.Add(o_, s_ as CqlQuantity);
-            CqlQuantity u_ = context.Operators.Quantity(1m, "year");
-            CqlDate v_ = context.Operators.Add(t_, u_);
-            CqlDateTime w_ = context.Operators.ConvertDateToDateTime(v_);
-            CqlInterval<CqlDateTime> x_ = context.Operators.Interval(r_, w_, true, false);
-            return x_;
+            Patient q_ = this.Patient(context);
+            Date r_ = q_?.BirthDateElement;
+            string s_ = r_?.Value;
+            CqlDate t_ = context.Operators.ConvertStringToDate(s_);
+            CqlDate u_ = context.Operators.Add(t_, d_.low);
+            CqlDateTime v_ = context.Operators.ConvertDateToDateTime(u_);
+            CqlDate w_ = context.Operators.Add(t_, d_.high);
+            CqlQuantity x_ = context.Operators.Quantity(1m, "year");
+            CqlDate y_ = context.Operators.Add(w_, x_);
+            CqlDateTime z_ = context.Operators.ConvertDateToDateTime(y_);
+            CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(v_, z_, true, false);
+            return aa_;
         }
-        else if (choice is Timing)
+        else if (choice is Timing e_)
         {
-            object y_ = context.Operators.Message<object>((object)null, "NOT_IMPLEMENTED", "Error", "Calculation of an interval from a Timing value is not supported");
-            return y_ as CqlInterval<CqlDateTime>;
+            object ab_ = context.Operators.Message<object>((object)null, "NOT_IMPLEMENTED", "Error", "Calculation of an interval from a Timing value is not supported");
+            return ab_ as CqlInterval<CqlDateTime>;
         }
         else
         {
@@ -1021,30 +1016,50 @@ public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_
                     CqlDate ab_ = context.Operators.ConvertStringToDate(aa_);
                     DataType ac_ = condition?.Abatement;
                     object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                    object ae_ = context.Operators.LateBoundProperty<object>(ad_, "low");
-                    CqlDate af_ = context.Operators.Add(ab_, ae_ as CqlQuantity);
-                    CqlDateTime ag_ = context.Operators.ConvertDateToDateTime(af_);
-                    object ah_ = context.Operators.LateBoundProperty<object>(ad_, "high");
-                    CqlDate ai_ = context.Operators.Add(ab_, ah_ as CqlQuantity);
-                    CqlQuantity aj_ = context.Operators.Quantity(1m, "year");
-                    CqlDate ak_ = context.Operators.Add(ai_, aj_);
-                    CqlDateTime al_ = context.Operators.ConvertDateToDateTime(ak_);
-                    CqlInterval<CqlDateTime> am_ = context.Operators.Interval(ag_, al_, true, false);
-                    return am_;
+                    object ag_ = ad_ switch
+                    {
+                        CqlInterval<CqlDateTime> ae_ => ae_.low,
+                        CqlInterval<CqlQuantity> af_ => af_.low,
+                        _ => null,
+                    };
+                    CqlDate ah_ = context.Operators.Add(ab_, ag_ as CqlQuantity);
+                    CqlDateTime ai_ = context.Operators.ConvertDateToDateTime(ah_);
+                    object al_ = ad_ switch
+                    {
+                        CqlInterval<CqlDateTime> aj_ => aj_.high,
+                        CqlInterval<CqlQuantity> ak_ => ak_.high,
+                        _ => null,
+                    };
+                    CqlDate am_ = context.Operators.Add(ab_, al_ as CqlQuantity);
+                    CqlQuantity an_ = context.Operators.Quantity(1m, "year");
+                    CqlDate ao_ = context.Operators.Add(am_, an_);
+                    CqlDateTime ap_ = context.Operators.ConvertDateToDateTime(ao_);
+                    CqlInterval<CqlDateTime> aq_ = context.Operators.Interval(ai_, ap_, true, false);
+                    return aq_;
                 }
                 else
                 {
-                    DataType an_ = condition?.Abatement;
-                    object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                    bool ap_ = ao_ is CqlInterval<CqlDateTime>;
-                    if (ap_)
+                    DataType ar_ = condition?.Abatement;
+                    object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                    bool at_ = as_ is CqlInterval<CqlDateTime>;
+                    if (at_)
                     {
-                        DataType aq_ = condition?.Abatement;
-                        object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                        object as_ = context.Operators.LateBoundProperty<object>(ar_, "low");
-                        object at_ = context.Operators.LateBoundProperty<object>(ar_, "high");
-                        CqlInterval<CqlDateTime> au_ = context.Operators.Interval(as_ as CqlDateTime, at_ as CqlDateTime, true, false);
-                        return au_;
+                        DataType au_ = condition?.Abatement;
+                        object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                        object ay_ = av_ switch
+                        {
+                            CqlInterval<CqlDateTime> aw_ => aw_.low,
+                            CqlInterval<CqlQuantity> ax_ => ax_.low,
+                            _ => null,
+                        };
+                        object bb_ = av_ switch
+                        {
+                            CqlInterval<CqlDateTime> az_ => az_.high,
+                            CqlInterval<CqlQuantity> ba_ => ba_.high,
+                            _ => null,
+                        };
+                        CqlInterval<CqlDateTime> bc_ = context.Operators.Interval(ay_ as CqlDateTime, bb_ as CqlDateTime, true, false);
+                        return bc_;
                     }
                     else
                     {
@@ -1105,30 +1120,50 @@ public partial class QICoreCommon_4_0_000 : ILibrary, ISingleton<QICoreCommon_4_
                     CqlDate ab_ = context.Operators.ConvertStringToDate(aa_);
                     DataType ac_ = condition?.Abatement;
                     object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
-                    object ae_ = context.Operators.LateBoundProperty<object>(ad_, "low");
-                    CqlDate af_ = context.Operators.Add(ab_, ae_ as CqlQuantity);
-                    CqlDateTime ag_ = context.Operators.ConvertDateToDateTime(af_);
-                    object ah_ = context.Operators.LateBoundProperty<object>(ad_, "high");
-                    CqlDate ai_ = context.Operators.Add(ab_, ah_ as CqlQuantity);
-                    CqlQuantity aj_ = context.Operators.Quantity(1m, "year");
-                    CqlDate ak_ = context.Operators.Add(ai_, aj_);
-                    CqlDateTime al_ = context.Operators.ConvertDateToDateTime(ak_);
-                    CqlInterval<CqlDateTime> am_ = context.Operators.Interval(ag_, al_, true, false);
-                    return am_;
+                    object ag_ = ad_ switch
+                    {
+                        CqlInterval<CqlDateTime> ae_ => ae_.low,
+                        CqlInterval<CqlQuantity> af_ => af_.low,
+                        _ => null,
+                    };
+                    CqlDate ah_ = context.Operators.Add(ab_, ag_ as CqlQuantity);
+                    CqlDateTime ai_ = context.Operators.ConvertDateToDateTime(ah_);
+                    object al_ = ad_ switch
+                    {
+                        CqlInterval<CqlDateTime> aj_ => aj_.high,
+                        CqlInterval<CqlQuantity> ak_ => ak_.high,
+                        _ => null,
+                    };
+                    CqlDate am_ = context.Operators.Add(ab_, al_ as CqlQuantity);
+                    CqlQuantity an_ = context.Operators.Quantity(1m, "year");
+                    CqlDate ao_ = context.Operators.Add(am_, an_);
+                    CqlDateTime ap_ = context.Operators.ConvertDateToDateTime(ao_);
+                    CqlInterval<CqlDateTime> aq_ = context.Operators.Interval(ai_, ap_, true, false);
+                    return aq_;
                 }
                 else
                 {
-                    DataType an_ = condition?.Abatement;
-                    object ao_ = FHIRHelpers_4_4_000.Instance.ToValue(context, an_);
-                    bool ap_ = ao_ is CqlInterval<CqlDateTime>;
-                    if (ap_)
+                    DataType ar_ = condition?.Abatement;
+                    object as_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ar_);
+                    bool at_ = as_ is CqlInterval<CqlDateTime>;
+                    if (at_)
                     {
-                        DataType aq_ = condition?.Abatement;
-                        object ar_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aq_);
-                        object as_ = context.Operators.LateBoundProperty<object>(ar_, "low");
-                        object at_ = context.Operators.LateBoundProperty<object>(ar_, "high");
-                        CqlInterval<CqlDateTime> au_ = context.Operators.Interval(as_ as CqlDateTime, at_ as CqlDateTime, true, false);
-                        return au_;
+                        DataType au_ = condition?.Abatement;
+                        object av_ = FHIRHelpers_4_4_000.Instance.ToValue(context, au_);
+                        object ay_ = av_ switch
+                        {
+                            CqlInterval<CqlDateTime> aw_ => aw_.low,
+                            CqlInterval<CqlQuantity> ax_ => ax_.low,
+                            _ => null,
+                        };
+                        object bb_ = av_ switch
+                        {
+                            CqlInterval<CqlDateTime> az_ => az_.high,
+                            CqlInterval<CqlQuantity> ba_ => ba_.high,
+                            _ => null,
+                        };
+                        CqlInterval<CqlDateTime> bc_ = context.Operators.Interval(ay_ as CqlDateTime, bb_ as CqlDateTime, true, false);
+                        return bc_;
                     }
                     else
                     {

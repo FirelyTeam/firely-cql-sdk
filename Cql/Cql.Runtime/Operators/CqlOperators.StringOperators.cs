@@ -16,8 +16,31 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return null;
-            var result = string.Join(separator ?? string.Empty, source);
-            return result;
+
+            // Spec §9.B, Combine: "If the source argument is null, or the source list is empty, the result is
+            // null", and "For consistency with aggregate operator behavior, null elements in the input list are
+            // ignored." A list holding no non-null element therefore yields null as well, the same as the aggregate
+            // operators do for a list they find nothing to aggregate in. Empty strings are elements like any other
+            // and keep their separators. The source is walked with a single enumerator so a lazily produced list is
+            // not evaluated twice.
+            using var elements = source.GetEnumerator();
+
+            StringBuilder? result = null;
+            while (elements.MoveNext())
+            {
+                var element = elements.Current;
+                if (element is null)
+                    continue;
+
+                if (result is null)
+                    result = new StringBuilder(element);
+                else
+                {
+                    result.Append(separator);
+                    result.Append(element);
+                }
+            }
+            return result?.ToString();
         }
         #endregion
 
@@ -90,19 +113,12 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Matches
-        public bool? Matches(string source, string pattern)
-        {
-            if (source == null || pattern == null) return null;
-            else
-            {
-                if (pattern[0].Equals("^") == false) pattern = "^" + pattern;
-                if (pattern[pattern.Length - 1].Equals("$") == false) pattern += "$";
-                Regex rx = new(pattern);
-                MatchCollection matches = rx.Matches(source);
-                if (matches.Count == 1) return true;
-                else return false;
-            }
-        }
+        // §9.B Matches: the pattern uses partial matching, and ^ and $ can be used to match the entire string.
+        // Matching is culture-invariant, as the same section requires.
+        public bool? Matches(string source, string pattern) =>
+            source == null || pattern == null
+                ? null
+                : Regex.IsMatch(source, pattern, RegexOptions.CultureInvariant);
 
         #endregion
 
@@ -111,8 +127,8 @@ namespace Hl7.Cql.Operators
         {
             if (source == null || pattern == null || substitution == null)
                 return null;
-            var result = Regex.Replace(source, pattern, substitution);
-            return result;
+            // Matching is culture-invariant, as §9.B ReplaceMatches requires.
+            return Regex.Replace(source, pattern, substitution, RegexOptions.CultureInvariant);
         }
         #endregion
 
@@ -127,11 +143,35 @@ namespace Hl7.Cql.Operators
         }
         #endregion
 
+        #region ToChars
+        public IEnumerable<string>? ToChars(string? argument) =>
+            // Logical spec, ToChars: one string for each character, in order; a null argument gives null. A
+            // character is a Unicode code point, so a surrogate pair stays one character.
+            argument?.EnumerateRunes().Select(rune => rune.ToString()).ToList();
+        #endregion
+
         #region SplitOnMatches
         public IEnumerable<string>? SplitOnMatches(string stringToSplit, string separatorPattern)
         {
-            if (stringToSplit == null || separatorPattern == null) return null;
-            else return Regex.Split(stringToSplit, separatorPattern);
+            // Spec §9.B, SplitOnMatches: a null stringToSplit gives null, and a string with no match gives a
+            // one-element list holding it. A null separatorPattern matches nothing, as a null separator does in Split.
+            if (stringToSplit == null)
+                return null;
+            if (separatorPattern == null)
+                return new[] { stringToSplit };
+
+            // Regex.Split would add captured groups to the result, so the parts are cut between matches instead.
+            // Empty parts, leading and trailing ones included, are kept, as the CQL reference engine keeps them.
+            // Matching is culture-invariant, as §9.B Matches requires.
+            var parts = new List<string>();
+            var start = 0;
+            foreach (Match match in Regex.Matches(stringToSplit, separatorPattern, RegexOptions.CultureInvariant))
+            {
+                parts.Add(stringToSplit.Substring(start, match.Index - start));
+                start = match.Index + match.Length;
+            }
+            parts.Add(stringToSplit.Substring(start));
+            return parts;
         }
         #endregion
 

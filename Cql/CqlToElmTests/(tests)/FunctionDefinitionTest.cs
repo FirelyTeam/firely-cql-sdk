@@ -6,10 +6,11 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using Hl7.Cql.Abstractions;
+using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler;
-using Hl7.Cql.Compiler.CodeModel;
 using Hl7.Cql.Elm;
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Invocation.Toolkit;
 using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -61,6 +62,43 @@ namespace Hl7.Cql.CqlToElm.Test
                                            "External functions must specify a return type.");
         }
 
+
+        [TestMethod]
+        public void RedefinitionWithTheSameSignatureIsAnError()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                                                     library FuncTest version '1.0.0'
+                                                     define function Twice(x Integer): x * 2
+                                                     define function Twice(x Integer): x + x
+                                                     """,
+                                                     "A function named Twice with the same type of arguments is already defined in this library.");
+
+            // The first definition stands; the second is not added.
+            library.statements.OfType<FunctionDef>().Where(f => f.name == "Twice").Should().ContainSingle();
+        }
+
+        [TestMethod]
+        public void OverloadWithADifferentSignatureIsAllowed()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                                                     library FuncTest version '1.0.0'
+                                                     define function Twice(x Integer): x * 2
+                                                     define function Twice(x Decimal): x * 2.0
+                                                     """);
+
+            library.statements.OfType<FunctionDef>().Where(f => f.name == "Twice").Should().HaveCount(2);
+        }
+
+        [TestMethod]
+        public void FunctionNamedLikeAnExpressionIsAnError()
+        {
+            _ = CreateCqlToolkit().MakeLibrary("""
+                                           library FuncTest version '1.0.0'
+                                           define Twice: 2
+                                           define function Twice(x Integer): x * 2
+                                           """,
+                                           "Identifier Twice is already in use in this library.");
+        }
 
         [TestMethod]
         public void OptionalReturnTypesMayBeTheSame()
@@ -314,6 +352,47 @@ namespace Hl7.Cql.CqlToElm.Test
                 _ = librarySetInvoker;
             };
             act.Should().NotThrow();
+        }
+
+        /// <summary>
+        /// A library's own function over a concrete interval type ties with a System function over <c>Interval&lt;T&gt;</c>,
+        /// once T is inferred, and is the one called.
+        /// </summary>
+        [DataTestMethod]
+        [DataRow("Size", "Interval<Integer>", "Interval[1, 3]")]
+        [DataRow("Size", "Interval<Date>", "Interval[@2020-01-01, @2020-02-01]")]
+        [DataRow("Width", "Interval<Integer>", "Interval[1, 3]")]
+        public void LibraryFunctionTakesPrecedenceOverATiedSystemFunction(string name, string operandType, string argument)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                                                      library FuncTest version '1.0.0'
+                                                      define function {name}(I {operandType}): 42
+                                                      define Result: {name}({argument})
+                                                      """);
+
+            library.ShouldDefine<ExpressionDef>("Result").expression
+                .Should().BeOfType<FunctionRef>().Which.name.Should().Be(name);
+            Evaluate(library, "Result").Should().Be(42);
+        }
+
+        private static object? Evaluate(Library library, string definition)
+        {
+            var elmToolkit = CreateElmToolkit();
+            var definitions = elmToolkit.ProcessLibrary(library);
+            LibrarySet librarySet = new("FuncTest", library);
+            var generated = elmToolkit
+                .GetLibrarySetCSharpCodeGenerator()
+                .GenerateEachLibraryToCSharp(librarySet, definitions)
+                .ToList();
+            var compiled = elmToolkit
+                .GetAssemblyCompiler()
+                .CompileEachLibraryToAssemblies(generated, librarySet, elmToolkit.Config.DebugSymbolsFormat)
+                .ToList();
+
+            using var invoker = new InvocationToolkit()
+                .AddAssemblyBinaries(AssemblyBinary.Default with { AssemblyBytes = compiled.Single().assemblyBinaryWithSourceCode.AssemblyBytes })
+                .CreateLibrarySetInvoker();
+            return invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier, definition);
         }
     }
 }
