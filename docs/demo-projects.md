@@ -57,7 +57,7 @@ Cql/CoreTests/Input/LibrarySets/
 └── sync-dqm-2025.ps1
 ```
 
-`Cql/CoreTests/Input/LibrarySets/Demo` is the CQL and ELM of the demo measures. No project in `Demo/` builds it any more; the SDK's tests (`CoreTests`, the translator census in `CqlToElmTests`) and `Examples/CqlSdkExamples` read it as input.
+`Cql/CoreTests/Input/LibrarySets/Demo` is the CQL and ELM of the demo measures. No project in `Demo/` builds it any more; the SDK's tests (`CoreTests`, the translator census in `CqlToElmTests`) read it as input.
 
 ## 3. The Pipeline
 

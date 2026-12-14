@@ -84,7 +84,7 @@ This file is the decision-tree entry point. Route tasks here first, then open th
   - Cross-platform PowerShell and Bash build workflows
 - Core folders:
   - Cql for core SDK projects and tests
-  - Examples for public and preview samples
+  - Examples for the public samples
   - docs for product and development documentation
   - spec for authoritative condensed CQL specification and conformance materials
 

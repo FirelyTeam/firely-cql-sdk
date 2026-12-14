@@ -65,4 +65,4 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 3.4.5 `docs/` holds the design documents, starting with [docs/cql-engine-architecture.md](../../docs/cql-engine-architecture.md).
 
-3.4.6 `Examples/CqlSdkExamples/` holds public examples using stable APIs; `Examples/CqlSdkExamplesPreview/` holds preview examples with access to internal or experimental APIs.
+3.4.6 `Examples/CqlSdkExamples/` holds public examples using stable APIs, with the CQL and ELM they read under its own `input/` folders.

@@ -38,14 +38,14 @@ partial class Program
 
         var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        // Add ELM libraries from Demos directory
-        var elmDirectory = new DirectoryInfo(Path.Combine(LibrarySetsDirectory, "Demo", "Elm"));
+        // Add ELM libraries from the demo input directory
+        var elmDirectory = new DirectoryInfo(Path.Combine(DemoInputDirectory, "Elm"));
         var elmToolkit = new ElmToolkit(loggerFactory, enableDebugging ? new ElmToolkitConfig(DebugSymbolsFormat.Embedded) : null);
         if (ignoreErrors)
             elmToolkit = elmToolkit.SetIgnoreEnumerationExceptions();
         elmToolkit.AddElmFilesFromDirectory(elmDirectory);
 
-        var cqlDirectory = new DirectoryInfo(Path.Combine(LibrarySetsDirectory, "Demo", "Cql"));
+        var cqlDirectory = new DirectoryInfo(Path.Combine(DemoInputDirectory, "Cql"));
         var cqlToolkit = new CqlToolkit(loggerFactory);
         if (ignoreErrors)
             cqlToolkit = cqlToolkit.SetIgnoreEnumerationExceptions();

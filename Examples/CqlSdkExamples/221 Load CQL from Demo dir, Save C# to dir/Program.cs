@@ -24,13 +24,12 @@ partial class Program
 
         var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        // Add CQL libraries from directory
-        var cqlDirectory = new DirectoryInfo(Path.Combine(LibrarySetsDirectory, "Demo", "Cql"));
+        // Add CQL libraries from directory. The .NET translator cannot translate every one of them yet:
+        // SetIgnoreEnumerationExceptions logs a warning for those and carries on with the rest.
+        var cqlDirectory = new DirectoryInfo(Path.Combine(DemoInputDirectory, "Cql"));
         var cqlToolkit = new CqlToolkit(loggerFactory);
         cqlToolkit.SetIgnoreEnumerationExceptions();
-        cqlToolkit.AddCqlLibrariesFromDirectory(
-            cqlDirectory,
-            filePredicate: f => f.Name is "CumulativeMedicationDurationFHIR4.cql" or "FHIRHelpers.cql");
+        cqlToolkit.AddCqlLibrariesFromDirectory(cqlDirectory);
         cqlToolkit.TranslateToElm();
 
         // Save ELM to directory
