@@ -11,7 +11,6 @@ Full process (authoritative source): [Creating Tags and Releases](https://github
 2. Use [docs/releases/release-notes-template.md](../../../docs/releases/release-notes-template.md) as the structure and guidance — follow its `tl;dr` format, product-area grouping, and "Common Items To Check" list.
 3. Base the notes on every commit since the previous release tag, and incorporate all relevant content already drafted as fragment files under [docs/releases/vnext/](../../../docs/releases/vnext/README.md#format).
 4. Call out exact public type/member/property/method names for API changes. For dependency version bumps, name the version property (e.g. `FirelyNetVersion`) and the old/new value.
-   Link every PR and issue reference, including those folded in from fragments, as the template's guidance says. Tell a PR from an issue with one query, for example `gh api graphql -f query='{repository(owner:"FirelyTeam",name:"firely-cql-sdk"){n1272: issueOrPullRequest(number:1272){__typename}}}'`, and finish by checking that no bare `#NNNN` is left.
 5. Save the new document as `docs/releases/release-notes-<version>.md`.
 6. Bump `VersionPrefix` (and `VersionSuffix` for a pre-release) in **every** `*.props` file that declares it — currently `cql-sdk.props` and `Demo/cql-demo.props`. Also update the `## Release Notes` section of `README.md` — it has a line like "This is release version X.Y.Z of the engine." that must stay in sync.
 7. **Record `FirelyNetVersion`** (in the root `Directory.Packages.props`, the single source of truth for package versions) against `FhirNetApiVersion` in [Vonk's `Directory.Packages.props` on `develop`](https://github.com/FirelyTeam/Vonk/blob/develop/Directory.Packages.props) — if you have a local Vonk clone, check the FirelyTeam `develop` branch specifically (e.g. `git show upstream/develop:Directory.Packages.props` if `upstream` points at `FirelyTeam/Vonk`, or `git show origin/develop:Directory.Packages.props` if `origin` does), not whatever branch happens to be checked out locally.
@@ -22,6 +21,9 @@ Full process (authoritative source): [Creating Tags and Releases](https://github
    - **Every other entry** moves to `PublicAPI.Shipped.txt` unchanged.
 9. After the new release notes document is written, consolidate all pending content into it — none of it may be left behind:
    - Glob `docs/releases/vnext/*.md` (excluding `README.md`). Fold each fragment's `## Breaking Changes`/`## Features`/`## Fixes` bullets into the matching section of the new document, then delete the fragment file.
+   - Link every PR and issue reference in the new document, as the template's guidance says.
+   - Tell a PR from an issue with one query, for example `gh api graphql -f query='{repository(owner:"FirelyTeam",name:"firely-cql-sdk"){n1272: issueOrPullRequest(number:1272){__typename}}}'`.
+   - Check that no bare `#NNNN` is left.
 10. Reset for the next cycle: `docs/releases/vnext-release-notes.md` is already the static pointer doc — leave it as-is.
 11. **Finish with `dotnet build Cql-Sdk.slnf -c Release -t:Rebuild`**, which must give 0 warnings and 0 errors. The public API analyzer's RS0016 and RS0017 run only in `Release`, so a `Debug` build does not show a missing or left-over entry from step 8. Then run `CoreTests` and `CqlToElmTests` on both target frameworks.
 
