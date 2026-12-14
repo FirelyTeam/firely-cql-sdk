@@ -5,7 +5,7 @@ description: Prepare a versioned release notes document for the Firely CQL SDK, 
 
 # Cut release notes
 
-Full process (authoritative source): [Creating Tags and Releases](https://github.com/FirelyTeam/firely-cql-sdk/wiki/Creating-Tags-and-Releases) wiki page. This skill covers everything up to and including the version-bump PR — creating the git tag, the GitHub Release, and approving the NuGet/GitHub Packages deploy are separate, permission-gated steps for a release manager, not something to do as part of this skill.
+Full process (authoritative source): [Creating Tags and Releases](https://github.com/FirelyTeam/firely-cql-sdk/wiki/Creating-Tags-and-Releases) wiki page. This skill covers everything up to and including the version-bump PR, plus moving the demos to the release once it is on nuget.org. Creating the git tag, the GitHub Release, and approving the NuGet/GitHub Packages deploy are separate, permission-gated steps for a release manager, not something to do as part of this skill.
 
 1. **Decide the version level before writing anything.** Walk **every** trigger in [docs/versioning.md](../../../docs/versioning.md) against the actual release window — that list is canonical and is deliberately not copied here, because a copy drifts and then under-calls a level. Record the level and the trigger that forced it **in the version-bump PR's description**. The release-notes document does not discuss the version level at all — not the level, not the trigger — since `versioning.md` already explains what the digits mean and repeating it per release is verbose. Do not justify the level by what previous releases did; the history is inconsistent (`2.9.1` shipped a breaking change as a patch), so precedent proves nothing.
 2. Use [docs/releases/release-notes-template.md](../../../docs/releases/release-notes-template.md) as the structure and guidance — follow its `tl;dr` format, product-area grouping, and "Common Items To Check" list.
@@ -23,5 +23,14 @@ Full process (authoritative source): [Creating Tags and Releases](https://github
    - Glob `docs/releases/vnext/*.md` (excluding `README.md`). Fold each fragment's `## Breaking Changes`/`## Features`/`## Fixes` bullets into the matching section of the new document, then delete the fragment file.
 10. Reset for the next cycle: `docs/releases/vnext-release-notes.md` is already the static pointer doc — leave it as-is.
 11. **Finish with `dotnet build Cql-Sdk.slnf -c Release -t:Rebuild`**, which must give 0 warnings and 0 errors. The public API analyzer's RS0016 and RS0017 run only in `Release`, so a `Debug` build does not show a missing or left-over entry from step 8. Then run `CoreTests` and `CqlToElmTests` on both target frameworks.
+
+## After the release is on nuget.org
+
+12. **Move the demos to the release.** Once the release manager's NuGet deploy has finished and the packages
+    resolve from nuget.org, open a PR in FirelyTeam/firely-cql-sdk-demos that sets `CqlSdkVersion` in its
+    `Directory.Packages.props` to the released version. If the release raised `FirelyNetVersion`, raise the
+    demos' `FirelyNetVersion` to at least the same value: the demos pin `Hl7.Fhir.R4` directly, so a lower
+    value makes restore report a package downgrade. Build and test with the commands in that repository's
+    CI workflow, then link the PR from the release ticket.
 
 Note: release-note-worthy breaking changes should already be landing as `docs/releases/vnext/` fragments as part of the PRs that introduce them, and features/fixes can be too (see root [CLAUDE.md](../../../CLAUDE.md)) — this skill is about turning that accumulated content into a versioned release, not about discovering entries from scratch.

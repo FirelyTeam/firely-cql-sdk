@@ -36,7 +36,6 @@ namespace Hl7.Cql.CqlToElm.Test
             { "Indexer(List<T>, Integer) T", "Only the String overload is declared; the list indexer is built directly in BinaryExpressionVisitor (#1736)." },
 
             // Missing from the system library.
-            { "ConvertQuantity", "Function form missing (#1737); `convert x to unit` is built directly in UnaryExpressionVisitor." },
             { "Children", "Missing (#1737)." },
             { "Descendants", "Missing under its spec name (#1737); only the fluent `descendents` is declared." },
             { "InCodeSystem", "Missing (#1737)." },

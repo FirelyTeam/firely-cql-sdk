@@ -31,12 +31,12 @@ internal partial class Program
     private static readonly string InitialCurrentDirectory = Environment.CurrentDirectory;
 
     private static readonly string LibrarySetsDirectory =
-        (new DirectoryInfo(Environment.CurrentDirectory)
-             .FindParentDirectoryContaining("LibrarySets")
-         ?? throw new DirectoryNotFoundException("Could not find LibrarySets directory in any of the parent directories.")
-        )
-        .CreateSubdirectory("LibrarySets")
-        .FullName;
+        Path.Combine(
+            (new DirectoryInfo(Environment.CurrentDirectory)
+                 .FindParentDirectoryContaining("Cql-Sdk.slnf")
+             ?? throw new DirectoryNotFoundException("Could not find the repository root (Cql-Sdk.slnf) in any of the parent directories.")
+            ).FullName,
+            "Cql", "CoreTests", "Input", "LibrarySets");
 }
 
 file static class DirectoryInfoExtensions

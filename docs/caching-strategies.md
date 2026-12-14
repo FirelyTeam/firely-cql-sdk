@@ -13,7 +13,7 @@ Evaluating CQL goes through roughly four stages. Each has its own cache:
 | Translate CQL → ELM → C# → assembly | Package once, ship the assemblies | Build time | n/a — see [cql-packager.md](cql-packager.md) |
 | Load assemblies + JIT-compile them | [`LibrarySetInvokerPool`](#2-library-set-pooling-across-evaluations) | Process | **off** |
 | Evaluate a definition | [`CqlContext` evaluation cache](#3-evaluation-caching-within-one-context) | One `CqlContext` | **off** |
-| Convert `FhirDateTime` → `CqlDateTime` | [None — the conversion is not cached](#4-fhir-datetime-conversion-not-cached) | n/a | n/a |
+| Convert a FHIR `date`, `dateTime`, `instant` or `time` element to a CQL value | [The element holds its converted value](#4-fhir-datetime-conversion-held-on-the-element) | One FHIR element | **off** |
 | Extract codings from a bundle for retrieves | Automatic, inside `BundleDataSource` | One bundle | on |
 
 The last one needs no configuration: retrieves over a `Bundle` extract each resource's codings once per bundle and reuse them. It is listed only so you know it is already handled.
@@ -80,13 +80,46 @@ Use `EvaluationCacheProfile.Concurrent` instead only when several threads evalua
 
 Runnable example: **340 Caching Example**.
 
-## 4. FHIR date/time conversion (not cached)
+## 4. FHIR date/time conversion (held on the element)
 
-Converting `FhirDateTime` values to `CqlDateTime` is not memoized, and there is nothing to configure. Every conversion parses the value and builds a fresh `CqlDateTime`; the result depends only on the FHIR value, so converting the same value twice yields equal results.
+**Problem it solves.** CQL reads the same FHIR element many times during one evaluation: every definition that compares an encounter period or a birth date converts those elements again. Each conversion of a `FhirDateTime`, `Date`, `Instant` or `Time` to a `CqlDateTime`, `CqlDate` or `CqlTime` builds a new CQL value.
 
-What *is* reused is the `TypeConverter` itself. One is built per (model, default timezone offset) pair and shared by every context that asks for that pair, because building one reflects over every FHIR enum. `FhirCqlContextOptions.OverrideModelInspector` and `FhirCqlContextOptions.OverrideConverterTimezoneOffset` select the pair; `OverrideTypeConverter` bypasses the sharing entirely.
+**Use it when** the logic reads the same date and time elements more than once during an evaluation, and the memory a converted element keeps (below) is acceptable for the bundles you evaluate. An element that is converted once costs more with this option than without it.
 
-Measurement is the reason there is no conversion cache. A process-wide LRU over this conversion saved no measurable wall-clock time, while consulting it — hashing and looking up the ISO 8601 string on every conversion — cost about 8.6 % of active CPU on the conversion path. Removing it trades a modest, gen0-only allocation increase for less work per conversion, and drops process-wide mutable state keyed by patient data. See [#1483](https://github.com/FirelyTeam/firely-cql-sdk/issues/1483) and [#1487](https://github.com/FirelyTeam/firely-cql-sdk/issues/1487).
+It is **off by default**. Enable it when the context is created:
+
+```csharp
+var options = new FhirCqlContextOptions { HoldConvertedDateTimeValues = true };
+var context = FhirCqlContext.ForBundle(bundle, options: options);
+```
+
+A host that supplies its own converter through `FhirCqlContextOptions.OverrideTypeConverter` decides there: the option does not change a supplied converter. Create that converter with `FhirTypeConverter.Create(model, defaultTimezoneOffset, holdConvertedDateTimeValues: true)` to get the same behaviour.
+
+**What happens.** The first conversion of an element leaves the CQL value on that element, as a Firely SDK annotation of a type internal to this SDK. A later conversion of the same element returns that value. A converter that was created without the option builds a new CQL value on every conversion, and neither reads nor changes what an element holds.
+
+**The result is the result of converting again.** A held value is returned only while the element still has what the value was converted from: the value the Firely SDK parsed from the element, and the precision its `time-precision` extension declares. The Firely SDK replaces the parsed value whenever the value of the element is set, so an element that was changed is converted again, and its held value is replaced. A value that does not convert (absent or invalid text) holds nothing and is converted on every call, with the same `null` or exception as the first call.
+
+**Scope and lifetime.** The value belongs to the element. It is reachable only through that element and is collected with it, so no data of one bundle is reachable from another, and contexts share nothing but the elements they are given. The conversion reads the element only, so every `TypeConverter` gives an equal value for an element, with or without the option and whatever its default timezone offset: that offset applies to the other direction, CQL to FHIR. There is no process-wide conversion cache and no look-up by the text of a value.
+
+**Several threads.** Threads may convert the same element at the same time. A held value is checked against the element before it is returned, so a thread never gets a value that a conversion of its own would not give. Each thread that finds no held value adds one; the next conversion of the element keeps one and removes the others.
+
+**What it costs.** A converted element keeps its CQL value, and the Firely SDK's annotation list that holds it, for as long as the element lives. Measured per element, in addition to what the element takes without conversion:
+
+| Element and conversions | Kept per element |
+| --- | --- |
+| `FhirDateTime` to `CqlDateTime` (and to `CqlDate`, which is part of that value) | 1,024 B for a value in UTC, about 1,180 B with another offset |
+| `Instant` to `CqlDateTime` | 1,024 B for a value in UTC, about 1,180 B with another offset |
+| `Time` to `CqlTime` | 736 B |
+| `Date` to `CqlDate` | 472 B |
+| `Date` to both `CqlDate` and `CqlDateTime` | 1,264 B |
+
+The first conversion of an element allocates about 500 B per held value more than a conversion that holds nothing, and every later one allocates nothing. An element that is converted once therefore costs more than it saves; from the second conversion on it saves. `EncounterPeriodQueryBenchmarks` and `TypeConversionBenchmarks` in [`Cql/Benchmarks`](../Cql/Benchmarks) measure both sides.
+
+`DeepCopy` and `CopyTo` copy annotations, so a copy starts with the holder of the original. The copy has its own parsed value, so its first conversion converts again and replaces the holder. Serialization and `IsExactly` do not read annotations.
+
+**CQL values are shared.** With the option, two conversions of one element return the same `CqlDateTime` instance. Treat a converted value as immutable, like every other CQL value.
+
+The `TypeConverter` itself is reused, with or without the option. One is built per combination of model, default timezone offset and `HoldConvertedDateTimeValues`, and shared by every context that asks for that combination, because building one reflects over every FHIR enum. `FhirCqlContextOptions.OverrideModelInspector`, `FhirCqlContextOptions.OverrideConverterTimezoneOffset` and `FhirCqlContextOptions.HoldConvertedDateTimeValues` select the combination; `OverrideTypeConverter` bypasses the sharing entirely.
 
 ## 5. Sharing one context across threads
 

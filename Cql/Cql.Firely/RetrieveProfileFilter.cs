@@ -28,6 +28,10 @@ namespace Hl7.Cql.Fhir
         /// declared against the given profile, or <see langword="null"/> when no
         /// constraints are known for the profile (the retrieve remains unfiltered).
         /// </summary>
+        /// <remarks>
+        /// A data source may ask once per template id and keep the answer, and may keep the results it filtered
+        /// with it, so the answer for a template id, and what the predicate accepts, must not change.
+        /// </remarks>
         Predicate<Resource>? GetFilter(string templateId);
     }
 

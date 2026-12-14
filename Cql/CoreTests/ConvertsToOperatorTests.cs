@@ -81,7 +81,8 @@ public class ConvertsToOperatorTests
 
     /// <summary>
     /// ToDate accepts a DateTime, and a String in the ISO-8601 date or datetime format that represents a valid date, or
-    /// a datetime whose components are each in range, to any precision.
+    /// a datetime whose components are each in range, to any precision. A date followed by a <c>T</c> with no hour
+    /// after it is neither.
     /// </summary>
     private static IEnumerable<object?[]> ConvertsToDateCases =>
     [
@@ -94,6 +95,10 @@ public class ConvertsToOperatorTests
         ["String 'abc'", "abc", false],
         ["String '2014-13-01'", "2014-13-01", false],
         ["String '2014-01-01T25:00:00'", "2014-01-01T25:00:00", false],
+        ["String '2014-01-01T12'", "2014-01-01T12", true],
+        ["String '2014-01-01T'", "2014-01-01T", false],
+        ["String '2014-01-01TZ'", "2014-01-01TZ", false],
+        ["String '2014-01-01T-05:00'", "2014-01-01T-05:00", false],
         ["Time", SampleTime, false],
         ["null", null, null],
     ];
@@ -109,7 +114,7 @@ public class ConvertsToOperatorTests
 
     /// <summary>
     /// ToDateTime accepts a Date and a String in the ISO-8601 datetime format that represents a valid DateTime, to any
-    /// precision.
+    /// precision. A date followed by a <c>T</c> with no hour after it is not in that format.
     /// </summary>
     private static IEnumerable<object?[]> ConvertsToDateTimeCases =>
     [
@@ -122,6 +127,10 @@ public class ConvertsToOperatorTests
         ["String '2014-01-01T25:00:00Z'", "2014-01-01T25:00:00Z", false],
         ["String '2014-01-01T10:61:00'", "2014-01-01T10:61:00", false],
         ["String '2014-01-01T10:00:00+15:00'", "2014-01-01T10:00:00+15:00", false],
+        ["String '2014-01-01T12'", "2014-01-01T12", true],
+        ["String '2014-01-01T'", "2014-01-01T", false],
+        ["String '2014-01-01TZ'", "2014-01-01TZ", false],
+        ["String '2014-01-01T-05:00'", "2014-01-01T-05:00", false],
         ["Time", SampleTime, false],
         ["null", null, null],
     ];

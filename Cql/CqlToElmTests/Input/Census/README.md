@@ -16,13 +16,12 @@ The test has one row per corpus run:
 
 | Run | Directory | Additional models | Reference ELM (see [1.5.](#15-elm-checks)) |
 |---|---|---|---|
-| `demo` | `LibrarySets/Demo/Cql` | none | `LibrarySets/Demo/Elm` |
-| `rr23` | `LibrarySets/RR23/Cql` | none | `LibrarySets/RR23/Elm` |
+| `demo` | `Cql/CoreTests/Input/LibrarySets/Demo/Cql` | none | `Cql/CoreTests/Input/LibrarySets/Demo/Elm` |
 | `coretests-hl7` | `Cql/CoreTests/Input/ELM/HL7` | none | the same directory |
-| `authoring` | `Demo/Measures.Authoring/Input/cql` | none | none |
-| `authoring-qicore-4.1.1` | `Demo/Measures.Authoring/Input/cql` | QICore 4.1.1, US Core 3.1.1 | none |
-| `dqm-qicore-2025` | `LibrarySets/dqm-content-qicore-2025/Cql` | none | none: the reference was produced with QICore |
-| `dqm-qicore-2025-qicore-6.0.0` | `LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 | `LibrarySets/dqm-content-qicore-2025/Elm` |
+| `authoring` | `Cql/CqlToElmTests/Input/Census/authoring` | none | none |
+| `authoring-qicore-4.1.1` | `Cql/CqlToElmTests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 | none |
+| `dqm-qicore-2025` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | none | none: the reference was produced with QICore |
+| `dqm-qicore-2025-qicore-6.0.0` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm` |
 | `hedis-2025` | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql` | none | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm` |
 
 Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore runs add the QICore and US Core model infos bundled in `Hl7.Cql.Model`, selected through `CqlToolkitConfig.Models` (see [`Cql/Cql.Model/README.md`](../../../Cql.Model/README.md)). The QICore corpora run both without and with them, so the effect of the model infos stays visible.

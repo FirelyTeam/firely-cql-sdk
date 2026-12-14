@@ -87,7 +87,7 @@ namespace Hl7.Cql.Iso8601
         /// <summary>
         /// The regular expression used to parse ISO 8601 date times.
         /// </summary>
-        public static readonly Regex Expression = new(@"(?'year'\d\d\d\d)(-(?'month'\d\d)(-(?'day'\d\d)(T(?'hour'\d\d)?(:(?'minute'\d\d)?(:(?'second'\d\d)(\.(?'ms'\d{1,3}))?)?)?(?'timezone'([\+\-]?(?'tzhour'\d\d)(:(?'tzminute'\d\d))?)|Z)?)?)?)?", RegexOptions.Compiled);
+        public static readonly Regex Expression = new(@"(?'year'\d\d\d\d)(-(?'month'\d\d)(-(?'day'\d\d)(T(?'hour'\d\d)?(:(?'minute'\d\d)?(:(?'second'\d\d)(\.(?'ms'\d+))?)?)?(?'timezone'([\+\-]?(?'tzhour'\d\d)(:(?'tzminute'\d\d))?)|Z)?)?)?)?", RegexOptions.Compiled);
 
         /// <summary>
         /// Local now expressed as a <see cref="DateTimeOffset"/>.
@@ -474,11 +474,9 @@ namespace Hl7.Cql.Iso8601
                         second = int.Parse(secondGroup.Value, CultureInfo.InvariantCulture);
                         if (millisecondGroup.Success)
                         {
-                            ms = int.Parse(millisecondGroup.Value, CultureInfo.InvariantCulture);
-                            if (millisecondGroup.Value.Length == 1)
-                                ms *= 100;
-                            else if (millisecondGroup.Value.Length == 2)
-                                ms *= 10;
+                            // A fractional second: pad to milliseconds, and truncate digits past them (CQL 1.5.3 §5, Timing Calculations: quantize to the millisecond).
+                            var fraction = millisecondGroup.Value;
+                            ms = int.Parse(fraction.Length >= 3 ? fraction[..3] : fraction.PadRight(3, '0'), CultureInfo.InvariantCulture);
                         }
                     }
                 }
