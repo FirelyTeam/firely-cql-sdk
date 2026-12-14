@@ -228,7 +228,7 @@ public class TranslatorCensusTest
 
         // The independent checkers are a gate; the structural comparison is gated below, per statement.
         if (elmCheck!.FailedLibraries > 0)
-            Assert.Fail($"{corpus.Name}: the ELM of {elmCheck.FailedLibraries} of {elmCheck.CheckedLibraries} clean libraries does not read back as written or is not valid against the ELM schema. See {elmCheck.ReportFileName} for details.");
+            Assert.Fail($"{corpus.Name}: the ELM of {elmCheck.FailedLibraries} of {elmCheck.CheckedLibraries} clean libraries does not read back as written, is not valid against the ELM schema, or has a call whose signature names no single definition. See {elmCheck.ReportFileName} for details.");
 
         if (compileError is not null)
             Assert.Fail(corpus.CountsOnly
@@ -690,30 +690,52 @@ public class TranslatorCensusTest
     /// library with translation errors holds placeholders where translation failed, so its findings are reported
     /// but do not fail the test.
     /// </remarks>
+    /// <summary>
+    /// The normalized ELM of each library that can be read, by its identifier. ELM that cannot be read is left out; the
+    /// read-back checker reports it.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonObject> NormalizeAll(IEnumerable<(string Id, string ElmJson)> libraries)
+    {
+        var normalizedById = new Dictionary<string, System.Text.Json.Nodes.JsonObject>(StringComparer.Ordinal);
+        foreach (var (id, json) in libraries)
+        {
+            try
+            {
+                normalizedById[id] = ElmNormalizer.NormalizeLibraryJson(json);
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
+            {
+                // Reported by the read-back checker.
+            }
+        }
+
+        return normalizedById;
+    }
+
+    /// <summary>
+    /// The signature problems of each library that has any (see <see cref="ElmSignatureCheck"/>), each prefixed
+    /// <c>signature:</c> as the report lists it.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, IReadOnlyList<string>> SignatureProblems(IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonObject> normalizedById) =>
+        normalizedById
+            .Select(p => (p.Key, Problems: ElmSignatureCheck.Problems(p.Value, p.Key, normalizedById)))
+            .Where(p => p.Problems.Count > 0)
+            .ToDictionary(p => p.Key, p => (IReadOnlyList<string>)p.Problems.Select(problem => $"signature: {problem}").ToList(), StringComparer.Ordinal);
+
     private ElmCheckSummary CheckElm(CensusCorpus corpus, DirectoryInfo repositoryRoot, IReadOnlyList<LibraryResult> results, string outputDirectory)
     {
         var checkers = _elmOutputCheckers ??= new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema"));
 
         // The signature check follows calls into the corpus's other libraries, so it needs all of them.
-        var normalizedById = new Dictionary<string, System.Text.Json.Nodes.JsonObject>(StringComparer.Ordinal);
-        foreach (var result in results.Where(r => r.Outcome != Outcome.Crash && r.ElmJson is not null))
-        {
-            try
-            {
-                normalizedById[result.Id] = ElmNormalizer.NormalizeLibraryJson(result.ElmJson!);
-            }
-            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
-            {
-                // ELM that cannot be read is reported by the read-back checker.
-            }
-        }
+        var normalizedById = NormalizeAll(results.Where(r => r.Outcome != Outcome.Crash && r.ElmJson is not null).Select(r => (r.Id, r.ElmJson!)));
+        var signatureProblems = SignatureProblems(normalizedById);
 
         var checkFailures = new List<CheckFailure>();
         foreach (var result in results.Where(r => r.Outcome != Outcome.Crash))
         {
             IReadOnlyList<string> problems = result.ElmJson is { } json ? checkers.Check(json) : [$"writer: {result.ElmWriteError}"];
-            if (normalizedById.TryGetValue(result.Id, out var normalized))
-                problems = [.. problems, .. ElmSignatureCheck.Problems(normalized, result.Id, normalizedById).Select(p => $"signature: {p}")];
+            if (signatureProblems.TryGetValue(result.Id, out var libraryProblems))
+                problems = [.. problems, .. libraryProblems];
             if (problems.Count > 0)
                 checkFailures.Add(new CheckFailure(result.Id, result.Outcome, problems));
         }
@@ -722,7 +744,7 @@ public class TranslatorCensusTest
         var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
 
         var comparison = corpus.ReferenceElmDirectory is { } referenceDirectory
-                             ? CompareWithReference(corpus, results, new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
+                             ? CompareWithReference(corpus, results, normalizedById, new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
                              : null;
 
         var reportFileName = $"{corpus.Name}.elm-report.txt";
@@ -796,7 +818,8 @@ public class TranslatorCensusTest
     /// </summary>
     private static string ParityKey(string libraryId, string statement) => $"{libraryId}|{statement}".Trim();
 
-    private static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, DirectoryInfo referenceDirectory)
+    private static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results,
+        IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonObject> normalizedById, DirectoryInfo referenceDirectory)
     {
         var references = IndexReferenceElm(referenceDirectory);
         var divergences = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
@@ -819,7 +842,7 @@ public class TranslatorCensusTest
             try
             {
                 // The known differences are shapes that mean the same: both sides are rewritten into one of them.
-                var actual = KnownDifferences.Apply(ElmNormalizer.NormalizeLibraryJson(result.ElmJson!));
+                var actual = KnownDifferences.Apply(normalizedById.TryGetValue(result.Id, out var normalized) ? normalized : ElmNormalizer.NormalizeLibraryJson(result.ElmJson!));
                 var reference = KnownDifferences.Apply(ElmNormalizer.NormalizeLibraryJson(File.ReadAllText(referenceFile.FullName)));
                 var perStatement = ElmStructuralDiff.CompareByDefinition(actual, reference);
                 divergences.Add(result.Id, perStatement.Values.SelectMany(d => d).ToList());
@@ -895,7 +918,7 @@ public class TranslatorCensusTest
         report.AppendLine($"Reference ELM: {corpus.ReferenceElmDirectory ?? "(none)"}");
         report.AppendLine();
 
-        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema)");
+        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema, signatures naming one definition)");
         var clean = checkFailures.Where(f => f.Outcome == Outcome.Clean).ToList();
         var withErrors = checkFailures.Where(f => f.Outcome != Outcome.Clean).ToList();
         report.AppendLine($"Clean libraries checked: {checkedLibraries}, failed: {clean.Count}");

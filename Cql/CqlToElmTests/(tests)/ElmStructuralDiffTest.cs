@@ -170,9 +170,19 @@ public class ElmStructuralDiffTest
     }
 
     [TestMethod]
+    public void The_Signature_Of_A_Call_To_Another_Function_Is_Not_Reported_Again()
+    {
+        // The name already differs; the signature of a call to another function says nothing more.
+        var call = (string name, string type) => $$"""{ "type": "FunctionRef", "name": "{{name}}", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{type}}" } ], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(call("F", Integer)), Expression(call("G", Decimal))).Should().ContainSingle()
+            .Which.Path.Should().Be("statements[X].expression.name");
+    }
+
+    [TestMethod]
     public void A_Signature_On_One_Side_Only_Is_Not_A_Divergence()
     {
-        // The reference leaves the signature out of calls to a function with a single definition.
+        // Each translator writes no signature on the model conversions it inserts itself, such as FHIRHelpers.ToConcept.
         var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
         var withEmptySignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [], "operand": [ {{One}} ] }""";
 

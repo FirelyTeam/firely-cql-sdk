@@ -77,6 +77,40 @@ public class ElmSignatureCheckTest
     }
 
     [TestMethod]
+    public void A_Call_Through_An_Include_Without_A_Version_Is_Checked_In_The_One_Library_Of_That_Name()
+    {
+        var included = Library("Inc", Function("G", Integer));
+        var includes = """ "includes": { "def": [ { "localIdentifier": "I", "path": "Inc" } ] }, """;
+
+        Problems(Library("L", $$"""{ "name": "X", "expression": {{Call("G", String, "I")}} }""", includes), included)
+            .Should().ContainSingle().Which.Should().EndWith("matches 0 definitions of G in Inc-1.0.0");
+    }
+
+    [TestMethod]
+    public void A_Call_In_A_Parameter_Default_Is_Checked()
+    {
+        var library = ElmNormalizer.NormalizeLibraryJson($$"""
+            { "library": { "identifier": { "id": "L", "version": "1.0.0" },
+              "parameters": { "def": [ { "name": "P", "default": {{Call("F", Decimal)}} } ] },
+              "statements": { "def": [ {{Function("F", Integer)}} ] } } }
+            """);
+
+        Problems(library).Should().ContainSingle().Which.Should().StartWith("parameters[P].default: the call to F(Decimal)");
+    }
+
+    [TestMethod]
+    public void The_Census_Reports_A_Wrong_Signature_Under_Its_Library()
+    {
+        var good = $$"""{ "library": { "identifier": { "id": "A", "version": "1.0.0" }, "statements": { "def": [ {{Function("F", Integer)}}, { "name": "X", "expression": {{Call("F", Integer)}} } ] } } }""";
+        var bad = $$"""{ "library": { "identifier": { "id": "B", "version": "1.0.0" }, "statements": { "def": [ {{Function("F", Integer)}}, { "name": "X", "expression": {{Call("F", String)}} } ] } } }""";
+
+        var problems = TranslatorCensusTest.SignatureProblems(TranslatorCensusTest.NormalizeAll([("A-1.0.0", good), ("B-1.0.0", bad)]));
+
+        problems.Keys.Should().Equal("B-1.0.0");
+        problems["B-1.0.0"].Should().ContainSingle().Which.Should().StartWith("signature: statements[X].expression: the call to F(String)");
+    }
+
+    [TestMethod]
     public void A_Call_Into_A_Library_Outside_The_Corpus_Or_Without_A_Signature_Is_Not_Checked()
     {
         var includes = """ "includes": { "def": [ { "localIdentifier": "I", "path": "Elsewhere", "version": "1.0.0" } ] }, """;

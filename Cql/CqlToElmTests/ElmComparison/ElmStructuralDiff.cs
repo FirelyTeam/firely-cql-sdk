@@ -290,9 +290,12 @@ internal static class ElmStructuralDiff
             var childPath = $"{path}.{key}";
             if (key == "signature")
             {
-                // The signature names the overload a call binds to, so it is compared where both sides write one. The
-                // reference leaves it out of calls to a function with a single definition; that is not a difference.
-                if (actual[key] is { } actualSignature && reference[key] is { } referenceSignature && !JsonNode.DeepEquals(actualSignature, referenceSignature))
+                // The signature gives the types the arguments of a call are converted to, and so which overload is called.
+                // It is compared where both sides write one: the reference writes none on the model conversions it
+                // inserts, and this translator none on its own. A call that already names another function or library
+                // is reported there, so its signature is not compared as well.
+                var sameFunction = JsonNode.DeepEquals(actual["name"], reference["name"]) && JsonNode.DeepEquals(actual["libraryName"], reference["libraryName"]);
+                if (sameFunction && actual[key] is { } actualSignature && reference[key] is { } referenceSignature && !JsonNode.DeepEquals(actualSignature, referenceSignature))
                     divergences.Add(new(DivergenceKind.TypeDifference, childPath,
                         $"({string.Join(", ", (actualSignature as JsonArray ?? []).Select(TypeText))}) vs ({string.Join(", ", (referenceSignature as JsonArray ?? []).Select(TypeText))})"));
                 continue;
