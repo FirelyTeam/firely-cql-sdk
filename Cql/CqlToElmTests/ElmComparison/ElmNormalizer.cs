@@ -138,6 +138,38 @@ internal static class ElmNormalizer
         return $"{name}({string.Join(", ", operandTypes)})";
     }
 
+    /// <summary>
+    /// The name of a definition as people read it: its name, and for a function its name and its operand types written
+    /// as in CQL, without their model (<c>isActive(Choice&lt;Condition, Condition&gt;)</c>).
+    /// </summary>
+    public static string DisplayKey(JsonNode? definition)
+    {
+        if (definition is not JsonObject d)
+            return "";
+        var name = (string?)d["name"] ?? (string?)d["localIdentifier"] ?? "";
+        if ((string?)d["type"] != "FunctionDef")
+            return name;
+        var operandTypes = d["operand"] is JsonArray operands
+                               ? operands.Select(o => DisplayType(o?["operandTypeSpecifier"]))
+                               : [];
+        return $"{name}({string.Join(", ", operandTypes)})";
+    }
+
+    /// <summary>
+    /// A normalized type specifier written as in CQL, without the model of its named types.
+    /// </summary>
+    public static string DisplayType(JsonNode? type) =>
+        (string?)type?["type"] switch
+        {
+            "NamedTypeSpecifier" => (string?)type!["name"] is { } qualified ? qualified[(qualified.LastIndexOf('}') + 1)..] : "?",
+            "ListTypeSpecifier" => $"List<{DisplayType(type!["elementType"])}>",
+            "IntervalTypeSpecifier" => $"Interval<{DisplayType(type!["pointType"])}>",
+            "ChoiceTypeSpecifier" => $"Choice<{string.Join(", ", (type!["choice"] as JsonArray ?? []).Select(DisplayType))}>",
+            "TupleTypeSpecifier" => $"Tuple {{ {string.Join(", ", (type!["element"] as JsonArray ?? []).Select(e => $"{(string?)e?["name"]} {DisplayType(e?["elementType"])}"))} }}",
+            "ParameterTypeSpecifier" => (string?)type!["parameterName"] ?? "?",
+            _ => "?",
+        };
+
     private static JsonNode? Normalize(JsonNode? node) =>
         node switch
         {

@@ -1,0 +1,15 @@
+# Statements of the libraries in Cql/CoreTests/Input/ELM/HL7 whose .NET-translated ELM matches the reference ELM
+# in Cql/CoreTests/Input/ELM/HL7 after normalization, one per line as <library>|<statement>; <library>|(library)
+# covers everything outside the statements. Functions are named with their operand types as the reference has them.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+ConceptDefTest-1.0.0|Patient
+RR23-1.0.0|Patient
+RR23-1.0.0|Tiny Umbrella Supply within 7 days after most recent injury due to falling rock
+TestCodeSystemConceptRetrieve-1.0.0|FulfillTasksViaConcept
+TestCodeSystemConceptRetrieve-1.0.0|Patient
+TestCodeSystemRetrieve-1.0.0|FulfillTasks
+TestCodeSystemRetrieve-1.0.0|Patient
+TestRetrieve-1.0.1|InDemographic
+TestRetrieve-1.0.1|Patient
+TestRetrieve-1.0.1|SexuallyActive

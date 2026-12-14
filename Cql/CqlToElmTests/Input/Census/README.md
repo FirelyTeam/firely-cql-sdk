@@ -47,13 +47,30 @@ In CI, the HEDIS row runs in the HEDIS job (`TestHedisNet10` in [`build/build-te
 
 The compile stage (see [1.6.](#16-compiling)) has a baseline of its own, with the same rules. `<run>.known-compile.txt` lists the clean libraries whose ELM compiles to an assembly: a listed library that no longer compiles, or no longer translates cleanly, fails the test, and a compiling library that is not listed is a `WARNING`. For HEDIS, `hedis-2025.compile-counts.txt` holds only the number of clean libraries per compile outcome (`compiled`, `blocked`, `failed`, `cascade`), and the test fails when fewer than `compiled` compile. Being counts only, it cannot tell one library regressing while another is promoted from no change.
 
+### 1.2.4. Known-parity files
+
+The structural comparison with the reference ELM (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-statement)) has a baseline per statement rather than per library, so that one statement that differs does not take the rest of its library out of the check. `<run>.known-parity.txt` lists the statements whose ELM matches the reference ELM, one per line as `<library>|<statement>`:
+
+```text
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
+QICoreCommon-4.0.000|isActive(Choice<Condition, Condition>)
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|(library)
+```
+
+A statement is named as the reference ELM names it: a function with its operand types, without their models, so that the name stays the same when this translator's types change. `(library)` stands for everything outside the statements: the identifier, usings, includes, parameters, terminology and contexts.
+
+- A listed statement that no longer matches, or is no longer compared because its library no longer translates cleanly, **fails** the test.
+- A matching statement that is not listed is counted in a `WARNING`; refresh the file to protect it (see [1.4.](#14-refreshing-the-baselines)).
+
+Only runs that are not counts-only have a known-parity file. For HEDIS the comparison stays a report.
+
 ## 1.3. The report
 
 Every run writes its files into a `TranslatorCensus` folder in the test results directory (the `--results-directory` of `dotnet test`, by default `Cql/CqlToElmTests/TestResults`) and attaches them to the test result, so a TRX logger, and with it CI, keeps them with the test results. The exceptions are the reports of the HEDIS run, which name libraries of licensed content: they are written but not attached, and stay on the machine that ran the test.
 
 - `<run>.report.txt`: the summary counts, a histogram of error messages and a line per library with its outcome and messages. The histogram groups messages after replacing quoted strings by `'…'` or `"…"` and digit runs by `N`, and is sorted by the number of libraries affected, so the dominant root cause is at the top. Crashes appear as `Crash: <exception type>: <message>` followed by the first stack frame inside the translator.
 - the candidate baseline, named exactly like the committed file it would replace.
-- `<run>.elm-report.txt`: the results of the ELM checks (see [1.5.](#15-elm-checks)). For the HEDIS run, `hedis-2025.elm-counts.txt` with only the counts is attached instead.
+- `<run>.elm-report.txt`: the results of the ELM checks (see [1.5.](#15-elm-checks)). For the HEDIS run, `hedis-2025.elm-counts.txt` with only the counts is attached instead. A run with a known-parity file also writes its candidate known-parity file.
 - `<run>.compile-report.txt`: the compile outcome counts, a histogram of the compile failures, normalized like the message histogram, and a line per clean library with its compile outcome (see [1.6.](#16-compiling)). The candidate compile baseline is written next to it. For the HEDIS run only the candidate, which holds counts, is attached.
 
 The path of each file is printed in the test output.
@@ -66,7 +83,7 @@ After a translator change, run only the census:
 dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj --filter FullyQualifiedName~TranslatorCensus
 ```
 
-Then copy each candidate baseline from the `TranslatorCensus` folder over the committed file in this directory, and review the diff: removed lines are regressions that need a reason, added lines are libraries that now translate cleanly or compile. Never edit the files by hand.
+Then copy each candidate baseline from the `TranslatorCensus` folder over the committed file in this directory, and review the diff: removed lines are regressions that need a reason, added lines are libraries that now translate cleanly or compile, or statements that now match their reference ELM. Never edit the files by hand.
 
 ## 1.5. ELM checks
 
@@ -81,13 +98,17 @@ The ELM of every library that does not crash is written as JSON and checked by t
 
 A clean library that fails either check **fails** the test. A library with translation errors carries placeholders where translation failed, so its findings are listed in the report but do not fail the test.
 
-### 1.5.2. Structural comparison with the reference ELM (a report)
+### 1.5.2. Structural comparison with the reference ELM (a gate per statement)
 
-When the run has reference ELM (see the table in [1.1.](#11-what-the-test-measures)), the ELM of every clean library is compared with the reference ELM of the same library, found by the identifier the reference declares. The comparison never fails the test: legitimate differences between the two translators are expected, and what it is for is showing where they disagree and how that changes from one change to the next.
+When the run has reference ELM (see the table in [1.1.](#11-what-the-test-measures)), the ELM of every clean library is compared with the reference ELM of the same library, found by the identifier the reference declares. Every statement listed in the run's known-parity file (see [1.2.4.](#124-known-parity-files)) must match; the other differences are reported, to show where the two translators disagree and how that changes from one change to the next.
 
 Both sides are first normalized ([`ElmNormalizer`](../../ElmComparison/ElmNormalizer.cs)), which removes differences in spelling only: source locators, local identifiers, annotations and signatures are dropped; a type named by a qualified name becomes the equivalent type specifier; absent and empty collections, and absent attributes and their schema defaults (including the ones that differ per node, such as `distinct` on a return clause and on an aggregate clause), count as the same; the members of a choice type and of a tuple type, and the definitions of the library, are sorted. Operands keep their order.
 
-The comparison ([`ElmStructuralDiff`](../../ElmComparison/ElmStructuralDiff.cs)) matches definitions by name (functions by name and operand types) and everything else by position, and classifies every difference:
+Then the known differences are rewritten on both sides ([`KnownDifferences`](../../ElmComparison/KnownDifferences.cs)): shapes that differ but mean the same, such as a cast that only widens a type. Each is listed, with the test that shows it is harmless, in [the comparison's README](../../ElmComparison/README.md). Any other difference is a real one.
+
+The reference ELM is the ELM checked in for each corpus, produced by the Java translator. Every reference file must record, in its `CqlToElmInfo` annotation, the translator version the run expects (in `TranslatorCensusTest`) and the options `EnableLocators,EnableResultTypes` with signature level `All`. A file produced otherwise fails the test, because the known-parity file describes the reference as it was: regenerating the reference ELM is a change to the oracle, made on purpose together with the known-parity file.
+
+The comparison ([`ElmStructuralDiff`](../../ElmComparison/ElmStructuralDiff.cs)) matches definitions by name, functions by name and operand types, and everything else by position. A function left over is matched with the one function of the same name and number of operands left on the other side, so that a function whose operand types differ is compared, and fails on its type, rather than being reported as missing on one side and extra on the other. Every difference is classified:
 
 | Kind | Meaning |
 |---|---|

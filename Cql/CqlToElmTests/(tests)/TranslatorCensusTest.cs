@@ -53,7 +53,14 @@ public class TranslatorCensusTest
     /// <param name="ReferenceElmDirectory">
     /// The directory holding the reference ELM the Java translator produced for this corpus with these models,
     /// relative to the repository root; <see langword="null"/> when there is none. The ELM of every clean library is
-    /// compared with it structurally, as a report only.
+    /// compared with it structurally. For a corpus that is not counts-only, every statement listed in its known-parity
+    /// file must match its reference; for a counts-only corpus the comparison is a report.
+    /// </param>
+    /// <param name="ReferenceTranslatorVersion">
+    /// The version of the Java translator that produced the reference ELM, as its <c>CqlToElmInfo</c> annotation
+    /// records it. A reference file produced by another version, or with other options than
+    /// <see cref="ReferenceTranslatorOptions"/> and <see cref="ReferenceSignatureLevel"/>, fails the test, since the
+    /// known-parity file describes this reference.
     /// </param>
     public sealed record CensusCorpus(
         string Name,
@@ -61,7 +68,8 @@ public class TranslatorCensusTest
         CqlModel[] Models,
         bool CountsOnly = false,
         bool InconclusiveWhenAbsent = false,
-        string? ReferenceElmDirectory = null)
+        string? ReferenceElmDirectory = null,
+        string? ReferenceTranslatorVersion = null)
     {
         /// <summary>
         /// The committed baseline file name for this run.
@@ -73,6 +81,16 @@ public class TranslatorCensusTest
         /// </summary>
         public string CompileBaselineFileName => CountsOnly ? $"{Name}.compile-counts.txt" : $"{Name}.known-compile.txt";
 
+        /// <summary>
+        /// Whether the statements listed in <see cref="ParityBaselineFileName"/> must match the reference ELM.
+        /// </summary>
+        public bool GatesParity => ReferenceElmDirectory is not null && !CountsOnly;
+
+        /// <summary>
+        /// The committed file listing, per statement, the definitions whose ELM matches the reference ELM.
+        /// </summary>
+        public string ParityBaselineFileName => $"{Name}.known-parity.txt";
+
         /// <inheritdoc />
         public override string ToString() => Name;
     }
@@ -81,19 +99,29 @@ public class TranslatorCensusTest
     private static readonly CqlModel[] QiCore600 = [CqlModel.QICore600, CqlModel.USCore610];
 
     /// <summary>
+    /// The options every reference ELM was produced with, as its <c>CqlToElmInfo</c> annotation records them.
+    /// </summary>
+    private const string ReferenceTranslatorOptions = "EnableLocators,EnableResultTypes";
+
+    /// <summary>
+    /// The signature level every reference ELM was produced with, as its <c>CqlToElmInfo</c> annotation records it.
+    /// </summary>
+    private const string ReferenceSignatureLevel = "All";
+
+    /// <summary>
     /// All census runs. Corpora that need QICore are run both without and with the QICore and US Core model infos.
     /// The reference ELM of a corpus is compared only with the run whose models it was produced with; the authoring
     /// corpus has no reference ELM.
     /// </summary>
     public static IEnumerable<object[]> Corpora()
     {
-        yield return [new CensusCorpus("demo", "Cql/CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/Demo/Elm")];
-        yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "Cql/CoreTests/Input/ELM/HL7")];
+        yield return [new CensusCorpus("demo", "Cql/CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/Demo/Elm", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "Cql/CoreTests/Input/ELM/HL7", ReferenceTranslatorVersion: "5.0.0")];
         yield return [new CensusCorpus("authoring", "Cql/CqlToElmTests/Input/Census/authoring", [])];
         yield return [new CensusCorpus("authoring-qicore-4.1.1", "Cql/CqlToElmTests/Input/Census/authoring", QiCore411)];
         yield return [new CensusCorpus("dqm-qicore-2025", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", [])];
-        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm")];
-        yield return [new CensusCorpus("hedis-2025", "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql", [], CountsOnly: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm")];
+        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("hedis-2025", "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql", [], CountsOnly: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm", ReferenceTranslatorVersion: "3.29.0")];
     }
 
     /// <summary>
@@ -204,6 +232,64 @@ public class TranslatorCensusTest
             CompareCompileCounts(corpus, compile!.Counts, compileBaselinePath);
         else
             CompareKnownCompile(corpus, compile!.Results, compileBaselinePath);
+
+        // The known-parity file describes the reference ELM as it is: a regenerated reference makes it meaningless.
+        if (elmCheck.Comparison is { OracleMismatches.Count: > 0 } mismatched)
+            Assert.Fail(corpus.CountsOnly
+                            ? $"{corpus.Name}: {mismatched.OracleMismatches.Count} reference ELM files were not produced by Java translator {corpus.ReferenceTranslatorVersion} with options {ReferenceTranslatorOptions} and signatures {ReferenceSignatureLevel}."
+                            : $"{corpus.Name}: the reference ELM was regenerated; refresh {corpus.ParityBaselineFileName} and the expected translator in TranslatorCensusTest on purpose.{Environment.NewLine}  "
+                              + string.Join(Environment.NewLine + "  ", mismatched.OracleMismatches));
+
+        if (corpus.GatesParity && elmCheck.Comparison is { } comparison)
+        {
+            var parityBaselinePath = Path.Combine(AppContext.BaseDirectory, "Input", "Census", corpus.ParityBaselineFileName);
+            if (!File.Exists(parityBaselinePath))
+                Assert.Fail($"Baseline file '{corpus.ParityBaselineFileName}' is missing from Input/Census. Copy the candidate '{elmCheck.ParityCandidatePath}' there.");
+            CompareKnownParity(corpus, comparison, parityBaselinePath);
+        }
+    }
+
+    /// <summary>
+    /// Fails when a statement listed in the known-parity file no longer matches its reference ELM, or is no longer
+    /// compared; reports matching statements that are not listed as warnings.
+    /// </summary>
+    private void CompareKnownParity(CensusCorpus corpus, ReferenceComparison comparison, string baselinePath)
+    {
+        var expected = new HashSet<string>(ReadBaselineLines(baselinePath), StringComparer.Ordinal);
+        var missing = expected.Where(key => !comparison.ByStatement.ContainsKey(key)).OrderBy(key => key, StringComparer.Ordinal).ToList();
+        var regressed = expected.Where(comparison.ByStatement.ContainsKey)
+                                .Select(key => (Key: key, Divergences: comparison.ByStatement[key]))
+                                .Where(s => s.Divergences.Count > 0)
+                                .OrderBy(s => s.Key, StringComparer.Ordinal)
+                                .ToList();
+        var promoted = comparison.ByStatement.Count(p => p.Value.Count == 0 && !expected.Contains(p.Key));
+        if (promoted > 0)
+            TestContext.WriteLine($"WARNING: {promoted} statements of {corpus.Name} now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}; copy the candidate file into Input/Census.");
+
+        if (missing.Count == 0 && regressed.Count == 0)
+            return;
+
+        var message = new StringBuilder($"{corpus.Name}: statements listed in {corpus.ParityBaselineFileName} no longer match their reference ELM.");
+        foreach (var (key, divergences) in regressed)
+            message.AppendLine().Append($"  {key}: {divergences[0]}{(divergences.Count > 1 ? $" (and {divergences.Count - 1} more)" : "")}");
+        foreach (var key in missing)
+            message.AppendLine().Append($"  {key}: not compared (the library does not translate cleanly, has no reference ELM, or the statement is gone)");
+        Assert.Fail(message.ToString());
+    }
+
+    private static string BuildKnownParityFile(CensusCorpus corpus, ReferenceComparison comparison)
+    {
+        var file = new StringBuilder();
+        file.AppendLine($"# Statements of the libraries in {corpus.RelativeDirectory} whose .NET-translated ELM matches the reference ELM");
+        file.AppendLine($"# in {corpus.ReferenceElmDirectory} after normalization, one per line as <library>|<statement>; <library>|{ElmStructuralDiff.LibraryKey}");
+        file.AppendLine("# covers everything outside the statements. Functions are named with their operand types as the reference has them.");
+        if (corpus.Models.Length > 0)
+            file.AppendLine($"# With models {string.Join(", ", corpus.Models)}.");
+        file.AppendLine("# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.");
+        file.AppendLine("# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.");
+        foreach (var key in comparison.ByStatement.Where(p => p.Value.Count == 0).Select(p => p.Key))
+            file.AppendLine(key);
+        return file.ToString();
     }
 
     /// <summary>
@@ -543,7 +629,10 @@ public class TranslatorCensusTest
     /// <param name="CheckedLibraries">The number of clean libraries whose ELM was checked.</param>
     /// <param name="FailedLibraries">The number of those whose ELM failed a check.</param>
     /// <param name="ReportFileName">The name of the report file the details are in.</param>
-    private sealed record ElmCheckSummary(int CheckedLibraries, int FailedLibraries, string ReportFileName);
+    /// <param name="Comparison">The comparison with the reference ELM, when the corpus has reference ELM.</param>
+    /// <param name="ParityCandidatePath">Where the candidate known-parity file was written, when the corpus gates parity.</param>
+    private sealed record ElmCheckSummary(int CheckedLibraries, int FailedLibraries, string ReportFileName,
+        ReferenceComparison? Comparison, string? ParityCandidatePath);
 
     /// <summary>
     /// The independent checkers' findings for one library.
@@ -579,7 +668,7 @@ public class TranslatorCensusTest
         var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
 
         var comparison = corpus.ReferenceElmDirectory is { } referenceDirectory
-                             ? CompareWithReference(results, new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
+                             ? CompareWithReference(corpus, results, new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
                              : null;
 
         var reportFileName = $"{corpus.Name}.elm-report.txt";
@@ -599,7 +688,16 @@ public class TranslatorCensusTest
         TestContext.WriteLine($"ELM report: {reportPath}");
         if (comparison is not null)
             TestContext.WriteLine($"{corpus.Name}: {comparison.Summary}");
-        return new ElmCheckSummary(checkedLibraries, failedLibraries, reportFileName);
+        string? parityCandidatePath = null;
+        if (corpus.GatesParity && comparison is not null)
+        {
+            parityCandidatePath = Path.Combine(outputDirectory, corpus.ParityBaselineFileName);
+            File.WriteAllText(parityCandidatePath, BuildKnownParityFile(corpus, comparison));
+            TestContext.AddResultFile(parityCandidatePath);
+            TestContext.WriteLine($"Candidate parity baseline: {parityCandidatePath}");
+        }
+
+        return new ElmCheckSummary(checkedLibraries, failedLibraries, reportFileName, comparison, parityCandidatePath);
     }
 
     /// <summary>
@@ -610,12 +708,20 @@ public class TranslatorCensusTest
     /// <param name="NotCompared">The libraries that are not compared because they did not translate cleanly, or
     /// because their ELM could not be written.</param>
     /// <param name="ComparisonErrors">The clean libraries whose comparison threw, with the exception.</param>
+    /// <param name="ByStatement">The divergences of each compared library per statement, keyed as in the
+    /// known-parity file (see <see cref="ParityKey"/>), with an entry for every statement.</param>
+    /// <param name="OracleMismatches">The reference files that the expected Java translator did not produce with the
+    /// expected options, with what their <c>CqlToElmInfo</c> annotation records instead.</param>
     private sealed record ReferenceComparison(
         IReadOnlyDictionary<string, IReadOnlyList<Divergence>> Divergences,
         IReadOnlyList<string> NoReference,
         int NotCompared,
-        IReadOnlyDictionary<string, string> ComparisonErrors)
+        IReadOnlyDictionary<string, string> ComparisonErrors,
+        IReadOnlyDictionary<string, IReadOnlyList<Divergence>> ByStatement,
+        IReadOnlyList<string> OracleMismatches)
     {
+        public int MatchingStatements => ByStatement.Count(p => p.Value.Count == 0);
+
         public int Total(DivergenceKind kind) => Divergences.Values.Sum(list => list.Count(d => d.Kind == kind));
 
         public int IdenticalLibraries => Divergences.Values.Count(list => list.Count == 0);
@@ -625,15 +731,28 @@ public class TranslatorCensusTest
             + $"{Divergences.Values.Sum(list => list.Count)} divergences ("
             + string.Join(", ", Enum.GetValues<DivergenceKind>().Select(kind => $"{kind} {Total(kind)}"))
             + $"); {NoReference.Count} without reference ELM, {NotCompared} not clean or not written, "
-            + $"{ComparisonErrors.Count} failed to compare";
+            + $"{ComparisonErrors.Count} failed to compare; {MatchingStatements} of {ByStatement.Count} statements match";
     }
 
-    private static ReferenceComparison CompareWithReference(IReadOnlyList<LibraryResult> results, DirectoryInfo referenceDirectory)
+    /// <summary>
+    /// The key of a statement in a known-parity file: the library and the statement as the reference names them
+    /// (<see cref="ElmNormalizer.DisplayKey"/>), or <see cref="ElmStructuralDiff.LibraryKey"/> for everything outside
+    /// the statements.
+    /// </summary>
+    private static string ParityKey(string libraryId, string statement) => $"{libraryId}|{statement}";
+
+    private static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, DirectoryInfo referenceDirectory)
     {
         var references = IndexReferenceElm(referenceDirectory);
         var divergences = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
+        var byStatement = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
         var noReference = new List<string>();
         var errors = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var oracleMismatches = references
+            .Select(r => (r.Key, Info: ReferenceTranslatorInfo(r.Value)))
+            .Where(r => r.Info != (corpus.ReferenceTranslatorVersion, ReferenceTranslatorOptions, ReferenceSignatureLevel))
+            .Select(r => $"{r.Key}: translator {r.Info.Version ?? "?"}, options {r.Info.Options ?? "?"}, signatures {r.Info.SignatureLevel ?? "?"}")
+            .ToList();
         foreach (var result in results.Where(r => r.Outcome == Outcome.Clean && r.ElmJson is not null))
         {
             if (!references.TryGetValue(result.Id, out var referenceFile))
@@ -644,18 +763,33 @@ public class TranslatorCensusTest
 
             try
             {
-                var actual = ElmNormalizer.NormalizeLibraryJson(result.ElmJson!);
-                var reference = ElmNormalizer.NormalizeLibraryJson(File.ReadAllText(referenceFile.FullName));
-                divergences.Add(result.Id, ElmStructuralDiff.Compare(actual, reference));
+                // The known differences are shapes that mean the same: both sides are rewritten into one of them.
+                var actual = KnownDifferences.Apply(ElmNormalizer.NormalizeLibraryJson(result.ElmJson!));
+                var reference = KnownDifferences.Apply(ElmNormalizer.NormalizeLibraryJson(File.ReadAllText(referenceFile.FullName)));
+                var perStatement = ElmStructuralDiff.CompareByDefinition(actual, reference);
+                divergences.Add(result.Id, perStatement.Values.SelectMany(d => d).ToList());
+                foreach (var (statement, statementDivergences) in perStatement)
+                    byStatement[ParityKey(result.Id, statement)] = statementDivergences;
             }
             catch (Exception e)
             {
-                // The comparison is a report: one library it cannot compare must not stop the census.
+                // A library that cannot be compared is reported; its statements are absent, so a listed one fails.
                 errors.Add(result.Id, $"{e.GetType().Name}: {e.Message}");
             }
         }
 
-        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors);
+        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors, byStatement, oracleMismatches);
+    }
+
+    /// <summary>
+    /// The translator version, options and signature level that the <c>CqlToElmInfo</c> annotation of a reference ELM
+    /// file records, each <see langword="null"/> when it records none.
+    /// </summary>
+    private static (string? Version, string? Options, string? SignatureLevel) ReferenceTranslatorInfo(FileInfo file)
+    {
+        var annotations = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file.FullName), documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["annotation"] as System.Text.Json.Nodes.JsonArray;
+        var info = annotations?.FirstOrDefault(a => (string?)a?["type"] == "CqlToElmInfo");
+        return ((string?)info?["translatorVersion"], (string?)info?["translatorOptions"], (string?)info?["signatureLevel"]);
     }
 
     /// <summary>

@@ -1,0 +1,358 @@
+# Statements of the libraries in Cql/CoreTests/Input/LibrarySets/Demo/Cql whose .NET-translated ELM matches the reference ELM
+# in Cql/CoreTests/Input/LibrarySets/Demo/Elm after normalization, one per line as <library>|<statement>; <library>|(library)
+# covers everything outside the statements. Functions are named with their operand types as the reference has them.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+AdultOutpatientEncountersFHIR4-2.2.000|Patient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Has Long Term Care Periods Longer Than 90 Consecutive Days
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Adjacent Periods
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Overlapping Periods
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Max Long Term Care Period Length
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Patient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Two Outpatient Encounters with Advanced Illness on Different Dates of Service
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtension(DomainResource, String)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtensions(DomainResource, String)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Numerator
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Patient
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Results of Dilated Macular or Fundus Exam Communicated
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Ethnicity
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Payer
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Race
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|SDE Sex
+DevDays-2023.0.0|Initial population
+DevDays-2023.0.0|Jet engine conditions
+DevDays-2023.0.0|Numerator
+DevDays-2023.0.0|Patient
+DevDays-2023.0.0|Subsequent encounters
+DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator
+DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exceptions
+DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exclusions
+DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With No Antithrombotic At Discharge
+DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With Pharmacological Contraindications for Antithrombotic Therapy at Discharge
+DischargedonAntithromboticTherapyFHIR-0.0.010|Initial Population
+DischargedonAntithromboticTherapyFHIR-0.0.010|Numerator
+DischargedonAntithromboticTherapyFHIR-0.0.010|Patient
+DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Ethnicity
+DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Payer
+DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Race
+DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Sex
+FHIRHelpers-4.0.001|Patient
+FHIRHelpers-4.0.001|ToBoolean(boolean)
+FHIRHelpers-4.0.001|ToDate(date)
+FHIRHelpers-4.0.001|ToDateTime(dateTime)
+FHIRHelpers-4.0.001|ToDateTime(instant)
+FHIRHelpers-4.0.001|ToDecimal(decimal)
+FHIRHelpers-4.0.001|ToInteger(integer)
+FHIRHelpers-4.0.001|ToString(AccountStatus)
+FHIRHelpers-4.0.001|ToString(ActionCardinalityBehavior)
+FHIRHelpers-4.0.001|ToString(ActionConditionKind)
+FHIRHelpers-4.0.001|ToString(ActionGroupingBehavior)
+FHIRHelpers-4.0.001|ToString(ActionParticipantType)
+FHIRHelpers-4.0.001|ToString(ActionPrecheckBehavior)
+FHIRHelpers-4.0.001|ToString(ActionRelationshipType)
+FHIRHelpers-4.0.001|ToString(ActionRequiredBehavior)
+FHIRHelpers-4.0.001|ToString(ActionSelectionBehavior)
+FHIRHelpers-4.0.001|ToString(ActivityDefinitionKind)
+FHIRHelpers-4.0.001|ToString(ActivityParticipantType)
+FHIRHelpers-4.0.001|ToString(AddressType)
+FHIRHelpers-4.0.001|ToString(AddressUse)
+FHIRHelpers-4.0.001|ToString(AdministrativeGender)
+FHIRHelpers-4.0.001|ToString(AdverseEventActuality)
+FHIRHelpers-4.0.001|ToString(AggregationMode)
+FHIRHelpers-4.0.001|ToString(AllergyIntoleranceCategory)
+FHIRHelpers-4.0.001|ToString(AllergyIntoleranceCriticality)
+FHIRHelpers-4.0.001|ToString(AllergyIntoleranceSeverity)
+FHIRHelpers-4.0.001|ToString(AllergyIntoleranceType)
+FHIRHelpers-4.0.001|ToString(AppointmentStatus)
+FHIRHelpers-4.0.001|ToString(AssertionDirectionType)
+FHIRHelpers-4.0.001|ToString(AssertionOperatorType)
+FHIRHelpers-4.0.001|ToString(AssertionResponseTypes)
+FHIRHelpers-4.0.001|ToString(AuditEventAction)
+FHIRHelpers-4.0.001|ToString(AuditEventAgentNetworkType)
+FHIRHelpers-4.0.001|ToString(AuditEventOutcome)
+FHIRHelpers-4.0.001|ToString(BindingStrength)
+FHIRHelpers-4.0.001|ToString(BiologicallyDerivedProductCategory)
+FHIRHelpers-4.0.001|ToString(BiologicallyDerivedProductStatus)
+FHIRHelpers-4.0.001|ToString(BiologicallyDerivedProductStorageScale)
+FHIRHelpers-4.0.001|ToString(BundleType)
+FHIRHelpers-4.0.001|ToString(CapabilityStatementKind)
+FHIRHelpers-4.0.001|ToString(CarePlanActivityKind)
+FHIRHelpers-4.0.001|ToString(CarePlanActivityStatus)
+FHIRHelpers-4.0.001|ToString(CarePlanIntent)
+FHIRHelpers-4.0.001|ToString(CarePlanStatus)
+FHIRHelpers-4.0.001|ToString(CareTeamStatus)
+FHIRHelpers-4.0.001|ToString(CatalogEntryRelationType)
+FHIRHelpers-4.0.001|ToString(ChargeItemDefinitionPriceComponentType)
+FHIRHelpers-4.0.001|ToString(ChargeItemStatus)
+FHIRHelpers-4.0.001|ToString(ClaimResponseStatus)
+FHIRHelpers-4.0.001|ToString(ClaimStatus)
+FHIRHelpers-4.0.001|ToString(ClinicalImpressionStatus)
+FHIRHelpers-4.0.001|ToString(CodeSearchSupport)
+FHIRHelpers-4.0.001|ToString(CodeSystemContentMode)
+FHIRHelpers-4.0.001|ToString(CodeSystemHierarchyMeaning)
+FHIRHelpers-4.0.001|ToString(CommunicationPriority)
+FHIRHelpers-4.0.001|ToString(CommunicationRequestStatus)
+FHIRHelpers-4.0.001|ToString(CommunicationStatus)
+FHIRHelpers-4.0.001|ToString(CompartmentCode)
+FHIRHelpers-4.0.001|ToString(CompartmentType)
+FHIRHelpers-4.0.001|ToString(CompositionAttestationMode)
+FHIRHelpers-4.0.001|ToString(CompositionStatus)
+FHIRHelpers-4.0.001|ToString(ConceptMapEquivalence)
+FHIRHelpers-4.0.001|ToString(ConceptMapGroupUnmappedMode)
+FHIRHelpers-4.0.001|ToString(ConditionalDeleteStatus)
+FHIRHelpers-4.0.001|ToString(ConditionalReadStatus)
+FHIRHelpers-4.0.001|ToString(ConsentDataMeaning)
+FHIRHelpers-4.0.001|ToString(ConsentProvisionType)
+FHIRHelpers-4.0.001|ToString(ConsentState)
+FHIRHelpers-4.0.001|ToString(ConstraintSeverity)
+FHIRHelpers-4.0.001|ToString(ContactPointSystem)
+FHIRHelpers-4.0.001|ToString(ContactPointUse)
+FHIRHelpers-4.0.001|ToString(ContractPublicationStatus)
+FHIRHelpers-4.0.001|ToString(ContractStatus)
+FHIRHelpers-4.0.001|ToString(ContributorType)
+FHIRHelpers-4.0.001|ToString(CoverageStatus)
+FHIRHelpers-4.0.001|ToString(CurrencyCode)
+FHIRHelpers-4.0.001|ToString(DayOfWeek)
+FHIRHelpers-4.0.001|ToString(DaysOfWeek)
+FHIRHelpers-4.0.001|ToString(DetectedIssueSeverity)
+FHIRHelpers-4.0.001|ToString(DetectedIssueStatus)
+FHIRHelpers-4.0.001|ToString(DeviceMetricCalibrationState)
+FHIRHelpers-4.0.001|ToString(DeviceMetricCalibrationType)
+FHIRHelpers-4.0.001|ToString(DeviceMetricCategory)
+FHIRHelpers-4.0.001|ToString(DeviceMetricColor)
+FHIRHelpers-4.0.001|ToString(DeviceMetricOperationalStatus)
+FHIRHelpers-4.0.001|ToString(DeviceNameType)
+FHIRHelpers-4.0.001|ToString(DeviceRequestStatus)
+FHIRHelpers-4.0.001|ToString(DeviceUseStatementStatus)
+FHIRHelpers-4.0.001|ToString(DiagnosticReportStatus)
+FHIRHelpers-4.0.001|ToString(DiscriminatorType)
+FHIRHelpers-4.0.001|ToString(DocumentConfidentiality)
+FHIRHelpers-4.0.001|ToString(DocumentMode)
+FHIRHelpers-4.0.001|ToString(DocumentReferenceStatus)
+FHIRHelpers-4.0.001|ToString(DocumentRelationshipType)
+FHIRHelpers-4.0.001|ToString(EligibilityRequestPurpose)
+FHIRHelpers-4.0.001|ToString(EligibilityRequestStatus)
+FHIRHelpers-4.0.001|ToString(EligibilityResponsePurpose)
+FHIRHelpers-4.0.001|ToString(EligibilityResponseStatus)
+FHIRHelpers-4.0.001|ToString(EnableWhenBehavior)
+FHIRHelpers-4.0.001|ToString(EncounterLocationStatus)
+FHIRHelpers-4.0.001|ToString(EncounterStatus)
+FHIRHelpers-4.0.001|ToString(EndpointStatus)
+FHIRHelpers-4.0.001|ToString(EnrollmentRequestStatus)
+FHIRHelpers-4.0.001|ToString(EnrollmentResponseStatus)
+FHIRHelpers-4.0.001|ToString(EpisodeOfCareStatus)
+FHIRHelpers-4.0.001|ToString(EventCapabilityMode)
+FHIRHelpers-4.0.001|ToString(EventTiming)
+FHIRHelpers-4.0.001|ToString(EvidenceVariableType)
+FHIRHelpers-4.0.001|ToString(ExampleScenarioActorType)
+FHIRHelpers-4.0.001|ToString(ExplanationOfBenefitStatus)
+FHIRHelpers-4.0.001|ToString(ExposureState)
+FHIRHelpers-4.0.001|ToString(ExtensionContextType)
+FHIRHelpers-4.0.001|ToString(FHIRAllTypes)
+FHIRHelpers-4.0.001|ToString(FHIRDefinedType)
+FHIRHelpers-4.0.001|ToString(FHIRDeviceStatus)
+FHIRHelpers-4.0.001|ToString(FHIRResourceType)
+FHIRHelpers-4.0.001|ToString(FHIRSubstanceStatus)
+FHIRHelpers-4.0.001|ToString(FHIRVersion)
+FHIRHelpers-4.0.001|ToString(FamilyHistoryStatus)
+FHIRHelpers-4.0.001|ToString(FilterOperator)
+FHIRHelpers-4.0.001|ToString(FlagStatus)
+FHIRHelpers-4.0.001|ToString(GoalLifecycleStatus)
+FHIRHelpers-4.0.001|ToString(GraphCompartmentRule)
+FHIRHelpers-4.0.001|ToString(GraphCompartmentUse)
+FHIRHelpers-4.0.001|ToString(GroupMeasure)
+FHIRHelpers-4.0.001|ToString(GroupType)
+FHIRHelpers-4.0.001|ToString(GuidanceResponseStatus)
+FHIRHelpers-4.0.001|ToString(GuidePageGeneration)
+FHIRHelpers-4.0.001|ToString(GuideParameterCode)
+FHIRHelpers-4.0.001|ToString(HTTPVerb)
+FHIRHelpers-4.0.001|ToString(IdentifierUse)
+FHIRHelpers-4.0.001|ToString(IdentityAssuranceLevel)
+FHIRHelpers-4.0.001|ToString(ImagingStudyStatus)
+FHIRHelpers-4.0.001|ToString(ImmunizationEvaluationStatus)
+FHIRHelpers-4.0.001|ToString(ImmunizationStatus)
+FHIRHelpers-4.0.001|ToString(InvoicePriceComponentType)
+FHIRHelpers-4.0.001|ToString(InvoiceStatus)
+FHIRHelpers-4.0.001|ToString(IssueSeverity)
+FHIRHelpers-4.0.001|ToString(IssueType)
+FHIRHelpers-4.0.001|ToString(LinkType)
+FHIRHelpers-4.0.001|ToString(LinkageType)
+FHIRHelpers-4.0.001|ToString(ListMode)
+FHIRHelpers-4.0.001|ToString(ListStatus)
+FHIRHelpers-4.0.001|ToString(LocationMode)
+FHIRHelpers-4.0.001|ToString(LocationStatus)
+FHIRHelpers-4.0.001|ToString(MeasureReportStatus)
+FHIRHelpers-4.0.001|ToString(MeasureReportType)
+FHIRHelpers-4.0.001|ToString(MediaStatus)
+FHIRHelpers-4.0.001|ToString(MedicationAdministrationStatus)
+FHIRHelpers-4.0.001|ToString(MedicationDispenseStatus)
+FHIRHelpers-4.0.001|ToString(MedicationKnowledgeStatus)
+FHIRHelpers-4.0.001|ToString(MedicationRequestIntent)
+FHIRHelpers-4.0.001|ToString(MedicationRequestPriority)
+FHIRHelpers-4.0.001|ToString(MedicationRequestStatus)
+FHIRHelpers-4.0.001|ToString(MedicationStatementStatus)
+FHIRHelpers-4.0.001|ToString(MedicationStatus)
+FHIRHelpers-4.0.001|ToString(MessageSignificanceCategory)
+FHIRHelpers-4.0.001|ToString(Messageheader_Response_Request)
+FHIRHelpers-4.0.001|ToString(MimeType)
+FHIRHelpers-4.0.001|ToString(NameUse)
+FHIRHelpers-4.0.001|ToString(NamingSystemIdentifierType)
+FHIRHelpers-4.0.001|ToString(NamingSystemType)
+FHIRHelpers-4.0.001|ToString(NarrativeStatus)
+FHIRHelpers-4.0.001|ToString(NoteType)
+FHIRHelpers-4.0.001|ToString(NutritiionOrderIntent)
+FHIRHelpers-4.0.001|ToString(NutritionOrderStatus)
+FHIRHelpers-4.0.001|ToString(ObservationDataType)
+FHIRHelpers-4.0.001|ToString(ObservationRangeCategory)
+FHIRHelpers-4.0.001|ToString(ObservationStatus)
+FHIRHelpers-4.0.001|ToString(OperationKind)
+FHIRHelpers-4.0.001|ToString(OperationParameterUse)
+FHIRHelpers-4.0.001|ToString(OrientationType)
+FHIRHelpers-4.0.001|ToString(ParameterUse)
+FHIRHelpers-4.0.001|ToString(ParticipantRequired)
+FHIRHelpers-4.0.001|ToString(ParticipantStatus)
+FHIRHelpers-4.0.001|ToString(ParticipationStatus)
+FHIRHelpers-4.0.001|ToString(PaymentNoticeStatus)
+FHIRHelpers-4.0.001|ToString(PaymentReconciliationStatus)
+FHIRHelpers-4.0.001|ToString(ProcedureStatus)
+FHIRHelpers-4.0.001|ToString(PropertyRepresentation)
+FHIRHelpers-4.0.001|ToString(PropertyType)
+FHIRHelpers-4.0.001|ToString(ProvenanceEntityRole)
+FHIRHelpers-4.0.001|ToString(PublicationStatus)
+FHIRHelpers-4.0.001|ToString(QualityType)
+FHIRHelpers-4.0.001|ToString(QuantityComparator)
+FHIRHelpers-4.0.001|ToString(QuestionnaireItemOperator)
+FHIRHelpers-4.0.001|ToString(QuestionnaireItemType)
+FHIRHelpers-4.0.001|ToString(QuestionnaireResponseStatus)
+FHIRHelpers-4.0.001|ToString(ReferenceHandlingPolicy)
+FHIRHelpers-4.0.001|ToString(ReferenceVersionRules)
+FHIRHelpers-4.0.001|ToString(ReferredDocumentStatus)
+FHIRHelpers-4.0.001|ToString(RelatedArtifactType)
+FHIRHelpers-4.0.001|ToString(RemittanceOutcome)
+FHIRHelpers-4.0.001|ToString(RepositoryType)
+FHIRHelpers-4.0.001|ToString(RequestIntent)
+FHIRHelpers-4.0.001|ToString(RequestPriority)
+FHIRHelpers-4.0.001|ToString(RequestStatus)
+FHIRHelpers-4.0.001|ToString(ResearchElementType)
+FHIRHelpers-4.0.001|ToString(ResearchStudyStatus)
+FHIRHelpers-4.0.001|ToString(ResearchSubjectStatus)
+FHIRHelpers-4.0.001|ToString(ResourceType)
+FHIRHelpers-4.0.001|ToString(ResourceVersionPolicy)
+FHIRHelpers-4.0.001|ToString(ResponseType)
+FHIRHelpers-4.0.001|ToString(RestfulCapabilityMode)
+FHIRHelpers-4.0.001|ToString(RiskAssessmentStatus)
+FHIRHelpers-4.0.001|ToString(SPDXLicense)
+FHIRHelpers-4.0.001|ToString(SearchComparator)
+FHIRHelpers-4.0.001|ToString(SearchEntryMode)
+FHIRHelpers-4.0.001|ToString(SearchModifierCode)
+FHIRHelpers-4.0.001|ToString(SearchParamType)
+FHIRHelpers-4.0.001|ToString(SectionMode)
+FHIRHelpers-4.0.001|ToString(SequenceType)
+FHIRHelpers-4.0.001|ToString(ServiceRequestIntent)
+FHIRHelpers-4.0.001|ToString(ServiceRequestPriority)
+FHIRHelpers-4.0.001|ToString(ServiceRequestStatus)
+FHIRHelpers-4.0.001|ToString(SlicingRules)
+FHIRHelpers-4.0.001|ToString(SlotStatus)
+FHIRHelpers-4.0.001|ToString(SortDirection)
+FHIRHelpers-4.0.001|ToString(SpecimenContainedPreference)
+FHIRHelpers-4.0.001|ToString(SpecimenStatus)
+FHIRHelpers-4.0.001|ToString(Status)
+FHIRHelpers-4.0.001|ToString(StrandType)
+FHIRHelpers-4.0.001|ToString(StructureDefinitionKind)
+FHIRHelpers-4.0.001|ToString(StructureMapContextType)
+FHIRHelpers-4.0.001|ToString(StructureMapGroupTypeMode)
+FHIRHelpers-4.0.001|ToString(StructureMapInputMode)
+FHIRHelpers-4.0.001|ToString(StructureMapModelMode)
+FHIRHelpers-4.0.001|ToString(StructureMapSourceListMode)
+FHIRHelpers-4.0.001|ToString(StructureMapTargetListMode)
+FHIRHelpers-4.0.001|ToString(StructureMapTransform)
+FHIRHelpers-4.0.001|ToString(SubscriptionChannelType)
+FHIRHelpers-4.0.001|ToString(SubscriptionStatus)
+FHIRHelpers-4.0.001|ToString(SupplyDeliveryStatus)
+FHIRHelpers-4.0.001|ToString(SupplyRequestStatus)
+FHIRHelpers-4.0.001|ToString(SystemRestfulInteraction)
+FHIRHelpers-4.0.001|ToString(TaskIntent)
+FHIRHelpers-4.0.001|ToString(TaskPriority)
+FHIRHelpers-4.0.001|ToString(TaskStatus)
+FHIRHelpers-4.0.001|ToString(TestReportActionResult)
+FHIRHelpers-4.0.001|ToString(TestReportParticipantType)
+FHIRHelpers-4.0.001|ToString(TestReportResult)
+FHIRHelpers-4.0.001|ToString(TestReportStatus)
+FHIRHelpers-4.0.001|ToString(TestScriptRequestMethodCode)
+FHIRHelpers-4.0.001|ToString(TriggerType)
+FHIRHelpers-4.0.001|ToString(TypeDerivationRule)
+FHIRHelpers-4.0.001|ToString(TypeRestfulInteraction)
+FHIRHelpers-4.0.001|ToString(UDIEntryType)
+FHIRHelpers-4.0.001|ToString(UnitsOfTime)
+FHIRHelpers-4.0.001|ToString(Use)
+FHIRHelpers-4.0.001|ToString(VariableType)
+FHIRHelpers-4.0.001|ToString(VisionBase)
+FHIRHelpers-4.0.001|ToString(VisionEyes)
+FHIRHelpers-4.0.001|ToString(VisionStatus)
+FHIRHelpers-4.0.001|ToString(XPathUsageType)
+FHIRHelpers-4.0.001|ToString(base64Binary)
+FHIRHelpers-4.0.001|ToString(id)
+FHIRHelpers-4.0.001|ToString(string)
+FHIRHelpers-4.0.001|ToString(uri)
+FHIRHelpers-4.0.001|ToString(xhtml)
+FHIRHelpers-4.0.001|ToTime(time)
+HospiceFHIR4-2.3.000|Patient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Crop Interval to 10 Days(Interval<DateTime>)
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Days In Period(Interval<DateTime>)
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Denominator
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Denominator Observations(Encounter)
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Initial Population
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Interval To Day Numbers(Interval<DateTime>)
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator Observations(Encounter)
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Patient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Hospitalization Period
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Ethnicity
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Payer
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Race
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Sex
+MeasureExample-0.0.1|Denominator
+MeasureExample-0.0.1|Exclusion
+MeasureExample-0.0.1|Gender Stratifier
+MeasureExample-0.0.1|Initial population
+MeasureExample-0.0.1|Numerator 1
+MeasureExample-0.0.1|Numerator 2
+MeasureExample-0.0.1|Patient
+NCQAFHIRBase-1.0.0|GetId(String)
+NCQAFHIRBase-1.0.0|Patient
+NCQAFHIRBase-1.0.0|Prevalence Period(Condition)
+NCQAFHIRBase-1.0.0|VS Cast Function(List<Code>)
+NCQAHospice-1.0.0|Patient
+NCQAStatus-1.0.0|Active Allergy(List<AllergyIntolerance>)
+NCQAStatus-1.0.0|Active Condition(List<Condition>)
+NCQAStatus-1.0.0|Active Medication(List<MedicationRequest>)
+NCQAStatus-1.0.0|Completed Immunization(List<Immunization>)
+NCQAStatus-1.0.0|Completed Procedure(List<Procedure>)
+NCQAStatus-1.0.0|Completed or Ongoing Procedure(List<Procedure>)
+NCQAStatus-1.0.0|Dispensed Medication(List<MedicationDispense>)
+NCQAStatus-1.0.0|Finished Encounter(List<Encounter>)
+NCQAStatus-1.0.0|Patient
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator Exclusions
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Patient
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Ethnicity
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Payer
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Race
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Sex
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Patient
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Ethnicity
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Payer
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Race
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Sex
+SupplementalDataElementsFHIR4-2.0.000|Patient
+SupplementalDataElementsFHIR4-2.0.000|SDE Ethnicity
+SupplementalDataElementsFHIR4-2.0.000|SDE Race
+VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
+VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
+VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterAdmission(Encounter)
+VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
+VTEFHIR4-4.8.000|Patient
+VTEFHIR4-4.8.000|StartOfFirstICU(Encounter)

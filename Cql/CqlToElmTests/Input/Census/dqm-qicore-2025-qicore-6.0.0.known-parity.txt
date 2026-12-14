@@ -1,0 +1,90 @@
+# Statements of the libraries in Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql whose .NET-translated ELM matches the reference ELM
+# in Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm after normalization, one per line as <library>|<statement>; <library>|(library)
+# covers everything outside the statements. Functions are named with their operand types as the reference has them.
+# With models QICore600, USCore610.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Ethnicity
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Payer
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Race
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Sex
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator Exclusions
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Numerator
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Ethnicity
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Payer
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Race
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Sex
+CMS1264FHIRECATREHQR-1.0.000|SDE Ethnicity
+CMS1264FHIRECATREHQR-1.0.000|SDE Payer
+CMS1264FHIRECATREHQR-1.0.000|SDE Race
+CMS1264FHIRECATREHQR-1.0.000|SDE Sex
+CMS139FHIRFallRiskScreening-1.0.000|Denominator
+CMS139FHIRFallRiskScreening-1.0.000|Denominator Exclusions
+CMS139FHIRFallRiskScreening-1.0.000|SDE Ethnicity
+CMS139FHIRFallRiskScreening-1.0.000|SDE Payer
+CMS139FHIRFallRiskScreening-1.0.000|SDE Race
+CMS139FHIRFallRiskScreening-1.0.000|SDE Sex
+CMS146FHIRApproTestPharyngitis-1.0.000|SDE Ethnicity
+CMS146FHIRApproTestPharyngitis-1.0.000|SDE Payer
+CMS146FHIRApproTestPharyngitis-1.0.000|SDE Race
+CMS146FHIRApproTestPharyngitis-1.0.000|SDE Sex
+CMS154FHIRAppropriateTxforURI-1.0.000|SDE Ethnicity
+CMS154FHIRAppropriateTxforURI-1.0.000|SDE Payer
+CMS154FHIRAppropriateTxforURI-1.0.000|SDE Race
+CMS154FHIRAppropriateTxforURI-1.0.000|SDE Sex
+CMS50FHIRReceiptofSpecialistReport-1.0.000|Denominator
+CMS50FHIRReceiptofSpecialistReport-1.0.000|Numerator
+CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Ethnicity
+CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Payer
+CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Race
+CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Sex
+CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Ethnicity
+CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Payer
+CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Race
+CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Sex
+CMS74FHIRDentalCariesPrevention-1.0.000|Denominator
+CMS74FHIRDentalCariesPrevention-1.0.000|Denominator Exclusions
+CMS74FHIRDentalCariesPrevention-1.0.000|SDE Ethnicity
+CMS74FHIRDentalCariesPrevention-1.0.000|SDE Payer
+CMS74FHIRDentalCariesPrevention-1.0.000|SDE Race
+CMS74FHIRDentalCariesPrevention-1.0.000|SDE Sex
+CMS816FHIRHHHypo-1.0.000|SDE Ethnicity
+CMS816FHIRHHHypo-1.0.000|SDE Payer
+CMS816FHIRHHHypo-1.0.000|SDE Race
+CMS816FHIRHHHypo-1.0.000|SDE Sex
+CMS819FHIRHHORAE-1.0.000|SDE Ethnicity
+CMS819FHIRHHORAE-1.0.000|SDE Payer
+CMS819FHIRHHORAE-1.0.000|SDE Race
+CMS819FHIRHHORAE-1.0.000|SDE Sex
+CMS986FHIRMalnutritionScore-1.0.000|SDE Ethnicity
+CMS986FHIRMalnutritionScore-1.0.000|SDE Payer Type
+CMS986FHIRMalnutritionScore-1.0.000|SDE Race
+CMS986FHIRMalnutritionScore-1.0.000|SDE Sex
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Ethnicity
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Payer
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Race
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Sex
+CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Ethnicity
+CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Payer
+CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Race
+CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Sex
+NHSNHelpers-0.1.000|GetId(String)
+NHSNHelpers-0.1.000|GetLocation(Reference)
+NHSNHelpers-0.1.000|Patient
+NHSNHelpers-0.1.000|ToDateInterval(Period)
+QICoreCommon-4.0.000|Days In Period(Interval<DateTime>)
+QICoreCommon-4.0.000|Earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|GetId(String)
+QICoreCommon-4.0.000|HasEnd(Interval<DateTime>)
+QICoreCommon-4.0.000|HasStart(Interval<DateTime>)
+QICoreCommon-4.0.000|Interval To Day Numbers(Interval<DateTime>)
+QICoreCommon-4.0.000|Latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|daysInPeriod(Interval<DateTime>)
+QICoreCommon-4.0.000|earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|getId(String)
+QICoreCommon-4.0.000|hasEnd(Interval<DateTime>)
+QICoreCommon-4.0.000|hasStart(Interval<DateTime>)
+QICoreCommon-4.0.000|includesCode(List<Concept>, Code)
+QICoreCommon-4.0.000|latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|toDayNumbers(Interval<DateTime>)
