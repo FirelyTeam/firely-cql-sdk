@@ -156,6 +156,7 @@ Task-specific workflows live under `.claude/skills/` and load on demand — invo
 - `write-pr-description` — updating a PR description from the full branch history
 - `file-github-issue` — issue formatting conventions, and superseding a stale issue with a fresh one
 - `pickup-github-ticket` — resolving a ticket number/URL to a branch and picking up work
+- `review-branch` — reviewing a branch, a local commit before its first push, or a PR with an independent subagent that runs the `code-review` skill plus a brief tailored to the change
 - `cut-release-notes` — consolidating all pending release-note content (fragment files under `docs/releases/vnext/`) into a versioned release note, then deleting the fragments
 - `generate-elm-from-cql` — regenerating ELM JSON after adding CQL test input files
 - `generate-svg-from-mermaid` — adding/editing a Mermaid diagram and rendering it to a committed `.svg`

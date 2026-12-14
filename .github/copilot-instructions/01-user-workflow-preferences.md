@@ -16,6 +16,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 - [1.8. Acceptance Criteria Tracking](#18-acceptance-criteria-tracking)
 - [1.9. PR Review Comment Handling](#19-pr-review-comment-handling)
 - [1.10. PR Review Boundaries and `@copilot` Dispatch](#110-pr-review-boundaries-and-copilot-dispatch)
+- [1.11. Independent Branch Review](#111-independent-branch-review)
 
 ## 1.1. Discuss Before Implementing
 
@@ -128,3 +129,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 1.10.7 Any `since` filter used for follow-up verification must use the exact timestamp of the triggering event, never a rounded or approximate time.
 
 1.10.8 When picking up a PR for review, report ahead/behind counts from `git rev-list --left-right --count <branch>...origin/<base>` (first count is ahead, second is behind), and report PR mergeability (`mergeable`, plus `mergeStateStatus` when available), then ask whether to merge the base into it before reviewing — do not decide unilaterally. Reviewing a stale branch means reviewing against a world that has moved, but a base merge re-triggers CI and can surface conflicts mid-review, so the call is the user's. If the branch is 0 behind, say so and carry on. When the user agrees, the reviewer may merge it in, by a merge commit or GitHub's 'Update branch' button, as long as there are no conflicts.
+
+## 1.11. Independent Branch Review
+
+1.11.1 To review a branch, a local commit before its first push, or a pull request so that the review is not anchored on the reasoning of the session that wrote the code, follow the shared procedure in [review-branch](../../.claude/skills/review-branch/SKILL.md).

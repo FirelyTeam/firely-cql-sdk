@@ -1,6 +1,6 @@
 # 1. Copilot Instructions for Firely CQL SDK
 
-**Version:** 3.18.0
+**Version:** 3.19.0
 
 This file is the decision-tree entry point. Route tasks here first, then open the focused sub-document before choosing tools.
 
@@ -19,7 +19,7 @@ This file is the decision-tree entry point. Route tasks here first, then open th
 - If multiple categories apply: read all relevant sub-docs before implementation.
 
 - Task-style preferences or GitHub workflow task?
-  - Discuss-before-implementing, PR description expectations, GitHub CLI usage, issue formatting, ticket pickup, instruction maintenance, terminal behavior
+  - Discuss-before-implementing, PR description expectations, GitHub CLI usage, issue formatting, ticket pickup, independent branch review, instruction maintenance, terminal behavior
   - Read [01-user-workflow-preferences.md](copilot-instructions/01-user-workflow-preferences.md)
 
 - InternalsVisibleTo task?
