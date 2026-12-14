@@ -19,7 +19,7 @@
   diagnostic when it had at most 28 digits in all, and was an error otherwise. The upstream conformance cases
   `Decimal10Pow28`, `DecimalPos10Pow28` and `DecimalNeg10Pow28` expect an error for
   `10000000000000000000000000000.00000000`, which used to be one; this translator deliberately gives a warning
-  instead.
+  instead. As with the scale, only plain Decimal literals are checked; the value of a quantity literal gets no warning.
 
   The limit that remains is what a .NET decimal holds exactly: at most 28 digits after the decimal point, and at most
   `79228162514264337593543950335` with the decimal point left out. It used to be 28 digits in all, leading zeros
