@@ -186,6 +186,8 @@ public class StringOperatorTests
     [DataRow("AXX", "^(?:A|B)$", false, DisplayName = "a group anchors the whole alternation")]
     [DataRow("abc", "", true, DisplayName = "an empty pattern")]
     [DataRow("", "a", false, DisplayName = "an empty string")]
+    [DataRow("a\nb", "a.b", true, DisplayName = "single line mode: . matches a line break")]
+    [DataRow("a\nb", "(?-s)a.b", false, DisplayName = "a pattern opting out of single line mode")]
     public void Matches_UsesPartialMatching(string argument, string pattern, bool expected) =>
         Assert.AreEqual(expected, Operators().Matches(argument, pattern));
 
@@ -238,6 +240,30 @@ public class StringOperatorTests
         {
             CultureInfo.CurrentCulture = culture;
         }
+    }
+
+    /// <summary>
+    /// §9.B ReplaceMatches: regular expressions "use single line mode", so <c>.</c> also matches a line break.
+    /// </summary>
+    [TestMethod]
+    [DataRow("a\nb", "a.b", "x", DisplayName = "single line mode: . matches a line break")]
+    [DataRow("a\nb", "(?-s)a.b", "a\nb", DisplayName = "a pattern opting out of single line mode")]
+    public void ReplaceMatches_UsesSingleLineMode(string argument, string pattern, string expected) =>
+        Assert.AreEqual(expected, Operators().ReplaceMatches(argument, pattern, "x"));
+
+    #endregion
+
+    #region SplitOnMatches
+
+    /// <summary>
+    /// §9.B SplitOnMatches: the separator pattern has "the same regular expression semantics as defined for the
+    /// Matches operator", so it uses single line mode and <c>.</c> also matches a line break.
+    /// </summary>
+    [TestMethod]
+    public void SplitOnMatches_UsesSingleLineMode()
+    {
+        CollectionAssert.AreEqual(new[] { "x", "y" }, Operators().SplitOnMatches("xa\nby", "a.b")!.ToArray());
+        CollectionAssert.AreEqual(new[] { "xa\nby" }, Operators().SplitOnMatches("xa\nby", "(?-s)a.b")!.ToArray());
     }
 
     #endregion

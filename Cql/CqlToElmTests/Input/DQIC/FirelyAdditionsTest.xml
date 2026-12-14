@@ -38,6 +38,10 @@
 			<expression>Matches('abz', 'a|z')</expression>
 			<output>true</output>
 		</test>
+		<test name="MatchesDotMatchesNewline">
+			<expression>Matches('a\nb', 'a.b')</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="Split">
 		<test name="SplitMultiCharacterSeparator">
