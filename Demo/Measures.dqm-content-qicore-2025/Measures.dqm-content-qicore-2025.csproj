@@ -9,7 +9,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Cql\Cql.Abstractions\Cql.Abstractions.csproj" />
 		<ProjectReference Include="..\..\Cql\Cql.Runtime\Cql.Runtime.csproj" />
-		<ProjectReference Include="..\CLI\CLI.csproj" />
 		<PackageReference Include="Hl7.Fhir.R4" />
 		<!-- Ensure the PackagerCLI is build first, so that the ElmToCSharp targets file succeeds -->
 		<ProjectReference Include="..\..\Cql\PackagerCLI\PackagerCLI.csproj" />
@@ -35,7 +34,7 @@
 		<LibrarySet>dqm-content-qicore-2025</LibrarySet>
 		<Profile>dqm-content-qicore-2025</Profile>
 		<!-- Use CqlSolutionDir instead of SolutionDir, because this file is used in different solutions across repos -->
-		<LibrarySetRoot>$(CqlSolutionDir)LibrarySets/$(LibrarySet)</LibrarySetRoot>
+		<LibrarySetRoot>$(CqlSolutionDir)Cql/CoreTests/Input/LibrarySets/$(LibrarySet)</LibrarySetRoot>
 		<CqlDirectory>$(LibrarySetRoot)/Cql</CqlDirectory>
 		<ElmDirectory>$(LibrarySetRoot)/Elm</ElmDirectory>
 		<CSharpDirectory>$(MSBuildProjectDirectory)/CSharp</CSharpDirectory>

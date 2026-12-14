@@ -26,13 +26,16 @@ namespace Hl7.Cql.ValueSets
 
         private readonly Lazy<IReadOnlySet<CqlCode>> _lazyContents;
 
-        private readonly Lazy<IReadOnlySet<CqlCode>> _lazyContentsByCode;
+        private readonly Lazy<IReadOnlySet<CqlCode>>? _lazyContentsByCode;
 
         private readonly Lazy<bool> _lazyHoldsCodesFromSeveralSystems;
 
-        private IReadOnlySet<CqlCode> Contents => _lazyContents.Value;
+        // The codes by code system and code, for the membership tests that take a code as a string. It is present
+        // when the comparer is DefaultComparer and answers those tests as the set of _lazyContentsByCode does, which
+        // is then null. With another comparer it is null and the set of _lazyContentsByCode answers them.
+        private readonly Lazy<SystemAndCodeIndex>? _lazySystemAndCodeIndex;
 
-        private IReadOnlySet<CqlCode> ContentsByCode => _lazyContentsByCode.Value;
+        private IReadOnlySet<CqlCode> Contents => _lazyContents.Value;
 
         /// <summary>
         /// Creates a new <see cref="InMemoryValueSet"/> with the given <paramref name="contents"/>.
@@ -58,16 +61,24 @@ namespace Hl7.Cql.ValueSets
                 _lazyContents = imvs._lazyContents;
                 _lazyContentsByCode = imvs._lazyContentsByCode;
                 _lazyHoldsCodesFromSeveralSystems = imvs._lazyHoldsCodesFromSeveralSystems;
+                _lazySystemAndCodeIndex = imvs._lazySystemAndCodeIndex;
             }
             else
             {
                 var equalityComparer = comparer?.ToEqualityComparer() ?? throw new ArgumentNullException(nameof(comparer));
                 _lazyContents = new Lazy<IReadOnlySet<CqlCode>>(() => new HashSet<CqlCode>(contents, equalityComparer));
 
-                var equivalenceComparer = comparer.ToEqualityComparer(useEquivalence: true);
-                _lazyContentsByCode = new Lazy<IReadOnlySet<CqlCode>>(() => new HashSet<CqlCode>(contents.Concat(makeContentsWithNullSystem()), equivalenceComparer));
+                if (ReferenceEquals(comparer, DefaultComparer))
+                {
+                    _lazySystemAndCodeIndex = new Lazy<SystemAndCodeIndex>(() => new SystemAndCodeIndex(contents, NullCodeSystem));
+                }
+                else
+                {
+                    var equivalenceComparer = comparer.ToEqualityComparer(useEquivalence: true);
+                    _lazyContentsByCode = new Lazy<IReadOnlySet<CqlCode>>(() => new HashSet<CqlCode>(contents.Concat(makeContentsWithNullSystem()), equivalenceComparer));
 
-                IEnumerable<CqlCode> makeContentsWithNullSystem() => contents.Select(c => new CqlCode(c.code, NullCodeSystem));
+                    IEnumerable<CqlCode> makeContentsWithNullSystem() => contents.Select(c => new CqlCode(c.code, NullCodeSystem));
+                }
 
                 _lazyHoldsCodesFromSeveralSystems = new Lazy<bool>(() => HoldsCodesFromSeveralSystems(Contents));
             }
@@ -123,11 +134,22 @@ namespace Hl7.Cql.ValueSets
             if (_lazyHoldsCodesFromSeveralSystems.Value)
                 throw new CqlAmbiguousStringInValueSetError(valueSetUri, code).ToException();
 
-            return ContentsByCode.Contains(new CqlCode(code, NullCodeSystem));
+            return ContainsSystemAndCode(NullCodeSystem, code);
         }
 
         /// <inheritdoc/>
-        public bool IsCodeInValueSet(string code, string? system) => ContentsByCode.Contains(new CqlCode(code, system));
+        public bool IsCodeInValueSet(string code, string? system) => ContainsSystemAndCode(system, code);
+
+        private bool ContainsSystemAndCode(string? system, string? code)
+        {
+            if (_lazySystemAndCodeIndex is { } index)
+                return index.Value.Contains(system, code);
+
+            if (_lazyContentsByCode is { } contentsByCode)
+                return contentsByCode.Value.Contains(new CqlCode(code, system));
+
+            throw new InvalidOperationException("The value set has no table of its codes by code system and code.");
+        }
 
         /// <inheritdoc/>
         public bool IsCodeInValueSet(CqlCode code) => Contents.Contains(code);

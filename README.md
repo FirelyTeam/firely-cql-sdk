@@ -47,7 +47,8 @@ Full rules, including where this deviates from EffVer as published: [docs/versio
 - The [CQL Engine Architecture](docs/cql-engine-architecture.md) document with background on the design.
 - The [Toolkit Services Dependency Diagrams](docs/dependency-diagrams.md) showing the internal dependencies of the CQL SDK toolkit services.
 - The [Technical README](docs/technical-readme.md) for maintainers contains implementation details and target-framework information.
-- The [Demo Projects and CQL Build Pipeline](docs/demo-projects.md) guide covering the build scripts, Java CQL-to-ELM tooling, and PackagerCLI MSBuild targets used by the Demo projects.
+- The demo projects in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos), which run CQL measures on the SDK's NuGet packages the way a consumer does.
+- The [Demo Projects and CQL Build Pipeline](docs/demo-projects.md) guide covering the build scripts, Java CQL-to-ELM tooling, and PackagerCLI MSBuild targets used by the projects in `Demo/`.
 
 ### Quick Start: Invoking CQL
 

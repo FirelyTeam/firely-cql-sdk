@@ -191,16 +191,12 @@ internal sealed class ReplaceLibraryAttachmentsProgram
         }
     }
 
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        ReplaceLibraryAttachmentsCommand replaceLibraryAttachmentsCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<ReplaceLibraryAttachmentsProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            replaceLibraryAttachmentsCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            ReplaceLibraryAttachmentsCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<ReplaceLibraryAttachmentsOptions>());
 }

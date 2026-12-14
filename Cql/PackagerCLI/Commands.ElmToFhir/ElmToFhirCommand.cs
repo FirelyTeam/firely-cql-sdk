@@ -55,93 +55,104 @@ internal record ElmToFhirCommand
         "  " + ExitCodes.IncompleteLibrariesMeasuresDirs.CodeWithMessage + NewLine +
         "  " + ExitCodes.LogFileSetupError.CodeWithMessage;
 
-    public static readonly Option[] Options =
-    [
+    private static readonly Option<DirectoryInfo> CqlOption =
         Option<DirectoryInfo>(
             "--cql",
             """
             CQL input directory containing CQL files "*.cql".
             (REQUIRED with --fhir)
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> ElmOption =
         Option<DirectoryInfo>(
                 "--elm",
                 """
                 ELM input directory containing ELM files in JSON format "*.json".
                 """)
             .IsRequired()
-            .ExistingOnly(),
+            .AcceptExistingOnly();
 
+    private static readonly Option<DirectoryInfo> CsOption =
         Option<DirectoryInfo>(
             "--cs",
             """
             C# output directory containing the generated C# source code files "*.g.cs" for the .NET assembly libraries.
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> DllOption =
         Option<DirectoryInfo>(
             "--dll",
             """
             DLL output directory which are .NET assembly libraries "*.dll" containing invokable CQL.
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> PdbOption =
         Option<DirectoryInfo>(
             "--pdb",
             """
             PDB output directory which contain the portable debug symbol files "*.pdb".
             Allowed to be the same as DLL output directory.
             (Used with --debug-symbols=PortablePdb, --dll is REQUIRED)
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> FhirOption =
         Option<DirectoryInfo>(
             "--fhir",
             """
             FHIR Resource output directory which contains the FHIR library files in JSON format "Library-*.json" and FHIR measures in JSON format "Measure-*.json".
             Cannot be used with --libraries or --measures (mutually exclusive).
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> LibrariesOption =
         Option<DirectoryInfo>(
             "--libraries",
             """
             FHIR Libraries output directory which contains the FHIR library files in JSON format "Library-*.json".
             Must be used together with --measures. Cannot be combined with --fhir.
-            """),
+            """);
 
+    private static readonly Option<DirectoryInfo> MeasuresOption =
         Option<DirectoryInfo>(
             "--measures",
             """
             FHIR Measures output directory which contains the FHIR measure files in JSON format "Measure-*.json".
             Must be used together with --libraries. Cannot be combined with --fhir.
-            """),
+            """);
 
+    private static readonly Option<string> CanonicalRootUrlOption =
         Option<string>(
             "--canonical-root-url",
             """
             The root canonical url output in FHIR library.
             (Used with --fhir)
-            """),
+            """);
 
+    private static readonly Option<string> MeasureGroupCodeSystemOption =
         Option<string>(
             "--measure-group-code-system",
             """
             The code system url used for the group codes in FHIR measures.
             When set, each measure group's id is also output as a coding on Measure.group.code with this system and the group id as its code.
             (Used with --fhir or --measures)
-            """),
+            """);
 
+    private static readonly Option<DateTimeOffset> OverrideUtcDateTimeOption =
         Option<DateTimeOffset>(
             "--override-utc-date-time",
             """
             Override date output in FHIR library.
             (Used with --fhir)
-            """),
+            """);
 
+    private static readonly Option<bool> JsonPrettyOption =
         Option<bool>(
             "--json-pretty",
             """
             Output JSON using multiline and indentation.
             (Used with --fhir)
-            """),
+            """);
 
+    private static readonly Option<DebugSymbolsFormat> DebugSymbolsOption =
         Option<DebugSymbolsFormat>(
             "--debug-symbols",
             """
@@ -149,22 +160,60 @@ internal record ElmToFhirCommand
             - None (DEFAULT) = No debug symbols are generated and .NET assemblies are compiled with optimizations enabled.
             - PortablePdb = .NET assemblies are compiled with no optimizations and debug symbols are written as a separate Portable PDB format. Will be emitted to the --pdb directory.
             - Embedded = .NET assemblies are compiled with no optimizations and debug symbols are embedded in the DLL itself, together with the C# source code.
-            """),
+            """);
 
+    private static readonly Option<string> CsNamespaceOption =
         Option<string>(
             "--cs-namespace",
             """
             The C# namespace to use for generated code.
             (Used with --cs or --dll)
-            """),
+            """);
 
+    private static readonly Option<bool> FlattenDirHierarchyOption =
         Option<bool>(
             "--flatten-dir-hierarchy",
             """
             Flatten the output directory structure, ignoring subdirectories from the input.
             By default, subdirectory structure is preserved from input to output directories.
-            """)
+            """);
+
+    public static readonly Option[] Options =
+    [
+        CqlOption,
+        ElmOption,
+        CsOption,
+        DllOption,
+        PdbOption,
+        FhirOption,
+        LibrariesOption,
+        MeasuresOption,
+        CanonicalRootUrlOption,
+        MeasureGroupCodeSystemOption,
+        OverrideUtcDateTimeOption,
+        JsonPrettyOption,
+        DebugSymbolsOption,
+        CsNamespaceOption,
+        FlattenDirHierarchyOption,
     ];
+
+    public static ElmToFhirCommand Bind(ParseResult parseResult) =>
+        new(
+            Cql: parseResult.GetValue(CqlOption),
+            Elm: parseResult.GetValue(ElmOption)!,
+            Cs: parseResult.GetValue(CsOption),
+            Dll: parseResult.GetValue(DllOption),
+            Pdb: parseResult.GetValue(PdbOption),
+            Fhir: parseResult.GetValue(FhirOption),
+            Libraries: parseResult.GetValue(LibrariesOption),
+            Measures: parseResult.GetValue(MeasuresOption),
+            OverrideUtcDateTime: parseResult.GetValueIfGiven(OverrideUtcDateTimeOption),
+            CanonicalRootUrl: parseResult.GetValue(CanonicalRootUrlOption),
+            MeasureGroupCodeSystem: parseResult.GetValue(MeasureGroupCodeSystemOption),
+            CsNamespace: parseResult.GetValue(CsNamespaceOption),
+            JsonPretty: parseResult.GetValueIfGiven(JsonPrettyOption),
+            FlattenDirHierarchy: parseResult.GetValueIfGiven(FlattenDirHierarchyOption),
+            DebugSymbols: parseResult.GetValueIfGiven(DebugSymbolsOption));
 
     public static Command CreateCommand() =>
         new Command(Name, Description)

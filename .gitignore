@@ -404,19 +404,15 @@ VSCodeExtension/ncqa-cql-engine/dist/*.map
 /Ncqa.IMAS.MeasureCompiler/Fhir.R4.Test/Input/bcse-9583-store/*.json
 VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/bundles/*.json
 VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/results/*.json
-/Demo/Test/Resources
 /Demo/Cql/Build/target/**/*.*
 
 # We don't include Resources, because compiling the same C# code does not generate a deterministic binary, so it becomes very noise when they are included in the Resources
-/LibrarySets/**/Resources/**/*.*
+/Cql/CoreTests/Input/LibrarySets/**/Resources/**/*.*
 *.bak
 *.dat
 
 #remove results generated from vs-code CQL extension
 /Demo/**/input/tests/results/*.*
-
-#remove resources generated measures projects
-/Demo/**/Resources/*.*
 
 #remove global.json files made for testing dotnet sdk updates; the root one pins the SDK and is tracked
 global.json
@@ -428,7 +424,8 @@ global.json
 # remove lock files and directories
 *.lock
 *.lock.d/
-LibrarySets/Demo/ElmOut/
+/Cql/CoreTests/Input/LibrarySets/Demo/ElmOut/
+/Cql/CoreTests/Input/LibrarySets/Demo/CSharp/
 
 # Example output directories
 Examples/**/output/

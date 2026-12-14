@@ -114,7 +114,6 @@ Testing is **fully integrated** and runs automatically on every build, in a dedi
 
 3. **Excluded Tests**:
    - `tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj` - Internal tool tests
-   - `Demo/Test.Measures.Demo/Test.Measures.Demo.csproj` - needs the Demo project to generate resources
 
 **Usage:** See [build/README.md](../build/README.md) for complete documentation and configuration details.
 

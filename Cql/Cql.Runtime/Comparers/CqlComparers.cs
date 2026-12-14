@@ -70,6 +70,7 @@ namespace Hl7.Cql.Comparers
                 return cqlComparer;
             });
 
+            _directComparers = DirectComparers.From(Comparers);
         }
 
         /// <summary>
@@ -91,6 +92,30 @@ namespace Hl7.Cql.Comparers
 
         private ConcurrentDictionary<Type, Func<Type, CqlComparers, ICqlComparer>> ComparerFactories { get; } = new();
 
+        private bool _registrationClosed;
+
+        /// <summary>
+        /// Closes this instance for registration, so that it can be handed to more than one
+        /// <see cref="Hl7.Cql.Operators.ICqlOperators"/>.
+        /// </summary>
+        /// <remarks>
+        /// Call this method before the instance is visible to another thread. After this call, every method that
+        /// registers a comparer or configures this instance throws an <see cref="InvalidOperationException"/>.
+        /// Comparing values stays thread safe.
+        /// </remarks>
+        /// <returns>This instance.</returns>
+        internal CqlComparers CloseRegistration()
+        {
+            _registrationClosed = true;
+            return this;
+        }
+
+        private void ThrowIfRegistrationClosed()
+        {
+            if (_registrationClosed)
+                throw new InvalidOperationException("These comparers are shared and are closed for registration.");
+        }
+
         /// <summary>
         /// Registers a comparer for <see cref="Type"/>.
         /// </summary>
@@ -101,6 +126,7 @@ namespace Hl7.Cql.Comparers
         /// <param name="comparer">The comparer to register.</param>
         /// <returns>This instance.</returns>
         /// <exception cref="ArgumentNullException">If any parameter is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">If <see cref="CloseRegistration"/> was called on this instance.</exception>
         public CqlComparers Register<T>(Type type, ICqlComparer<T> comparer)
         {
             if (type is null)
@@ -109,9 +135,11 @@ namespace Hl7.Cql.Comparers
             if (comparer is null)
                 throw new ArgumentNullException(nameof(comparer));
 
+            ThrowIfRegistrationClosed();
+
             ICqlComparer cqlComparer = comparer as ICqlComparer // All derived from CqlComparer<T> will also be ICqlComparer
                                        ?? new PlainCqlComparerWrapper<T>(comparer);
-            Comparers.AddOrUpdate(type, cqlComparer, (_, _) => cqlComparer);
+            SetComparer(type, cqlComparer);
             return this;
         }
 
@@ -129,6 +157,7 @@ namespace Hl7.Cql.Comparers
         /// <returns>This instance.</returns>
         /// <exception cref="ArgumentException">If <paramref name="genericTypeDefinition"/> is not a generic type definition.</exception>
         /// <exception cref="ArgumentNullException">If any parameter is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">If <see cref="CloseRegistration"/> was called on this instance.</exception>
         public CqlComparers Register(Type genericTypeDefinition, Func<Type, CqlComparers, ICqlComparer> comparerFactory)
         {
             if (genericTypeDefinition is null)
@@ -143,6 +172,8 @@ namespace Hl7.Cql.Comparers
 
             if (genericTypeDefinition.IsGenericTypeDefinition == false)
                 throw new ArgumentException($"Type {genericTypeDefinition} is not a generic type definition.");
+
+            ThrowIfRegistrationClosed();
 
             ComparerFactories.AddOrUpdate(genericTypeDefinition, comparerFactory, (_, _) => comparerFactory);
             return this;
