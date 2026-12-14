@@ -26,7 +26,7 @@ This package provides the conversion functionality that transforms Clinical Qual
 ## 1.4. Reference Configuration
 
 The translator's defaults reproduce the configuration the repository's reference ELM is produced with: the Java CQL
-translator run by [`Demo/Cql/Build/CqlTooling.Targets.xml`](../../Demo/Cql/Build/CqlTooling.Targets.xml) with
+translator run by [`tools/CqlTooling/CqlTooling.Targets.xml`](../../tools/CqlTooling/CqlTooling.Targets.xml) with
 `-locators true -result-types true -signatures All` and no promotion or demotion flags. That ELM records
 `translatorOptions = EnableLocators,EnableResultTypes`.
 

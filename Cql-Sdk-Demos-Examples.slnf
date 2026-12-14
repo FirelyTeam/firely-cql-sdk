@@ -19,7 +19,6 @@
       "Cql\\Elm\\Elm.csproj",
       "Cql\\Iso8601\\Iso8601.csproj",
       "Cql\\PackagerCLI\\PackagerCLI.csproj",
-      "Demo\\Cql\\Cql.csproj",
       "Demo\\Measures.dqm-content-qicore-2025\\Measures.dqm-content-qicore-2025.csproj",
       "Examples\\CqlSdkExamplesPreview\\CqlSdkExamplesPreview.csproj",
       "Examples\\CqlSdkExamples\\CqlSdkExamples.csproj"

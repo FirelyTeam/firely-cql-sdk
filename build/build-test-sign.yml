@@ -89,7 +89,7 @@ stages:
         pool:
           vmImage: "windows-latest"
         variables:
-          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | Demo/Cql/Build/pom.xml'
+          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | tools/CqlTooling/pom.xml'
         steps:
           - checkout: self
             submodules: ${{ parameters.checkoutSubmodules }}
@@ -122,7 +122,7 @@ stages:
           # Ensure the cache path exists even when CqlToolingEnabled is false (the default)
           # and the Java dependency download never runs -- Cache@2's post-job tar step
           # fails outright if the directory it's asked to cache doesn't exist at all.
-          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/Demo/Cql/Build/target/dependency" | Out-Null
+          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/tools/CqlTooling/target/dependency" | Out-Null
             displayName: "Ensure Java dependency cache path exists"
 
           # Cache Java dependencies to avoid re-downloading on each build
@@ -130,7 +130,7 @@ stages:
             displayName: "Cache Java Dependencies"
             inputs:
               key: $(JAVA_CACHE_KEY)
-              path: $(Build.SourcesDirectory)/Demo/Cql/Build/target/dependency
+              path: $(Build.SourcesDirectory)/tools/CqlTooling/target/dependency
               restoreKeys: |
                 java-deps | "$(Agent.OS)"
 

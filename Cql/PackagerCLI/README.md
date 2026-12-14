@@ -223,7 +223,7 @@ If you do use the `cql` command and encounter issues with the CQL to ELM convers
 please log them in the [Firely CQL SDK issue tracker](https://github.com/FirelyTeam/firely-cql-sdk/issues).
 
 The version of the Java Tooling that is used to generate the ELM files must be compatible with the version of the CQL Packager you are using.
-The Java tooling version is configured in `Demo/Cql/Build/Java-Dependencies-Vars.ps1` and should be kept in sync with the version referenced in this file's source code.
+The Java tooling version is configured in `tools/CqlTooling/Java-Dependencies-Vars.ps1` and should be kept in sync with the version referenced in this file's source code.
 For more information, see the Disclaimer section in the help documentation when running `cql-package --help`.
 
 
