@@ -1229,6 +1229,289 @@ public class CSharpEmitterTests
         AssertCompiles(emitted, "int? y", "bool");
     }
 
+    /// <summary>
+    /// A null <c>int?</c> in the two forms the code builder gives it, both of which print as a bare
+    /// <c>default</c>: the constant itself, and an <c>as</c> cast of a null constant.
+    /// </summary>
+    private static CodeExpression[] NullIntegers() =>
+    [
+        new CodeConstant(null, typeof(int?)),
+        new CodeCast(new CodeConstant(null, typeof(object)), typeof(int?), CodeCastKind.As),
+    ];
+
+    /// <summary>
+    /// <c>if c then 43 else null</c>: beside the <c>int</c> literal a bare <c>default</c> would be
+    /// <c>default(int)</c>, so the conditional would give 0 where CQL gives null.
+    /// </summary>
+    [TestMethod]
+    public void Conditional_NullBranchBesideAValueTypeLiteral_PrintsATypedDefault()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            var c = new CodeLocal(typeof(bool), "c");
+            var fortyThree = new CodeConstant(43, typeof(int?));
+
+            var nullInElse = EmitBody(new CodeLambda([c], new CodeConditional(c, fortyThree, @null, typeof(int?))));
+            Assert.AreEqual("{\n    return (c\n        ? 43\n        : default(int?));\n}", nullInElse);
+            Assert.AreEqual(43, Evaluate(nullInElse, "bool c", "int?", true));
+            Assert.IsNull(Evaluate(nullInElse, "bool c", "int?", false));
+
+            var nullInThen = EmitBody(new CodeLambda([c], new CodeConditional(c, @null, fortyThree, typeof(int?))));
+            Assert.AreEqual("{\n    return (c\n        ? default(int?)\n        : 43);\n}", nullInThen);
+            Assert.IsNull(Evaluate(nullInThen, "bool c", "int?", true));
+            Assert.AreEqual(43, Evaluate(nullInThen, "bool c", "int?", false));
+        }
+    }
+
+    /// <summary>
+    /// <c>Coalesce(x, if c then 43 else null)</c>: the conditional is an operand, so no type the context expects
+    /// reaches its branches.
+    /// </summary>
+    [TestMethod]
+    public void Conditional_NullBranchBesideAValueTypeLiteral_InACoalesce_IsNull()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            var x = new CodeLocal(typeof(int?), "x");
+            var c = new CodeLocal(typeof(bool), "c");
+            var conditional = new CodeConditional(c, new CodeConstant(43, typeof(int?)), @null, typeof(int?));
+
+            var emitted = EmitBody(new CodeLambda([x, c], new CodeBinary(CodeBinaryOp.Coalesce, x, conditional)));
+
+            Assert.AreEqual("{\n    return x ?? (c\n        ? 43\n        : default(int?));\n}", emitted);
+            Assert.IsNull(Evaluate(emitted, "int? x, bool c", "int?", null, false));
+            Assert.AreEqual(43, Evaluate(emitted, "int? x, bool c", "int?", null, true));
+            Assert.AreEqual(7, Evaluate(emitted, "int? x, bool c", "int?", 7, false));
+        }
+    }
+
+    /// <summary>
+    /// <c>(if c then 43 else null) is null</c>: the typed <c>default</c> gives the conditional its nullable type, so
+    /// the null check needs no cast.
+    /// </summary>
+    [TestMethod]
+    public void IsNull_OfAConditionalWithANullBranchBesideAValueTypeLiteral_ChecksTheConditional()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            var c = new CodeLocal(typeof(bool), "c");
+            var conditional = new CodeConditional(c, new CodeConstant(43, typeof(int?)), @null, typeof(int?));
+            var isNull = new CodeBinary(CodeBinaryOp.Equal, conditional, new CodeConstant(null, typeof(int?)));
+
+            var emitted = EmitBody(new CodeLambda([c], isNull));
+
+            Assert.AreEqual("{\n    return (c\n        ? 43\n        : default(int?)) is null;\n}", emitted);
+            Assert.AreEqual(false, Evaluate(emitted, "bool c", "bool", true));
+            Assert.AreEqual(true, Evaluate(emitted, "bool c", "bool", false));
+        }
+    }
+
+    /// <summary>
+    /// <c>Coalesce(x, null)</c>: C# types <c>x ?? default</c> as <c>int</c>, with 0 for a null <c>x</c>.
+    /// </summary>
+    [TestMethod]
+    public void Coalesce_NullRightOperandOfAValueType_PrintsATypedDefault()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            var x = new CodeLocal(typeof(int?), "x");
+
+            var emitted = EmitBody(new CodeLambda([x], new CodeBinary(CodeBinaryOp.Coalesce, x, @null)));
+
+            Assert.AreEqual("{\n    return x ?? default(int?);\n}", emitted);
+            Assert.IsNull(Evaluate(emitted, "int? x", "int?", [null]));
+            Assert.AreEqual(7, Evaluate(emitted, "int? x", "int?", 7));
+        }
+    }
+
+    /// <summary>
+    /// A type switch whose arm is null beside a no-match value of a value-type literal, as one arm and as several.
+    /// </summary>
+    [TestMethod]
+    public void TypeSwitch_NullArmBesideAValueTypeLiteral_PrintsATypedDefault()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            var o = new CodeLocal(typeof(object), "o");
+            var fortyThree = new CodeConstant(43, typeof(int?));
+
+            var oneArm = EmitBody(new CodeLambda([o], new CodeTypeSwitch(
+                o,
+                [new CodeTypeSwitchArm(new CodeLocal(typeof(string), isNotNull: true), @null)],
+                fortyThree,
+                typeof(int?))));
+            Assert.AreEqual("{\n    return o is string a_ ? default(int?) : 43;\n}", oneArm);
+            Assert.IsNull(Evaluate(oneArm, "object o", "int?", "text"));
+            Assert.AreEqual(43, Evaluate(oneArm, "object o", "int?", 1));
+
+            var twoArms = EmitBody(new CodeLambda([o], new CodeTypeSwitch(
+                o,
+                [
+                    new CodeTypeSwitchArm(new CodeLocal(typeof(string), isNotNull: true), @null),
+                    new CodeTypeSwitchArm(new CodeLocal(typeof(Version), isNotNull: true), fortyThree),
+                ],
+                fortyThree,
+                typeof(int?))));
+            Assert.AreEqual(
+                "{\n    return o switch\n    {\n        string a_ => default(int?),\n        Version b_ => 43,\n        _ => 43,\n    };\n}",
+                twoArms);
+            Assert.IsNull(Evaluate(twoArms, "object o", "int?", "text"));
+            Assert.AreEqual(43, Evaluate(twoArms, "object o", "int?", 1));
+        }
+    }
+
+    /// <summary>
+    /// A null of a reference type stays a bare <c>default</c>: it is null whatever type its sibling gives it.
+    /// </summary>
+    [TestMethod]
+    public void Conditional_NullBranchOfAReferenceType_PrintsABareDefault()
+    {
+        var c = new CodeLocal(typeof(bool), "c");
+        var conditional = new CodeConditional(
+            c, new CodeConstant("a", typeof(string)), new CodeConstant(null, typeof(string)), typeof(string));
+
+        var emitted = EmitBody(new CodeLambda([c], conditional));
+
+        Assert.AreEqual("{\n    return (c\n        ? \"a\"\n        : default);\n}", emitted);
+        Assert.IsNull(Evaluate(emitted, "bool c", "string", false));
+    }
+
+    /// <summary>
+    /// A null <c>int?</c> upcast to object, as a branch of a conditional over a choice type is. A cast of the null
+    /// constant prints as a null of the cast's type, <c>null</c>; over the <c>as</c> cast, the cast to object
+    /// prints nothing, so the branch prints as the null <c>int?</c> beneath it.
+    /// </summary>
+    [TestMethod]
+    [DataRow(0, "null")]
+    [DataRow(1, "default(int?)")]
+    public void Conditional_NullBranchCastToObjectBesideAValueTypeLiteral_IsNull(int form, string printed)
+    {
+        var @null = NullIntegers()[form];
+        var c = new CodeLocal(typeof(bool), "c");
+        var conditional = new CodeConditional(
+            c,
+            new CodeCast(new CodeConstant(43, typeof(int?)), typeof(object), CodeCastKind.Cast),
+            new CodeCast(@null, typeof(object), CodeCastKind.Cast),
+            typeof(object));
+
+        var emitted = EmitBody(new CodeLambda([c], conditional));
+
+        Assert.AreEqual($"{{\n    return (c\n        ? 43\n        : {printed});\n}}", emitted);
+        Assert.AreEqual(43, Evaluate(emitted, "bool c", "object", true));
+        Assert.IsNull(Evaluate(emitted, "bool c", "object", false));
+    }
+
+    /// <summary>
+    /// <c>(if c then (if true then 2 else null) else 1) is null</c>: the inner conditional folds to the literal
+    /// <c>2</c>, so the outer one is a conditional of two <c>int</c> literals and needs the cast to be checked for
+    /// null (CS0037).
+    /// </summary>
+    [TestMethod]
+    public void IsNull_OfAConditionalWhoseBranchFoldsToAValueTypeLiteral_CastsTheConditional()
+    {
+        var c = new CodeLocal(typeof(bool), "c");
+        var folds = new CodeConditional(
+            new CodeConstant(true, typeof(bool)),
+            new CodeConstant(2, typeof(int?)),
+            new CodeConstant(null, typeof(int?)),
+            typeof(int?));
+        var conditional = new CodeConditional(c, folds, new CodeConstant(1, typeof(int?)), typeof(int?));
+        var isNull = new CodeBinary(CodeBinaryOp.Equal, conditional, new CodeConstant(null, typeof(int?)));
+
+        var emitted = EmitBody(new CodeLambda([c], isNull));
+
+        Assert.AreEqual("{\n    return ((int?)(c\n        ? 2\n        : 1)) is null;\n}", emitted);
+        Assert.AreEqual(false, Evaluate(emitted, "bool c", "bool", true));
+    }
+
+    /// <summary>
+    /// A CQL tuple type prints as a nullable value tuple, so C# types <c>t ?? default</c> as the tuple itself, with
+    /// a tuple of defaults for a null <c>t</c>.
+    /// </summary>
+    [TestMethod]
+    public void Coalesce_NullRightOperandOfATupleType_PrintsATypedDefault()
+    {
+        var t = new CodeLocal(typeof(CSharpEmitterTestTuple), "t");
+        var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, t, new CodeConstant(null, typeof(CSharpEmitterTestTuple)));
+
+        var emitted = EmitBody(new CodeLambda([t], coalesce));
+
+        Assert.AreEqual("{\n    return t ?? default((CqlTupleMetadata, int? A, string B)?);\n}", emitted);
+        Assert.IsNull(Evaluate(emitted, "(CqlTupleMetadata, int? A, string B)? t", "(CqlTupleMetadata, int? A, string B)?", [null]));
+    }
+
+    /// <summary>
+    /// A constant holding the default value of a struct prints as <c>default</c> too, and is that value, not
+    /// null: beside a nullable operand a bare <c>default</c> would be null.
+    /// </summary>
+    [TestMethod]
+    [DataRow(typeof(DateTime?), "DateTime?")]
+    [DataRow(typeof(DateTime), "DateTime")]
+    public void Conditional_DefaultStructValueBranch_PrintsADefaultOfTheStruct(Type type, string typeName)
+    {
+        var c = new CodeLocal(typeof(bool), "c");
+        var d = new CodeLocal(type, "d");
+        var conditional = new CodeConditional(c, d, new CodeConstant(default(DateTime), type), type);
+
+        var emitted = EmitBody(new CodeLambda([c, d], conditional));
+
+        Assert.AreEqual("{\n    return (c\n        ? d\n        : default(DateTime));\n}", emitted);
+        Assert.AreEqual(default(DateTime), Evaluate(emitted, $"bool c, {typeName} d", typeName, false, DateTime.UnixEpoch));
+    }
+
+    /// <summary>
+    /// <c>if c then 43 else Coalesce(null, null)</c>: a coalesce with a null on the left prints as its right
+    /// operand alone, here a bare <c>default</c>.
+    /// </summary>
+    [TestMethod]
+    public void Conditional_BranchIsACoalesceThatPrintsAsItsNullRightOperand_PrintsATypedDefault()
+    {
+        foreach (var @null in NullIntegers())
+        {
+            foreach (var left in new CodeExpression[] { new CodeConstant(null, typeof(int?)), new CodeDefault(typeof(int?)) })
+            {
+                var c = new CodeLocal(typeof(bool), "c");
+                var x = new CodeLocal(typeof(int?), "x");
+                var coalesce = new CodeBinary(CodeBinaryOp.Coalesce, left, @null);
+
+                var branch = EmitBody(new CodeLambda([c], new CodeConditional(
+                    c, new CodeConstant(43, typeof(int?)), coalesce, typeof(int?))));
+                Assert.AreEqual("{\n    return (c\n        ? 43\n        : default(int?));\n}", branch);
+                Assert.IsNull(Evaluate(branch, "bool c", "int?", false));
+
+                var rightOperand = EmitBody(new CodeLambda([x], new CodeBinary(CodeBinaryOp.Coalesce, x, coalesce)));
+                Assert.AreEqual("{\n    return x ?? default(int?);\n}", rightOperand);
+                Assert.IsNull(Evaluate(rightOperand, "int? x", "int?", [null]));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Compiles an emitted body as a method and calls it, so a test checks what the C# evaluates to as well as its
+    /// text.
+    /// </summary>
+    private static object? Evaluate(string body, string parameters, string returnType, params object?[] arguments)
+    {
+        var source = $"using System; using Hl7.Cql.Primitives; public static class EmittedBody {{ public static {returnType} Evaluate({parameters}) {body} }}";
+        var compilation = CSharpCompilation.Create(
+            "EmittedBody",
+            [CSharpSyntaxTree.ParseText(source)],
+            TrustedPlatformAssemblies.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        using var assembly = new MemoryStream();
+        compilation.Emit(assembly)
+                   .Diagnostics
+                   .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                   .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.GetMessage()}")
+                   .Should().BeEmpty();
+
+        return Assembly.Load(assembly.ToArray())
+                       .GetType("EmittedBody", throwOnError: true)!
+                       .GetMethod("Evaluate")!
+                       .Invoke(null, arguments);
+    }
+
     /// <summary>Compiles an emitted body as a method, so a test checks the C# is valid as well as its text.</summary>
     private static void AssertCompiles(string body, string parameters, string returnType)
     {
