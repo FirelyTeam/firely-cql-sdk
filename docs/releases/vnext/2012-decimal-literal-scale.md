@@ -7,7 +7,7 @@
   the developer's guide (Table 3-G) gives Decimal a step of 10^-8, while the type reference has implementations support
   at least 8 digits after the decimal point and possibly more. The upstream conformance cases `DecimalTenthStep`,
   `DecimalPosTenthStep` and `DecimalNegTenthStep` expect an error or rounding for `0.000000001`; this translator
-  deliberately does neither. Only plain Decimal literals are checked; the value of a quantity literal gets no warning.
+  deliberately does neither.
 
   CQL that failed to translate now translates and evaluates, and the runtime evaluates such a value inconsistently:
   equality and comparison (`=`, `<`, `>`) use only the first 8 digits after the decimal point, while arithmetic,
@@ -19,9 +19,12 @@
   diagnostic when it had at most 28 digits in all, and was an error otherwise. The upstream conformance cases
   `Decimal10Pow28`, `DecimalPos10Pow28` and `DecimalNeg10Pow28` expect an error for
   `10000000000000000000000000000.00000000`, which used to be one; this translator deliberately gives a warning
-  instead. As with the scale, only plain Decimal literals are checked; the value of a quantity literal gets no warning.
+  instead.
 
   The limit that remains is what a .NET decimal holds exactly: at most 28 digits after the decimal point, and at most
   `79228162514264337593543950335` with the decimal point left out. It used to be 28 digits in all, leading zeros
   included, which rejected literals a decimal holds. A literal beyond it is an error, although the Java translator
-  accepts it. (#1994)
+  accepts it.
+
+  All of these checks apply to plain Decimal literals only; the value of a quantity literal gets no warning and no
+  error from them. (#1994)

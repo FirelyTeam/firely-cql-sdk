@@ -206,7 +206,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("99999999999999999999.99999999")]  // the specification maximum
-        [DataRow("-099999999999999999999.99999999")] // the specification minimum; the leading zero keeps it from the exact-text shortcut for the minimum
+        [DataRow("-99999999999999999999.99999999")] // the specification minimum
         [DataRow("0099999999999999999999.999999990")] // leading and trailing zeros do not count
         public void Decimal_At_The_Specification_Maximum_Has_No_Warning(string value)
         {
