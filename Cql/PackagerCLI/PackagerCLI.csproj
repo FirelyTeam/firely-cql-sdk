@@ -4,9 +4,8 @@
 
 	<PropertyGroup>
 		<CqlSolutionDir>$(MSBuildProjectDirectory)/../../</CqlSolutionDir>
-		<DqmContentQiCoreLibrarySetDir>$(CqlSolutionDir)/LibrarySets/dqm-content-qicore-2025/</DqmContentQiCoreLibrarySetDir>
-		<RR23LibrarySetDir>$(CqlSolutionDir)/LibrarySets/RR23/</RR23LibrarySetDir>
-		<DemoLibrarySetDir>$(CqlSolutionDir)/LibrarySets/Demo/</DemoLibrarySetDir>
+		<DqmContentQiCoreLibrarySetDir>$(CqlSolutionDir)/Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/</DqmContentQiCoreLibrarySetDir>
+		<DemoLibrarySetDir>$(CqlSolutionDir)/Cql/CoreTests/Input/LibrarySets/Demo/</DemoLibrarySetDir>
 		<NcqaBuildArtifactsDir>$(CqlSolutionDir)/submodules/Ncqa.DQIC/BuildArtifacts/</NcqaBuildArtifactsDir>
 		<Hedis2025StagingDir>D:/firely-dqm-libraries/workspace/HEDIS/2025/staging</Hedis2025StagingDir>
 		<MeasuresDqmContentQiCoreDemoDir>$(CqlSolutionDir)/Demo/Measures.dqm-content-qicore-2025/</MeasuresDqmContentQiCoreDemoDir>

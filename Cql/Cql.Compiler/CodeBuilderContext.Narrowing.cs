@@ -59,12 +59,15 @@ partial class CodeBuilderContext
 
     /// <summary>
     /// The reference <paramref name="condition"/> tests and the type it tests for, when it is an
-    /// <see cref="Elm.Is"/> test of a reference for a single type.
+    /// <see cref="Elm.Is"/> test of a reference for a single type that a C# type pattern can test. A type that
+    /// needs the CQL subtype rules (see <see cref="NeedsCqlSubtypeTest"/>) is not narrowed: the condition is then
+    /// translated as any other, so it gives the same answer as the same <c>is</c> anywhere else.
     /// </summary>
     private (Expression Reference, Type Tested)? NarrowingTest(Expression? condition)
     {
         if (condition is not Elm.Is { operand: Elm.OperandRef or Elm.AliasRef or Elm.QueryLetRef } @is
-            || @is.isTypeSpecifier is ChoiceTypeSpecifier)
+            || @is.isTypeSpecifier is ChoiceTypeSpecifier
+            || NeedsCqlSubtypeTest(@is.isTypeSpecifier))
             return null;
 
         var tested = @is.isTypeSpecifier is { } typeSpecifier

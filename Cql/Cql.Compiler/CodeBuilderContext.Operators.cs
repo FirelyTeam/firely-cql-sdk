@@ -493,17 +493,17 @@ partial class CodeBuilderContext
                 var firstChoiceType = TypeFor(choice.choice[0], false) ??
                                       throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                CodeExpression result = op.NewTypeIsExpression(firstChoiceType);
+                CodeExpression result = ChoiceTypeTest(op, choice.choice[0], firstChoiceType);
                 for (int i = 1; i < choice.choice.Length; i++)
                 {
                     var cti = TypeFor(choice.choice[i], false) ??
                               throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                    var ie = op.NewTypeIsExpression(cti);
+                    var ie = ChoiceTypeTest(op, choice.choice[i], cti);
                     // NOTE(phase4): the old code used Expression.Or (a non-short-circuiting
                     // logical OR). The IR only models the short-circuiting form (OrElse); since
-                    // both operands are pure CodeTypeIs checks with no side effects, OrElse is
-                    // observably identical here.
+                    // both operands are type tests with no side effects, either a CodeTypeIs or a
+                    // call to ICqlOperators.Is, OrElse is observably identical here.
                     result = new CodeBinary(CodeBinaryOp.OrElse, result, ie);
                 }
 
@@ -524,9 +524,49 @@ partial class CodeBuilderContext
             throw this.NewExpressionBuildingException(
                 $"Could not identify Is type specifer via {nameof(@is.isTypeSpecifier)} or {nameof(@is.isType)}.");
 
-        var isExpression = op.NewTypeIsExpression(type);
+        var isExpression = TypeTest(op, @is.isTypeSpecifier, type);
         var nullable = isExpression.NewTypeAsExpression<bool?>();
         return nullable;
+    }
+
+    // A type test of operand for type, the .NET type that specifier resolves to (specifier is null for a type given
+    // by name). See NeedsCqlSubtypeTest for the types that ICqlOperators.Is tests.
+    private CodeExpression TypeTest(CodeExpression operand, TypeSpecifier? specifier, Type type) =>
+        NeedsCqlSubtypeTest(specifier)
+            ? _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.Is), [operand], [type])
+            : operand.NewTypeIsExpression(type);
+
+    // A list or interval type with Any in it, such as Interval<Any> or List<Interval<Any>>, is tested with
+    // ICqlOperators.Is, which applies the CQL subtype rules: a .NET type test fails for a CqlInterval<int?> tested as
+    // a CqlInterval<object>, because generic classes are not covariant, nor is IEnumerable<T> for a value type.
+    // Every other type keeps the .NET type test. The decision is made on the ELM type, not on the .NET type it
+    // resolves to, because a choice also resolves to object: List<Choice<Integer, String>> is not List<Any>.
+    // A narrowing test in an if or case condition (NarrowingTest) leaves these types to this test as well.
+    private static bool NeedsCqlSubtypeTest(TypeSpecifier? specifier) =>
+        specifier switch
+        {
+            ListTypeSpecifier list => ContainsAny(list.elementType),
+            IntervalTypeSpecifier interval => ContainsAny(interval.pointType),
+            _ => false,
+        };
+
+    private static bool ContainsAny(TypeSpecifier? specifier) =>
+        specifier switch
+        {
+            NamedTypeSpecifier named => named.name == SystemTypes.AnyType.name,
+            ListTypeSpecifier list => ContainsAny(list.elementType),
+            IntervalTypeSpecifier interval => ContainsAny(interval.pointType),
+            _ => false,
+        };
+
+    // A Boolean type test for one alternative of a choice, to combine with OrElse. ICqlOperators.Is returns a
+    // nullable Boolean that is never null.
+    private CodeExpression ChoiceTypeTest(CodeExpression operand, TypeSpecifier specifier, Type type)
+    {
+        var test = TypeTest(operand, specifier, type);
+        return test.Type == typeof(bool?)
+            ? new CodeBinary(CodeBinaryOp.Equal, test, new CodeConstant(true, typeof(bool?)))
+            : test;
     }
 
     #endregion

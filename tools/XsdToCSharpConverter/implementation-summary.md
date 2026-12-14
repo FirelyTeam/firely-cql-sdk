@@ -108,7 +108,7 @@ Updated scripts in `Cql/Elm` directory:
 
 Unit tests validating generated ELM types:
 - Round-trip JSON serialization/deserialization
-- Loads 37+ libraries from LibrarySets/Demo/Elm
+- Loads 37+ libraries from Cql/CoreTests/Input/LibrarySets/Demo/Elm
 - Tests without ElmToolkit dependency
 - Robust directory discovery (searches for .sln/.slnx files)
 

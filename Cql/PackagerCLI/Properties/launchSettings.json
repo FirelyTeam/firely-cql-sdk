@@ -105,13 +105,6 @@
         "CQLPACKAGE_PROFILE": "CoreTests"
       }
     },
-    "PackageCLI cql (RR23 CQL->FHIR)": {
-      "commandName": "Project",
-      "commandLineArgs": "cql --cql \"$(RR23LibrarySetDir)/Cql\" --elm \"$(RR23LibrarySetDir)/Elm\" --fhir \"$(RR23LibrarySetDir)/Resources\" --dll \"$(RR23LibrarySetDir)/Assemblies\" --cs \"$(RR23LibrarySetDir)/CSharp\" --log-file packager.log",
-      "environmentVariables": {
-        "CQLPACKAGE_PROFILE": "RR23"
-      }
-    },
     "PackageCLI elm (Ncqa.DQIC)": {
       "commandName": "Project",
       "commandLineArgs": "elm --cql \"$(NcqaBuildArtifactsDir)/Cql\" --elm \"$(NcqaBuildArtifactsDir)/Elm\" --fhir \"$(NcqaBuildArtifactsDir)/Resources\" --cs \"$(NcqaBuildArtifactsDir)/CSharp\" --log-file packager.log",
