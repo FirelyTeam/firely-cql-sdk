@@ -376,3 +376,6 @@ virtual Hl7.Cql.Primitives.CqlVocabulary.PrintMembers(System.Text.StringBuilder!
 ~override Hl7.Cql.Primitives.Errors.CqlUcumYearArithmeticError.ToString() -> string
 ~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.Equals(object obj) -> bool
 ~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalUnitError.ToString() -> string
+Hl7.Cql.Primitives.CqlDate.Equals(Hl7.Cql.Primitives.CqlDate? other) -> bool
+Hl7.Cql.Primitives.CqlDateTime.Equals(Hl7.Cql.Primitives.CqlDateTime? other) -> bool
+Hl7.Cql.Primitives.CqlTime.Equals(Hl7.Cql.Primitives.CqlTime? other) -> bool
