@@ -21,6 +21,11 @@ internal readonly record struct LibraryHasDuplicateDefinition(Library Library, I
     public string GetMessage() => $"Library has multiple {Def.GetType()}s with the same name. Library Identifier: '{Library}', Name: '{Def.Name}'.";
 }
 
+internal readonly record struct LibraryHasConflictingOverloads(Library Library, FunctionDef First, FunctionDef Second) : ILibraryError
+{
+    public string GetMessage() => $"Library declares two functions with the same name and operand types but different bodies, so a call cannot choose between them. Library Identifier: '{Library}', Functions: '{First}' at {First.locator ?? "an unknown location"} and '{Second}' at {Second.locator ?? "an unknown location"}.";
+}
+
 internal readonly record struct LibraryDefinitionHasNoName(Library Library, IDefinitionElement Def) : ILibraryError
 {
     public string GetMessage() => $"Library has an {Def.GetType()} element without a name. Library Identifier: '{Library}', Name: '{Def.Name}'.";
