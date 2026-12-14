@@ -69,7 +69,6 @@
   <Folder Name="/Examples/">
     <File Path="Examples/CqlSdkExamplesCodeGeneration.targets" />
     <Project Path="Examples/CqlSdkExamples/CqlSdkExamples.csproj" />
-    <Project Path="Examples/CqlSdkExamplesPreview/CqlSdkExamplesPreview.csproj" />
   </Folder>
   <Folder Name="/submodules/" />
   <Folder Name="/submodules/Firely.Cql.Sdk.Integration.Runner/">
