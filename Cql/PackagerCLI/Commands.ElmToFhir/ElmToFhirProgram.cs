@@ -280,16 +280,12 @@ internal sealed class ElmToFhirProgram
         }
     }
 
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        ElmToFhirCommand elmToFhirCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<ElmToFhirProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            elmToFhirCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            ElmToFhirCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<ElmToFhirOptions>());
 }

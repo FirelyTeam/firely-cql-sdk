@@ -45,60 +45,88 @@ internal record ReplaceLibraryAttachmentsCommand
         "  " + ExitCodes.LogFileSetupError.CodeWithMessage + NewLine +
         "  " + ExitCodes.UnknownError.CodeWithMessage;
 
-    public static readonly Option[] Options =
-    [
+    private static readonly Option<FileInfo> LibraryFileOption =
         Option<FileInfo>(
                 "--library-file",
                 """
                 FHIR library file in JSON format to read from.
                 """)
             .IsRequired()
-            .ExistingOnly(),
+            .AcceptExistingOnly();
 
+    private static readonly Option<FileInfo> LibraryOutFileOption =
         Option<FileInfo>(
             "--library-out-file",
             """
             Output file for the updated library. If not specified, the library-file will be updated in-place.
             If specified, library-file will be copied to this location, and this file will be updated with the new attachments.
-            """),
+            """);
 
+    private static readonly Option<FileInfo> CqlFileOption =
         Option<FileInfo>(
             "--cql-file",
             """
             CQL file to replace or add as +cql content in the library.
-            """),
+            """);
 
+    private static readonly Option<FileInfo> ElmFileOption =
         Option<FileInfo>(
             "--elm-file",
             """
             ELM file in JSON format to replace or add as +elm content in the library.
             Note: When this is replaced, the CQL options parameters in the FHIR Library will be overridden with values from the new ELM file.
-            """),
+            """);
 
+    private static readonly Option<FileInfo> CsharpFileOption =
         Option<FileInfo>(
             "--csharp-file",
             """
             C# source file to replace or add as +csharp content in the library.
-            """),
+            """);
 
+    private static readonly Option<FileInfo> DllFileOption =
         Option<FileInfo>(
             "--dll-file",
             """
             DLL file to replace or add as +dll content in the library.
-            """),
+            """);
 
+    private static readonly Option<FileInfo> PdbFileOption =
         Option<FileInfo>(
             "--pdb-file",
             """
             PDB file to replace or add as +pdb content in the library.
-            """),
+            """);
 
+    private static readonly Option<bool> JsonPrettyOption =
         Option<bool>(
             "--json-pretty",
             """
             Output JSON using multiline and indentation.
-            """),
+            """);
+
+    public static readonly Option[] Options =
+    [
+        LibraryFileOption,
+        LibraryOutFileOption,
+        CqlFileOption,
+        ElmFileOption,
+        CsharpFileOption,
+        DllFileOption,
+        PdbFileOption,
+        JsonPrettyOption,
     ];
+
+    public static ReplaceLibraryAttachmentsCommand Bind(ParseResult parseResult) =>
+        new(
+            LibraryFile: parseResult.GetValue(LibraryFileOption)!,
+            LibraryOutFile: parseResult.GetValue(LibraryOutFileOption),
+            CqlFile: parseResult.GetValue(CqlFileOption),
+            ElmFile: parseResult.GetValue(ElmFileOption),
+            CSharpFile: parseResult.GetValue(CsharpFileOption),
+            DllFile: parseResult.GetValue(DllFileOption),
+            PdbFile: parseResult.GetValue(PdbFileOption),
+            JsonPretty: parseResult.GetValueIfGiven(JsonPrettyOption));
 
     public static Command CreateCommand() =>
         new Command(Name, Description)

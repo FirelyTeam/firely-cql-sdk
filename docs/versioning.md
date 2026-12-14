@@ -59,7 +59,7 @@ release candidates.
 
 ## What never affects the version
 
-- Repository-maintenance scripts (for example `LibrarySets/sync-dqm-2025.ps1`).
+- Repository-maintenance scripts (for example `Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1`).
 - Contributor-facing documentation, CI configuration, and build scripts that do not change
   shipped behavior.
 - The private `Firely.Cql.Sdk.Integration.Runner` submodule and its vendored resources.

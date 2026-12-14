@@ -22,10 +22,9 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         static XmlTest()
         {
-            CqlContext = FhirCqlContext.ForBundle(now: NowValue);
-
-            var cqlComparers = (CqlComparers)CqlContext.Operators.Comparer;
-            cqlComparers.Register(typeof(TupleBaseType), new LegacyTupleBaseTypeComparer(cqlComparers));
+            CqlContext = FhirCqlContext.CreateContext(
+                now: NowValue,
+                configureComparers: cqlComparers => cqlComparers.Register(typeof(TupleBaseType), new LegacyTupleBaseTypeComparer(cqlComparers)));
         }
 
         private static readonly XmlSerializer Serializer = new(typeof(Xml.Tests));

@@ -205,6 +205,53 @@ internal partial class CSharpEmitter
     }
 
     /// <summary>
+    /// Whether <see cref="PrintFullyInline"/> can print <paramref name="node"/>: no node it would
+    /// visit is an if-chain or a type switch, which print as statements or bind pattern variables.
+    /// </summary>
+    /// <remarks>
+    /// Visits what <see cref="PrintFullyInline"/> visits: it folds a constant test first, and
+    /// <see cref="PrintShallow"/> names the children a compound node prints.
+    /// </remarks>
+    internal bool CanPrintFullyInline(CodeExpression node)
+    {
+        node = FoldConstantTest(node);
+        if (_canPrintFullyInline.TryGetValue(node, out var known))
+            return known;
+
+        bool result;
+        switch (node)
+        {
+            case CodeConstant or CodeDefault or CodeContextParameter or CodeLocal:
+                return true;
+
+            case CodeIfChain or CodeTypeSwitch:
+                return false;
+
+            case CodeConditional conditional:
+                result = CanPrintFullyInline(conditional.Test)
+                         && CanPrintFullyInline(conditional.IfTrue)
+                         && CanPrintFullyInline(conditional.IfFalse);
+                break;
+
+            case CodeLambda lambda:
+                result = CanPrintFullyInline(lambda.Body);
+                break;
+
+            default:
+                result = true;
+                // The printed text is discarded: the print only reports which children it asks for.
+                PrintShallow(node, child =>
+                {
+                    result = result && CanPrintFullyInline(child);
+                    return new Atom("_", child);
+                });
+                break;
+        }
+
+        return _canPrintFullyInline[node] = result;
+    }
+
+    /// <summary>
     /// The old writer's ternary format (BuildConditionalExpression): open paren, test on its
     /// own line, indented <c>? ifTrue</c> / <c>: ifFalse)</c> lines.
     /// </summary>
@@ -215,8 +262,8 @@ internal partial class CSharpEmitter
         isb.AppendLine(print(conditional.Test));
         using (isb.Indent())
         {
-            isb.AppendLine($"? {print(conditional.IfTrue)}");
-            isb.Append($": {print(conditional.IfFalse)})");
+            isb.AppendLine($"? {WithTypedDefault(print(conditional.IfTrue), conditional.IfTrue)}");
+            isb.Append($": {WithTypedDefault(print(conditional.IfFalse), conditional.IfFalse)})");
         }
 
         // BuildConditionalExpression's outer cast: the old writer wrapped the ternary in an
@@ -238,6 +285,47 @@ internal partial class CSharpEmitter
 
         return isb;
     }
+
+    /// <summary>
+    /// <paramref name="code"/>, the printed <paramref name="node"/>, with a bare <c>default</c> of a C# value type
+    /// written with its type, such as <c>default(int?)</c>.
+    /// </summary>
+    /// <remarks>
+    /// For an operand whose C# type its sibling decides: a branch of a conditional, an arm of a switch expression,
+    /// and the right side of <c>??</c>. Beside an <c>int</c> the bare literal means <c>default(int)</c>, so it gives
+    /// 0 where the node is a null <c>int?</c>; the type the context expects applies only to the result. A
+    /// <c>default</c> of a C# reference type is null whatever its sibling.
+    /// </remarks>
+    private string WithTypedDefault(string code, CodeExpression node) =>
+        code is "default" && BareDefaultType(node) is var type && PrintsAsValueType(type)
+            ? $"default({_typeToCSharpConverter.ToCSharp(type)})"
+            : code;
+
+    /// <summary>
+    /// The type of the value a bare <c>default</c> stands for, given that <paramref name="node"/> printed as one.
+    /// </summary>
+    /// <remarks>
+    /// Follows the node to the part of it that printed: past a constant test, a cast to object, which prints
+    /// nothing, and a coalesce that printed as one operand alone. There, a constant that holds a value is the
+    /// default of that value's type; anything else is a null of the node's type.
+    /// </remarks>
+    private static Type BareDefaultType(CodeExpression node) =>
+        FoldConstantTest(node) switch
+        {
+            CodeConstant { Value: { } value } => value.GetType(),
+            CodeCast { Operand: CodeConstant { Value: null } } cast => cast.Type,
+            CodeCast cast when cast.Type == typeof(object) => BareDefaultType(cast.Operand),
+            CodeBinary { Op: CodeBinaryOp.Coalesce } coalesce => BareDefaultType(
+                CoalesceLeft(coalesce) is CodeConstant { Value: not null } left ? left : coalesce.Right),
+            var printed => printed.Type,
+        };
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is a value type in the generated C#: a CLR value type, or a CQL tuple type,
+    /// which prints as a nullable value tuple.
+    /// </summary>
+    private bool PrintsAsValueType(Type type) =>
+        type.IsValueType || _typeToCSharpConverter.ShouldUseTupleType(type);
 
     private string PrintInlineLambda(CodeLambda lambda)
     {
@@ -442,10 +530,10 @@ internal partial class CSharpEmitter
     {
         var otherwise = typeSwitch.Otherwise is CodeConstant { Value: null } && CodeTypeRules.IsNullAssignable(typeSwitch.Type)
             ? "null"
-            : PrintFullyInline(typeSwitch.Otherwise);
+            : WithTypedDefault(PrintFullyInline(typeSwitch.Otherwise), typeSwitch.Otherwise);
 
         if (typeSwitch.Arms is [var arm])
-            return $"{PrintTypePattern(operand, arm.Narrowed)} ? {PrintFullyInline(arm.Body)} : {otherwise}";
+            return $"{PrintTypePattern(operand, arm.Narrowed)} ? {WithTypedDefault(PrintFullyInline(arm.Body), arm.Body)} : {otherwise}";
 
         var testedTypes = typeSwitch.Arms.Select(a => a.Narrowed.Type);
         var isb = new IndentedStringBuilder();
@@ -454,7 +542,7 @@ internal partial class CSharpEmitter
         using (isb.Indent())
         {
             foreach (var a in typeSwitch.Arms)
-                isb.AppendLine($"{PatternDesignation(a.Narrowed)} => {PrintFullyInline(a.Body)},");
+                isb.AppendLine($"{PatternDesignation(a.Narrowed)} => {WithTypedDefault(PrintFullyInline(a.Body), a.Body)},");
             isb.AppendLine($"_ => {otherwise},");
         }
         isb.Append("}");
@@ -467,10 +555,7 @@ internal partial class CSharpEmitter
 
         if (binary.Op == CodeBinaryOp.Coalesce)
         {
-            leftExpression = binary.Left is CodeCast leftCast
-                && Nullable.GetUnderlyingType(leftCast.Type) == leftCast.Operand.Type
-                    ? leftCast.Operand
-                    : SimplifyCoalesceLeft(binary.Left);
+            leftExpression = CoalesceLeft(binary);
 
             if (!CodeTypeRules.IsNullAssignable(leftExpression.Type))
                 return child(leftExpression).Code;
@@ -513,9 +598,10 @@ internal partial class CSharpEmitter
             // "is null" can't match), unlike "==" which target-types the literal against the
             // nullable operand. IsNull(<non-null-constant>) is always false and
             // IsNull(<null constant>) is always true, so these fold directly to the boolean
-            // literal instead of emitting the (potentially illegal) pattern text. This is only
-            // reachable from IsNull (the sole builder of CodeBinaryOp.Equal), so binary.Left is
-            // never a boxing-cast-wrapped constant here.
+            // literal instead of emitting the (potentially illegal) pattern text. Of the builders
+            // of CodeBinaryOp.Equal, only IsNull compares against null or default (Is compares a
+            // call to ICqlOperators.Is with true), so binary.Left is never a boxing-cast-wrapped
+            // constant here.
             CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: ValueType } => "false",
             CodeBinaryOp.Equal when right is "null" or "default" && FoldConstantTest(binary.Left) is CodeConstant { Value: null } => "true",
             // A coalesce that reaches a value-type literal is never null. The check prints as
@@ -530,7 +616,7 @@ internal partial class CSharpEmitter
             CodeBinaryOp.NotEqual when right is "null" or "default" => $"{NullPatternOperand(leftAtom, left)} is not null",
             CodeBinaryOp.Equal => $"{left} == {right}",
             CodeBinaryOp.NotEqual => $"{left} != {right}",
-            CodeBinaryOp.Coalesce => $"{left} ?? {right}",
+            CodeBinaryOp.Coalesce => $"{left} ?? {WithTypedDefault(right, binary.Right)}",
             CodeBinaryOp.OrElse => $"{left} || {right}",
             CodeBinaryOp.AndAlso => $"{left} && {right}",
             _ => throw new NotSupportedException($"Don't know how to print binary operator {binary.Op}."),
@@ -557,6 +643,13 @@ internal partial class CSharpEmitter
                 ReadsOnlyLocalsAndLiterals(coalesce.Left) && ReadsOnlyLocalsAndLiterals(coalesce.Right),
             _ => false,
         };
+
+    /// <summary>The left operand of a coalesce as it prints: without a cast that only makes it nullable, and
+    /// with the coalesces it holds folded.</summary>
+    private static CodeExpression CoalesceLeft(CodeBinary coalesce) =>
+        coalesce.Left is CodeCast leftCast && Nullable.GetUnderlyingType(leftCast.Type) == leftCast.Operand.Type
+            ? leftCast.Operand
+            : SimplifyCoalesceLeft(coalesce.Left);
 
     private static CodeExpression SimplifyCoalesceLeft(CodeExpression expression)
     {
@@ -624,15 +717,18 @@ internal partial class CSharpEmitter
             ? $"(({_typeToCSharpConverter.ToCSharp(leftAtom.Type)}){left})"
             : left;
 
-    private static bool TernaryPrintsWithoutNaturalNullableType(CodeConditional conditional) =>
+    private bool TernaryPrintsWithoutNaturalNullableType(CodeConditional conditional) =>
         // PrintInlineConditional adds no outer cast in this case...
         conditional.IfTrue.Type == conditional.Type && conditional.IfFalse.Type == conditional.Type
         // ...and both branches print as target-typed literals contributing no nullable type.
         && PrintsAsBareLiteral(conditional.IfTrue) && PrintsAsBareLiteral(conditional.IfFalse);
 
-    private static bool PrintsAsBareLiteral(CodeExpression node) => node switch
+    // A constant test is folded away before a branch prints, and a null constant of a value type prints with its
+    // nullable type (see WithTypedDefault).
+    private bool PrintsAsBareLiteral(CodeExpression node) => FoldConstantTest(node) switch
     {
-        CodeConstant { Value: ValueType or null } => true,
+        CodeConstant { Value: ValueType } => true,
+        CodeConstant { Value: null } @null => !PrintsAsValueType(@null.Type),
         CodeConditional nested => TernaryPrintsWithoutNaturalNullableType(nested),
         _ => false,
     };
