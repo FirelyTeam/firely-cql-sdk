@@ -57,7 +57,7 @@ When `--enable-elm-tooling` (or `-EnableElmTooling`) is specified, the script pe
 
 ### `packaging-tooling.props`
 
-Located at the repository root. Imported by every measure project **before** declaring project-specific properties. Defines:
+Located at the repository root. Imported by every project that regenerates ELM or C#, `CoreTests` and the `Measures.*` projects, **before** declaring project-specific properties. Defines:
 
 | Property | Default | Description |
 |----------|---------|-------------|
@@ -71,7 +71,7 @@ Located at the repository root. Imported by every measure project **before** dec
 
 ### `packaging-tooling.Targets.xml`
 
-Also at the repository root. Imported by every measure project **after** all other properties are set. It simply forwards to the two tooling targets files:
+Also at the repository root. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
 
 ```xml
 <Import Project="$(CqlToolingTargetsDir)CqlTooling.Targets.xml" />
