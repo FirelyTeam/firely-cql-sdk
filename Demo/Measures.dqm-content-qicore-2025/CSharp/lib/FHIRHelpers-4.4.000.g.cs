@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "6.6.1.0")]
 [CqlLibrary("FHIRHelpers", "4.4.000")]
 public partial class FHIRHelpers_4_4_000 : ILibrary, ISingleton<FHIRHelpers_4_4_000>
 {
@@ -66,7 +66,7 @@ public partial class FHIRHelpers_4_4_000 : ILibrary, ISingleton<FHIRHelpers_4_4_
             if (d_ ?? false)
             {
                 CqlQuantity e_ = this.ToQuantityIgnoringComparator(context, quantity);
-                CqlInterval<CqlQuantity> f_ = context.Operators.Interval(default, e_, true, false);
+                CqlInterval<CqlQuantity> f_ = context.Operators.Interval((CqlQuantity)default, e_, true, false);
                 return f_;
             }
             else
@@ -78,7 +78,7 @@ public partial class FHIRHelpers_4_4_000 : ILibrary, ISingleton<FHIRHelpers_4_4_
                 if (j_ ?? false)
                 {
                     CqlQuantity k_ = this.ToQuantityIgnoringComparator(context, quantity);
-                    CqlInterval<CqlQuantity> l_ = context.Operators.Interval(default, k_, true, true);
+                    CqlInterval<CqlQuantity> l_ = context.Operators.Interval((CqlQuantity)default, k_, true, true);
                     return l_;
                 }
                 else
@@ -90,7 +90,7 @@ public partial class FHIRHelpers_4_4_000 : ILibrary, ISingleton<FHIRHelpers_4_4_
                     if (p_ ?? false)
                     {
                         CqlQuantity q_ = this.ToQuantityIgnoringComparator(context, quantity);
-                        CqlInterval<CqlQuantity> r_ = context.Operators.Interval(q_, default, true, true);
+                        CqlInterval<CqlQuantity> r_ = context.Operators.Interval(q_, (CqlQuantity)default, true, true);
                         return r_;
                     }
                     else
@@ -102,7 +102,7 @@ public partial class FHIRHelpers_4_4_000 : ILibrary, ISingleton<FHIRHelpers_4_4_
                         if (v_ ?? false)
                         {
                             CqlQuantity w_ = this.ToQuantityIgnoringComparator(context, quantity);
-                            CqlInterval<CqlQuantity> x_ = context.Operators.Interval(w_, default, false, true);
+                            CqlInterval<CqlQuantity> x_ = context.Operators.Interval(w_, (CqlQuantity)default, false, true);
                             return x_;
                         }
                         else
