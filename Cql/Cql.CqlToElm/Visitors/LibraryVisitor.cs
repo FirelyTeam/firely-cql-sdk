@@ -328,7 +328,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             {
                                 var ed = (ExpressionDef)Visit(edCtx);
                                 ed.context = activeContext?.name;
-                                return ed;
+                                return LibraryBuilder.ClaimErrors(ed);
                             });
                         if (!table.TryAdd(dd))
                             LibraryBuilder.AddError(MessagingProvider.IdentifierAlreadyInUse(dd.Name), ErrorType.semantic, edCtx.Locator());
@@ -341,27 +341,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var signature = fdCtx.operandDefinition()
                             .Select(Visit)
                             .Cast<OperandDef>()
+                            .Select(LibraryBuilder.ClaimErrors)
                             .ToArray();
                         var dd = new DeferredFunctionDef(access, fluent, name, signature,
                             () =>
                             {
                                 var fd = createFunctionDef(access, fluent, name, signature, fdCtx);
                                 fd.context = activeContext?.name;
-                                return fd;
+                                return LibraryBuilder.ClaimErrors(fd);
                             });
                         if (!table.TryAdd(dd))
                         {
                             // The name is taken either by a function with the same operand types or by a non-function.
                             var isFunction = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement;
-                            var operandErrors = signature
-                                .SelectMany(op => op.GetErrors().Select(error =>
-                                {
-                                    // The operand is not in the library, so its errors get their position here.
-                                    if (!error.HasPosition())
-                                        error.TrySetPosition(op.locator ?? fdCtx.Locator());
-                                    return error;
-                                }))
-                                .ToArray();
+                            var operandErrors = signature.SelectMany(op => op.GetErrors()).ToArray();
 
                             // The function is left out, so the errors of its operands are reported here, as the
                             // definition carrying them is not in the library.
@@ -470,6 +463,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             private void add(IDefinitionElement s)
             {
+                if (s is Element element)
+                    LibraryBuilder.ClaimErrors(element);
                 if (!LibraryBuilder.CurrentScope.TryAdd(s))
                     LibraryBuilder.AddError($"Duplicate identifier {s.Name} in scope.", ErrorType.semantic, (s as Element)?.locator);
             }

@@ -441,11 +441,6 @@ namespace Hl7.Cql.Elm
 
         public T Resolve() => Definition.Value;
 
-        /// <summary>
-        /// Whether the definition has been resolved, so that it can be inspected without resolving it.
-        /// </summary>
-        internal bool IsResolved => Definition.IsValueCreated;
-
         public IDefinitionElement AddError(CqlToElmError error) => Definition.Value.AddError(error);
 
         public Expression ToRef(string? libraryName) => Resolve().ToRef(libraryName);
