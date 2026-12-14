@@ -42,11 +42,6 @@ namespace Hl7.Cql.CqlToElm
             var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider);
             var symbols = builder.SymbolTable;
 
-            // The definitions below share their types with the ELM, so a library that references them can reach its
-            // errors: they are named after this library, and keep the positions the ELM gives them.
-            foreach (var error in library.GetErrors().Where(IsUnclaimed))
-                SetLibrary(error, library.identifier);
-
             // The symbol table combines the overloads of a function, so the overloads added so far are kept to tell
             // whether a function can join them.
             var overloadsByName = new Dictionary<string, List<IFunctionElement>>();
@@ -97,6 +92,15 @@ namespace Hl7.Cql.CqlToElm
             {
                 if (CreateReferenceDefinition(statement) is { } definition)
                     AddReferenceDefinition(definition);
+            }
+
+            // The definitions share their types with the ELM, so a library that references them can reach its errors:
+            // an error that names no library is taken to be this library's, and keeps the position the ELM gives it.
+            // A library with conflicting names cannot be referenced, so its ELM is left as it is.
+            if (conflicts.Count == 0)
+            {
+                foreach (var error in library.GetErrors().Where(IsUnclaimed))
+                    SetLibrary(error, library.identifier);
             }
 
             return builder;

@@ -161,6 +161,35 @@ namespace Hl7.Cql.CqlToElm.Test
             error.HasPosition().Should().BeFalse();
         }
 
+        [TestMethod]
+        public void Errors_Of_An_Elm_Reference_Library_That_Cannot_Be_Referenced_Are_Left_As_They_Are()
+        {
+            // Two definitions named P make the library impossible to reference, so its ELM is not changed.
+            var type = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Integer") }
+                .AddError("An error in the reference library.");
+            var error = type.annotation.OfType<CqlToElmError>().Single();
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                statements =
+                [
+                    new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = type },
+                    new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = SystemTypes.IntegerType },
+                ],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '1.0.0'
+                define X: Z.P
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            library.GetErrors().Should().NotContain(error);
+            error.libraryId.Should().BeNull();
+        }
+
         [DataTestMethod]
         [DataRow("A")]  // translated before Ns.Z
         [DataRow("Zz")] // translated after Ns.Z
@@ -183,7 +212,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var includedErrors = includedLibrary.GetErrors();
             includedErrors.Should().HaveCount(3).And.AllSatisfy(e =>
             {
-                (e.libraryId, e.librarySystem, e.libraryVersion).Should().Be(("Z", includedLibrary.identifier.system, "2.0.0"));
+                (e.libraryId, e.librarySystem, e.libraryVersion).Should().Be(("Z", "Ns", "2.0.0"));
                 e.HasPosition().Should().BeTrue();
             });
 
