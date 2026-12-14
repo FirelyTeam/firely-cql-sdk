@@ -170,7 +170,51 @@ namespace Hl7.Cql.CqlToElm.Test
             var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
             decimal.TryParse(literal.value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
                    .Should().BeTrue();
-            parsed.Should().Be(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+            // Leading zeros before and trailing zeros after the decimal point do not change the value, so they are
+            // dropped from both sides; every other digit written must survive the parse.
+            Canonical(parsed.ToString(System.Globalization.CultureInfo.InvariantCulture)).Should().Be(Canonical(value));
+
+            static string Canonical(string text)
+            {
+                var sign = text.StartsWith('-') ? "-" : "";
+                var parts = text.TrimStart('-').Split('.');
+                var integerPart = parts[0].TrimStart('0');
+                var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
+                return $"{sign}{(integerPart.Length == 0 ? "0" : integerPart)}.{fractionPart}";
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow("100000000000000000000.0")]                // 10^20, the first whole number above the maximum
+        [DataRow("-123456789012345678901.12345678")]        // 21 digits before the decimal point
+        [DataRow("10000000000000000000000000000.00000000")] // 10^28, the upstream Decimal10Pow28 case
+        [DataRow("-10000000000000000000000000000.00000000")] // the upstream DecimalNeg10Pow28 case
+        public void Decimal_Above_The_Specification_Maximum_Translates_With_A_Warning(string value)
+        {
+            // The reference translator accepts a Decimal literal above the specification's maximum
+            // 99999999999999999999.99999999, so it translates with a warning as long as a .NET decimal holds it.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalRange version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle(e =>
+                e.errorSeverity == ErrorSeverity.warning
+                && e.message.StartsWith("Decimal literals greater than 99999999999999999999.99999999 in magnitude"));
+        }
+
+        [DataTestMethod]
+        [DataRow("99999999999999999999.99999999")]  // the specification maximum
+        [DataRow("-99999999999999999999.99999999")] // the specification minimum
+        [DataRow("0099999999999999999999.999999990")] // leading and trailing zeros do not count
+        public void Decimal_At_The_Specification_Maximum_Has_No_Warning(string value)
+        {
+            CreateCqlToolkit().MakeLibrary($"""
+                library DecimalRange version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """).GetErrors().Should().BeEmpty();
         }
 
         [DataTestMethod]

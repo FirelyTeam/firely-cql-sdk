@@ -8,17 +8,19 @@
 		</test>
 	</group>
 	<group name="DecimalScale">
-		<test name="DecimalNineDigitsAfterThePoint">
-			<expression>0.123456789 &gt; 0.1234567</expression>
-			<output>true</output>
+		<!-- The output is compared with CQL Equal, which uses only the first 8 digits after the decimal point, so each
+		     case scales the digits beyond the eighth up into a range Equal sees. -->
+		<test name="DecimalNineDigitsAfterThePointAreKept">
+			<expression>(0.123456789 - 0.12345678) * 1000000000</expression>
+			<output>9.0</output>
 		</test>
 		<test name="DecimalNinthDigitAfterThePointIsKept">
 			<expression>0.000000001 * 100000000</expression>
 			<output>0.1</output>
 		</test>
-		<test name="DecimalSeventeenDigitsAfterThePointIsNotRoundedUp">
-			<expression>1.99999999999999999 &lt; 2.0</expression>
-			<output>true</output>
+		<test name="DecimalSeventeenDigitsAfterThePointAreKept">
+			<expression>(2.0 - 1.99999999999999999) * 100000000000000000.0</expression>
+			<output>1.0</output>
 		</test>
 	</group>
 	<group name="EndsWith">
