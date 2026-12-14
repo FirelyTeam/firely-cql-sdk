@@ -22,11 +22,20 @@ public class ElmNormalizerTest
     private const string Decimal = "{urn:hl7-org:elm-types:r1}Decimal";
 
     [TestMethod]
-    public void Locators_Local_Ids_Annotations_And_Signatures_Are_Dropped()
+    public void Locators_Local_Ids_And_Annotations_Are_Dropped()
     {
         ShouldNormalizeAlike(
-            Statement("""{ "name": "X", "locator": "3:1-3:9", "localId": "4", "annotation": [ { "type": "Annotation" } ], "expression": { "type": "Add", "localId": "3", "signature": [ { "type": "NamedTypeSpecifier", "name": "{urn:hl7-org:elm-types:r1}Integer" } ], "operand": [] } }"""),
+            Statement("""{ "name": "X", "locator": "3:1-3:9", "localId": "4", "annotation": [ { "type": "Annotation" } ], "expression": { "type": "Add", "localId": "3", "operand": [] } }"""),
             Statement("""{ "name": "X", "expression": { "type": "Add", "operand": [] } }"""));
+    }
+
+    [TestMethod]
+    public void A_Signature_Is_Kept()
+    {
+        // The signature names the overload a call binds to; the comparison compares it where both sides write one.
+        var signed = ElmNormalizer.NormalizeLibraryJson("{ \"library\": " + Statement("""{ "name": "X", "expression": { "type": "Add", "signature": [ { "type": "NamedTypeSpecifier", "name": "{urn:hl7-org:elm-types:r1}Integer" } ], "operand": [] } }""") + " }");
+
+        signed["statements"]!["def"]![0]!["expression"]!["signature"].Should().NotBeNull();
     }
 
     [TestMethod]
