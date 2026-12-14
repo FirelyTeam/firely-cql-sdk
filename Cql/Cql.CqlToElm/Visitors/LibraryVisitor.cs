@@ -308,7 +308,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 var table = LibraryBuilder.SymbolTable;
 
-
+                // The functions defined so far, as their names and operand types are written.
+                var writtenSignatures = new HashSet<string>();
 
                 // Go over the statements in order, since they can be interleaved
                 // with context statements, which become active immediately.
@@ -350,6 +351,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 fd.context = activeContext?.name;
                                 return LibraryBuilder.ClaimErrors(fd);
                             });
+                        var writtenSignature = $"{name}({string.Join(",", fdCtx.operandDefinition().Select(op => op.typeSpecifier().GetText()))})";
+                        var isWrittenTheSame = !writtenSignatures.Add(writtenSignature);
                         if (!table.TryAdd(dd))
                         {
                             // The name is taken either by a function with the same operand types or by a non-function.
@@ -362,8 +365,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 LibraryBuilder.AddError(error);
 
                             // An operand type that could not be resolved falls back to Any, so a clash of a function with
-                            // such an operand says nothing about a redefinition: its operand errors are what is reported.
-                            if (!isFunction || operandErrors.Length == 0)
+                            // such an operand says nothing about a redefinition, unless its operand types are written
+                            // the same as those of a function defined before it.
+                            if (!isFunction || operandErrors.Length == 0 || isWrittenTheSame)
                             {
                                 var message = isFunction
                                     ? MessagingProvider.FunctionRedefined(dd.Name)

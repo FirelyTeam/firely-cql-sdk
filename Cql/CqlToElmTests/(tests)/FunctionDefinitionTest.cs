@@ -163,6 +163,24 @@ namespace Hl7.Cql.CqlToElm.Test
                    .Contain("A function named f with the same type of arguments is already defined in this library.");
         }
 
+        [DataTestMethod]
+        [DataRow("Unknown", "x Procedure")]
+        [DataRow("FHIR", "x Patient, y Foo")]
+        public void Overloads_With_An_Unresolved_Operand_Type_Written_The_Same_Are_A_Redefinition(string model, string operands)
+        {
+            var library = Translate($"""
+                library FuncTest version '1.0.0'
+                using {model} version '{(model == "FHIR" ? "4.0.1" : "1.0.0")}'
+                define function f({operands}): 1
+                define function f({operands}): 1
+                """);
+
+            var errors = library.GetErrors();
+            errors.Where(e => e.message == "A function named f with the same type of arguments is already defined in this library.")
+                  .Should().ContainSingle().Which.startLine.Should().Be(4);
+            library.statements.OfType<FunctionDef>().Where(f => f.name == "f").Should().ContainSingle();
+        }
+
         [TestMethod]
         public void OverloadWithADifferentSignatureIsAllowed()
         {
