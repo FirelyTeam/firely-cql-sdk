@@ -36,17 +36,7 @@ define "Integer.IntegerPos2Pow31ToZero1IntegerMaxValue": +2147483647
 
 define "Integer.IntegerNeg2Pow31ToZero1": -2147483647
 
-define "Integer.Integer2Pow31": 2147483648
-
-define "Integer.IntegerPos2Pow31": +2147483648
-
 define "Integer.IntegerNeg2Pow31IntegerMinValue": -2147483648
-
-define "Integer.Integer2Pow31ToInf1": 2147483649
-
-define "Integer.IntegerPos2Pow31ToInf1": +2147483649
-
-define "Integer.IntegerNeg2Pow31ToInf1": -2147483649
 
 define "Decimal.DecimalZero": 0.0
 
@@ -113,22 +103,3 @@ define "Decimal.DecimalTenStep": 0.0000001
 define "Decimal.DecimalPosTenStep": +0.0000001
 
 define "Decimal.DecimalNegTenStep": -0.0000001
-
-define "Decimal.DecimalTenthStep": 0.000000001
-
-define "Decimal.DecimalPosTenthStep": +0.000000001
-
-define "Decimal.DecimalNegTenthStep": -0.000000001
-
-define "Decimal.Decimal10Pow28ToZeroOneStepDecimalMaxValue": 9999999999999999999999999999.99999999
-
-define "Decimal.DecimalPos10Pow28ToZeroOneStepDecimalMaxValue": +9999999999999999999999999999.99999999
-
-define "Decimal.DecimalNeg10Pow28ToZeroOneStepDecimalMinValue": -9999999999999999999999999999.99999999
-
-define "Decimal.Decimal10Pow28": 10000000000000000000000000000.00000000
-
-define "Decimal.DecimalPos10Pow28": +10000000000000000000000000000.00000000
-
-define "Decimal.DecimalNeg10Pow28": -10000000000000000000000000000.00000000
-

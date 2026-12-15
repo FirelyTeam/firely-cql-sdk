@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Diagnostics;
 using Hl7.Cql.Runtime.IO;
 
 namespace CqlSdkExamples;
@@ -38,6 +39,18 @@ internal partial class Program
             case "500": ExtendingFunctionalityLogLibraryStatements(); return;
         }
         // </codegen-switch>
+    }
+
+    /// <summary>
+    /// Whether an example opens Windows Explorer on the folder it wrote its output to.
+    /// The command-line argument <c>--no-explorer</c> turns it off.
+    /// </summary>
+    public bool OpenExplorer { get; init; } = true;
+
+    private void OpenOutputInExplorer()
+    {
+        if (OpenExplorer)
+            _ = Process.Start("explorer.exe", "output");
     }
 
     private void SetCurrentDirectory(string path)
