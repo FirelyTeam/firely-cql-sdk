@@ -410,6 +410,36 @@ stages:
             inputs:
               summaryFileLocation: "$(Agent.TempDirectory)/**/coverage.cobertura.xml"
 
+      # Runs every example in Examples/CqlSdkExamples, one by one, on Windows and on Linux.
+      # It builds the examples from source, so it needs neither build artifact.
+      - job: RunExamples
+        displayName: "Run the examples on"
+        strategy:
+          matrix:
+            Windows:
+              vmImage: "windows-latest"
+            Linux:
+              vmImage: "ubuntu-latest"
+        pool:
+          vmImage: $(vmImage)
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            displayName: "Install .NET 10 SDK"
+            inputs:
+              packageType: "sdk"
+              version: "${{ parameters.dotNetCoreVersion }}"
+              installationPath: $(Agent.ToolsDirectory)/dotnet
+
+          - pwsh: ./Examples/run-examples.ps1 -Configuration ${{ parameters.buildConfiguration }}
+            displayName: "Run the examples"
+            condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
+
+          - bash: ./Examples/run-examples.sh --configuration ${{ parameters.buildConfiguration }}
+            displayName: "Run the examples"
+            condition: and(succeeded(), ne(variables['Agent.OS'], 'Windows_NT'))
+
       # Compare test results across frameworks
       - job: CompareTestResults
         displayName: "Compare Test Results Across Frameworks"
