@@ -76,6 +76,9 @@ partial class Program
             Console.WriteLine($"There were {errors.Count} definition result(s) that failed:");
             foreach (var (definitionInvoker, exception) in errors)
                 Console.WriteLine($"- {definitionInvoker.LibraryIdentifier} '{definitionInvoker.DefinitionName}': {exception.Message}");
+
+            // A failed definition makes the run fail, so a script running the examples can tell.
+            Environment.ExitCode = 1;
         }
 
         Console.WriteLine($"There were {results.Count} definition result(s) that succeeded.");

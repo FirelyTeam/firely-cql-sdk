@@ -138,7 +138,9 @@ See the **[Examples project](../Examples/CqlSdkExamples/)** for complete, runnab
 - **500**: Extending SDK functionality
 
 Run one by passing its number, for example `dotnet run --project Examples/CqlSdkExamples -- 400`; `000` runs them
-all, waiting for Enter after each. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that.
+all, waiting for Enter after each. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that. To run every example in turn without Explorer, as CI does on Windows and Linux, use
+[`Examples/run-examples.ps1`](../Examples/run-examples.ps1) or [`Examples/run-examples.sh`](../Examples/run-examples.sh); it
+fails when an example exits with a non-zero code, which example 400 does when a definition fails to evaluate.
 
 If you are running the same CQL repeatedly — evaluating a measure over a population, for instance — read
 **[Caching strategies](caching-strategies.md)** before you tune anything. It covers which of the SDK's
