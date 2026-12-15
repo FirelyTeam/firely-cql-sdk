@@ -145,7 +145,7 @@ Further information can be found in [docs/getting-started.md](docs/getting-start
 **Test Categories:**
 
 - **Unit tests**: `CoreTests` and `CqlToElmTests`
-- **Integration tests**: `IntegrationRunner` and `Hedis2025.GoldenTests` (both in the `Firely.Cql.Sdk.Integration.Runner` submodule)
+- **Integration tests**: `IntegrationRunner` (in the `Firely.Cql.Sdk.Integration.Runner` submodule) and `Hedis.GoldenTests` (in the private `firely-cql-sdk-test-corpus` submodule)
 - **Excluded**: `XsdToCSharpConverterTests` (internal tooling)
 
 ```bash
@@ -160,7 +160,7 @@ solution once, then the Test stage runs three jobs in parallel against the build
 
 - `TestNet10`: `CoreTests` and `CqlToElmTests`
 - `TestIntegrationNet10`: `IntegrationRunner`
-- `TestHedisNet10`: `Hedis2025.GoldenTests`
+- `TestHedisNet10`: `Hedis.GoldenTests`, and the translator census over HEDIS
 
 See [build/README.md](build/README.md) for complete CI/CD testing documentation and configuration details.
 

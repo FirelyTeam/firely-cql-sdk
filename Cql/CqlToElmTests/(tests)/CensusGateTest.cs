@@ -155,11 +155,22 @@ public class CensusGateTest
     }
 
     [TestMethod]
-    public void A_Counts_Only_Failure_Names_No_Library()
+    public void A_Confidential_Failure_Names_No_Library()
     {
         var checks = CheckLibraries([Clean("Licensed-1.0.0", """{ "notALibrary": {} }""")], _ => []);
 
-        ElmGateFailures(new CensusCorpus("licensed", "cql", [], CountsOnly: true), null, checks.Failures, 1, null).Should().ContainSingle()
+        ElmGateFailures(new CensusCorpus("licensed", "cql", [], Confidential: true), null, checks.Failures, 1, null).Should().ContainSingle()
             .Which.Should().NotContain("Licensed");
+    }
+
+    [TestMethod]
+    public void A_Confidential_Parity_Failure_Names_No_Definition()
+    {
+        var actual = LibraryJson("""{ "name": "Secret definition", "expression": { "type": "Null" } }""");
+        var reference = LibraryJson("""{ "name": "Secret definition", "expression": { "type": "Literal", "valueType": "{urn:hl7-org:elm-types:r1}Integer", "value": "1" } }""");
+        var confidential = Gated with { Confidential = true };
+
+        Gate(confidential, actual, reference, ["L-1.0.0|(library)", "L-1.0.0|Secret definition"]).Should().ContainSingle()
+            .Which.Should().Contain("no longer match").And.Contain("1 statements").And.NotContain("Secret").And.NotContain("L-1.0.0");
     }
 }
