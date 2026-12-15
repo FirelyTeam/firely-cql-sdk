@@ -58,8 +58,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
             return false;
         }
 
-        // there are no fluent functions in the system library
-        public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier) => [];
+        public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier) => []; // there are no fluent functions in the system library
 
 
         public ISymbolScope EnterScope(string name) => throw new NotSupportedException($"You cannot enter a scope from the System scope.");

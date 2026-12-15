@@ -60,6 +60,7 @@ namespace Hl7.Cql.CqlToElm.Scopes
             }
             if (!LocalSymbols.TryAdd(symbol.Name, symbol))
                 return false;
+
             if (symbol is ReferencedLibrary referencedLibrary)
                 LocalReferencedLibraries.Add(referencedLibrary);
             return true;

@@ -12,7 +12,7 @@
   CQL that failed to translate now translates and evaluates, and the runtime evaluates such a value inconsistently:
   equality and comparison (`=`, `<`, `>`) use only the first 8 digits after the decimal point, while arithmetic,
   equivalence (`~`), `Round`, `Precision` and `ToString` use all of them, so `0.123456789 = 0.12345678` is true but
-  `0.123456789 ~ 0.12345678` is false (#2010).
+  `0.123456789 ~ 0.12345678` is false ([#2010](https://github.com/FirelyTeam/firely-cql-sdk/issues/2010)).
 
   A Decimal literal greater in magnitude than the specification's maximum `99999999999999999999.99999999` translates
   with a warning under `ValidateLiterals`, as the Java translator accepts it. Such a literal used to translate with no
@@ -27,4 +27,4 @@
   accepts it.
 
   All of these checks apply to plain Decimal literals only; the value of a quantity literal gets no warning and no
-  error from them. (#1994)
+  error from them. ([#1994](https://github.com/FirelyTeam/firely-cql-sdk/issues/1994))

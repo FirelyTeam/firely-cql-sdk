@@ -9,4 +9,4 @@
   available, names a type its model does not have, or uses a kind of type specifier the translator does not support, is
   a translation error, no longer an exception that aborts translation of the library. Navigating to such an element on a
   choice, or on the sorted element of a query, reports that error rather than treating the element as absent.
-  (#2011, #1674)
+  ([#2011](https://github.com/FirelyTeam/firely-cql-sdk/issues/2011), [#1674](https://github.com/FirelyTeam/firely-cql-sdk/issues/1674))

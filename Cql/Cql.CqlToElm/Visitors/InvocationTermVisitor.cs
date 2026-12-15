@@ -249,7 +249,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .Distinct()
                 .ToArray();
 
-            foreach (var error in members.SelectMany(probed => probed.errors).DistinctBy(error => error.message))
+            var errors = members.SelectMany(probed => probed.errors).DistinctBy(error => error.message).ToArray();
+            foreach (var error in errors)
                 prop.AddError(error);
 
             return memberTypes switch
@@ -451,7 +452,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression createFunctionInvocation(string? libraryName, string funcName, Expression[] paramList, bool fluent, string locator)
         {
             // A fluent call has its target as first argument and is never qualified by a library name.
-            System.Diagnostics.Debug.Assert(!(fluent && libraryName is not null), "A fluent call is never qualified by a library name.");
+            if (fluent && libraryName is not null)
+                throw new ArgumentException("A fluent call is never qualified by a library name.", nameof(libraryName));
+
             IFunctionElement? symbolDef = null;
             // The fluent candidates, looked up once: for a fluent call, or for a call that may be one on $this.
             List<(string? LibraryName, IFunctionElement Functions)>? fluentCandidates = null;
@@ -478,11 +481,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // ambiguous match is not applicable: the search goes on to the next candidate.
                 if (candidates().Count == 0)
                     return unresolved();
+
                 if (invokeFirstApplicableFluent(paramList) is { } fluentInvocation)
                     return fluentInvocation;
+
                 // None is applicable: report the call against the only candidate, or as unresolved when there are several.
                 if (candidates().Count > 1)
                     return unresolved();
+
                 (libraryName, symbolDef) = candidates()[0];
             }
             else if (libraryName is null)
