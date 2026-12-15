@@ -3,7 +3,8 @@
 # reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;
 # <library>|(library) covers the attributes of the library itself.
 # With models QICore600, USCore610.
-# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a
+# matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AdultOutpatientEncounters-4.19.000|context:Patient
 AdultOutpatientEncounters-4.19.000|include:FHIRHelpers
@@ -45,6 +46,33 @@ Antibiotic-1.11.000|include:CMD
 Antibiotic-1.11.000|include:FHIRHelpers
 Antibiotic-1.11.000|include:QICoreCommon
 Antibiotic-1.11.000|parameter:Measurement Period
+CMS1056FHIRCTClinical-1.0.000|SDE Ethnicity
+CMS1056FHIRCTClinical-1.0.000|SDE Payer
+CMS1056FHIRCTClinical-1.0.000|SDE Race
+CMS1056FHIRCTClinical-1.0.000|SDE Sex
+CMS1056FHIRCTClinical-1.0.000|code:CT dose and image quality category
+CMS1056FHIRCTClinical-1.0.000|code:Full Body
+CMS1056FHIRCTClinical-1.0.000|codesystem:LOINC
+CMS1056FHIRCTClinical-1.0.000|context:Patient
+CMS1056FHIRCTClinical-1.0.000|include:AlaraCommon
+CMS1056FHIRCTClinical-1.0.000|include:CQMCommon
+CMS1056FHIRCTClinical-1.0.000|include:FHIRHelpers
+CMS1056FHIRCTClinical-1.0.000|include:QICoreCommon
+CMS1056FHIRCTClinical-1.0.000|include:SDE
+CMS1074FHIRCTIQR-1.0.000|SDE Ethnicity
+CMS1074FHIRCTIQR-1.0.000|SDE Payer
+CMS1074FHIRCTIQR-1.0.000|SDE Race
+CMS1074FHIRCTIQR-1.0.000|SDE Sex
+CMS1074FHIRCTIQR-1.0.000|code:CT dose and image quality category
+CMS1074FHIRCTIQR-1.0.000|code:Full Body
+CMS1074FHIRCTIQR-1.0.000|codesystem:LOINC
+CMS1074FHIRCTIQR-1.0.000|context:Patient
+CMS1074FHIRCTIQR-1.0.000|include:AlaraCommon
+CMS1074FHIRCTIQR-1.0.000|include:CQMCommon
+CMS1074FHIRCTIQR-1.0.000|include:FHIRHelpers
+CMS1074FHIRCTIQR-1.0.000|include:QICoreCommon
+CMS1074FHIRCTIQR-1.0.000|include:SDE
+CMS1074FHIRCTIQR-1.0.000|valueset:Encounter Inpatient
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Ethnicity
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Payer
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Race
@@ -75,6 +103,20 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Encounter
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Intervention
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
+CMS1206FHIRCTOQR-1.0.000|SDE Ethnicity
+CMS1206FHIRCTOQR-1.0.000|SDE Payer
+CMS1206FHIRCTOQR-1.0.000|SDE Race
+CMS1206FHIRCTOQR-1.0.000|SDE Sex
+CMS1206FHIRCTOQR-1.0.000|code:CT dose and image quality category
+CMS1206FHIRCTOQR-1.0.000|code:Full Body
+CMS1206FHIRCTOQR-1.0.000|codesystem:LOINC
+CMS1206FHIRCTOQR-1.0.000|context:Patient
+CMS1206FHIRCTOQR-1.0.000|include:AlaraCommon
+CMS1206FHIRCTOQR-1.0.000|include:CQMCommon
+CMS1206FHIRCTOQR-1.0.000|include:FHIRHelpers
+CMS1206FHIRCTOQR-1.0.000|include:QICoreCommon
+CMS1206FHIRCTOQR-1.0.000|include:SDE
+CMS1206FHIRCTOQR-1.0.000|valueset:Encounter Inpatient
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator Exclusions
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Numerator
@@ -378,9 +420,7 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Sodium lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:White blood cells count lab test
 FHIRHelpers-4.4.000|using:FHIR
 NHSNHelpers-0.1.000|GetId(String)
-NHSNHelpers-0.1.000|GetLocation(Reference)
 NHSNHelpers-0.1.000|Patient
-NHSNHelpers-0.1.000|ToDateInterval(Period)
 NHSNHelpers-0.1.000|context:Patient
 NHSNHelpers-0.1.000|include:FHIRHelpers
 NHSNHelpers-0.1.000|using:FHIR

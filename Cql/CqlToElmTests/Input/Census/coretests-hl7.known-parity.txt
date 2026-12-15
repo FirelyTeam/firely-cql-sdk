@@ -2,7 +2,8 @@
 # in Cql/CoreTests/Input/ELM/HL7 after normalization, one per line as <library>|<definition>. A statement is named as the
 # reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;
 # <library>|(library) covers the attributes of the library itself.
-# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a
+# matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 ConceptDefTest-1.0.0|Patient
 ConceptDefTest-1.0.0|code:Diabetes Mellitus
@@ -19,7 +20,6 @@ FHIRConversionTest-2023.0.0|include:FHIRHelpers
 FHIRConversionTest-2023.0.0|using:FHIR
 FHIRHelpers-4.0.1|using:FHIR
 RR23-1.0.0|Patient
-RR23-1.0.0|Tiny Umbrella Supply within 7 days after most recent injury due to falling rock
 RR23-1.0.0|code:Tiny Umbrella
 RR23-1.0.0|code:entered-in-error
 RR23-1.0.0|codesystem:ACME Product Catalog

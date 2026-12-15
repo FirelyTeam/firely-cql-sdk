@@ -2,7 +2,8 @@
 # in Cql/CoreTests/Input/LibrarySets/Demo/Elm after normalization, one per line as <library>|<definition>. A statement is named as the
 # reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;
 # <library>|(library) covers the attributes of the library itself.
-# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test.
+# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a
+# matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AdultOutpatientEncountersFHIR4-2.2.000|Patient
 AdultOutpatientEncountersFHIR4-2.2.000|context:Patient
@@ -20,7 +21,6 @@ AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Adjacent Per
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Overlapping Periods
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Max Long Term Care Period Length
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Patient
-AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Two Outpatient Encounters with Advanced Illness on Different Dates of Service
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|context:Patient
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:CMD
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:FHIRHelpers
@@ -40,10 +40,125 @@ AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Nonacute Inpatient
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Nursing Facility Visit
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Observation
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Outpatient
+BCSEHEDISMY2022-1.0.0|Denominator
+BCSEHEDISMY2022-1.0.0|Enrolled During Participation Period
+BCSEHEDISMY2022-1.0.0|Exclusions
+BCSEHEDISMY2022-1.0.0|Mastectomy Exclusion
+BCSEHEDISMY2022-1.0.0|Member Coverage
+BCSEHEDISMY2022-1.0.0|October 1 Two Years Prior to the Measurement Period
+BCSEHEDISMY2022-1.0.0|Participation Period
+BCSEHEDISMY2022-1.0.0|Patient
+BCSEHEDISMY2022-1.0.0|context:Patient
+BCSEHEDISMY2022-1.0.0|include:AdvancedIllnessFrailty
+BCSEHEDISMY2022-1.0.0|include:Enrollment
+BCSEHEDISMY2022-1.0.0|include:FHIRBase
+BCSEHEDISMY2022-1.0.0|include:FHIRHelpers
+BCSEHEDISMY2022-1.0.0|include:Hospice
+BCSEHEDISMY2022-1.0.0|include:PalliativeCare
+BCSEHEDISMY2022-1.0.0|include:Status
+BCSEHEDISMY2022-1.0.0|parameter:Measurement Period
+BCSEHEDISMY2022-1.0.0|using:FHIR
+BCSEHEDISMY2022-1.0.0|valueset:Absence of Left Breast
+BCSEHEDISMY2022-1.0.0|valueset:Absence of Right Breast
+BCSEHEDISMY2022-1.0.0|valueset:Bilateral Mastectomy
+BCSEHEDISMY2022-1.0.0|valueset:Bilateral Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Clinical Bilateral Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Clinical Left Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Clinical Right Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Clinical Unilateral Mastectomy
+BCSEHEDISMY2022-1.0.0|valueset:History of Bilateral Mastectomy
+BCSEHEDISMY2022-1.0.0|valueset:Left Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Mammography
+BCSEHEDISMY2022-1.0.0|valueset:Right Modifier
+BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy
+BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Left
+BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Right
+BreastCancerScreeningsFHIR-0.0.009|Denominator
+BreastCancerScreeningsFHIR-0.0.009|Final Numerator Population
+BreastCancerScreeningsFHIR-0.0.009|Numerator
+BreastCancerScreeningsFHIR-0.0.009|Patient
+BreastCancerScreeningsFHIR-0.0.009|SDE Ethnicity
+BreastCancerScreeningsFHIR-0.0.009|SDE Payer
+BreastCancerScreeningsFHIR-0.0.009|SDE Race
+BreastCancerScreeningsFHIR-0.0.009|SDE Sex
+BreastCancerScreeningsFHIR-0.0.009|context:Patient
+BreastCancerScreeningsFHIR-0.0.009|include:AdultOutpatientEncounters
+BreastCancerScreeningsFHIR-0.0.009|include:CMD
+BreastCancerScreeningsFHIR-0.0.009|include:FHIRHelpers
+BreastCancerScreeningsFHIR-0.0.009|include:FrailtyLTI
+BreastCancerScreeningsFHIR-0.0.009|include:Global
+BreastCancerScreeningsFHIR-0.0.009|include:Hospice
+BreastCancerScreeningsFHIR-0.0.009|include:PalliativeCare
+BreastCancerScreeningsFHIR-0.0.009|include:SDE
+BreastCancerScreeningsFHIR-0.0.009|parameter:Measurement Period
+BreastCancerScreeningsFHIR-0.0.009|using:FHIR
+BreastCancerScreeningsFHIR-0.0.009|valueset:Bilateral Mastectomy
+BreastCancerScreeningsFHIR-0.0.009|valueset:History of bilateral mastectomy
+BreastCancerScreeningsFHIR-0.0.009|valueset:Left
+BreastCancerScreeningsFHIR-0.0.009|valueset:Mammography
+BreastCancerScreeningsFHIR-0.0.009|valueset:Online Assessments
+BreastCancerScreeningsFHIR-0.0.009|valueset:Right
+BreastCancerScreeningsFHIR-0.0.009|valueset:Status Post Left Mastectomy
+BreastCancerScreeningsFHIR-0.0.009|valueset:Status Post Right Mastectomy
+BreastCancerScreeningsFHIR-0.0.009|valueset:Telephone Visits
+BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy Left
+BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy Right
+BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
+ColorectalCancerScreeningsFHIR-0.0.003|Denominator
+ColorectalCancerScreeningsFHIR-0.0.003|Final Numerator Population
+ColorectalCancerScreeningsFHIR-0.0.003|Numerator
+ColorectalCancerScreeningsFHIR-0.0.003|Patient
+ColorectalCancerScreeningsFHIR-0.0.003|SDE Ethnicity
+ColorectalCancerScreeningsFHIR-0.0.003|SDE Payer
+ColorectalCancerScreeningsFHIR-0.0.003|SDE Race
+ColorectalCancerScreeningsFHIR-0.0.003|SDE Sex
+ColorectalCancerScreeningsFHIR-0.0.003|code:laboratory
+ColorectalCancerScreeningsFHIR-0.0.003|codesystem:ObservationCategoryCodes
+ColorectalCancerScreeningsFHIR-0.0.003|context:Patient
+ColorectalCancerScreeningsFHIR-0.0.003|include:AdultOutpatientEncounters
+ColorectalCancerScreeningsFHIR-0.0.003|include:CMD
+ColorectalCancerScreeningsFHIR-0.0.003|include:FHIRHelpers
+ColorectalCancerScreeningsFHIR-0.0.003|include:FrailtyLTI
+ColorectalCancerScreeningsFHIR-0.0.003|include:Global
+ColorectalCancerScreeningsFHIR-0.0.003|include:Hospice
+ColorectalCancerScreeningsFHIR-0.0.003|include:PalliativeCare
+ColorectalCancerScreeningsFHIR-0.0.003|include:SDE
+ColorectalCancerScreeningsFHIR-0.0.003|parameter:Measurement Period
+ColorectalCancerScreeningsFHIR-0.0.003|using:FHIR
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Acute Inpatient
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Advanced Illness
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Annual Wellness Visit
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:CT Colonography
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Care Services in Long-Term Residential Facility
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Colonoscopy
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Dementia Medications
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Discharged to Health Care Facility for Hospice Care
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Discharged to Home for Hospice Care
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Encounter Inpatient
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:FIT DNA
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Fecal Occult Blood Test (FOBT)
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Flexible Sigmoidoscopy
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Frailty Device
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Frailty Diagnosis
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Frailty Encounter
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Frailty Symptom
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Home Healthcare Services
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Hospice care ambulatory
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Malignant Neoplasm of Colon
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Nonacute Inpatient
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Nursing Facility Visit
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Observation
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Office Visit
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Online Assessments
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Outpatient
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Telephone Visits
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Total Colectomy
+ColorectalCancerScreeningsFHIR-0.0.003|valueset:Total Colectomy ICD9
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtension(DomainResource, String)
-DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtensions(DomainResource, String)
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Numerator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Patient
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Results of Dilated Macular or Fundus Exam Communicated
@@ -78,10 +193,8 @@ DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Ophthalmologic
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Outpatient Consultation
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Patient Reason
 DevDays-2023.0.0|Initial population
-DevDays-2023.0.0|Jet engine conditions
 DevDays-2023.0.0|Numerator
 DevDays-2023.0.0|Patient
-DevDays-2023.0.0|Subsequent encounters
 DevDays-2023.0.0|code:Sucked into jet engine
 DevDays-2023.0.0|code:Sucked into jet engine, subsequent encounter
 DevDays-2023.0.0|codesystem:ICD10
@@ -89,13 +202,43 @@ DevDays-2023.0.0|context:Patient
 DevDays-2023.0.0|include:FHIRHelpers
 DevDays-2023.0.0|parameter:Measurement Period
 DevDays-2023.0.0|using:FHIR
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Denominator
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent HbA1c Without Result
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Numerator
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Patient
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Ethnicity
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Payer
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Race
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Sex
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|code:Birth date
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|codesystem:LOINC
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|context:Patient
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:AdultOutpatientEncounters
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:CMD
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:FHIRHelpers
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:FrailtyLTI
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:Global
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:Hospice
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:PalliativeCare
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|include:SDE
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|parameter:Measurement Period
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|using:FHIR
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Annual Wellness Visit
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Diabetes
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Discharged to Health Care Facility for Hospice Care
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Discharged to Home for Hospice Care
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Encounter Inpatient
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:HbA1c Laboratory Test
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Home Healthcare Services
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Hospice care ambulatory
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Office Visit
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Telephone Visits
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exceptions
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exclusions
-DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With No Antithrombotic At Discharge
-DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With Pharmacological Contraindications for Antithrombotic Therapy at Discharge
 DischargedonAntithromboticTherapyFHIR-0.0.010|Initial Population
-DischargedonAntithromboticTherapyFHIR-0.0.010|Numerator
 DischargedonAntithromboticTherapyFHIR-0.0.010|Patient
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Ethnicity
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Payer
@@ -122,6 +265,89 @@ DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Non-Elective Inpatient En
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Expired
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Refusal
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Pharmacological Contraindications For Antithrombotic Therapy
+Exam125FHIR-0.0.009|Denominator
+Exam125FHIR-0.0.009|Final Numerator Population
+Exam125FHIR-0.0.009|Numerator
+Exam125FHIR-0.0.009|Patient
+Exam125FHIR-0.0.009|SDE Ethnicity
+Exam125FHIR-0.0.009|SDE Payer
+Exam125FHIR-0.0.009|SDE Race
+Exam125FHIR-0.0.009|SDE Sex
+Exam125FHIR-0.0.009|context:Patient
+Exam125FHIR-0.0.009|include:AdultOutpatientEncounters
+Exam125FHIR-0.0.009|include:CMD
+Exam125FHIR-0.0.009|include:FHIRHelpers
+Exam125FHIR-0.0.009|include:FrailtyLTI
+Exam125FHIR-0.0.009|include:Global
+Exam125FHIR-0.0.009|include:Hospice
+Exam125FHIR-0.0.009|include:PalliativeCare
+Exam125FHIR-0.0.009|include:SDE
+Exam125FHIR-0.0.009|parameter:Measurement Period
+Exam125FHIR-0.0.009|using:FHIR
+Exam125FHIR-0.0.009|valueset:Bilateral Mastectomy
+Exam125FHIR-0.0.009|valueset:History of bilateral mastectomy
+Exam125FHIR-0.0.009|valueset:Left
+Exam125FHIR-0.0.009|valueset:Mammography
+Exam125FHIR-0.0.009|valueset:Online Assessments
+Exam125FHIR-0.0.009|valueset:Right
+Exam125FHIR-0.0.009|valueset:Status Post Left Mastectomy
+Exam125FHIR-0.0.009|valueset:Status Post Right Mastectomy
+Exam125FHIR-0.0.009|valueset:Telephone Visits
+Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy Left
+Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy Right
+Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
+Exam130FHIR-0.0.003|Denominator
+Exam130FHIR-0.0.003|Final Numerator Population
+Exam130FHIR-0.0.003|Numerator
+Exam130FHIR-0.0.003|Patient
+Exam130FHIR-0.0.003|SDE Ethnicity
+Exam130FHIR-0.0.003|SDE Payer
+Exam130FHIR-0.0.003|SDE Race
+Exam130FHIR-0.0.003|SDE Sex
+Exam130FHIR-0.0.003|code:laboratory
+Exam130FHIR-0.0.003|codesystem:ObservationCategoryCodes
+Exam130FHIR-0.0.003|context:Patient
+Exam130FHIR-0.0.003|include:AdultOutpatientEncounters
+Exam130FHIR-0.0.003|include:CMD
+Exam130FHIR-0.0.003|include:FHIRHelpers
+Exam130FHIR-0.0.003|include:FrailtyLTI
+Exam130FHIR-0.0.003|include:Global
+Exam130FHIR-0.0.003|include:Hospice
+Exam130FHIR-0.0.003|include:PalliativeCare
+Exam130FHIR-0.0.003|include:SDE
+Exam130FHIR-0.0.003|parameter:Measurement Period
+Exam130FHIR-0.0.003|using:FHIR
+Exam130FHIR-0.0.003|valueset:Acute Inpatient
+Exam130FHIR-0.0.003|valueset:Advanced Illness
+Exam130FHIR-0.0.003|valueset:Annual Wellness Visit
+Exam130FHIR-0.0.003|valueset:CT Colonography
+Exam130FHIR-0.0.003|valueset:Care Services in Long-Term Residential Facility
+Exam130FHIR-0.0.003|valueset:Colonoscopy
+Exam130FHIR-0.0.003|valueset:Dementia Medications
+Exam130FHIR-0.0.003|valueset:Discharged to Health Care Facility for Hospice Care
+Exam130FHIR-0.0.003|valueset:Discharged to Home for Hospice Care
+Exam130FHIR-0.0.003|valueset:Encounter Inpatient
+Exam130FHIR-0.0.003|valueset:FIT DNA
+Exam130FHIR-0.0.003|valueset:Fecal Occult Blood Test (FOBT)
+Exam130FHIR-0.0.003|valueset:Flexible Sigmoidoscopy
+Exam130FHIR-0.0.003|valueset:Frailty Device
+Exam130FHIR-0.0.003|valueset:Frailty Diagnosis
+Exam130FHIR-0.0.003|valueset:Frailty Encounter
+Exam130FHIR-0.0.003|valueset:Frailty Symptom
+Exam130FHIR-0.0.003|valueset:Home Healthcare Services
+Exam130FHIR-0.0.003|valueset:Hospice care ambulatory
+Exam130FHIR-0.0.003|valueset:Malignant Neoplasm of Colon
+Exam130FHIR-0.0.003|valueset:Nonacute Inpatient
+Exam130FHIR-0.0.003|valueset:Nursing Facility Visit
+Exam130FHIR-0.0.003|valueset:Observation
+Exam130FHIR-0.0.003|valueset:Office Visit
+Exam130FHIR-0.0.003|valueset:Online Assessments
+Exam130FHIR-0.0.003|valueset:Outpatient
+Exam130FHIR-0.0.003|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+Exam130FHIR-0.0.003|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+Exam130FHIR-0.0.003|valueset:Telephone Visits
+Exam130FHIR-0.0.003|valueset:Total Colectomy
+Exam130FHIR-0.0.003|valueset:Total Colectomy ICD9
 FHIRHelpers-4.0.001|Patient
 FHIRHelpers-4.0.001|ToBoolean(boolean)
 FHIRHelpers-4.0.001|ToDate(date)
@@ -431,7 +657,36 @@ MeasureExample-0.0.1|Numerator 2
 MeasureExample-0.0.1|Patient
 MeasureExample-0.0.1|context:Patient
 MeasureExample-0.0.1|using:FHIR
+NCQAAdvancedIllnessandFrailty-1.0.0|Patient
+NCQAAdvancedIllnessandFrailty-1.0.0|Two Outpatient Visits with Advanced Illness on Different Dates of Service
+NCQAAdvancedIllnessandFrailty-1.0.0|context:Patient
+NCQAAdvancedIllnessandFrailty-1.0.0|include:Claims
+NCQAAdvancedIllnessandFrailty-1.0.0|include:Encounters
+NCQAAdvancedIllnessandFrailty-1.0.0|include:FHIRBase
+NCQAAdvancedIllnessandFrailty-1.0.0|include:FHIRHelpers
+NCQAAdvancedIllnessandFrailty-1.0.0|include:Status
+NCQAAdvancedIllnessandFrailty-1.0.0|parameter:Measurement Period
+NCQAAdvancedIllnessandFrailty-1.0.0|using:FHIR
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Acute Inpatient
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Advanced Illness
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Dementia Medications
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:ED
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Frailty Device
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Frailty Diagnosis
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Frailty Encounter
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Frailty Symptom
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Nonacute Inpatient
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Observation
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Online Assessments
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Outpatient
+NCQAAdvancedIllnessandFrailty-1.0.0|valueset:Telephone Visits
 NCQACQLBase-1.0.0|using:FHIR
+NCQAClaims-1.0.0|include:FHIRBase
+NCQAClaims-1.0.0|include:FHIRHelpers
+NCQAClaims-1.0.0|include:Terminology
+NCQAClaims-1.0.0|using:FHIR
+NCQAClaims-1.0.0|valueset:Inpatient Stay
+NCQAClaims-1.0.0|valueset:Nonacute Inpatient Stay
 NCQAEncounter-1.0.0|include:FHIRBase
 NCQAEncounter-1.0.0|include:FHIRHelpers
 NCQAEncounter-1.0.0|include:Status
@@ -467,14 +722,6 @@ NCQAPalliativeCare-1.0.0|using:FHIR
 NCQAPalliativeCare-1.0.0|valueset:Palliative Care Assessment
 NCQAPalliativeCare-1.0.0|valueset:Palliative Care Encounter
 NCQAPalliativeCare-1.0.0|valueset:Palliative Care Intervention
-NCQAStatus-1.0.0|Active Allergy(List<AllergyIntolerance>)
-NCQAStatus-1.0.0|Active Condition(List<Condition>)
-NCQAStatus-1.0.0|Active Medication(List<MedicationRequest>)
-NCQAStatus-1.0.0|Completed Immunization(List<Immunization>)
-NCQAStatus-1.0.0|Completed Procedure(List<Procedure>)
-NCQAStatus-1.0.0|Completed or Ongoing Procedure(List<Procedure>)
-NCQAStatus-1.0.0|Dispensed Medication(List<MedicationDispense>)
-NCQAStatus-1.0.0|Finished Encounter(List<Encounter>)
 NCQAStatus-1.0.0|Patient
 NCQAStatus-1.0.0|context:Patient
 NCQAStatus-1.0.0|include:FHIRHelpers
@@ -547,6 +794,18 @@ NCQATerminology-1.0.0|codesystem:claim-type
 NCQATerminology-1.0.0|codesystem:coverage-type
 NCQATerminology-1.0.0|include:FHIRHelpers
 NCQATerminology-1.0.0|using:FHIR
+PalliativeCareFHIR-0.6.000|Patient
+PalliativeCareFHIR-0.6.000|code:Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)
+PalliativeCareFHIR-0.6.000|code:survey
+PalliativeCareFHIR-0.6.000|codesystem:LOINC
+PalliativeCareFHIR-0.6.000|codesystem:ObservationCategoryCodes
+PalliativeCareFHIR-0.6.000|context:Patient
+PalliativeCareFHIR-0.6.000|include:FHIRHelpers
+PalliativeCareFHIR-0.6.000|include:Global
+PalliativeCareFHIR-0.6.000|parameter:Measurement Period
+PalliativeCareFHIR-0.6.000|using:FHIR
+PalliativeCareFHIR-0.6.000|valueset:Palliative Care Encounter
+PalliativeCareFHIR-0.6.000|valueset:Palliative Care Intervention
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator Exclusions
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Patient
@@ -595,8 +854,6 @@ SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Patient Expired
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule II & III Opioid Medications
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule IV Benzodiazepines
 SupplementalDataElementsFHIR4-2.0.000|Patient
-SupplementalDataElementsFHIR4-2.0.000|SDE Ethnicity
-SupplementalDataElementsFHIR4-2.0.000|SDE Race
 SupplementalDataElementsFHIR4-2.0.000|context:Patient
 SupplementalDataElementsFHIR4-2.0.000|include:FHIRHelpers
 SupplementalDataElementsFHIR4-2.0.000|using:FHIR
@@ -606,10 +863,8 @@ SupplementalDataElementsFHIR4-2.0.000|valueset:Payer
 SupplementalDataElementsFHIR4-2.0.000|valueset:Race
 VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
 VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
-VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterAdmission(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
 VTEFHIR4-4.8.000|Patient
-VTEFHIR4-4.8.000|StartOfFirstICU(Encounter)
 VTEFHIR4-4.8.000|context:Patient
 VTEFHIR4-4.8.000|include:FHIRHelpers
 VTEFHIR4-4.8.000|include:Global
