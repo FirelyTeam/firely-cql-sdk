@@ -361,7 +361,7 @@ The `--debug-symbols` option controls how debug information is generated when pr
 
 The `cql` command includes a .NET-based CQL-to-ELM compiler that is **not production ready** and only supports basic CQL. For production use, generate ELM files with the Java-based [CQL-to-ELM CLI](https://github.com/cqframework/clinical_quality_language) and run `cql-package elm`. See the full disclaimer in `cql-package --help`.
 
-The Java tooling version used to generate ELM files must match the version configured in the packager. The expected version is set in `Demo/Cql/Build/Java-Dependencies-Vars.ps1` (and `.sh`).
+The Java tooling version used to generate ELM files must match the version configured in the packager. The expected version is set in `tools/CqlTooling/Java-Dependencies-Vars.ps1` (and `.sh`).
 
 ## Further Reading
 

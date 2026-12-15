@@ -21,6 +21,9 @@ Full process (authoritative source): [Creating Tags and Releases](https://github
    - **Every other entry** moves to `PublicAPI.Shipped.txt` unchanged.
 9. After the new release notes document is written, consolidate all pending content into it — none of it may be left behind:
    - Glob `docs/releases/vnext/*.md` (excluding `README.md`). Fold each fragment's `## Breaking Changes`/`## Features`/`## Fixes` bullets into the matching section of the new document, then delete the fragment file.
+   - Link every PR and issue reference in the new document, as the template's guidance says.
+   - Tell a PR from an issue with one query, for example `gh api graphql -f query='{repository(owner:"FirelyTeam",name:"firely-cql-sdk"){n1272: issueOrPullRequest(number:1272){__typename}}}'`.
+   - Check that no bare `#NNNN` is left.
 10. Reset for the next cycle: `docs/releases/vnext-release-notes.md` is already the static pointer doc — leave it as-is.
 11. **Finish with `dotnet build Cql-Sdk.slnf -c Release -t:Rebuild`**, which must give 0 warnings and 0 errors. The public API analyzer's RS0016 and RS0017 run only in `Release`, so a `Debug` build does not show a missing or left-over entry from step 8. Then run `CoreTests` and `CqlToElmTests` on both target frameworks.
 

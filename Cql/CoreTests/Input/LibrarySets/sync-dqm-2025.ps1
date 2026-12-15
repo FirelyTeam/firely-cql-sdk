@@ -419,7 +419,7 @@ if (Test-Path $cms832File) {
 
 # Paths
 $javaExe      = "java"
-$classpath    = Join-Path $repoRoot "Demo/Cql/Build/target/dependency/*"
+$classpath    = Join-Path $repoRoot "tools/CqlTooling/target/dependency/*"
 $inputFolder  = Join-Path $finalRoot "cql"  # using the folder we just populated
 $outputFolder = "$finalRoot/Elm"
 

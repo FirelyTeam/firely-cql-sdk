@@ -57,12 +57,12 @@ When `--enable-elm-tooling` (or `-EnableElmTooling`) is specified, the script pe
 
 ### `packaging-tooling.props`
 
-Located at the repository root. Imported by every measure project **before** declaring project-specific properties. Defines:
+Located at the repository root. Imported by every project that regenerates ELM or C#, `CoreTests` and the `Measures.*` projects, **before** declaring project-specific properties. Defines:
 
 | Property | Default | Description |
 |----------|---------|-------------|
 | `CqlSolutionDir` | `$(MSBuildThisFileDirectory)` | Root of the repository |
-| `CqlToolingTargetsDir` | `$(CqlSolutionDir)/Demo/Cql/Build/` | Directory containing the tooling targets |
+| `CqlToolingTargetsDir` | `$(CqlSolutionDir)/tools/CqlTooling/` | Directory containing the tooling targets |
 | `CqlToolingEnabled` | `false` | Set to `true` to run the Java CQL-to-ELM step |
 | `ElmToolingEnabled` | `false` | Set to `true` to run the PackagerCLI ELM-to-C# step |
 | `JsonPretty` | `true` | Emit pretty-printed JSON for FHIR resources |
@@ -71,20 +71,20 @@ Located at the repository root. Imported by every measure project **before** dec
 
 ### `packaging-tooling.Targets.xml`
 
-Also at the repository root. Imported by every measure project **after** all other properties are set. It simply forwards to the two tooling targets files:
+Also at the repository root. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
 
 ```xml
 <Import Project="$(CqlToolingTargetsDir)CqlTooling.Targets.xml" />
 <Import Project="$(CqlToolingTargetsDir)ElmTooling.Targets.xml" />
 ```
 
-### `Demo/Cql/Build/CqlTooling.Targets.xml`
+### `tools/CqlTooling/CqlTooling.Targets.xml`
 
 Handles the **CQL → ELM** step using the Java CQL-to-ELM CLI.
 
 **How it works:**
 
-1. A `BeforeTargets="PreBuildEvent"` target named `"Download CQL to ELM CLI"` runs the Maven-based download script (`Java-Dependencies-Download.ps1` on Windows, `.sh` on Unix) to fetch the `cql-to-elm-cli` and `elm-fhir` JARs into `Demo/Cql/Build/target/dependency/`. Downloads are cached; Maven is only invoked when the JAR directory is empty.
+1. A `BeforeTargets="PreBuildEvent"` target named `"Download CQL to ELM CLI"` runs the Maven-based download script (`Java-Dependencies-Download.ps1` on Windows, `.sh` on Unix) to fetch the `cql-to-elm-cli` and `elm-fhir` JARs into `tools/CqlTooling/target/dependency/`. Downloads are cached; Maven is only invoked when the JAR directory is empty.
 
 2. A second target `GenerateElmFiles` (also `BeforeTargets="PreBuildEvent"`) is gated by:
    - `CqlToolingEnabled == true`
@@ -120,7 +120,7 @@ Handles the **CQL → ELM** step using the Java CQL-to-ELM CLI.
 | `ElmDirectory` | Output directory for generated `*.json` ELM files |
 | `LibrarySet` | Name of the measure library set (e.g. `Demo`) |
 
-### `Demo/Cql/Build/ElmTooling.Targets.xml`
+### `tools/CqlTooling/ElmTooling.Targets.xml`
 
 Handles the **ELM → C# + FHIR resources** step using the `PackagerCLI` .NET tool.
 
@@ -164,7 +164,7 @@ Cleanup targets (`Delete CSharp`, `Delete Resources`, `Delete Results`) run on `
 | `MeasuresDirectory` | (Optional) FHIR Measure resource directory |
 | `Profile` | (Optional) Profile name passed to the packager |
 
-### `Demo/Cql/Build/pom.xml`
+### `tools/CqlTooling/pom.xml`
 
 Maven project descriptor used exclusively to download the Java CQL-to-ELM tooling JARs. It declares two dependencies:
 
@@ -181,7 +181,7 @@ The version is pinned in `Java-Dependencies-Vars.ps1` / `Java-Dependencies-Vars.
 - `Java-Dependencies-Vars.sh`
 - `Hl7.Cql.Packager.Program.JavaToolVersion` in `PackagerCLI`
 
-Maven downloads JARs on first build into `Demo/Cql/Build/target/dependency/` and caches them there. Downloads are mutex-protected to handle parallel MSBuild processes safely.
+Maven downloads JARs on first build into `tools/CqlTooling/target/dependency/` and caches them there. Downloads are mutex-protected to handle parallel MSBuild processes safely.
 
 ## Further Reading
 

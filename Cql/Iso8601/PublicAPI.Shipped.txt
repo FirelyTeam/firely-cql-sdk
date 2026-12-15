@@ -70,3 +70,6 @@ static Hl7.Cql.Iso8601.TimeIso8601.TryParse(string! stringValue, out Hl7.Cql.Iso
 static readonly Hl7.Cql.Iso8601.DateIso8601.Expression -> System.Text.RegularExpressions.Regex!
 static readonly Hl7.Cql.Iso8601.DateTimeIso8601.Expression -> System.Text.RegularExpressions.Regex!
 static readonly Hl7.Cql.Iso8601.TimeIso8601.Expression -> System.Text.RegularExpressions.Regex!
+Hl7.Cql.Iso8601.DateIso8601.Equals(Hl7.Cql.Iso8601.DateIso8601? other) -> bool
+Hl7.Cql.Iso8601.DateTimeIso8601.Equals(Hl7.Cql.Iso8601.DateTimeIso8601? other) -> bool
+Hl7.Cql.Iso8601.TimeIso8601.Equals(Hl7.Cql.Iso8601.TimeIso8601? other) -> bool

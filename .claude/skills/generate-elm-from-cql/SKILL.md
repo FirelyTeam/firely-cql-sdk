@@ -5,7 +5,11 @@ description: Regenerate ELM JSON files after adding or changing CQL input files 
 
 # Generate ELM from CQL
 
-`CqlToolingEnabled` is defined centrally in [packaging-tooling.props](../../../packaging-tooling.props) (default `false`, with a commented-out `true` override) and imported by library-set-style projects such as `CoreTests.csproj`. It's shared, not per-project — flipping it affects every project that imports that file, so toggle it, build, then revert promptly rather than leaving it flipped:
+`CqlToolingEnabled` is defined centrally in [packaging-tooling.props](../../../packaging-tooling.props) (default `false`, with a commented-out `true` override) and imported by library-set-style projects such as `CoreTests.csproj`. It switches on the CQL-to-ELM target in [tools/CqlTooling/CqlTooling.Targets.xml](../../../tools/CqlTooling/CqlTooling.Targets.xml), which runs the Java translator.
+
+Install JDK 21+ and Maven first. The first build downloads the translator's JARs into `tools/CqlTooling/target/dependency/`.
+
+`CqlToolingEnabled` is shared, not per-project — flipping it affects every project that imports that file, so toggle it, build, then revert promptly rather than leaving it flipped:
 
 1. Uncomment the `<CqlToolingEnabled>true</CqlToolingEnabled>` override in `packaging-tooling.props`.
 2. Build the specific project whose CQL files changed (e.g. `dotnet build Cql/CoreTests/CoreTests.csproj`) — this generates the ELM files.

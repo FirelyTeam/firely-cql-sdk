@@ -34,9 +34,7 @@ The repository contains the following solution files:
 | | PackagerCLI | Cql/PackagerCLI/PackagerCLI.csproj | net10.0 | Executable |
 | **Cql-Sdk-Demos-Examples.slnf** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
 | | Benchmarks | Cql/Benchmarks/Benchmarks.csproj | net10.0 | Executable |
-| | Cql (Demo) | Demo/Cql/Cql.csproj | net10.0 | Library |
 | | Measures.dqm-content-qicore-2025 | Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj | net10.0 | Library |
-| | CqlSdkExamplesPreview | Examples/CqlSdkExamplesPreview/CqlSdkExamplesPreview.csproj | net10.0 | Executable |
 | | CqlSdkExamples | Examples/CqlSdkExamples/CqlSdkExamples.csproj | net10.0 | Executable |
 | **IntegrationRunner.slnf** | IntegrationRunner | submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj | net10.0 | Test |
 | | CodeGen | submodules/Firely.Cql.Sdk.Integration.Runner/CodeGen/CodeGen.csproj | net10.0 | Executable |
@@ -50,7 +48,7 @@ The repository contains the following solution files:
 The following projects target both .NET 8 and .NET 10:
 - All core SDK library projects (Cql.Abstractions, Cql.Runtime, Cql.Invocation, etc.)
 - Core test projects (CoreTests, CqlToElmTests)
-- Example projects (CqlSdkExamples, CqlSdkExamplesPreview)
+- Example project (CqlSdkExamples)
 - PackagerCLI executable
 
 ### .NET 10 Only

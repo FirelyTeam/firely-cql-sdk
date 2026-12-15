@@ -92,8 +92,6 @@ define "Before.TimeBeforeTrue": Interval[@T15:59:59.999, @T20:59:59.999] before 
 
 define "Before.TimeBeforeFalse": Interval[@T15:59:59.999, @T20:59:59.999] before @T10:59:59.999
 
-define "Collapse.TestCollapseNull": collapse {Interval(null, null)}
-
 define "Collapse.IntegerIntervalCollapse": collapse { Interval[1,5], Interval[3,7], Interval[12,19], Interval[7,10] }
 
 define "Collapse.IntegerIntervalCollapse2": collapse { Interval[1,2], Interval[3,7], Interval[10,19], Interval[7,10] }
@@ -124,15 +122,11 @@ define "Expand.ExpandPer1": expand { Interval[10.0, 12.5] } per 1
 
 define "Expand.ExpandPerMinute": expand { Interval[@T10, @T10] } per minute
 
-define "Expand.ExpandPer0D1": expand { Interval[10, 10] } per 0.1
-
 define "Expand.ExpandInterval": expand { Interval[1, 10] }
 
 define "Expand.ExpandIntervalPer2": expand { Interval[1, 10] } per 2
 
 define "Contains.TestContainsNull": Interval[1, 10] contains null
-
-define "Contains.TestNullElement1": null contains 5
 
 define "Contains.TestNullElement2": Interval[null, 5] contains 10
 
@@ -209,10 +203,6 @@ define "Equal.DateTimeEqualFalse": Interval[DateTime(2012, 1, 5, 0, 0, 0, 0), Da
 define "Equal.TimeEqualTrue": Interval[@T05:59:59.999, @T10:59:59.999] = Interval[@T05:59:59.999, @T10:59:59.999]
 
 define "Equal.TimeEqualFalse": Interval[@T05:59:59.999, @T10:59:59.999] = Interval[@T05:59:59.999, @T10:58:59.999]
-
-define "Except.NullInterval": Interval[null, null]
-
-define "Except.TestExceptNull": Interval[null, null] except Interval[null, null]
 
 define "Except.IntegerIntervalExcept1to3": Interval[1, 10] except Interval[4, 10]
 
@@ -548,7 +538,7 @@ define "OverlapsAfter.TimeOverlapsAfterTrue": Interval[@T12:00:00.000, @T21:59:5
 
 define "OverlapsAfter.TimeOverlapsAfterFalse": Interval[@T20:00:00.000, @T21:59:59.999] overlaps Interval[@T10:00:00.000, @T19:59:59.999]
 
-define "PointFrom.TestPointFromNull": point from Interval[null, null]
+define "PointFrom.TestPointFromNull": point from (null as Interval<Integer>)
 
 define "PointFrom.TestPointFromInteger": point from Interval[1, 1]
 
@@ -685,10 +675,6 @@ define "Width.IntervalTestWidthNull": width of (null as Interval<Any>)
 define "Width.DecimalIntervalTestWidth11": width of Interval[4.0, 15.0]
 
 define "Width.QuantityIntervalTestWidth5": width of Interval[5.0 'g', 10.0 'g']
-
-define "Width.DateTimeWidth": width of Interval[DateTime(2012, 1, 5), DateTime(2012, 1, 25)]
-
-define "Width.TimeWidth": width of Interval[@T05:59:59.999, @T15:59:59.999]
 
 define "Interval.IntegerIntervalTest": Interval[1, 10]
 

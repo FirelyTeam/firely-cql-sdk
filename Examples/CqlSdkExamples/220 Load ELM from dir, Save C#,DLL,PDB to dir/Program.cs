@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Diagnostics;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
@@ -36,6 +35,6 @@ partial class Program
         elmToolkit.SaveAssemblyBinariesToDirectory(new DirectoryInfo("output/dll"), new DirectoryInfo("output/pdb"));
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
     }
 }

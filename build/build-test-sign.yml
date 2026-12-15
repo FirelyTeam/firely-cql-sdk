@@ -89,7 +89,7 @@ stages:
         pool:
           vmImage: "windows-latest"
         variables:
-          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | Demo/Cql/Build/pom.xml'
+          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | tools/CqlTooling/pom.xml'
         steps:
           - checkout: self
             submodules: ${{ parameters.checkoutSubmodules }}
@@ -122,7 +122,7 @@ stages:
           # Ensure the cache path exists even when CqlToolingEnabled is false (the default)
           # and the Java dependency download never runs -- Cache@2's post-job tar step
           # fails outright if the directory it's asked to cache doesn't exist at all.
-          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/Demo/Cql/Build/target/dependency" | Out-Null
+          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/tools/CqlTooling/target/dependency" | Out-Null
             displayName: "Ensure Java dependency cache path exists"
 
           # Cache Java dependencies to avoid re-downloading on each build
@@ -130,7 +130,7 @@ stages:
             displayName: "Cache Java Dependencies"
             inputs:
               key: $(JAVA_CACHE_KEY)
-              path: $(Build.SourcesDirectory)/Demo/Cql/Build/target/dependency
+              path: $(Build.SourcesDirectory)/tools/CqlTooling/target/dependency
               restoreKeys: |
                 java-deps | "$(Agent.OS)"
 
@@ -409,6 +409,36 @@ stages:
             condition: succeededOrFailed()
             inputs:
               summaryFileLocation: "$(Agent.TempDirectory)/**/coverage.cobertura.xml"
+
+      # Runs every example in Examples/CqlSdkExamples, one by one, on Windows and on Linux.
+      # It builds the examples from source, so it needs neither build artifact.
+      - job: RunExamples
+        displayName: "Run the examples on"
+        strategy:
+          matrix:
+            Windows:
+              vmImage: "windows-latest"
+            Linux:
+              vmImage: "ubuntu-latest"
+        pool:
+          vmImage: $(vmImage)
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            displayName: "Install .NET 10 SDK"
+            inputs:
+              packageType: "sdk"
+              version: "${{ parameters.dotNetCoreVersion }}"
+              installationPath: $(Agent.ToolsDirectory)/dotnet
+
+          - pwsh: ./Examples/run-examples.ps1 -Configuration ${{ parameters.buildConfiguration }}
+            displayName: "Run the examples"
+            condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
+
+          - bash: ./Examples/run-examples.sh --configuration ${{ parameters.buildConfiguration }}
+            displayName: "Run the examples"
+            condition: and(succeeded(), ne(variables['Agent.OS'], 'Windows_NT'))
 
       # Compare test results across frameworks
       - job: CompareTestResults

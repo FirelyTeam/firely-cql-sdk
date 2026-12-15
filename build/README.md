@@ -178,7 +178,7 @@ The `build-test-sign.yml` template creates a two-stage pipeline optimized for ef
 
 **Build Stage** (single job):
 - Installs the .NET 10 SDK
-- Caches Java dependencies using `Cache@2` task with `Demo/Cql/Build/pom.xml` as cache key
+- Caches Java dependencies using `Cache@2` task with `tools/CqlTooling/pom.xml` as cache key
 - Restores NuGet packages
 - Builds entire solution targeting net10.0
 - Conditionally signs assemblies using Azure Trusted Signing (`shouldSign` parameter)
@@ -326,7 +326,7 @@ All test jobs must succeed before deployment stages run. This ensures:
 
 **Issue**: Java dependencies downloading on every build
 - **Solution**: The pipeline uses `Cache@2` task to cache Maven dependencies
-  - Cache key is based on `Demo/Cql/Build/pom.xml`
+  - Cache key is based on `tools/CqlTooling/pom.xml`
   - If pom.xml changes, cache is invalidated and dependencies are re-downloaded
   - Check cache hit/miss in the "Cache Java dependencies" step output
 
