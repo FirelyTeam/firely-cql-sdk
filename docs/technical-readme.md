@@ -110,7 +110,7 @@ Testing is **fully integrated** and runs automatically on every build, in a dedi
 
 2. **Integration Tests**:
    - `submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj`
-   - `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025.GoldenTests/Hedis2025.GoldenTests.csproj`
+   - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj`
 
 3. **Excluded Tests**:
    - `tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj` - Internal tool tests

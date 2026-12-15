@@ -456,12 +456,6 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
-    /// The directory the report and candidate baseline are written to: the test results directory
-    /// (<c>--results-directory</c>), which is the parent of the run's deployment directory.
-    /// MSTest deletes the deployment directory, including <see cref="TestContext.TestRunResultsDirectory"/>,
-    /// when every test passes, so files written there would be gone before anyone can copy them.
-    /// </summary>
-    /// <summary>
     /// The detail lines of a failure, each on a line of its own; for a confidential corpus, whose lines name its libraries
     /// or definitions, only how many there are.
     /// </summary>
@@ -470,6 +464,12 @@ public class TranslatorCensusTest
             ? string.Create(CultureInfo.InvariantCulture, $"{Environment.NewLine}  {lines.Count} {what}; the corpus is confidential, so they are named only in the reports the test wrote on the machine that ran it.")
             : string.Concat(lines.Select(l => Environment.NewLine + "  " + l));
 
+    /// <summary>
+    /// The directory the report and candidate baseline are written to: the test results directory
+    /// (<c>--results-directory</c>), which is the parent of the run's deployment directory.
+    /// MSTest deletes the deployment directory, including <see cref="TestContext.TestRunResultsDirectory"/>,
+    /// when every test passes, so files written there would be gone before anyone can copy them.
+    /// </summary>
     private string ResultsRoot() =>
         (TestContext.TestRunDirectory is { } runDirectory ? Path.GetDirectoryName(runDirectory) : null)
         ?? TestContext.TestRunResultsDirectory
@@ -479,29 +479,52 @@ public class TranslatorCensusTest
     /// Fails when a listed library is no longer clean or no longer present;
     /// reports clean libraries that are not listed as warnings.
     /// </summary>
-    private void CompareKnownPass(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, string baselinePath, string reportPath)
+    private void CompareKnownPass(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, string baselinePath, string reportPath) =>
+        Report(KnownPassCheck(corpus, results, ReadBaselineLines(baselinePath), reportPath));
+
+    /// <summary>
+    /// Writes the warnings of a baseline comparison to the test output, and fails the test when it failed.
+    /// </summary>
+    private void Report(BaselineCheck check)
     {
-        var expected = new HashSet<string>(ReadBaselineLines(baselinePath), StringComparer.Ordinal);
+        foreach (var warning in check.Warnings)
+            TestContext.WriteLine(warning);
+        if (check.Failure is { } failure)
+            Assert.Fail(failure);
+    }
+
+    /// <summary>
+    /// The result of comparing a run with one of its baselines.
+    /// </summary>
+    /// <param name="Warnings">The warnings to write to the test output.</param>
+    /// <param name="Failure">The failure message, or <see langword="null"/> when the run holds the baseline.</param>
+    internal sealed record BaselineCheck(IReadOnlyList<string> Warnings, string? Failure);
+
+    /// <summary>
+    /// Compares the translation results with the libraries listed in the known-pass file. For a confidential corpus no
+    /// warning or failure names a library: they give counts and point to <paramref name="reportPath"/>.
+    /// </summary>
+    internal static BaselineCheck KnownPassCheck(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, IEnumerable<string> baseline, string reportPath)
+    {
+        var expected = new HashSet<string>(baseline, StringComparer.Ordinal);
         var byId = results.ToDictionary(r => r.Id, StringComparer.Ordinal);
 
         var missing = expected.Where(id => !byId.ContainsKey(id)).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var regressed = expected.Where(byId.ContainsKey).Select(id => byId[id]).Where(r => r.Outcome != Outcome.Clean).OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
         var promoted = results.Where(r => r.Outcome == Outcome.Clean && !expected.Contains(r.Id)).ToList();
 
-        if (corpus.Confidential && promoted.Count > 0)
-            TestContext.WriteLine($"WARNING: {promoted.Count} libraries now translate cleanly but are not listed in {corpus.BaselineFileName}; copy the candidate into {corpus.BaselineLocation}.");
-        else
-            foreach (var r in promoted)
-                TestContext.WriteLine($"WARNING: {r.Id} now translates cleanly but is not listed in {corpus.BaselineFileName}; add it.");
+        IReadOnlyList<string> warnings = corpus.Confidential
+            ? promoted.Count > 0 ? [$"WARNING: {promoted.Count} libraries now translate cleanly but are not listed in {corpus.BaselineFileName}; copy the candidate into {corpus.BaselineLocation}."] : []
+            : promoted.Select(r => $"WARNING: {r.Id} now translates cleanly but is not listed in {corpus.BaselineFileName}; add it.").ToList();
 
         if (missing.Count == 0 && regressed.Count == 0)
-            return;
+            return new(warnings, null);
 
         var lines = regressed.Select(r => $"{r.Id}: {r.Outcome}: {r.ReportLines.FirstOrDefault()}")
                              .Concat(missing.Select(id => $"{id}: not found in the corpus"))
                              .ToList();
-        Assert.Fail($"{corpus.Name}: libraries listed in {corpus.BaselineFileName} no longer translate cleanly."
-                    + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
+        return new(warnings, $"{corpus.Name}: libraries listed in {corpus.BaselineFileName} no longer translate cleanly."
+                             + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
     }
 
     /// <summary>
@@ -1195,7 +1218,7 @@ public class TranslatorCensusTest
     /// <param name="Id">The library identifier, as in <see cref="LibraryResult.Id"/>.</param>
     /// <param name="Outcome">Whether it compiled, and if not, why.</param>
     /// <param name="Detail">For a library that did not compile, the dependency or the failure responsible.</param>
-    private sealed record CompileResult(string Id, CompileOutcome Outcome, string? Detail = null);
+    internal sealed record CompileResult(string Id, CompileOutcome Outcome, string? Detail = null);
 
     /// <summary>
     /// The number of clean libraries per compile outcome.
@@ -1416,28 +1439,33 @@ public class TranslatorCensusTest
     /// Fails when a listed library no longer compiles or is no longer clean; reports compiled libraries that are not
     /// listed as warnings.
     /// </summary>
-    private void CompareKnownCompile(CensusCorpus corpus, IReadOnlyList<CompileResult> results, string baselinePath, string reportPath)
+    private void CompareKnownCompile(CensusCorpus corpus, IReadOnlyList<CompileResult> results, string baselinePath, string reportPath) =>
+        Report(KnownCompileCheck(corpus, results, ReadBaselineLines(baselinePath), reportPath));
+
+    /// <summary>
+    /// Compares the compile results with the libraries listed in the known-compile file. For a confidential corpus no
+    /// warning or failure names a library: they give counts and point to <paramref name="reportPath"/>.
+    /// </summary>
+    internal static BaselineCheck KnownCompileCheck(CensusCorpus corpus, IReadOnlyList<CompileResult> results, IEnumerable<string> baseline, string reportPath)
     {
-        var expected = new HashSet<string>(ReadBaselineLines(baselinePath), StringComparer.Ordinal);
+        var expected = new HashSet<string>(baseline, StringComparer.Ordinal);
         var byId = results.ToDictionary(r => r.Id, StringComparer.Ordinal);
 
         var lost = expected.Where(id => !byId.ContainsKey(id)).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var regressed = expected.Where(byId.ContainsKey).Select(id => byId[id]).Where(r => r.Outcome != CompileOutcome.Compiled).OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
         var promoted = results.Where(r => r.Outcome == CompileOutcome.Compiled && !expected.Contains(r.Id)).ToList();
-        if (corpus.Confidential && promoted.Count > 0)
-            TestContext.WriteLine($"WARNING: {promoted.Count} libraries now compile but are not listed in {corpus.CompileBaselineFileName}; copy the candidate into {corpus.BaselineLocation}.");
-        else
-            foreach (var r in promoted)
-                TestContext.WriteLine($"WARNING: {r.Id} now compiles but is not listed in {corpus.CompileBaselineFileName}; add it.");
+        IReadOnlyList<string> warnings = corpus.Confidential
+            ? promoted.Count > 0 ? [$"WARNING: {promoted.Count} libraries now compile but are not listed in {corpus.CompileBaselineFileName}; copy the candidate into {corpus.BaselineLocation}."] : []
+            : promoted.Select(r => $"WARNING: {r.Id} now compiles but is not listed in {corpus.CompileBaselineFileName}; add it.").ToList();
 
         if (lost.Count == 0 && regressed.Count == 0)
-            return;
+            return new(warnings, null);
 
         var lines = regressed.Select(r => $"{r.Id}: {r.Outcome}: {r.Detail}")
                              .Concat(lost.Select(id => $"{id}: no longer translates cleanly"))
                              .ToList();
-        Assert.Fail($"{corpus.Name}: libraries listed in {corpus.CompileBaselineFileName} no longer compile."
-                    + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
+        return new(warnings, $"{corpus.Name}: libraries listed in {corpus.CompileBaselineFileName} no longer compile."
+                             + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
     }
 
     private static string BuildCompileReport(CensusCorpus corpus, IReadOnlyList<CompileResult> results, CompileCounts counts, TimeSpan elapsed)
