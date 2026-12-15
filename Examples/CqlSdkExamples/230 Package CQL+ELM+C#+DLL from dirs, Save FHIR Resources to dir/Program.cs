@@ -19,10 +19,9 @@ partial class Program
     void PackageCqlElmCSharpAndDllFromDirsSaveFhirResourcesToDir()
     {
         // The C#, assemblies and debug symbols are the ones example 220 builds from the same ELM.
-        // Run it first when its output is not there yet.
+        // Run it first, so they are there and built by this version of the SDK.
+        LoadElmFromDirSaveCSharpDllAndPdbToDir();
         var example220Output = Path.Combine(InitialCurrentDirectory, "220 Load ELM from dir, Save C#,DLL,PDB to dir", "output");
-        if (!File.Exists(Path.Combine(example220Output, "dll", "DevDays-2025.0.0.dll")))
-            LoadElmFromDirSaveCSharpDllAndPdbToDir();
 
         SetCurrentDirectory(Path.Combine(InitialCurrentDirectory, "230 Package CQL+ELM+C#+DLL from dirs, Save FHIR Resources to dir"));
 

@@ -138,7 +138,7 @@ See the **[Examples project](../Examples/CqlSdkExamples/)** for complete, runnab
 - **500**: Extending SDK functionality
 
 Run one by passing its number, for example `dotnet run --project Examples/CqlSdkExamples -- 400`; `000` runs them
-all. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that.
+all, waiting for Enter after each. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that.
 
 If you are running the same CQL repeatedly — evaluating a measure over a population, for instance — read
 **[Caching strategies](caching-strategies.md)** before you tune anything. It covers which of the SDK's
