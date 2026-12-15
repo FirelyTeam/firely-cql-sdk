@@ -1,6 +1,6 @@
 # 1. ELM comparison
 
-The translator census ([`TranslatorCensusTest`](../(tests)/TranslatorCensusTest.cs), described in [its README](../Input/Census/README.md)) compares the ELM the .NET translator emits with the reference ELM the Java translator produced for the same library. This folder holds the three steps of that comparison:
+The translator census ([`TranslatorCensusTest`](../%28tests%29/TranslatorCensusTest.cs), described in [its README](../Input/Census/README.md)) compares the ELM the .NET translator emits with the reference ELM the Java translator produced for the same library. This folder holds the three steps of that comparison:
 
 1. [`ElmNormalizer`](ElmNormalizer.cs) removes differences in spelling: in how ELM is written, never in what it means. Section [1.5.2. of the census README](../Input/Census/README.md#152-structural-comparison-with-the-reference-elm-a-gate-per-definition) lists its rules.
 2. [`KnownDifferences`](KnownDifferences.cs) rewrites the known differences: shapes that differ, but mean the same. They are listed below.
@@ -8,9 +8,9 @@ The translator census ([`TranslatorCensusTest`](../(tests)/TranslatorCensusTest.
 
 ## 1.1. Known differences
 
-A known difference is a pair of ELM shapes that mean the same, which the two translators do not always choose alike. Each is a rewrite from one shape into the other, applied to both sides before they are compared, so the two compare as equal whichever shape each translator chose. It names no library, statement or position, so it keeps working when the corpora change, and it cannot hide a real difference that happens to sit where a known one was.
+A known difference is a pair of ELM shapes that mean the same, which the two translators do not always choose alike. Each is a rewrite from one shape into the other, applied to both sides before they are compared, so the two compare as equal whichever shape each translator chose. It names no library, statement or position, so it keeps working when the corpora change. It judges each node by what that node says about itself, so it can hide a real difference elsewhere that the node relies on: section [1.1.1.](#111-what-a-known-difference-cannot-see) lists what it cannot see. The census's ELM report gives how many nodes each known difference rewrote, per library and on each side, so that a reviewer can check it.
 
-Every known difference has a unit test in [`KnownDifferencesTest`](../(tests)/KnownDifferencesTest.cs) that shows both shapes and why they mean the same, and the shapes it must leave alone. A difference that is not listed here is a real one: it keeps its statement out of the census's known-parity files until a translator change removes it.
+Every known difference has a unit test in [`KnownDifferencesTest`](../%28tests%29/KnownDifferencesTest.cs) that shows both shapes and why they mean the same, and the shapes it must leave alone. A difference that is not listed here is a real one: it keeps its statement out of the census's known-parity files until a translator change removes it.
 
 | Known difference | Shapes | Why they mean the same | Tests in [`KnownDifferencesTest`](../%28tests%29/KnownDifferencesTest.cs) |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Every known difference has a unit test in [`KnownDifferencesTest`](../(tests)/Kn
 
 A rewrite looks at one node at a time, so two things stay out of its sight:
 
-- **Which overload a call binds to, when one side writes no signature.** The signature of a call is compared where both sides write one, so a call that binds to another overload is a difference even when `WideningAs` has removed a cast from its argument. Neither translator writes a signature on the model conversions it inserts itself, and this translator not on some other calls either: where a side writes none, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. The census's signature check (see [its README](../Input/Census/README.md#151-independent-checkers-a-gate)) checks that every signature this translator does write names exactly one definition.
+- **Which overload a call binds to, when the reference writes no signature.** The signature of a function call is compared where both sides write one, so a call that binds to another overload is a difference even when `WideningAs` has removed a cast from its argument; and a call without a signature where the reference writes one is a difference too. The reference writes no signature on the model conversions it inserts itself: where it writes none, a call to one of two overloads with the same number of operands and the same result type compares as equal to a call to the other. The census's signature check (see [its README](../Input/Census/README.md#151-independent-checkers-a-gate)) checks that every signature this translator does write names exactly one definition.
 - **A result type on one side only.** `WideningAs` trusts each side's own result type for the value it casts, and the comparison does not compare a result type that only one side writes, which the reference often leaves out. A cast whose value is typed wrongly on this translator's side can therefore be removed without the type difference being seen.
 
 ## 1.2. Adding a known difference

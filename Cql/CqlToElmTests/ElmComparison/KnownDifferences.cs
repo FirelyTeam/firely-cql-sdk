@@ -36,13 +36,13 @@ internal static class KnownDifferences
     /// </summary>
     public static KnownDifference WideningAs { get; } = new(nameof(WideningAs), node =>
     {
-        if ((string?)node["type"] != "As" || node["strict"] is JsonValue strict && strict.GetValue<bool>())
+        if (ElmNormalizer.TypeName(node) != "As" || node["strict"] is JsonValue strict && strict.GetValue<bool>())
             return null;
         if (node["operand"] is not JsonObject operand || node["asTypeSpecifier"] is not JsonObject target)
             return null;
         // A cast without a result type, as the reference translator writes the casts it inserts, has the type it casts to.
         var source = operand["resultTypeSpecifier"] as JsonObject
-                     ?? ((string?)operand["type"] == "As" ? operand["asTypeSpecifier"] as JsonObject : null);
+                     ?? (ElmNormalizer.TypeName(operand) == "As" ? operand["asTypeSpecifier"] as JsonObject : null);
         if (source is null)
             return null;
         var widens = (string?)target["name"] == "{urn:hl7-org:elm-types:r1}Any" && (string?)target["type"] == "NamedTypeSpecifier"
@@ -65,26 +65,34 @@ internal static class KnownDifferences
     /// Returns a copy of a normalized library in which every known difference is rewritten into one shape. It is
     /// applied to both the library of this translator and the reference library.
     /// </summary>
-    public static JsonObject Apply(JsonObject normalizedLibrary, IReadOnlyList<KnownDifference>? differences = null) =>
-        (JsonObject)Rewrite(normalizedLibrary, differences ?? All)!;
+    /// <param name="normalizedLibrary">The normalized library to rewrite.</param>
+    /// <param name="differences">The known differences to apply; <see cref="All"/> when <see langword="null"/>.</param>
+    /// <param name="rewrites">When given, receives the number of nodes each known difference rewrote, by its
+    /// <see cref="KnownDifference.Name"/>, added to what it already holds.</param>
+    public static JsonObject Apply(JsonObject normalizedLibrary, IReadOnlyList<KnownDifference>? differences = null, IDictionary<string, int>? rewrites = null) =>
+        (JsonObject)Rewrite(normalizedLibrary, differences ?? All, rewrites)!;
 
-    private static JsonNode? Rewrite(JsonNode? node, IReadOnlyList<KnownDifference> differences)
+    private static JsonNode? Rewrite(JsonNode? node, IReadOnlyList<KnownDifference> differences, IDictionary<string, int>? rewrites)
     {
         switch (node)
         {
             case JsonObject o:
                 var rewritten = new JsonObject();
                 foreach (var (key, value) in o)
-                    rewritten[key] = Rewrite(value, differences);
+                    rewritten[key] = Rewrite(value, differences, rewrites);
                 JsonNode result = rewritten;
                 foreach (var difference in differences)
                 {
                     if (result is JsonObject current && difference.Rewrite(current) is { } replacement)
+                    {
                         result = replacement;
+                        if (rewrites is not null)
+                            rewrites[difference.Name] = rewrites.TryGetValue(difference.Name, out var count) ? count + 1 : 1;
+                    }
                 }
                 return result;
             case JsonArray a:
-                return new JsonArray(a.Select(item => Rewrite(item, differences)).ToArray());
+                return new JsonArray(a.Select(item => Rewrite(item, differences, rewrites)).ToArray());
             default:
                 return node?.DeepClone();
         }

@@ -104,10 +104,43 @@ public class ElmSignatureCheckTest
         var good = $$"""{ "library": { "identifier": { "id": "A", "version": "1.0.0" }, "statements": { "def": [ {{Function("F", Integer)}}, { "name": "X", "expression": {{Call("F", Integer)}} } ] } } }""";
         var bad = $$"""{ "library": { "identifier": { "id": "B", "version": "1.0.0" }, "statements": { "def": [ {{Function("F", Integer)}}, { "name": "X", "expression": {{Call("F", String)}} } ] } } }""";
 
-        var problems = TranslatorCensusTest.SignatureProblems(TranslatorCensusTest.NormalizeAll([("A-1.0.0", good), ("B-1.0.0", bad)]));
+        var checks = TranslatorCensusTest.CheckLibraries(
+            [CensusGateTest.Clean("A-1.0.0", good), CensusGateTest.Clean("B-1.0.0", bad)], _ => []);
 
-        problems.Keys.Should().Equal("B-1.0.0");
-        problems["B-1.0.0"].Should().ContainSingle().Which.Should().StartWith("signature: statements[X].expression: the call to F(String)");
+        checks.Failures.Should().ContainSingle().Which.Id.Should().Be("B-1.0.0");
+        checks.Failures[0].Problems.Should().ContainSingle().Which.Should().StartWith("signature: statements[X].expression: the call to F(String)");
+    }
+
+    [TestMethod]
+    public void An_Include_Without_A_Version_Does_Not_Match_A_Library_Whose_Name_Continues_With_A_Dash()
+    {
+        var included = Library("Common", Function("G", Integer));
+        var other = ElmNormalizer.NormalizeLibraryJson($$"""
+            { "library": { "identifier": { "id": "Common-Extras", "version": "1.0.0" }, "statements": { "def": [ {{Function("G", Integer)}} ] } } }
+            """);
+        var library = Library("L", $$"""{ "name": "X", "expression": {{Call("G", String, "I")}} }""",
+            """ "includes": { "def": [ { "localIdentifier": "I", "path": "Common" } ] }, """);
+        var byId = new Dictionary<string, JsonObject> { ["L-1.0.0"] = library, ["Common-1.0.0"] = included, ["Common-Extras-1.0.0"] = other };
+
+        ElmSignatureCheck.Problems(library, "L-1.0.0", byId)
+            .Should().ContainSingle().Which.Should().EndWith("matches 0 definitions of G in Common-1.0.0");
+    }
+
+    [TestMethod]
+    public void The_Calls_Checked_And_Skipped_Are_Counted()
+    {
+        var includes = """ "includes": { "def": [ { "localIdentifier": "I", "path": "Elsewhere", "version": "1.0.0" } ] }, """;
+        var noSignature = """{ "type": "FunctionRef", "name": "F", "operand": [ { "type": "Null" } ] }""";
+        var library = Library("L", $$"""
+            {{Function("F", Integer)}},
+            { "name": "X", "expression": {{Call("F", Integer)}} },
+            { "name": "Y", "expression": {{noSignature}} },
+            { "name": "Z", "expression": {{Call("G", Integer, "I")}} }
+            """, includes);
+
+        var result = ElmSignatureCheck.Check(library, "L-1.0.0", new Dictionary<string, JsonObject> { ["L-1.0.0"] = library });
+
+        result.Should().BeEquivalentTo(new { Problems = Array.Empty<string>(), Checked = 1, SkippedWithoutSignature = 1, SkippedOutsideCorpus = 1 });
     }
 
     [TestMethod]

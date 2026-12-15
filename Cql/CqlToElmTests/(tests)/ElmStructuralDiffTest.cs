@@ -182,11 +182,32 @@ public class ElmStructuralDiffTest
     [TestMethod]
     public void A_Signature_On_One_Side_Only_Is_Not_A_Divergence()
     {
-        // Each translator writes no signature on the model conversions it inserts itself, such as FHIRHelpers.ToConcept.
+        // The reference writes no signature on the model conversions it inserts itself, such as FHIRHelpers.ToConcept.
         var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
         var withEmptySignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [], "operand": [ {{One}} ] }""";
 
         Compare(Expression(withSignature), Expression(withEmptySignature)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void A_Call_Without_A_Signature_Where_The_Reference_Writes_One_Is_A_Type_Difference()
+    {
+        // Without a signature, the call is not known to bind to the overload the reference names.
+        var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
+        var withoutSignature = $$"""{ "type": "FunctionRef", "name": "F", "operand": [ {{One}} ] }""";
+
+        Compare(Expression(withoutSignature), Expression(withSignature)).Should().ContainSingle().Which.Should().Be(
+            new Divergence(DivergenceKind.TypeDifference, "statements[X].expression.signature", "absent vs (Integer)"));
+    }
+
+    [TestMethod]
+    public void A_Signature_The_Reference_Writes_On_An_Operator_Is_Not_Compared()
+    {
+        // The reference writes signatures on operators too; this translator writes none there.
+        var withSignature = $$"""{ "type": "Add", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" }, { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}}, {{One}} ] }""";
+        var withoutSignature = $$"""{ "type": "Add", "operand": [ {{One}}, {{One}} ] }""";
+
+        Compare(Expression(withoutSignature), Expression(withSignature)).Should().BeEmpty();
     }
 
     [TestMethod]

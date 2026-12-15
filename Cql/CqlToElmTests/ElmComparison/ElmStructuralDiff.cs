@@ -87,6 +87,13 @@ internal static class ElmStructuralDiff
     };
 
     /// <summary>
+    /// Whether a key of <see cref="CompareByDefinition"/> names a statement, rather than another definition or the
+    /// library itself.
+    /// </summary>
+    public static bool IsStatementKey(string key) =>
+        key != LibraryKey && !SectionPrefixes.Values.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal));
+
+    /// <summary>
     /// Lists the differences between the normalized <paramref name="actual"/> and <paramref name="reference"/>
     /// libraries per definition. A statement is keyed by its <see cref="ElmNormalizer.DisplayKey"/> on the reference
     /// side, or on this translator's side for a statement the reference does not have; any other definition by that key
@@ -291,13 +298,16 @@ internal static class ElmStructuralDiff
             if (key == "signature")
             {
                 // The signature gives the types the arguments of a call are converted to, and so which overload is called.
-                // It is compared where both sides write one: the reference writes none on the model conversions it
-                // inserts, and this translator none on its own. A call that already names another function or library
-                // is reported there, so its signature is not compared as well.
+                // It is compared where both sides write one, and a function call without one where the reference writes
+                // one is a difference. A signature on this translator's side only is not: the reference writes none on
+                // the model conversions it inserts. A call that already names another function or library is reported
+                // there, so its signature is not compared as well. The reference also writes signatures on operators,
+                // which this translator does not; only those of function calls are compared.
                 var sameFunction = JsonNode.DeepEquals(actual["name"], reference["name"]) && JsonNode.DeepEquals(actual["libraryName"], reference["libraryName"]);
                 if (sameFunction && actual[key] is { } actualSignature && reference[key] is { } referenceSignature && !JsonNode.DeepEquals(actualSignature, referenceSignature))
-                    divergences.Add(new(DivergenceKind.TypeDifference, childPath,
-                        $"({string.Join(", ", (actualSignature as JsonArray ?? []).Select(TypeText))}) vs ({string.Join(", ", (referenceSignature as JsonArray ?? []).Select(TypeText))})"));
+                    divergences.Add(new(DivergenceKind.TypeDifference, childPath, $"{SignatureText(actualSignature)} vs {SignatureText(referenceSignature)}"));
+                else if (sameFunction && actualType == "FunctionRef" && actual[key] is null && reference[key] is JsonArray { Count: > 0 } onlyReferenceSignature)
+                    divergences.Add(new(DivergenceKind.TypeDifference, childPath, $"absent vs {SignatureText(onlyReferenceSignature)}"));
                 continue;
             }
             if (IsTypeProperty(key))
@@ -388,7 +398,7 @@ internal static class ElmStructuralDiff
             _                           => null,
         };
 
-    private static string? NodeType(JsonObject node) => (string?)node["type"];
+    private static string? NodeType(JsonObject node) => ElmNormalizer.TypeName(node);
 
     private static IEnumerable<string> Keys(JsonObject actual, JsonObject reference) =>
         actual.Select(p => p.Key).Union(reference.Select(p => p.Key)).OrderBy(k => k, StringComparer.Ordinal);
@@ -402,6 +412,9 @@ internal static class ElmStructuralDiff
             JsonArray a                                                                 => $"array of {a.Count}",
             _                                                                           => Value(node),
         };
+
+    private static string SignatureText(JsonNode signature) =>
+        $"({string.Join(", ", (signature as JsonArray ?? []).Select(TypeText))})";
 
     private static string TypeText(JsonNode? node) =>
         node switch

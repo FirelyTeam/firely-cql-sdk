@@ -18,7 +18,7 @@ namespace Hl7.Cql.CqlToElm.Test.ElmComparison;
 /// <list type="bullet">
 /// <item>Source positions, identifiers and annotations (<c>locator</c>, <c>localId</c>, <c>annotation</c>) are
 /// dropped. A <c>signature</c> is kept: it names the overload a call binds to, and the comparison compares it where
-/// both sides write one.</item>
+/// both sides write one, and reports a function call without one where the reference writes one.</item>
 /// <item>A type named as a qualified name (<c>resultTypeName</c>, <c>asType</c>, <c>isType</c>, <c>toType</c>,
 /// <c>operandType</c>, <c>parameterType</c>) becomes the equivalent <c>NamedTypeSpecifier</c> (<c>resultTypeSpecifier</c>, …).</item>
 /// <item>An absent collection, an empty one and an empty <c>def</c> list are the same; an attribute that holds its
@@ -27,6 +27,7 @@ namespace Hl7.Cql.CqlToElm.Test.ElmComparison;
 /// interval's <c>lowClosed</c> and <c>highClosed</c> <c>true</c>, a return clause's <c>distinct</c> <c>true</c> and
 /// an aggregate clause's <c>distinct</c> <c>false</c>.</item>
 /// <item>A type specifier carries no result type of its own: it is its own type.</item>
+/// <item>The deprecated <c>type</c> element of a tuple element is its <c>elementType</c>.</item>
 /// <item>The types of a choice type and the elements of a tuple type are sets, and are sorted.</item>
 /// <item>A <c>Property</c> on an alias, written with <c>scope</c>, is the same as one with an <c>AliasRef</c> source.</item>
 /// <item>An expression definition without a <c>type</c> is an <c>ExpressionDef</c>.</item>
@@ -131,7 +132,7 @@ internal static class ElmNormalizer
         if (section is "usings" or "includes")
             return (string?)d["localIdentifier"] ?? "";
         var name = (string?)d["name"] ?? "";
-        if ((string?)d["type"] != "FunctionDef")
+        if (TypeName(d) != "FunctionDef")
             return name;
         var operandTypes = d["operand"] is JsonArray operands
                                ? operands.Select(o => o?["operandTypeSpecifier"]?.ToJsonString() ?? "?")
@@ -148,7 +149,7 @@ internal static class ElmNormalizer
         if (definition is not JsonObject d)
             return "";
         var name = (string?)d["name"] ?? (string?)d["localIdentifier"] ?? "";
-        if ((string?)d["type"] != "FunctionDef")
+        if (TypeName(d) != "FunctionDef")
             return name;
         var operandTypes = d["operand"] is JsonArray operands
                                ? operands.Select(o => DisplayType(o?["operandTypeSpecifier"]))
@@ -160,7 +161,7 @@ internal static class ElmNormalizer
     /// A normalized type specifier written as in CQL, without the model of its named types.
     /// </summary>
     public static string DisplayType(JsonNode? type) =>
-        (string?)type?["type"] switch
+        TypeName(type) switch
         {
             "NamedTypeSpecifier" => (string?)type!["name"] is { } qualified ? qualified[(qualified.LastIndexOf('}') + 1)..] : "?",
             "ListTypeSpecifier" => $"List<{DisplayType(type!["elementType"])}>",
@@ -189,6 +190,15 @@ internal static class ElmNormalizer
                 continue;
             if (SchemaDefaults.TryGetValue(key, out var schemaDefault) && JsonNode.DeepEquals(value, schemaDefault))
                 continue;
+            // The deprecated TypeSpecifier element 'type' of a tuple element is the same as its 'elementType'; the newer
+            // spelling wins when both are present. A string 'type' names the kind of node and is kept.
+            if (key == "type" && value is JsonObject deprecatedElementType)
+            {
+                if (source["elementType"] is null)
+                    result["elementType"] = Normalize(deprecatedElementType);
+                continue;
+            }
+
             if (QualifiedNameToSpecifier.TryGetValue(key, out var specifierKey))
             {
                 // The specifier is the richer spelling; when both are present the qualified name adds nothing.
@@ -204,23 +214,23 @@ internal static class ElmNormalizer
                 result[key] = normalized;
         }
 
-        if ((string?)result["type"] == "Interval")
+        if (TypeName(result) == "Interval")
         {
             RemoveIfDefault(result, "lowClosed", true);
             RemoveIfDefault(result, "highClosed", true);
         }
 
         // A type specifier is its own type; a result type on it repeats what it already says.
-        if (((string?)result["type"])?.EndsWith("TypeSpecifier", StringComparison.Ordinal) == true)
+        if (TypeName(result)?.EndsWith("TypeSpecifier", StringComparison.Ordinal) == true)
             result.Remove("resultTypeSpecifier");
 
         // The types of a choice and the elements of a tuple type are sets: their order carries no meaning.
-        if ((string?)result["type"] == "ChoiceTypeSpecifier" && result["choice"] is JsonArray choices)
+        if (TypeName(result) == "ChoiceTypeSpecifier" && result["choice"] is JsonArray choices)
             result["choice"] = Sorted(choices, choice => choice?.ToJsonString() ?? "");
-        if ((string?)result["type"] == "TupleTypeSpecifier" && result["element"] is JsonArray elements)
+        if (TypeName(result) == "TupleTypeSpecifier" && result["element"] is JsonArray elements)
             result["element"] = Sorted(elements, element => (string?)element?["name"] ?? "");
 
-        if ((string?)result["type"] == "Property" && result["source"] is null && (string?)result["scope"] is { } scope)
+        if (TypeName(result) == "Property" && result["source"] is null && (string?)result["scope"] is { } scope)
         {
             result.Remove("scope");
             result["source"] = new JsonObject { ["name"] = scope, ["type"] = "AliasRef" };
@@ -228,6 +238,13 @@ internal static class ElmNormalizer
 
         return result;
     }
+
+    /// <summary>
+    /// The kind of an ELM node, its <c>type</c>, when that is a string; <see langword="null"/> otherwise, as for a node
+    /// without one or a tuple element whose deprecated <c>type</c> element holds a type specifier.
+    /// </summary>
+    public static string? TypeName(JsonNode? node) =>
+        node?["type"] is JsonValue value && value.TryGetValue<string>(out var name) ? name : null;
 
     private static void RemoveIfDefault(JsonObject node, string key, bool schemaDefault)
     {
