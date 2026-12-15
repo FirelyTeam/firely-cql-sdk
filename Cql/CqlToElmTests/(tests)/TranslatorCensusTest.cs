@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CqlToElm.Test.ElmComparison;
@@ -53,7 +54,15 @@ public class TranslatorCensusTest
     /// <param name="ReferenceElmDirectory">
     /// The directory holding the reference ELM the Java translator produced for this corpus with these models,
     /// relative to the repository root; <see langword="null"/> when there is none. The ELM of every clean library is
-    /// compared with it structurally, as a report only.
+    /// compared with it structurally. For a corpus that is not counts-only, every statement listed in its known-parity
+    /// file must match its reference; for a counts-only corpus the comparison is a report.
+    /// </param>
+    /// <param name="ReferenceTranslatorVersion">
+    /// The version of the Java translator that produced the reference ELM, as its <c>CqlToElmInfo</c> annotation
+    /// records it, for a corpus that gates parity. A reference file produced by another version, or with other options
+    /// than <see cref="ReferenceTranslatorOptions"/> and <see cref="ReferenceSignatureLevel"/>, fails the test, since the
+    /// known-parity file describes this reference. A run that gates parity without it fails the test too, since its
+    /// reference would then not be checked.
     /// </param>
     public sealed record CensusCorpus(
         string Name,
@@ -61,7 +70,8 @@ public class TranslatorCensusTest
         CqlModel[] Models,
         bool CountsOnly = false,
         bool InconclusiveWhenAbsent = false,
-        string? ReferenceElmDirectory = null)
+        string? ReferenceElmDirectory = null,
+        string? ReferenceTranslatorVersion = null)
     {
         /// <summary>
         /// The committed baseline file name for this run.
@@ -73,6 +83,16 @@ public class TranslatorCensusTest
         /// </summary>
         public string CompileBaselineFileName => CountsOnly ? $"{Name}.compile-counts.txt" : $"{Name}.known-compile.txt";
 
+        /// <summary>
+        /// Whether the statements listed in <see cref="ParityBaselineFileName"/> must match the reference ELM.
+        /// </summary>
+        public bool GatesParity => ReferenceElmDirectory is not null && !CountsOnly;
+
+        /// <summary>
+        /// The committed file listing, per statement, the definitions whose ELM matches the reference ELM.
+        /// </summary>
+        public string ParityBaselineFileName => $"{Name}.known-parity.txt";
+
         /// <inheritdoc />
         public override string ToString() => Name;
     }
@@ -81,18 +101,28 @@ public class TranslatorCensusTest
     private static readonly CqlModel[] QiCore600 = [CqlModel.QICore600, CqlModel.USCore610];
 
     /// <summary>
+    /// The options every reference ELM was produced with, as its <c>CqlToElmInfo</c> annotation records them.
+    /// </summary>
+    private const string ReferenceTranslatorOptions = "EnableLocators,EnableResultTypes";
+
+    /// <summary>
+    /// The signature level every reference ELM was produced with, as its <c>CqlToElmInfo</c> annotation records it.
+    /// </summary>
+    private const string ReferenceSignatureLevel = "All";
+
+    /// <summary>
     /// All census runs. Corpora that need QICore are run both without and with the QICore and US Core model infos.
     /// The reference ELM of a corpus is compared only with the run whose models it was produced with; the authoring
     /// corpus has no reference ELM.
     /// </summary>
     public static IEnumerable<object[]> Corpora()
     {
-        yield return [new CensusCorpus("demo", "Cql/CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/Demo/Elm")];
-        yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "Cql/CoreTests/Input/ELM/HL7")];
+        yield return [new CensusCorpus("demo", "Cql/CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/Demo/Elm", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "Cql/CoreTests/Input/ELM/HL7", ReferenceTranslatorVersion: "5.0.0")];
         yield return [new CensusCorpus("authoring", "Cql/CqlToElmTests/Input/Census/authoring", [])];
         yield return [new CensusCorpus("authoring-qicore-4.1.1", "Cql/CqlToElmTests/Input/Census/authoring", QiCore411)];
         yield return [new CensusCorpus("dqm-qicore-2025", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", [])];
-        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm")];
+        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm", ReferenceTranslatorVersion: "5.0.0")];
         yield return [new CensusCorpus("hedis-2025", "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql", [], CountsOnly: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm")];
     }
 
@@ -188,9 +218,13 @@ public class TranslatorCensusTest
                             ? $"{corpus.Name}: the ELM checks threw {elmCheckError.GetType().Name}."
                             : $"{corpus.Name}: the ELM checks threw {elmCheckError}");
 
-        // The structural comparison with the reference ELM is a report only; the independent checkers are a gate.
-        if (elmCheck!.FailedLibraries > 0)
-            Assert.Fail($"{corpus.Name}: the ELM of {elmCheck.FailedLibraries} of {elmCheck.CheckedLibraries} clean libraries does not read back as written or is not valid against the ELM schema. See {elmCheck.ReportFileName} for details.");
+        // The independent checkers are a gate, and so is the structural comparison, per statement.
+        var parityBaselinePath = Path.Combine(AppContext.BaseDirectory, "Input", "Census", corpus.ParityBaselineFileName);
+        var parityBaseline = corpus.GatesParity && File.Exists(parityBaselinePath) ? ReadParityBaselineLines(parityBaselinePath).ToList() : null;
+        var gateFailures = ElmGateFailures(corpus, elmCheck!.Comparison, elmCheck.CheckFailures, elmCheck.CheckedLibraries, parityBaseline);
+        if (gateFailures.Count > 0)
+            Assert.Fail(string.Join(Environment.NewLine, gateFailures) + Environment.NewLine
+                        + $"See {elmCheck.ReportFileName} for details; candidate baselines are in {outputDirectory}.");
 
         if (compileError is not null)
             Assert.Fail(corpus.CountsOnly
@@ -204,6 +238,115 @@ public class TranslatorCensusTest
             CompareCompileCounts(corpus, compile!.Counts, compileBaselinePath);
         else
             CompareKnownCompile(corpus, compile!.Results, compileBaselinePath);
+    }
+
+    /// <summary>
+    /// The failures of the ELM gate of one run, each a message; none when it passes. The gate fails when the ELM of a
+    /// clean library fails an independent checker (it does not read back as written, cannot be normalized, is not valid
+    /// against the ELM schema, or has a call whose signature names no single definition). For a run that gates parity it
+    /// also fails when the run does not say which translator its reference ELM must come from, when the reference ELM
+    /// came from another translator or other options, when the known-parity file is missing, when a statement it lists
+    /// no longer matches its reference ELM or is no longer compared, and when a matching statement is not listed.
+    /// </summary>
+    /// <param name="corpus">The run.</param>
+    /// <param name="comparison">The comparison with the reference ELM, when the run has reference ELM.</param>
+    /// <param name="checkFailures">The independent checkers' findings, per library (see <see cref="CheckLibraries"/>).</param>
+    /// <param name="checkedLibraries">The number of clean libraries whose ELM was checked.</param>
+    /// <param name="parityBaseline">The lines of the run's known-parity file (see <see cref="ReadParityBaselineLines"/>),
+    /// or <see langword="null"/> when it has none.</param>
+    internal static IReadOnlyList<string> ElmGateFailures(CensusCorpus corpus, ReferenceComparison? comparison,
+        IReadOnlyList<CheckFailure> checkFailures, int checkedLibraries, IReadOnlyList<string>? parityBaseline)
+    {
+        var failures = new List<string>();
+        if (corpus.GatesParity && corpus.ReferenceTranslatorVersion is null)
+            failures.Add($"Census run '{corpus.Name}' gates parity, so it must set {nameof(CensusCorpus.ReferenceTranslatorVersion)}.");
+
+        // A counts-only corpus is licensed content: its failure names no library.
+        var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
+        if (failedLibraries > 0)
+            failures.Add($"{corpus.Name}: the ELM of {failedLibraries} of {checkedLibraries} clean libraries does not read back as written, cannot be normalized, is not valid against the ELM schema, or has a call whose signature names no single definition.");
+
+        if (!corpus.GatesParity || comparison is null)
+            return failures;
+
+        // The known-parity file describes the reference ELM as it is: a regenerated reference makes it meaningless.
+        if (comparison.OracleMismatches.Count > 0)
+            failures.Add($"{corpus.Name}: the reference ELM was regenerated; refresh {corpus.ParityBaselineFileName} and the expected translator in TranslatorCensusTest on purpose."
+                         + string.Concat(comparison.OracleMismatches.Select(m => Environment.NewLine + "  " + m)));
+
+        if (parityBaseline is null)
+        {
+            failures.Add($"{corpus.Name}: baseline file '{corpus.ParityBaselineFileName}' is missing from Input/Census. Copy the candidate the test wrote next to its report there.");
+            return failures;
+        }
+
+        var outcome = CheckParity(parityBaseline, comparison.ByStatement, comparison.ComparisonErrors);
+        if (outcome.Failures.Count > 0)
+            failures.Add($"{corpus.Name}: statements listed in {corpus.ParityBaselineFileName} no longer match their reference ELM."
+                         + string.Concat(outcome.Failures.Select(f => Environment.NewLine + "  " + f)));
+        if (outcome.Promoted > 0)
+            failures.Add($"{corpus.Name}: {outcome.Promoted} definitions now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}. Copy the candidate {corpus.ParityBaselineFileName} the test wrote next to its report into Input/Census.");
+        return failures;
+    }
+
+    /// <summary>
+    /// The outcome of checking a known-parity file against a comparison.
+    /// </summary>
+    /// <param name="Failures">A line per listed statement that does not match, or is not compared, saying why.</param>
+    /// <param name="Promoted">The number of matching statements that are not listed; these fail the gate too, so that the
+    /// file stays exact.</param>
+    internal sealed record ParityOutcome(IReadOnlyList<string> Failures, int Promoted);
+
+    /// <summary>
+    /// Checks the statements listed in a known-parity file against the divergences per statement of a comparison: a
+    /// listed statement must be compared and match. A statement of a library whose comparison threw is reported with
+    /// the exception.
+    /// </summary>
+    /// <param name="listed">The keys the known-parity file lists.</param>
+    /// <param name="byStatement">The divergences per statement, keyed as in the file.</param>
+    /// <param name="comparisonErrors">The libraries whose comparison threw, with the exception.</param>
+    internal static ParityOutcome CheckParity(
+        IEnumerable<string> listed,
+        IReadOnlyDictionary<string, IReadOnlyList<Divergence>> byStatement,
+        IReadOnlyDictionary<string, string> comparisonErrors)
+    {
+        var expected = new HashSet<string>(listed, StringComparer.Ordinal);
+        var failures = new List<string>();
+        foreach (var key in expected.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            if (byStatement.TryGetValue(key, out var divergences))
+            {
+                if (divergences.Count > 0)
+                    failures.Add($"{key}: {divergences[0]}{(divergences.Count > 1 ? $" (and {divergences.Count - 1} more)" : "")}");
+            }
+            else if (comparisonErrors.TryGetValue(key.Split('|')[0], out var error))
+            {
+                failures.Add($"{key}: the comparison of its library threw {error}");
+            }
+            else
+            {
+                failures.Add($"{key}: not compared (the library does not translate cleanly, has no reference ELM, or the statement is gone)");
+            }
+        }
+
+        return new ParityOutcome(failures, byStatement.Count(p => p.Value.Count == 0 && !expected.Contains(p.Key)));
+    }
+
+    private static string BuildKnownParityFile(CensusCorpus corpus, ReferenceComparison comparison)
+    {
+        var file = new StringBuilder();
+        file.AppendLine($"# Statements of the libraries in {corpus.RelativeDirectory} whose .NET-translated ELM matches the reference ELM");
+        file.AppendLine($"# in {corpus.ReferenceElmDirectory} after normalization, one per line as <library>|<definition>. A statement is named as the");
+        file.AppendLine("# reference names it, a function with its operand types; any other definition after its section, as in parameter:<name>;");
+        file.AppendLine($"# <library>|{ElmStructuralDiff.LibraryKey} covers the attributes of the library itself.");
+        if (corpus.Models.Length > 0)
+            file.AppendLine($"# With models {string.Join(", ", corpus.Models)}.");
+        file.AppendLine("# Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a");
+        file.AppendLine("# matching statement that is not listed.");
+        file.AppendLine("# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.");
+        foreach (var key in comparison.ByStatement.Where(p => p.Value.Count == 0).Select(p => p.Key))
+            file.AppendLine(key);
+        return file.ToString();
     }
 
     /// <summary>
@@ -292,7 +435,7 @@ public class TranslatorCensusTest
 
     private static string WithDanglingExpressionRef(string elmJson)
     {
-        var document = System.Text.Json.Nodes.JsonNode.Parse(elmJson, documentOptions: ElmNormalizer.DocumentOptions)!;
+        var document = JsonNode.Parse(elmJson, documentOptions: ElmNormalizer.DocumentOptions)!;
         var y = document["library"]!["statements"]!["def"]!.AsArray().Single(d => (string?)d!["name"] == "Y")!;
         y["expression"]!["name"] = "Missing";
         return document.ToJsonString();
@@ -361,6 +504,14 @@ public class TranslatorCensusTest
             .Select(line => line.Trim())
             .Where(line => line.Length > 0 && !line.StartsWith('#'));
 
+    /// <summary>
+    /// Reads the keys of a known-parity file: its non-blank lines that do not start with <c>#</c>, as they are, since a
+    /// definition name may begin or end with white space. <see cref="File.ReadLines(string)"/> already removes the line
+    /// endings, a carriage return included.
+    /// </summary>
+    internal static IEnumerable<string> ReadParityBaselineLines(string path) =>
+        File.ReadLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'));
+
     #region Translation
 
     /// <summary>
@@ -391,7 +542,7 @@ public class TranslatorCensusTest
     /// <param name="CrashLocation">For a crash, the first stack frame inside the translator, if any.</param>
     /// <param name="ElmJson">The emitted ELM as JSON, for every library that did not crash and could be written.</param>
     /// <param name="ElmWriteError">The exception writing the ELM as JSON threw, for a library that could not be written.</param>
-    private sealed record LibraryResult(
+    internal sealed record LibraryResult(
         string Id,
         Outcome Outcome,
         IReadOnlyList<string> Details,
@@ -541,14 +692,38 @@ public class TranslatorCensusTest
     /// The outcome of the ELM checks of one corpus.
     /// </summary>
     /// <param name="CheckedLibraries">The number of clean libraries whose ELM was checked.</param>
-    /// <param name="FailedLibraries">The number of those whose ELM failed a check.</param>
+    /// <param name="CheckFailures">The independent checkers' findings, per library that has any.</param>
     /// <param name="ReportFileName">The name of the report file the details are in.</param>
-    private sealed record ElmCheckSummary(int CheckedLibraries, int FailedLibraries, string ReportFileName);
+    /// <param name="Comparison">The comparison with the reference ELM, when the corpus has reference ELM.</param>
+    private sealed record ElmCheckSummary(int CheckedLibraries, IReadOnlyList<CheckFailure> CheckFailures, string ReportFileName,
+        ReferenceComparison? Comparison);
 
     /// <summary>
     /// The independent checkers' findings for one library.
     /// </summary>
-    private sealed record CheckFailure(string Id, Outcome Outcome, IReadOnlyList<string> Problems);
+    internal sealed record CheckFailure(string Id, Outcome Outcome, IReadOnlyList<string> Problems);
+
+    /// <summary>
+    /// The number of function calls in the clean libraries of a corpus whose signature <see cref="ElmSignatureCheck"/>
+    /// checked, and of those it skipped, by why.
+    /// </summary>
+    /// <param name="Checked">The calls whose signature was checked.</param>
+    /// <param name="SkippedWithoutSignature">The calls without a signature.</param>
+    /// <param name="SkippedOutsideCorpus">The calls with a signature into a library that is not in the corpus.</param>
+    internal readonly record struct SignatureCounts(int Checked, int SkippedWithoutSignature, int SkippedOutsideCorpus)
+    {
+        /// <inheritdoc />
+        public override string ToString() =>
+            $"{Checked} checked, {SkippedWithoutSignature} skipped without a signature, {SkippedOutsideCorpus} skipped calling a library outside the corpus";
+    }
+
+    /// <summary>
+    /// The independent checkers' findings for the libraries of a corpus.
+    /// </summary>
+    /// <param name="Failures">The findings, per library that has any, in the order of the results.</param>
+    /// <param name="NormalizedById">The normalized ELM of each library that could be normalized, by its identifier.</param>
+    /// <param name="Signatures">How many calls in the clean libraries the signature check checked and skipped.</param>
+    internal sealed record LibraryChecks(IReadOnlyList<CheckFailure> Failures, IReadOnlyDictionary<string, JsonObject> NormalizedById, SignatureCounts Signatures);
 
     private static ElmOutputCheckers? _elmOutputCheckers;
 
@@ -566,29 +741,24 @@ public class TranslatorCensusTest
     private ElmCheckSummary CheckElm(CensusCorpus corpus, DirectoryInfo repositoryRoot, IReadOnlyList<LibraryResult> results, string outputDirectory)
     {
         var checkers = _elmOutputCheckers ??= new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema"));
-
-        var checkFailures = new List<CheckFailure>();
-        foreach (var result in results.Where(r => r.Outcome != Outcome.Crash))
-        {
-            IReadOnlyList<string> problems = result.ElmJson is { } json ? checkers.Check(json) : [$"writer: {result.ElmWriteError}"];
-            if (problems.Count > 0)
-                checkFailures.Add(new CheckFailure(result.Id, result.Outcome, problems));
-        }
+        var checks = CheckLibraries(results, checkers.Check);
 
         var checkedLibraries = results.Count(r => r.Outcome == Outcome.Clean);
-        var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
+        var failedLibraries = checks.Failures.Count(f => f.Outcome == Outcome.Clean);
 
         var comparison = corpus.ReferenceElmDirectory is { } referenceDirectory
-                             ? CompareWithReference(results, new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
+                             ? CompareWithReference(corpus, results, checks.NormalizedById,
+                                 IndexReferenceElm(new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
+                                     .ToDictionary(p => p.Key, p => (Func<string>)(() => File.ReadAllText(p.Value.FullName)), StringComparer.Ordinal))
                              : null;
 
         var reportFileName = $"{corpus.Name}.elm-report.txt";
         var reportPath = Path.Combine(outputDirectory, reportFileName);
-        File.WriteAllText(reportPath, BuildElmReport(corpus, checkedLibraries, checkFailures, comparison));
+        File.WriteAllText(reportPath, BuildElmReport(corpus, checkedLibraries, checks.Failures, checks.Signatures, comparison));
         if (corpus.CountsOnly)
         {
             var countsPath = Path.Combine(outputDirectory, $"{corpus.Name}.elm-counts.txt");
-            File.WriteAllText(countsPath, BuildElmCounts(corpus, checkedLibraries, failedLibraries, checkFailures.Count - failedLibraries, comparison));
+            File.WriteAllText(countsPath, BuildElmCounts(corpus, checkedLibraries, failedLibraries, checks.Failures.Count - failedLibraries, checks.Signatures, comparison));
             TestContext.AddResultFile(countsPath);
         }
         else
@@ -597,9 +767,81 @@ public class TranslatorCensusTest
         }
 
         TestContext.WriteLine($"ELM report: {reportPath}");
+        TestContext.WriteLine($"{corpus.Name}: signatures of function calls in clean libraries: {checks.Signatures}");
         if (comparison is not null)
             TestContext.WriteLine($"{corpus.Name}: {comparison.Summary}");
-        return new ElmCheckSummary(checkedLibraries, failedLibraries, reportFileName);
+        if (corpus.GatesParity && comparison is not null)
+        {
+            var parityCandidatePath = Path.Combine(outputDirectory, corpus.ParityBaselineFileName);
+            File.WriteAllText(parityCandidatePath, BuildKnownParityFile(corpus, comparison));
+            TestContext.AddResultFile(parityCandidatePath);
+            TestContext.WriteLine($"Candidate parity baseline: {parityCandidatePath}");
+        }
+
+        return new ElmCheckSummary(checkedLibraries, checks.Failures, reportFileName, comparison);
+    }
+
+    /// <summary>
+    /// Runs the independent checkers on the ELM of every library that did not crash: <paramref name="check"/> on its
+    /// JSON, normalization, and the signature check, which follows calls into the corpus's other libraries and so needs
+    /// all of them. A library whose ELM could not be written, or cannot be normalized, is reported, never left out.
+    /// </summary>
+    /// <param name="results">The translation results of the corpus.</param>
+    /// <param name="check">The checkers that need no other library: the problems they find in the ELM JSON of one library.</param>
+    internal static LibraryChecks CheckLibraries(IReadOnlyList<LibraryResult> results, Func<string, IReadOnlyList<string>> check)
+    {
+        var (normalizedById, normalizeErrors) = NormalizeAll(results.Where(r => r.Outcome != Outcome.Crash && r.ElmJson is not null).Select(r => (r.Id, r.ElmJson!)));
+        var clean = results.Where(r => r.Outcome == Outcome.Clean).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+
+        var signatureProblems = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var signatures = new SignatureCounts();
+        foreach (var (id, library) in normalizedById)
+        {
+            var result = ElmSignatureCheck.Check(library, id, normalizedById);
+            if (result.Problems.Count > 0)
+                signatureProblems[id] = result.Problems.Select(problem => $"signature: {problem}").ToList();
+            if (clean.Contains(id))
+                signatures = new SignatureCounts(signatures.Checked + result.Checked,
+                    signatures.SkippedWithoutSignature + result.SkippedWithoutSignature,
+                    signatures.SkippedOutsideCorpus + result.SkippedOutsideCorpus);
+        }
+
+        var failures = new List<CheckFailure>();
+        foreach (var result in results.Where(r => r.Outcome != Outcome.Crash))
+        {
+            IReadOnlyList<string> problems = result.ElmJson is { } json ? check(json) : [$"writer: {result.ElmWriteError}"];
+            if (normalizeErrors.TryGetValue(result.Id, out var normalizeError))
+                problems = [.. problems, $"normalize: {normalizeError}"];
+            if (signatureProblems.TryGetValue(result.Id, out var libraryProblems))
+                problems = [.. problems, .. libraryProblems];
+            if (problems.Count > 0)
+                failures.Add(new CheckFailure(result.Id, result.Outcome, problems));
+        }
+
+        return new LibraryChecks(failures, normalizedById, signatures);
+    }
+
+    /// <summary>
+    /// The normalized ELM of each library that can be normalized, by its identifier, and the exception for each library
+    /// that cannot, which <see cref="CheckLibraries"/> reports as a check failure of that library.
+    /// </summary>
+    internal static (IReadOnlyDictionary<string, JsonObject> Normalized, IReadOnlyDictionary<string, string> Errors) NormalizeAll(IEnumerable<(string Id, string ElmJson)> libraries)
+    {
+        var normalizedById = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (id, json) in libraries)
+        {
+            try
+            {
+                normalizedById[id] = ElmNormalizer.NormalizeLibraryJson(json);
+            }
+            catch (Exception e)
+            {
+                errors[id] = $"{e.GetType().Name}: {e.Message}";
+            }
+        }
+
+        return (normalizedById, errors);
     }
 
     /// <summary>
@@ -610,33 +852,100 @@ public class TranslatorCensusTest
     /// <param name="NotCompared">The libraries that are not compared because they did not translate cleanly, or
     /// because their ELM could not be written.</param>
     /// <param name="ComparisonErrors">The clean libraries whose comparison threw, with the exception.</param>
-    private sealed record ReferenceComparison(
+    /// <param name="ByStatement">The divergences of each compared library per statement, keyed as in the
+    /// known-parity file (see <see cref="ParityKey"/>), with an entry for every definition.</param>
+    /// <param name="OracleMismatches">The reference files that the expected Java translator did not produce with the
+    /// expected options, with what their <c>CqlToElmInfo</c> annotation records instead.</param>
+    /// <param name="Rewrites">For each compared library, the number of nodes each known difference rewrote, by its name:
+    /// in this translator's ELM and in the reference ELM.</param>
+    internal sealed record ReferenceComparison(
         IReadOnlyDictionary<string, IReadOnlyList<Divergence>> Divergences,
         IReadOnlyList<string> NoReference,
         int NotCompared,
-        IReadOnlyDictionary<string, string> ComparisonErrors)
+        IReadOnlyDictionary<string, string> ComparisonErrors,
+        IReadOnlyDictionary<string, IReadOnlyList<Divergence>> ByStatement,
+        IReadOnlyList<string> OracleMismatches,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, (int Actual, int Reference)>> Rewrites)
     {
+        public int MatchingStatements => ByStatement.Count(p => p.Value.Count == 0);
+
+        /// <summary>
+        /// The keys of <see cref="ByStatement"/> that name a statement, not another definition or the library itself.
+        /// </summary>
+        private IEnumerable<KeyValuePair<string, IReadOnlyList<Divergence>>> Statements =>
+            ByStatement.Where(p => ElmStructuralDiff.IsStatementKey(p.Key[(p.Key.IndexOf('|') + 1)..]));
+
         public int Total(DivergenceKind kind) => Divergences.Values.Sum(list => list.Count(d => d.Kind == kind));
 
         public int IdenticalLibraries => Divergences.Values.Count(list => list.Count == 0);
+
+        /// <summary>
+        /// The number of nodes a known difference rewrote in all compared libraries: in this translator's ELM and in
+        /// the reference ELM.
+        /// </summary>
+        public (int Actual, int Reference) TotalRewrites(string difference) =>
+            (Rewrites.Values.Sum(r => r.GetValueOrDefault(difference).Actual), Rewrites.Values.Sum(r => r.GetValueOrDefault(difference).Reference));
 
         public string Summary =>
             $"{Divergences.Count} libraries compared with the reference ELM, {IdenticalLibraries} identical, "
             + $"{Divergences.Values.Sum(list => list.Count)} divergences ("
             + string.Join(", ", Enum.GetValues<DivergenceKind>().Select(kind => $"{kind} {Total(kind)}"))
             + $"); {NoReference.Count} without reference ELM, {NotCompared} not clean or not written, "
-            + $"{ComparisonErrors.Count} failed to compare";
+            + $"{ComparisonErrors.Count} failed to compare; {Statements.Count(p => p.Value.Count == 0)} of {Statements.Count()} statements "
+            + $"and {MatchingStatements} of {ByStatement.Count} definitions match";
     }
 
-    private static ReferenceComparison CompareWithReference(IReadOnlyList<LibraryResult> results, DirectoryInfo referenceDirectory)
+    /// <summary>
+    /// The key of a definition in a known-parity file: the library and the definition as
+    /// <see cref="ElmStructuralDiff.CompareByDefinition"/> names it: a statement as the reference names it
+    /// (<see cref="ElmNormalizer.DisplayKey"/>), any other definition after its section, or
+    /// <see cref="ElmStructuralDiff.LibraryKey"/> for the attributes of the library itself.
+    /// </summary>
+    private static string ParityKey(string libraryId, string statement) => $"{libraryId}|{statement}";
+
+    /// <summary>
+    /// Adds the divergences per definition of one library to those of the corpus, keyed by <see cref="ParityKey"/>.
+    /// Two definitions can share a key; their divergences are merged, so a divergence is never lost.
+    /// </summary>
+    internal static void AddByStatement(IDictionary<string, IReadOnlyList<Divergence>> byStatement, string libraryId,
+        IReadOnlyDictionary<string, IReadOnlyList<Divergence>> perStatement)
     {
-        var references = IndexReferenceElm(referenceDirectory);
+        foreach (var (statement, statementDivergences) in perStatement)
+        {
+            var key = ParityKey(libraryId, statement);
+            byStatement[key] = byStatement.TryGetValue(key, out var earlier) ? [.. earlier, .. statementDivergences] : statementDivergences;
+        }
+    }
+
+    /// <summary>
+    /// Compares the ELM of every clean library of a corpus with its reference ELM, after normalizing both and rewriting
+    /// the known differences on both sides.
+    /// </summary>
+    /// <param name="corpus">The run.</param>
+    /// <param name="results">The translation results of the corpus.</param>
+    /// <param name="normalizedById">The normalized ELM of the libraries (see <see cref="CheckLibraries"/>).</param>
+    /// <param name="references">The reference ELM JSON of each library that has any, by library identifier, read on demand.</param>
+    internal static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results,
+        IReadOnlyDictionary<string, JsonObject> normalizedById, IReadOnlyDictionary<string, Func<string>> references)
+    {
         var divergences = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
+        var byStatement = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
+        var rewrites = new SortedDictionary<string, IReadOnlyDictionary<string, (int Actual, int Reference)>>(StringComparer.Ordinal);
         var noReference = new List<string>();
         var errors = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var oracleMismatches = new List<string>();
+        foreach (var (id, read) in references.OrderBy(r => r.Key, StringComparer.Ordinal))
+        {
+            if (corpus.ReferenceTranslatorVersion is null)
+                break;
+            var info = ReferenceTranslatorInfo(read());
+            if (info != (corpus.ReferenceTranslatorVersion, ReferenceTranslatorOptions, ReferenceSignatureLevel))
+                oracleMismatches.Add($"{id}: translator {info.Version ?? "?"}, options {info.Options ?? "?"}, signatures {info.SignatureLevel ?? "?"}");
+        }
+
         foreach (var result in results.Where(r => r.Outcome == Outcome.Clean && r.ElmJson is not null))
         {
-            if (!references.TryGetValue(result.Id, out var referenceFile))
+            if (!references.TryGetValue(result.Id, out var readReference))
             {
                 noReference.Add(result.Id);
                 continue;
@@ -644,18 +953,36 @@ public class TranslatorCensusTest
 
             try
             {
-                var actual = ElmNormalizer.NormalizeLibraryJson(result.ElmJson!);
-                var reference = ElmNormalizer.NormalizeLibraryJson(File.ReadAllText(referenceFile.FullName));
-                divergences.Add(result.Id, ElmStructuralDiff.Compare(actual, reference));
+                // The known differences are shapes that mean the same: both sides are rewritten into one of them.
+                var actualRewrites = new Dictionary<string, int>(StringComparer.Ordinal);
+                var referenceRewrites = new Dictionary<string, int>(StringComparer.Ordinal);
+                var actual = KnownDifferences.Apply(normalizedById.TryGetValue(result.Id, out var normalized) ? normalized : ElmNormalizer.NormalizeLibraryJson(result.ElmJson!), rewrites: actualRewrites);
+                var reference = KnownDifferences.Apply(ElmNormalizer.NormalizeLibraryJson(readReference()), rewrites: referenceRewrites);
+                var perStatement = ElmStructuralDiff.CompareByDefinition(actual, reference);
+                divergences.Add(result.Id, perStatement.Values.SelectMany(d => d).ToList());
+                AddByStatement(byStatement, result.Id, perStatement);
+                rewrites.Add(result.Id, actualRewrites.Keys.Union(referenceRewrites.Keys)
+                                                      .ToDictionary(name => name, name => (actualRewrites.GetValueOrDefault(name), referenceRewrites.GetValueOrDefault(name)), StringComparer.Ordinal));
             }
             catch (Exception e)
             {
-                // The comparison is a report: one library it cannot compare must not stop the census.
+                // A library that cannot be compared is reported; its statements are absent, so a listed one fails.
                 errors.Add(result.Id, $"{e.GetType().Name}: {e.Message}");
             }
         }
 
-        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors);
+        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors, byStatement, oracleMismatches, rewrites);
+    }
+
+    /// <summary>
+    /// The translator version, options and signature level that the <c>CqlToElmInfo</c> annotation of a reference ELM
+    /// file records, each <see langword="null"/> when it records none.
+    /// </summary>
+    private static (string? Version, string? Options, string? SignatureLevel) ReferenceTranslatorInfo(string json)
+    {
+        var annotations = JsonNode.Parse(json, documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["annotation"] as JsonArray;
+        var info = annotations?.FirstOrDefault(a => ElmNormalizer.TypeName(a) == "CqlToElmInfo");
+        return ((string?)info?["translatorVersion"], (string?)info?["translatorOptions"], (string?)info?["signatureLevel"]);
     }
 
     /// <summary>
@@ -672,10 +999,10 @@ public class TranslatorCensusTest
             string id;
             try
             {
-                var identifier = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file.FullName), documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["identifier"];
-                if (identifier?["id"] is not System.Text.Json.Nodes.JsonValue nameValue || !nameValue.TryGetValue<string>(out var name))
+                var identifier = JsonNode.Parse(File.ReadAllText(file.FullName), documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["identifier"];
+                if (identifier?["id"] is not JsonValue nameValue || !nameValue.TryGetValue<string>(out var name))
                     continue;
-                var version = identifier["version"] is System.Text.Json.Nodes.JsonValue versionValue && versionValue.TryGetValue<string>(out var v) ? v : null;
+                var version = identifier["version"] is JsonValue versionValue && versionValue.TryGetValue<string>(out var v) ? v : null;
                 id = CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(name, version).ToString();
             }
             catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException or FormatException or InvalidOperationException)
@@ -694,7 +1021,7 @@ public class TranslatorCensusTest
     /// </summary>
     private const int MaxListedDivergences = 100;
 
-    private static string BuildElmReport(CensusCorpus corpus, int checkedLibraries, List<CheckFailure> checkFailures, ReferenceComparison? comparison)
+    private static string BuildElmReport(CensusCorpus corpus, int checkedLibraries, IReadOnlyList<CheckFailure> checkFailures, SignatureCounts signatures, ReferenceComparison? comparison)
     {
         var report = new StringBuilder();
         report.AppendLine($"# ELM checks: {corpus.Name}");
@@ -702,16 +1029,17 @@ public class TranslatorCensusTest
         report.AppendLine($"Reference ELM: {corpus.ReferenceElmDirectory ?? "(none)"}");
         report.AppendLine();
 
-        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema)");
+        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema, signatures naming one definition)");
         var clean = checkFailures.Where(f => f.Outcome == Outcome.Clean).ToList();
         var withErrors = checkFailures.Where(f => f.Outcome != Outcome.Clean).ToList();
         report.AppendLine($"Clean libraries checked: {checkedLibraries}, failed: {clean.Count}");
         AppendCheckFailures(report, clean);
         report.AppendLine($"Libraries with translation errors that fail a check (reported, not failing the test): {withErrors.Count}");
         AppendCheckFailures(report, withErrors);
+        report.AppendLine($"Signatures of function calls in clean libraries: {signatures}");
 
         report.AppendLine();
-        report.AppendLine("## Structural comparison with the reference ELM (a report, not a gate)");
+        report.AppendLine("## Structural comparison with the reference ELM (gated per definition by the known-parity file, where the run has one)");
         if (comparison is null)
         {
             report.AppendLine("This corpus has no reference ELM.");
@@ -735,6 +1063,17 @@ public class TranslatorCensusTest
                                   .ThenBy(x => x.Key, StringComparer.Ordinal);
         foreach (var (key, libraries, occurrences) in histogram)
             report.AppendLine(CultureInfo.InvariantCulture, $"{libraries,5} {occurrences,6}  {key}");
+        report.AppendLine();
+
+        report.AppendLine("### Known differences rewritten (library: known difference, nodes rewritten in this translator's ELM / in the reference ELM)");
+        foreach (var difference in KnownDifferences.All)
+        {
+            var (actualTotal, referenceTotal) = comparison.TotalRewrites(difference.Name);
+            report.AppendLine(CultureInfo.InvariantCulture, $"All libraries: {difference.Name} {actualTotal} / {referenceTotal}");
+        }
+
+        foreach (var (id, libraryRewrites) in comparison.Rewrites.Where(r => r.Value.Count > 0))
+            report.AppendLine($"{id}: {string.Join(", ", libraryRewrites.OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => $"{r.Key} {r.Value.Actual} / {r.Value.Reference}"))}");
         report.AppendLine();
 
         report.AppendLine("### Libraries");
@@ -791,13 +1130,16 @@ public class TranslatorCensusTest
     /// <summary>
     /// The counts of the ELM checks of a counts-only corpus: no library names, definition names or literals.
     /// </summary>
-    private static string BuildElmCounts(CensusCorpus corpus, int checkedLibraries, int failedLibraries, int failedLibrariesWithErrors, ReferenceComparison? comparison)
+    private static string BuildElmCounts(CensusCorpus corpus, int checkedLibraries, int failedLibraries, int failedLibrariesWithErrors, SignatureCounts signatures, ReferenceComparison? comparison)
     {
         var file = new StringBuilder();
         file.AppendLine($"# ELM check counts for {corpus.RelativeDirectory}; only counts, because the corpus is licensed content.");
         file.AppendLine(CultureInfo.InvariantCulture, $"checkedClean={checkedLibraries}");
         file.AppendLine(CultureInfo.InvariantCulture, $"checkFailuresClean={failedLibraries}");
         file.AppendLine(CultureInfo.InvariantCulture, $"checkFailuresWithErrors={failedLibrariesWithErrors}");
+        file.AppendLine(CultureInfo.InvariantCulture, $"signaturesChecked={signatures.Checked}");
+        file.AppendLine(CultureInfo.InvariantCulture, $"signaturesSkippedWithoutSignature={signatures.SkippedWithoutSignature}");
+        file.AppendLine(CultureInfo.InvariantCulture, $"signaturesSkippedOutsideCorpus={signatures.SkippedOutsideCorpus}");
         if (comparison is null)
             return file.ToString();
         file.AppendLine(CultureInfo.InvariantCulture, $"compared={comparison.Divergences.Count}");
@@ -807,6 +1149,12 @@ public class TranslatorCensusTest
         file.AppendLine(CultureInfo.InvariantCulture, $"comparisonErrors={comparison.ComparisonErrors.Count}");
         foreach (var kind in Enum.GetValues<DivergenceKind>())
             file.AppendLine(CultureInfo.InvariantCulture, $"{kind}={comparison.Total(kind)}");
+        foreach (var difference in KnownDifferences.All)
+        {
+            var (actualTotal, referenceTotal) = comparison.TotalRewrites(difference.Name);
+            file.AppendLine(CultureInfo.InvariantCulture, $"rewritten{difference.Name}Actual={actualTotal}");
+            file.AppendLine(CultureInfo.InvariantCulture, $"rewritten{difference.Name}Reference={referenceTotal}");
+        }
         return file.ToString();
     }
 

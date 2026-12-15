@@ -111,6 +111,106 @@ public class ElmStructuralDiffTest
     }
 
     [TestMethod]
+    public void A_Function_Whose_Operand_Types_Differ_Is_Compared_With_Its_Counterpart()
+    {
+        // The only function F with one operand on each side: it is compared, and differs in its operand type.
+        var divergences = Compare(
+            Function("F", Integer),
+            Function("F", Decimal));
+
+        divergences.Should().ContainSingle().Which.Kind.Should().Be(DivergenceKind.TypeDifference);
+        divergences[0].Path.Should().StartWith("statements[F(Decimal)]");
+    }
+
+    [TestMethod]
+    public void Overloads_That_Cannot_Be_Told_Apart_By_Their_Number_Of_Operands_Are_Not_Paired()
+    {
+        // Two overloads of F with one operand on each side, none with the same types: which pairs with which is not
+        // known, so they are missing and extra rather than compared.
+        var divergences = Compare(
+            Functions(("F", Integer), ("F", "{urn:hl7-org:elm-types:r1}String")),
+            Functions(("F", Decimal), ("F", "{urn:hl7-org:elm-types:r1}Boolean")));
+
+        divergences.Select(d => d.Kind).Should().BeEquivalentTo([DivergenceKind.ExtraNode, DivergenceKind.ExtraNode, DivergenceKind.MissingNode, DivergenceKind.MissingNode]);
+    }
+
+    [TestMethod]
+    public void Divergences_Are_Listed_Per_Statement_With_An_Entry_For_Every_Statement()
+    {
+        var byDefinition = ElmStructuralDiff.CompareByDefinition(
+            ElmNormalizer.NormalizeLibraryJson($$"""{ "library": { "identifier": { "id": "L" }, "statements": { "def": [ { "name": "A", "expression": {{One}} }, { "name": "B", "expression": {{One}} } ] } } }"""),
+            ElmNormalizer.NormalizeLibraryJson($$"""{ "library": { "identifier": { "id": "M" }, "statements": { "def": [ { "name": "A", "expression": {{One}} }, { "name": "B", "expression": {{Two}} } ] } } }"""));
+
+        byDefinition.Keys.Should().BeEquivalentTo([ElmStructuralDiff.LibraryKey, "A", "B"]);
+        byDefinition["A"].Should().BeEmpty();
+        byDefinition["B"].Should().ContainSingle().Which.Kind.Should().Be(DivergenceKind.ValueDifference);
+        byDefinition[ElmStructuralDiff.LibraryKey].Should().ContainSingle().Which.Path.Should().Be("identifier.id");
+    }
+
+    [TestMethod]
+    public void A_Function_Is_Named_With_Its_Operand_Types_Without_Their_Model()
+    {
+        var function = System.Text.Json.Nodes.JsonNode.Parse($$"""
+            { "type": "FunctionDef", "name": "isActive", "operand": [ { "name": "c", "operandTypeSpecifier": { "type": "ChoiceTypeSpecifier", "choice": [
+              { "type": "NamedTypeSpecifier", "name": "{http://hl7.org/fhir}Condition" },
+              { "type": "ListTypeSpecifier", "elementType": { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } } ] } } ] }
+            """);
+
+        ElmNormalizer.DisplayKey(function).Should().Be("isActive(Choice<Condition, List<Integer>>)");
+    }
+
+    [TestMethod]
+    public void A_Different_Signature_Is_A_Type_Difference()
+    {
+        // The signature names the overload a call binds to.
+        var call = (string type) => $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{type}}" } ], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(call(Integer)), Expression(call(Decimal))).Should().ContainSingle().Which.Should().Be(
+            new Divergence(DivergenceKind.TypeDifference, "statements[X].expression.signature", "(Integer) vs (Decimal)"));
+    }
+
+    [TestMethod]
+    public void The_Signature_Of_A_Call_To_Another_Function_Is_Not_Reported_Again()
+    {
+        // The name already differs; the signature of a call to another function says nothing more.
+        var call = (string name, string type) => $$"""{ "type": "FunctionRef", "name": "{{name}}", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{type}}" } ], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(call("F", Integer)), Expression(call("G", Decimal))).Should().ContainSingle()
+            .Which.Path.Should().Be("statements[X].expression.name");
+    }
+
+    [TestMethod]
+    public void A_Signature_On_One_Side_Only_Is_Not_A_Divergence()
+    {
+        // The reference writes no signature on the model conversions it inserts itself, such as FHIRHelpers.ToConcept.
+        var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
+        var withEmptySignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [], "operand": [ {{One}} ] }""";
+
+        Compare(Expression(withSignature), Expression(withEmptySignature)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void A_Call_Without_A_Signature_Where_The_Reference_Writes_One_Is_A_Type_Difference()
+    {
+        // Without a signature, the call is not known to bind to the overload the reference names.
+        var withSignature = $$"""{ "type": "FunctionRef", "name": "F", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}} ] }""";
+        var withoutSignature = $$"""{ "type": "FunctionRef", "name": "F", "operand": [ {{One}} ] }""";
+
+        Compare(Expression(withoutSignature), Expression(withSignature)).Should().ContainSingle().Which.Should().Be(
+            new Divergence(DivergenceKind.TypeDifference, "statements[X].expression.signature", "absent vs (Integer)"));
+    }
+
+    [TestMethod]
+    public void A_Signature_The_Reference_Writes_On_An_Operator_Is_Not_Compared()
+    {
+        // The reference writes signatures on operators too; this translator writes none there.
+        var withSignature = $$"""{ "type": "Add", "signature": [ { "type": "NamedTypeSpecifier", "name": "{{Integer}}" }, { "type": "NamedTypeSpecifier", "name": "{{Integer}}" } ], "operand": [ {{One}}, {{One}} ] }""";
+        var withoutSignature = $$"""{ "type": "Add", "operand": [ {{One}}, {{One}} ] }""";
+
+        Compare(Expression(withoutSignature), Expression(withSignature)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Definitions_Are_Matched_By_Name_Not_Position()
     {
         Compare(
@@ -282,6 +382,11 @@ public class ElmStructuralDiffTest
 
     private static string Expression(string expression) =>
         $$"""{ "statements": { "def": [ { "name": "X", "expression": {{expression}} } ] } }""";
+
+    private static string Function(string name, string operandType) => Functions((name, operandType));
+
+    private static string Functions(params (string Name, string OperandType)[] functions) =>
+        $$"""{ "statements": { "def": [ {{string.Join(", ", functions.Select(f => $$"""{ "type": "FunctionDef", "name": "{{f.Name}}", "operand": [ { "name": "x", "operandType": "{{f.OperandType}}" } ], "expression": { "type": "Null" } }"""))}} ] } }""";
 
     private static List<Divergence> Compare(string actual, string reference) =>
         ElmStructuralDiff.Compare(

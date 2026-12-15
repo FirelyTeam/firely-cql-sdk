@@ -51,7 +51,8 @@ internal sealed record Divergence(DivergenceKind Kind, string Path, string Detai
 
 /// <summary>
 /// Compares two normalized ELM libraries (see <see cref="ElmNormalizer"/>) and lists where their structure differs.
-/// Definitions are matched by <see cref="ElmNormalizer.DefinitionKey"/>, all other arrays by position.
+/// Definitions are matched by <see cref="ElmNormalizer.DefinitionKey"/>, and a function left over by its name and
+/// number of operands; all other arrays by position.
 /// A node of a different kind is reported once and not descended into, so one difference does not cascade into
 /// its subtree. A conversion that only one side has is reported once, and the comparison continues with its operand.
 /// </summary>
@@ -67,28 +68,101 @@ internal static class ElmStructuralDiff
     /// Lists the differences between the normalized <paramref name="actual"/> library, emitted by this translator,
     /// and the normalized <paramref name="reference"/> library.
     /// </summary>
-    public static IReadOnlyList<Divergence> Compare(JsonObject actual, JsonObject reference)
+    public static IReadOnlyList<Divergence> Compare(JsonObject actual, JsonObject reference) =>
+        CompareByDefinition(actual, reference).Values.SelectMany(divergences => divergences).ToList();
+
+    /// <summary>
+    /// The key under which <see cref="CompareByDefinition"/> lists the divergences outside the library's definitions:
+    /// its identifier and the other attributes of the library itself.
+    /// </summary>
+    public const string LibraryKey = "(library)";
+
+    /// <summary>
+    /// The prefix of the key of a definition outside the statements, by its section: <c>parameter:Measurement Period</c>.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> SectionPrefixes = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        var divergences = new List<Divergence>();
+        ["usings"] = "using:", ["includes"] = "include:", ["parameters"] = "parameter:", ["codeSystems"] = "codesystem:",
+        ["valueSets"] = "valueset:", ["codes"] = "code:", ["concepts"] = "concept:", ["contexts"] = "context:",
+    };
+
+    /// <summary>
+    /// Whether a key of <see cref="CompareByDefinition"/> names a statement, rather than another definition or the
+    /// library itself.
+    /// </summary>
+    public static bool IsStatementKey(string key) =>
+        key != LibraryKey && !SectionPrefixes.Values.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Lists the differences between the normalized <paramref name="actual"/> and <paramref name="reference"/>
+    /// libraries per definition. A statement is keyed by its <see cref="ElmNormalizer.DisplayKey"/> on the reference
+    /// side, or on this translator's side for a statement the reference does not have; any other definition by that key
+    /// after the prefix of its section, such as <c>parameter:Measurement Period</c>. Everything else is listed under
+    /// <see cref="LibraryKey"/>. Every definition of either side has an entry, an empty one when it matches.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<Divergence>> CompareByDefinition(JsonObject actual, JsonObject reference)
+    {
+        var byDefinition = new SortedDictionary<string, List<Divergence>>(StringComparer.Ordinal) { [LibraryKey] = [] };
         foreach (var key in Keys(actual, reference))
         {
             if (ElmNormalizer.DefinitionSections.Contains(key))
-                CompareDefinitions(key, actual[key]?["def"] as JsonArray, reference[key]?["def"] as JsonArray, divergences);
+            {
+                var prefix = SectionPrefixes.GetValueOrDefault(key, "");
+                foreach (var (definition, divergences) in CompareDefinitions(key, actual[key]?["def"] as JsonArray, reference[key]?["def"] as JsonArray))
+                {
+                    if (!byDefinition.TryGetValue(prefix + definition, out var list))
+                        byDefinition[prefix + definition] = list = [];
+                    list.AddRange(divergences);
+                }
+            }
             else
-                CompareNodes(actual[key], reference[key], key, divergences);
+            {
+                CompareNodes(actual[key], reference[key], key, byDefinition[LibraryKey]);
+            }
         }
 
-        return divergences;
+        return byDefinition.ToDictionary(p => p.Key, p => (IReadOnlyList<Divergence>)p.Value, StringComparer.Ordinal);
     }
 
-    private static void CompareDefinitions(string section, JsonArray? actual, JsonArray? reference, List<Divergence> divergences)
+    /// <summary>
+    /// Pairs the definitions of a section and compares each pair, returning the divergences per definition. A
+    /// definition is paired with the one of the same <see cref="ElmNormalizer.DefinitionKey"/> on the other side. A
+    /// function left over is then paired with the one function of the same name and number of operands left on the
+    /// other side, when there is exactly one on each side: its operand types differ, and it is compared rather than
+    /// reported as missing on one side and extra on the other.
+    /// </summary>
+    private static IEnumerable<(string Definition, List<Divergence> Divergences)> CompareDefinitions(string section, JsonArray? actual, JsonArray? reference)
     {
         var actualByKey = ByKey(section, actual);
         var referenceByKey = ByKey(section, reference);
-        foreach (var key in actualByKey.Keys.Union(referenceByKey.Keys).OrderBy(k => k, StringComparer.Ordinal))
+
+        var pairs = new List<(JsonNode? Actual, JsonNode? Reference)>();
+        foreach (var key in referenceByKey.Keys.Where(actualByKey.ContainsKey).ToList())
         {
-            var path = $"{section}[{key}]";
-            switch (actualByKey.GetValueOrDefault(key), referenceByKey.GetValueOrDefault(key))
+            pairs.Add((actualByKey[key], referenceByKey[key]));
+            actualByKey.Remove(key);
+            referenceByKey.Remove(key);
+        }
+
+        foreach (var group in referenceByKey.Values.Where(IsFunction).GroupBy(SignatureShape, StringComparer.Ordinal).ToList())
+        {
+            var candidates = actualByKey.Where(p => IsFunction(p.Value) && SignatureShape(p.Value) == group.Key).ToList();
+            if (group.Count() != 1 || candidates.Count != 1)
+                continue;
+            pairs.Add((candidates[0].Value, group.Single()));
+            actualByKey.Remove(candidates[0].Key);
+            referenceByKey.Remove(referenceByKey.Single(p => ReferenceEquals(p.Value, group.Single())).Key);
+        }
+
+        pairs.AddRange(referenceByKey.Values.Select(r => ((JsonNode?)null, (JsonNode?)r)));
+        pairs.AddRange(actualByKey.Values.Select(a => ((JsonNode?)a, (JsonNode?)null)));
+
+        foreach (var (a, r) in pairs)
+        {
+            var definition = ElmNormalizer.DisplayKey(r ?? a);
+            var path = $"{section}[{definition}]";
+            var divergences = new List<Divergence>();
+            switch (a, r)
             {
                 case (null, { } missing):
                     divergences.Add(new(DivergenceKind.MissingNode, path, $"absent vs {Describe(missing)}"));
@@ -96,11 +170,17 @@ internal static class ElmStructuralDiff
                 case ({ } extra, null):
                     divergences.Add(new(DivergenceKind.ExtraNode, path, $"{Describe(extra)} vs absent"));
                     break;
-                case ({ } a, { } r):
-                    CompareNodes(a, r, path, divergences);
+                case ({ } both, { } other):
+                    CompareNodes(both, other, path, divergences);
                     break;
             }
+            yield return (definition, divergences);
         }
+
+        static bool IsFunction(JsonNode definition) => (string?)definition["type"] == "FunctionDef";
+
+        static string SignatureShape(JsonNode function) =>
+            $"{(string?)function["name"]}/{(function["operand"] as JsonArray)?.Count ?? 0}";
     }
 
     private static Dictionary<string, JsonNode> ByKey(string section, JsonArray? definitions)
@@ -215,6 +295,21 @@ internal static class ElmStructuralDiff
             if (key == "type")
                 continue;
             var childPath = $"{path}.{key}";
+            if (key == "signature")
+            {
+                // The signature gives the types the arguments of a call are converted to, and so which overload is called.
+                // It is compared where both sides write one, and a function call without one where the reference writes
+                // one is a difference. A signature on this translator's side only is not: the reference writes none on
+                // the model conversions it inserts. A call that already names another function or library is reported
+                // there, so its signature is not compared as well. The reference also writes signatures on operators,
+                // which this translator does not; only those of function calls are compared.
+                var sameFunction = JsonNode.DeepEquals(actual["name"], reference["name"]) && JsonNode.DeepEquals(actual["libraryName"], reference["libraryName"]);
+                if (sameFunction && actual[key] is { } actualSignature && reference[key] is { } referenceSignature && !JsonNode.DeepEquals(actualSignature, referenceSignature))
+                    divergences.Add(new(DivergenceKind.TypeDifference, childPath, $"{SignatureText(actualSignature)} vs {SignatureText(referenceSignature)}"));
+                else if (sameFunction && actualType == "FunctionRef" && actual[key] is null && reference[key] is JsonArray { Count: > 0 } onlyReferenceSignature)
+                    divergences.Add(new(DivergenceKind.TypeDifference, childPath, $"absent vs {SignatureText(onlyReferenceSignature)}"));
+                continue;
+            }
             if (IsTypeProperty(key))
             {
                 var at = actual[key];
@@ -303,7 +398,7 @@ internal static class ElmStructuralDiff
             _                           => null,
         };
 
-    private static string? NodeType(JsonObject node) => (string?)node["type"];
+    private static string? NodeType(JsonObject node) => ElmNormalizer.TypeName(node);
 
     private static IEnumerable<string> Keys(JsonObject actual, JsonObject reference) =>
         actual.Select(p => p.Key).Union(reference.Select(p => p.Key)).OrderBy(k => k, StringComparer.Ordinal);
@@ -317,6 +412,9 @@ internal static class ElmStructuralDiff
             JsonArray a                                                                 => $"array of {a.Count}",
             _                                                                           => Value(node),
         };
+
+    private static string SignatureText(JsonNode signature) =>
+        $"({string.Join(", ", (signature as JsonArray ?? []).Select(TypeText))})";
 
     private static string TypeText(JsonNode? node) =>
         node switch
