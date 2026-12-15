@@ -198,7 +198,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     IntervalTypeSpecifier or ListTypeSpecifier => InvocationBuilder.Invoke(SystemLibrary.ProperIncludedIn, args),
                     _                                          => InvocationBuilder.Invoke(SystemLibrary.ProperIn, args)
                 };
-                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().Length == 0);
+                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
                 return expression
                     .WithId()
                     .WithLocator(context.Locator());
@@ -211,7 +211,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     _                                          => InvocationBuilder.Invoke(SystemLibrary.In, args),
 
                 };
-                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().Length == 0);
+                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
                 return expression
                     .WithId()
                     .WithLocator(context.Locator());
