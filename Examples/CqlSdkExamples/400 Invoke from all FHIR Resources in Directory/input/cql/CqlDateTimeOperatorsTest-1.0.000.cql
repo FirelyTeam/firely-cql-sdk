@@ -314,7 +314,7 @@ define "Uncertainty tests.DurationInWeeks3": weeks between @2012-03-10T06:05:09 
 
 define "Uncertainty tests.TimeDurationBetweenHour": hours between @T20:26:15.555 and @T23:25:15.555
 
-define "Uncertainty tests.TimeDurationBetweenHourDiffPrecision": hours between @T06Z and @T07:00:00Z
+define "Uncertainty tests.TimeDurationBetweenHourDiffPrecision": hours between @T06 and @T07:00:00
 
 define "Uncertainty tests.TimeDurationBetweenMinute": minutes between @T23:20:16.555 and @T23:25:15.555
 

@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Diagnostics;
 using Hl7.Cql.CqlToElm;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Packaging.Toolkit;
@@ -19,6 +18,12 @@ partial class Program
 {
     void PackageCqlElmCSharpAndDllFromDirsSaveFhirResourcesToDir()
     {
+        // The C#, assemblies and debug symbols are the ones example 220 builds from the same ELM.
+        // Run it first when its output is not there yet.
+        var example220Output = Path.Combine(InitialCurrentDirectory, "220 Load ELM from dir, Save C#,DLL,PDB to dir", "output");
+        if (!File.Exists(Path.Combine(example220Output, "dll", "DevDays-2025.0.0.dll")))
+            LoadElmFromDirSaveCSharpDllAndPdbToDir();
+
         SetCurrentDirectory(Path.Combine(InitialCurrentDirectory, "230 Package CQL+ELM+C#+DLL from dirs, Save FHIR Resources to dir"));
 
         var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
@@ -27,9 +32,9 @@ partial class Program
         // Add artefacts from directories
         var cqlDirectory = new DirectoryInfo("input/cql");
         var elmDirectory = new DirectoryInfo("input/elm");
-        var csDirectory = new DirectoryInfo("input/cs");
-        var dllDirectory = new DirectoryInfo("input/dll");
-        var pdbDirectory = new DirectoryInfo("input/pdb");
+        var csDirectory = new DirectoryInfo(Path.Combine(example220Output, "cs"));
+        var dllDirectory = new DirectoryInfo(Path.Combine(example220Output, "dll"));
+        var pdbDirectory = new DirectoryInfo(Path.Combine(example220Output, "pdb"));
         var fhirDirectory = new DirectoryInfo("output/fhir");
 
         var inputs =
@@ -61,7 +66,7 @@ partial class Program
         packagingToolkit.SaveFhirResourcesToDirectory(fhirDirectory);
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
     }
 }
 

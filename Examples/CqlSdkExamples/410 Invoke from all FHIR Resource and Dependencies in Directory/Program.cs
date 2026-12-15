@@ -58,7 +58,7 @@ partial class Program
         packagingToolkit.SaveFhirResourcesToDirectory(new DirectoryInfo("output/fhir"));
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
 
         // Load the packaged resources
         var libraryIdentifier = CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion("BCSEHEDISMY2022", "1.0.0");
