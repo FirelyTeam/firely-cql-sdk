@@ -70,13 +70,13 @@ CQL source files
 ELM JSON files
       │  (ElmToolingEnabled=true → PackagerCLI)
       ▼
-C# source files + FHIR Library resources
+C# source files (+ FHIR resources, when an output directory is set)
       │  (standard dotnet build → Roslyn)
       ▼
-.NET assembly (embedded in FHIR Library binary attachment)
+.NET assembly (also embedded in each FHIR Library, when those are written)
 ```
 
-Stage 3 is always active: the C# files are committed to the repository (`Measures.dqm-content-qicore-2025/CSharp/`), and the assembly is built by the normal MSBuild compilation step. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C# + FHIR) requires the PackagerCLI binary.
+Stage 3 is always active: the C# files are committed to the repository (`Measures.dqm-content-qicore-2025/CSharp/`), and the assembly is built by the normal MSBuild compilation step. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C#, plus FHIR resources only when a project sets `ResourcesDirectory`, `LibrariesDirectory` or `MeasuresDirectory`; `Measures.dqm-content-qicore-2025` sets none) requires the PackagerCLI binary.
 
 ## 4. Build Scripts and Tooling
 

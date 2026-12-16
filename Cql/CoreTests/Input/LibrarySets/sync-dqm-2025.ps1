@@ -8,6 +8,8 @@ This script:
      Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025 and applies the documented patches
   2. compiles the CQL to ELM with the Java reference compiler
 #>
+[CmdletBinding()]
+param()
 
 # -----------------------------
 # CONFIGURATION
