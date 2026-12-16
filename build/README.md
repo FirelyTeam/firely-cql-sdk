@@ -30,7 +30,6 @@ Reusable Azure Pipelines template that implements an optimized build-once, test-
 
 **Build Stage** (single job):
 - Installs the .NET 10 SDK
-- Caches Java dependencies (Maven) to avoid redundant downloads
 - Restores NuGet packages and builds the entire solution once
 - Packages NuGet packages
 - Signs the NuGet packages using Azure Trusted Signing (conditionally - only on release tags)
@@ -82,7 +81,6 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
 
 **Key Benefits of This Architecture**:
 - **Single build** - Solution is built exactly once, not duplicated across jobs
-- **Java dependency caching** - Maven dependencies cached to avoid redundant downloads
 - **Conditional signing** - Packages signed only on release tags (not on PR or branch builds), saving ~12 minutes on those builds
 - **Optimized SDK installation** - Each test job only installs the .NET version it needs
 - **Maximum test parallelization** - All test jobs start simultaneously after build completes
@@ -164,7 +162,6 @@ The `build-test-sign.yml` template creates a two-stage pipeline optimized for ef
 
 **Build Stage** (single job):
 - Installs the .NET 10 SDK
-- Caches Java dependencies using `Cache@2` task with `tools/CqlTooling/pom.xml` as cache key
 - Restores NuGet packages
 - Builds entire solution targeting net10.0
 - Packages NuGet packages with proper version suffix
@@ -221,7 +218,6 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 ### Benefits
 
 - ✅ **Single Build**: Solution built once, artifacts shared with test jobs
-- ✅ **Java Dependency Caching**: Maven dependencies cached to avoid redundant downloads across builds
 - ✅ **Conditional Signing**: Packages signed only on release tags (~12 min saved on other builds)
 - ✅ **Optimized SDK Installation**: Each test job installs only the .NET version it needs
 - ✅ **Maximum Test Parallelization**: The test jobs execute simultaneously after build
@@ -263,7 +259,6 @@ The pipeline executes in two stages:
 
 **Build Stage** (single job):
 - ✅ Builds the solution once
-- ✅ Caches Java dependencies (Maven)
 - ✅ Packages NuGet packages
 - ✅ Signs the packages conditionally (release tags only)
 - ✅ Publishes build artifacts
@@ -299,12 +294,6 @@ All test jobs must succeed before deployment stages run. This ensures:
 - **Solution**: Signing only runs on release tags (`refs/tags/v*`)
   - Check the `shouldSign` parameter in azure-pipelines.yml
   - PR and branch builds intentionally skip signing to save time
-
-**Issue**: Java dependencies downloading on every build
-- **Solution**: The pipeline uses `Cache@2` task to cache Maven dependencies
-  - Cache key is based on `tools/CqlTooling/pom.xml`
-  - If pom.xml changes, cache is invalidated and dependencies are re-downloaded
-  - Check cache hit/miss in the "Cache Java dependencies" step output
 
 **Issue**: NuGet pack fails with "PackageVersion string specified 'build-YYYYMMDD-N' is invalid"
 - **Solution**: Use `buildProperties: VersionSuffix=...` instead of `versioningScheme: byEnvVar`
