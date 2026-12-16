@@ -10,7 +10,6 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 - [5.2. Cross-Platform Compatibility](#52-cross-platform-compatibility)
 - [5.3. Code Generation Version Management](#53-code-generation-version-management)
 - [5.4. Generating ELM Files from CQL](#54-generating-elm-files-from-cql)
-- [5.5. Running Integration Runner Benchmarks](#55-running-integration-runner-benchmarks)
 
 ## 5.1. General Build Requirements
 
@@ -87,16 +86,14 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.3.2.5 **Regenerate checked-in generated code, but commit only real changes**: The version is embedded in every checked-in `*.g.cs` file via `GeneratedCodeAttribute` (e.g., `CoreTests/CSharp`, Demo library sets). Regenerate these libraries as part of the same pull request, then revert (`git checkout`) every file whose sole difference is that version header, committing only the files whose content actually changed. Checked-in generated files therefore carry a mix of versions, which is intentional: the version is an internal marker, the invoker toolkit accepts any version within its supported range (see 5.3.2.3), and the golden tests normalize it away before comparing. This keeps the pull request diff reviewable instead of burying one real change in dozens of one-line header updates. The exception is a bump that moves the invoker's minimum supported version past the version in a checked-in file's header — in practice a major bump with a new invoker (see 5.3.2.4). The invoker reads each library type's `GeneratedCodeAttribute` and skips a library outside its range, so such a file is committed with its new header even when nothing else changed. Put those header-only changes in a commit of their own, separate from the content changes, so the content diff stays reviewable
 
-5.3.2.6 **Regenerate the integration runner's vendored resources too**: `Demo/Measures.dqm-content-qicore-2025` writes library resources into the `Firely.Cql.Sdk.Integration.Runner` submodule (`IntegrationRunner/Resources/libraries/*.json`). Those JSON files embed the **compiled assembly the integration runner actually executes**, so a version bump that skips them leaves the MADiE run exercising the old generator and the submodule's `passed.jsonl` describing behavior that is no longer in `develop`. Regenerate them in the same pull request with `dotnet build Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj -c Release /p:ElmToolingEnabled=true` — build `Cql/PackagerCLI` in the same configuration first, because the `GenerateCSharp` target silently skips when the packager executable is missing — then re-run the integration suite, refresh `passed.jsonl` only when the run is complete and has no unexplained regressions, and bump the submodule pointer in `firely-cql-sdk` and link the runner PR from this PR's description; follow [write-pr-description](../../.claude/skills/write-pr-description/SKILL.md) for details. If a complete trustworthy run is blocked, preserve the existing `passed.jsonl` baseline and track the blocker in an issue instead of normalizing coverage loss by replacing the baseline. Unlike the `*.g.cs` header churn described in 5.3.2.5, these resources are committed wholesale, since the embedded assembly changes in every one of them
+5.3.2.6 **Examples**:
+5.3.2.6.1 Adding `CqlFunctionParameterAttribute` → Minor version increment (3.0.0.0 → 3.1.0.0)
 
-5.3.2.7 **Examples**:
-5.3.2.7.1 Adding `CqlFunctionParameterAttribute` → Minor version increment (3.0.0.0 → 3.1.0.0)
+      5.3.2.6.2 Changing method signatures → Major version increment (3.0.0.0 → 4.0.0.0)
 
-      5.3.2.7.2 Changing method signatures → Major version increment (3.0.0.0 → 4.0.0.0)
+      5.3.2.6.3 Fixing identifier normalization → Patch version increment (3.0.0.0 → 3.0.1.0)
 
-      5.3.2.7.3 Fixing identifier normalization → Patch version increment (3.0.0.0 → 3.0.1.0)
-
-      5.3.2.7.4 Binder emits a different `ICqlOperators` method for the same CQL (e.g., `CoalesceValueTypes<T>` → `Coalesce<T>`) → Patch version increment (5.1.0.0 → 5.1.1.0)
+      5.3.2.6.4 Binder emits a different `ICqlOperators` method for the same CQL (e.g., `CoalesceValueTypes<T>` → `Coalesce<T>`) → Patch version increment (5.1.0.0 → 5.1.1.0)
 
 5.3.3 **Drop the legacy generator tool name at the next version bump**: Generated library types carry `[GeneratedCode("Hl7.Cql.CodeGeneration.NET", …)]` (`LibrarySetCSharpCodeGenerator.GeneratorToolName`). Generator versions up to 6.0.3.0 wrote `.NET Code Generation` instead (`LegacyGeneratorToolName`), and the invocation toolkit (`CqlLibraryTypeRule`) and the golden-test normalization accept both names. At the first generator version bump that raises `MinSupportedGeneratorToolVersion` above 6.0.3.0, remove the legacy name: the constant, its acceptance in `CqlLibraryTypeRule`, its alternative in `CSharpGenerationGoldenTests.NormalizeGeneratedCodeAttribute`, and its tests in `CqlAssemblyInfoReaderTests`. While 6.0.x stays supported, keep the legacy name: without it the toolkit stops recognizing those libraries, and reports that only at Debug level. The test `LegacyGeneratorToolName_IsStillWrittenByASupportedGeneratorVersion` fails once the minimum passes 6.0.3.0.
 
@@ -104,8 +101,3 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.4.1 Follow the shared procedure in [generate-elm-from-cql](../../.claude/skills/generate-elm-from-cql/SKILL.md) to regenerate ELM JSON after adding or changing CQL input files (e.g. in `Cql/CoreTests/Input/ELM/HL7`).
 
-## 5.5. Running Integration Runner Benchmarks
-
-5.5.1 Follow the shared procedure in [run-integration-benchmarks](../../.claude/skills/run-integration-benchmarks/SKILL.md) to run the `Firely.Cql.Sdk.Integration.Runner` submodule's BenchmarkDotNet project, append a new dated file to its `IntegrationRunner.Benchmarks/baselines/` folder, and compare against the most recent prior baseline.
-
-5.5.2 Compare medians, not means, and scope the run to match the baseline being compared against — a full unfiltered run spans 1000+ cases and can take hours.

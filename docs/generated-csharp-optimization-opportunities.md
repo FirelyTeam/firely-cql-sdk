@@ -6,9 +6,8 @@ type of every node — makes a class of optimizations straightforward that the o
 could not attempt. This catalogue is evidence-based: each item points at real generated code
 from the golden corpus.
 
-Ground rule: **measure first**. The BenchmarkDotNet integration runner
-([FirelyTeam/Firely.Cql.Sdk.Integration.Runner#97](https://github.com/FirelyTeam/Firely.Cql.Sdk.Integration.Runner/issues/97)) should get a
-baseline per corpus before and after each class lands, and every class needs semantic tests
+Ground rule: **measure first**. Each class gets a BenchmarkDotNet baseline
+([Cql/Benchmarks](../Cql/Benchmarks/)) before and after it lands, and every class needs semantic tests
 (CQL three-valued logic and overflow/precision rules are where "obvious" native lowerings go
 wrong).
 

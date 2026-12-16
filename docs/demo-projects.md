@@ -39,7 +39,7 @@ tools/CqlTooling/
 └── Java-Dependencies-Clean.ps1/sh  # Removes downloaded JARs
 ```
 
-`Measures.dqm-content-qicore-2025` writes its C# into its own `CSharp/` folder, and its FHIR `Library` and `Measure` resources into the integration runner submodule (`submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/`), which runs them.
+`Measures.dqm-content-qicore-2025` writes its C# into its own `CSharp/` folder. It sets no FHIR output directory, so it writes no `Library` or `Measure` resources.
 
 Source CQL and pre-generated ELM files live outside the Demo projects, under `Cql/CoreTests/Input/LibrarySets/`:
 
@@ -70,13 +70,13 @@ CQL source files
 ELM JSON files
       │  (ElmToolingEnabled=true → PackagerCLI)
       ▼
-C# source files + FHIR Library resources
+C# source files (+ FHIR resources, when an output directory is set)
       │  (standard dotnet build → Roslyn)
       ▼
-.NET assembly (embedded in FHIR Library binary attachment)
+.NET assembly (also embedded in each FHIR Library, when those are written)
 ```
 
-Stage 3 is always active: the C# files are committed to the repository (`Measures.dqm-content-qicore-2025/CSharp/`), and the assembly is built by the normal MSBuild compilation step. The FHIR resources stage 2 writes go to the integration runner submodule, not to this repository. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C# + FHIR) requires the PackagerCLI binary.
+Stage 3 is always active: the C# files are committed to the repository (`Measures.dqm-content-qicore-2025/CSharp/`), and the assembly is built by the normal MSBuild compilation step. Stage 1 (CQL → ELM) requires Java and Maven, and stage 2 (ELM → C#, plus FHIR resources only when a project sets `ResourcesDirectory`, `LibrariesDirectory` or `MeasuresDirectory`; `Measures.dqm-content-qicore-2025` sets none) requires the PackagerCLI binary.
 
 ## 4. Build Scripts and Tooling
 
@@ -107,8 +107,6 @@ A measure project (here `Measures.dqm-content-qicore-2025`) follows this pattern
   <CqlDirectory>$(LibrarySetRoot)/Cql</CqlDirectory>
   <ElmDirectory>$(LibrarySetRoot)/Elm</ElmDirectory>
   <CSharpDirectory>$(MSBuildProjectDirectory)/CSharp</CSharpDirectory>
-  <LibrariesDirectory>$(CqlSolutionDir)/submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/libraries</LibrariesDirectory>
-  <MeasuresDirectory>$(CqlSolutionDir)/submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/Resources/measures</MeasuresDirectory>
 </PropertyGroup>
 
 <!-- 3. Import tooling targets LAST -->
