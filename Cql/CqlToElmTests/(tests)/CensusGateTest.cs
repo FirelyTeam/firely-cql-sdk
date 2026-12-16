@@ -155,11 +155,84 @@ public class CensusGateTest
     }
 
     [TestMethod]
-    public void A_Counts_Only_Failure_Names_No_Library()
+    public void A_Confidential_Failure_Names_No_Library()
     {
         var checks = CheckLibraries([Clean("Licensed-1.0.0", """{ "notALibrary": {} }""")], _ => []);
 
-        ElmGateFailures(new CensusCorpus("licensed", "cql", [], CountsOnly: true), null, checks.Failures, 1, null).Should().ContainSingle()
+        ElmGateFailures(new CensusCorpus("licensed", "cql", [], Confidential: true), null, checks.Failures, 1, null).Should().ContainSingle()
             .Which.Should().NotContain("Licensed");
+    }
+
+    private static readonly CensusCorpus Confidential = new("licensed", "cql", [], Confidential: true);
+    private static readonly CensusCorpus Public = new("public", "cql", []);
+
+    private static IReadOnlyList<LibraryResult> TranslationResults() =>
+    [
+        new("Secret-1.0.0", Outcome.Errors, ["Secret message"], 0),
+        new("Hidden-1.0.0", Outcome.Clean, [], 0),
+    ];
+
+    private static IReadOnlyList<CompileResult> CompileResults() =>
+    [
+        new("Secret-1.0.0", CompileOutcome.Failed, "Secret detail"),
+        new("Hidden-1.0.0", CompileOutcome.Compiled),
+    ];
+
+    [TestMethod]
+    public void A_Confidential_Known_Pass_Check_Names_No_Library()
+    {
+        var check = KnownPassCheck(Confidential, TranslationResults(), ["Secret-1.0.0"], "local-report.txt");
+
+        check.Failure.Should().Contain("1 libraries").And.Contain("local-report.txt").And.NotContain("Secret");
+        check.Warnings.Should().ContainSingle().Which.Should().Contain("1 libraries").And.NotContain("Hidden");
+    }
+
+    [TestMethod]
+    public void A_Public_Known_Pass_Check_Names_The_Libraries()
+    {
+        var check = KnownPassCheck(Public, TranslationResults(), ["Secret-1.0.0"], "local-report.txt");
+
+        check.Failure.Should().Contain("Secret-1.0.0: Errors");
+        check.Warnings.Should().ContainSingle().Which.Should().Contain("Hidden-1.0.0");
+    }
+
+    [TestMethod]
+    public void A_Confidential_Known_Compile_Check_Names_No_Library()
+    {
+        var check = KnownCompileCheck(Confidential, CompileResults(), ["Secret-1.0.0"], "local-report.txt");
+
+        check.Failure.Should().Contain("1 libraries").And.Contain("local-report.txt").And.NotContain("Secret");
+        check.Warnings.Should().ContainSingle().Which.Should().Contain("1 libraries").And.NotContain("Hidden");
+    }
+
+    [TestMethod]
+    public void A_Public_Known_Compile_Check_Names_The_Libraries()
+    {
+        var check = KnownCompileCheck(Public, CompileResults(), ["Secret-1.0.0"], "local-report.txt");
+
+        check.Failure.Should().Contain("Secret-1.0.0: Failed: Secret detail");
+        check.Warnings.Should().ContainSingle().Which.Should().Contain("Hidden-1.0.0");
+    }
+
+    [TestMethod]
+    public void A_Baseline_Directory_Is_Read_From_The_Repository_Root()
+    {
+        var root = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "repo"));
+        var corpus = Confidential with { BaselineDirectory = "submodules/corpus/Census" };
+
+        corpus.BaselinePath(root, corpus.BaselineFileName).Should().Be(Path.Combine(root.FullName, "submodules/corpus/Census", "licensed.known-pass.txt"));
+        corpus.BaselineLocation.Should().Be("submodules/corpus/Census");
+        Public.BaselinePath(root, Public.BaselineFileName).Should().Be(Path.Combine(AppContext.BaseDirectory, "Input", "Census", "public.known-pass.txt"));
+    }
+
+    [TestMethod]
+    public void A_Confidential_Parity_Failure_Names_No_Definition()
+    {
+        var actual = LibraryJson("""{ "name": "Secret definition", "expression": { "type": "Null" } }""");
+        var reference = LibraryJson("""{ "name": "Secret definition", "expression": { "type": "Literal", "valueType": "{urn:hl7-org:elm-types:r1}Integer", "value": "1" } }""");
+        var confidential = Gated with { Confidential = true };
+
+        Gate(confidential, actual, reference, ["L-1.0.0|(library)", "L-1.0.0|Secret definition"]).Should().ContainSingle()
+            .Which.Should().Contain("no longer match").And.Contain("1 statements").And.NotContain("Secret").And.NotContain("L-1.0.0");
     }
 }

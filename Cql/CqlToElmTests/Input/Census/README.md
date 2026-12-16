@@ -22,7 +22,7 @@ The test has one row per corpus run:
 | `authoring-qicore-4.1.1` | `Cql/CqlToElmTests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 | none |
 | `dqm-qicore-2025` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | none | none: the reference was produced with QICore |
 | `dqm-qicore-2025-qicore-6.0.0` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm` |
-| `hedis-2025` | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql` | none | `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm` |
+| `hedis` | `submodules/firely-cql-sdk-test-corpus/HEDIS/Cql` | none | `submodules/firely-cql-sdk-test-corpus/HEDIS/Elm` |
 
 Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore runs add the QICore and US Core model infos bundled in `Hl7.Cql.Model`, selected through `CqlToolkitConfig.Models` (see [`Cql/Cql.Model/README.md`](../../../Cql.Model/README.md)). The QICore corpora run both without and with them, so the effect of the model infos stays visible.
 
@@ -35,17 +35,17 @@ Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore 
 - A listed library that no longer translates cleanly, or is no longer in the corpus, **fails** the test.
 - A library that translates cleanly but is not listed is reported as a `WARNING` in the test output. It does not fail the test; promote it by refreshing the file (see [1.4.](#14-refreshing-the-baselines)) so that it is protected from then on.
 
-### 1.2.2. The HEDIS counts file
+### 1.2.2. The HEDIS baselines
 
-`hedis-2025.counts.txt` holds only the number of libraries per outcome (`total`, `clean`, `errors`, `crash` as `key=value` lines). The test fails when fewer libraries translate cleanly than `clean`; other differences are reported as warnings.
+The HEDIS corpus is licensed content in the private submodule `submodules/firely-cql-sdk-test-corpus`, so its run is confidential: nothing that identifies its libraries or definitions is committed to this repository or leaves the machine that ran the test. Its baselines, `hedis.known-pass.txt`, `hedis.known-compile.txt` and `hedis.known-parity.txt`, have the same format and rules as the other runs' but live next to the corpus, in `submodules/firely-cql-sdk-test-corpus/HEDIS/Census`. Its warnings and failure messages give counts only and point to the reports, which are written but not attached (see [1.3.](#13-the-report)). When the submodule is not checked out, this row is inconclusive rather than failing.
 
-The HEDIS corpus lives in a private submodule and is licensed content, so nothing that identifies its libraries is committed to this repository: no names in the baseline, and only counts in the test output and failure messages. The per-library detail is written to the report file only, which stays with the test results of the run (see [1.3.](#13-the-report)). When the submodule is not checked out, this row is inconclusive rather than failing.
+A refresh of the HEDIS baselines is a commit in the corpus repository, and a submodule pointer bump in this one.
 
 In CI, the HEDIS row runs in the HEDIS job (`TestHedisNet10` in [`build/build-test-sign.yml`](../../../../build/build-test-sign.yml)), which checks out the submodules and runs the census on .NET 10. The multi-target test jobs check out no submodules, so the row is inconclusive there.
 
 ### 1.2.3. Compile baseline files
 
-The compile stage (see [1.6.](#16-compiling)) has a baseline of its own, with the same rules. `<run>.known-compile.txt` lists the clean libraries whose ELM compiles to an assembly: a listed library that no longer compiles, or no longer translates cleanly, fails the test, and a compiling library that is not listed is a `WARNING`. For HEDIS, `hedis-2025.compile-counts.txt` holds only the number of clean libraries per compile outcome (`compiled`, `blocked`, `failed`, `cascade`), and the test fails when fewer than `compiled` compile. Being counts only, it cannot tell one library regressing while another is promoted from no change.
+The compile stage (see [1.6.](#16-compiling)) has a baseline of its own, with the same rules. `<run>.known-compile.txt` lists the clean libraries whose ELM compiles to an assembly: a listed library that no longer compiles, or no longer translates cleanly, fails the test, and a compiling library that is not listed is a `WARNING`. For HEDIS it lives in the corpus repository (see [1.2.2.](#122-the-hedis-baselines)).
 
 ### 1.2.4. Known-parity files
 
@@ -62,16 +62,16 @@ A statement is named as the reference ELM names it: a function with its operand 
 - A listed statement that no longer matches, or is no longer compared because its library no longer translates cleanly, **fails** the test.
 - A matching statement that is not listed **fails** the test too, so that the file stays exact: copy the candidate known-parity file over it (see [1.4.](#14-refreshing-the-baselines)). Lines are read as they are, apart from the line ending, since a definition name may begin or end with white space; blank lines and lines starting with `#` are ignored.
 
-Only runs that are not counts-only have a known-parity file. For HEDIS the comparison stays a report.
+Every run with reference ELM has a known-parity file; the HEDIS run's lives in the corpus repository (see [1.2.2.](#122-the-hedis-baselines)).
 
 ## 1.3. The report
 
-Every run writes its files into a `TranslatorCensus` folder in the test results directory (the `--results-directory` of `dotnet test`, by default `Cql/CqlToElmTests/TestResults`) and attaches them to the test result, so a TRX logger, and with it CI, keeps them with the test results. The exceptions are the reports of the HEDIS run, which name libraries of licensed content: they are written but not attached, and stay on the machine that ran the test.
+Every run writes its files into a `TranslatorCensus` folder in the test results directory (the `--results-directory` of `dotnet test`, by default `Cql/CqlToElmTests/TestResults`) and attaches them to the test result, so a TRX logger, and with it CI, keeps them with the test results. The exceptions are the reports and candidate baselines of the HEDIS run, which name libraries and definitions of licensed content: they are written but not attached, and stay on the machine that ran the test.
 
 - `<run>.report.txt`: the summary counts, a histogram of error messages and a line per library with its outcome and messages. The histogram groups messages after replacing quoted strings by `'…'` or `"…"` and digit runs by `N`, and is sorted by the number of libraries affected, so the dominant root cause is at the top. Crashes appear as `Crash: <exception type>: <message>` followed by the first stack frame inside the translator.
 - the candidate baseline, named exactly like the committed file it would replace.
-- `<run>.elm-report.txt`: the results of the ELM checks (see [1.5.](#15-elm-checks)), including how many function calls in clean libraries the signature check checked and skipped, and how many nodes each known difference rewrote, per library and in all. For the HEDIS run, `hedis-2025.elm-counts.txt` with only the counts is attached instead. A run with a known-parity file also writes its candidate known-parity file.
-- `<run>.compile-report.txt`: the compile outcome counts, a histogram of the compile failures, normalized like the message histogram, and a line per clean library with its compile outcome (see [1.6.](#16-compiling)). The candidate compile baseline is written next to it. For the HEDIS run only the candidate, which holds counts, is attached.
+- `<run>.elm-report.txt`: the results of the ELM checks (see [1.5.](#15-elm-checks)), including how many function calls in clean libraries the signature check checked and skipped, and how many nodes each known difference rewrote, per library and in all. For the HEDIS run, `hedis.elm-counts.txt` with only the counts is attached instead. A run with a known-parity file also writes its candidate known-parity file.
+- `<run>.compile-report.txt`: the compile outcome counts, a histogram of the compile failures, normalized like the message histogram, and a line per clean library with its compile outcome (see [1.6.](#16-compiling)). The candidate compile baseline is written next to it.
 
 The path of each file is printed in the test output.
 
@@ -83,7 +83,7 @@ After a translator change, run only the census:
 dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj --filter FullyQualifiedName~TranslatorCensus
 ```
 
-Then copy each candidate baseline from the `TranslatorCensus` folder over the committed file in this directory, and review the diff: removed lines are regressions that need a reason, added lines are libraries that now translate cleanly or compile, or statements that now match their reference ELM. Never edit the files by hand.
+Then copy each candidate baseline from the `TranslatorCensus` folder over the committed file in this directory (for HEDIS, in the corpus repository), and review the diff: removed lines are regressions that need a reason, added lines are libraries that now translate cleanly or compile, or statements that now match their reference ELM. Never edit the files by hand.
 
 ## 1.5. ELM checks
 
@@ -99,7 +99,7 @@ The ELM of every library that does not crash is written as JSON and checked by t
 
 A clean library that fails any of these checks, or whose ELM cannot be normalized for the comparison, **fails** the test. A library with translation errors carries placeholders where translation failed, so its findings are listed in the report but do not fail the test.
 
-In the counts-only HEDIS run such a failure says only how many libraries failed, so its detail, which library and which call, is readable only in the report on a machine that has the private submodule. That is acceptable while the HEDIS run has no such failures, as it has none now.
+In the confidential HEDIS run such a failure says only how many libraries failed, so its detail, which library and which call, is readable only in the report on a machine that has the private submodule.
 
 ### 1.5.2. Structural comparison with the reference ELM (a gate per definition)
 

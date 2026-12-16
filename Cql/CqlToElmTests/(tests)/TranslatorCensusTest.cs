@@ -44,9 +44,10 @@ public class TranslatorCensusTest
     /// <param name="Name">The name of the run; also the stem of its known-pass (or counts) file.</param>
     /// <param name="RelativeDirectory">The directory holding the CQL files, relative to the repository root.</param>
     /// <param name="Models">The bundled models selected in addition to <see cref="CqlToolkitConfig.DefaultCqlModels"/>.</param>
-    /// <param name="CountsOnly">
-    /// When <see langword="true"/>, the baseline holds only outcome counts, and library names and messages
-    /// are written to the report file only.
+    /// <param name="Confidential">
+    /// When <see langword="true"/>, the corpus is licensed content: no library or definition name leaves the machine that
+    /// ran the test. Its reports and candidate baselines are written but not attached to the results, and its warnings
+    /// and failures give counts and point to the reports instead of naming libraries.
     /// </param>
     /// <param name="InconclusiveWhenAbsent">
     /// When <see langword="true"/>, a missing directory makes the test inconclusive instead of failing it.
@@ -54,8 +55,7 @@ public class TranslatorCensusTest
     /// <param name="ReferenceElmDirectory">
     /// The directory holding the reference ELM the Java translator produced for this corpus with these models,
     /// relative to the repository root; <see langword="null"/> when there is none. The ELM of every clean library is
-    /// compared with it structurally. For a corpus that is not counts-only, every statement listed in its known-parity
-    /// file must match its reference; for a counts-only corpus the comparison is a report.
+    /// compared with it structurally, and every statement listed in its known-parity file must match its reference.
     /// </param>
     /// <param name="ReferenceTranslatorVersion">
     /// The version of the Java translator that produced the reference ELM, as its <c>CqlToElmInfo</c> annotation
@@ -64,29 +64,48 @@ public class TranslatorCensusTest
     /// known-parity file describes this reference. A run that gates parity without it fails the test too, since its
     /// reference would then not be checked.
     /// </param>
+    /// <param name="BaselineDirectory">
+    /// The directory holding the committed baselines of this run, relative to the repository root;
+    /// <see langword="null"/> for <c>Input/Census</c> of this test project. A confidential corpus keeps its baselines
+    /// next to the corpus, since they name its libraries and definitions.
+    /// </param>
     public sealed record CensusCorpus(
         string Name,
         string RelativeDirectory,
         CqlModel[] Models,
-        bool CountsOnly = false,
+        bool Confidential = false,
         bool InconclusiveWhenAbsent = false,
         string? ReferenceElmDirectory = null,
-        string? ReferenceTranslatorVersion = null)
+        string? ReferenceTranslatorVersion = null,
+        string? BaselineDirectory = null)
     {
         /// <summary>
         /// The committed baseline file name for this run.
         /// </summary>
-        public string BaselineFileName => CountsOnly ? $"{Name}.counts.txt" : $"{Name}.known-pass.txt";
+        public string BaselineFileName => $"{Name}.known-pass.txt";
 
         /// <summary>
         /// The committed baseline file name for compiling the clean libraries of this run.
         /// </summary>
-        public string CompileBaselineFileName => CountsOnly ? $"{Name}.compile-counts.txt" : $"{Name}.known-compile.txt";
+        public string CompileBaselineFileName => $"{Name}.known-compile.txt";
 
         /// <summary>
         /// Whether the statements listed in <see cref="ParityBaselineFileName"/> must match the reference ELM.
         /// </summary>
-        public bool GatesParity => ReferenceElmDirectory is not null && !CountsOnly;
+        public bool GatesParity => ReferenceElmDirectory is not null;
+
+        /// <summary>
+        /// Where the committed baselines of this run are, as failure messages name it.
+        /// </summary>
+        public string BaselineLocation => BaselineDirectory ?? "Input/Census";
+
+        /// <summary>
+        /// The path of the committed baseline <paramref name="fileName"/> of this run.
+        /// </summary>
+        public string BaselinePath(DirectoryInfo repositoryRoot, string fileName) =>
+            BaselineDirectory is null
+                ? Path.Combine(AppContext.BaseDirectory, "Input", "Census", fileName)
+                : Path.Combine(repositoryRoot.FullName, BaselineDirectory, fileName);
 
         /// <summary>
         /// The committed file listing, per statement, the definitions whose ELM matches the reference ELM.
@@ -123,7 +142,7 @@ public class TranslatorCensusTest
         yield return [new CensusCorpus("authoring-qicore-4.1.1", "Cql/CqlToElmTests/Input/Census/authoring", QiCore411)];
         yield return [new CensusCorpus("dqm-qicore-2025", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", [])];
         yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm", ReferenceTranslatorVersion: "5.0.0")];
-        yield return [new CensusCorpus("hedis-2025", "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Cql", [], CountsOnly: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025/Elm")];
+        yield return [new CensusCorpus("hedis", "submodules/firely-cql-sdk-test-corpus/HEDIS/Cql", [], Confidential: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/firely-cql-sdk-test-corpus/HEDIS/Elm", ReferenceTranslatorVersion: "5.0.0", BaselineDirectory: "submodules/firely-cql-sdk-test-corpus/HEDIS/Census")];
     }
 
     /// <summary>
@@ -157,7 +176,7 @@ public class TranslatorCensusTest
         stopwatch.Stop();
 
         var counts = CensusCounts.Of(results);
-        var baselinePath = Path.Combine(AppContext.BaseDirectory, "Input", "Census", corpus.BaselineFileName);
+        var baselinePath = corpus.BaselinePath(repositoryRoot, corpus.BaselineFileName);
 
         // Write the artifacts before asserting anything, so a regression still leaves the report behind.
         var outputDirectory = Path.Combine(ResultsRoot(), "TranslatorCensus");
@@ -165,12 +184,13 @@ public class TranslatorCensusTest
         var reportPath = Path.Combine(outputDirectory, $"{corpus.Name}.report.txt");
         File.WriteAllText(reportPath, BuildReport(corpus, cqlFileCount, results, counts, stopwatch.Elapsed));
         var candidatePath = Path.Combine(outputDirectory, corpus.BaselineFileName);
-        File.WriteAllText(candidatePath, corpus.CountsOnly ? BuildCountsFile(corpus, counts) : BuildKnownPassFile(corpus, results));
-        // A counts-only corpus is licensed content: its report names libraries and quotes messages,
-        // so it stays on the machine that ran the test and is not attached to the published results.
-        if (!corpus.CountsOnly)
+        File.WriteAllText(candidatePath, BuildKnownPassFile(corpus, results));
+        // The report and the candidate of a confidential corpus name its libraries, so they stay on the machine that ran the test.
+        if (!corpus.Confidential)
+        {
             TestContext.AddResultFile(reportPath);
-        TestContext.AddResultFile(candidatePath);
+            TestContext.AddResultFile(candidatePath);
+        }
 
         TestContext.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{corpus.Name}: {counts} in {stopwatch.Elapsed.TotalSeconds:F1}s"));
         TestContext.WriteLine($"Report: {reportPath}");
@@ -205,21 +225,18 @@ public class TranslatorCensusTest
             Assert.Fail($"{corpus.Name}: {cqlFileCount} CQL files, but {counts.Total} outcomes ({counts}); every file must have exactly one outcome. See the report file for details.");
 
         if (!File.Exists(baselinePath))
-            Assert.Fail($"Baseline file '{corpus.BaselineFileName}' is missing from Input/Census. Copy the candidate '{candidatePath}' there.");
+            Assert.Fail($"Baseline file '{corpus.BaselineFileName}' is missing from {corpus.BaselineLocation}. Copy the candidate '{candidatePath}' there.");
 
-        if (corpus.CountsOnly)
-            CompareCounts(corpus, counts, baselinePath);
-        else
-            CompareKnownPass(corpus, results, baselinePath);
+        CompareKnownPass(corpus, results, baselinePath, reportPath);
 
-        // A counts-only corpus is licensed content, and an exception message can name its files.
+        // An exception message can name the files of a confidential corpus.
         if (elmCheckError is not null)
-            Assert.Fail(corpus.CountsOnly
+            Assert.Fail(corpus.Confidential
                             ? $"{corpus.Name}: the ELM checks threw {elmCheckError.GetType().Name}."
                             : $"{corpus.Name}: the ELM checks threw {elmCheckError}");
 
         // The independent checkers are a gate, and so is the structural comparison, per statement.
-        var parityBaselinePath = Path.Combine(AppContext.BaseDirectory, "Input", "Census", corpus.ParityBaselineFileName);
+        var parityBaselinePath = corpus.BaselinePath(repositoryRoot, corpus.ParityBaselineFileName);
         var parityBaseline = corpus.GatesParity && File.Exists(parityBaselinePath) ? ReadParityBaselineLines(parityBaselinePath).ToList() : null;
         var gateFailures = ElmGateFailures(corpus, elmCheck!.Comparison, elmCheck.CheckFailures, elmCheck.CheckedLibraries, parityBaseline);
         if (gateFailures.Count > 0)
@@ -227,17 +244,14 @@ public class TranslatorCensusTest
                         + $"See {elmCheck.ReportFileName} for details; candidate baselines are in {outputDirectory}.");
 
         if (compileError is not null)
-            Assert.Fail(corpus.CountsOnly
+            Assert.Fail(corpus.Confidential
                             ? $"{corpus.Name}: compiling the clean libraries threw {compileError.GetType().Name}."
                             : $"{corpus.Name}: compiling the clean libraries threw {compileError}");
 
-        var compileBaselinePath = Path.Combine(AppContext.BaseDirectory, "Input", "Census", corpus.CompileBaselineFileName);
+        var compileBaselinePath = corpus.BaselinePath(repositoryRoot, corpus.CompileBaselineFileName);
         if (!File.Exists(compileBaselinePath))
-            Assert.Fail($"Baseline file '{corpus.CompileBaselineFileName}' is missing from Input/Census. Copy the candidate '{compile!.CandidatePath}' there.");
-        if (corpus.CountsOnly)
-            CompareCompileCounts(corpus, compile!.Counts, compileBaselinePath);
-        else
-            CompareKnownCompile(corpus, compile!.Results, compileBaselinePath);
+            Assert.Fail($"Baseline file '{corpus.CompileBaselineFileName}' is missing from {corpus.BaselineLocation}. Copy the candidate '{compile!.CandidatePath}' there.");
+        CompareKnownCompile(corpus, compile!.Results, compileBaselinePath, compile.ReportPath);
     }
 
     /// <summary>
@@ -261,7 +275,7 @@ public class TranslatorCensusTest
         if (corpus.GatesParity && corpus.ReferenceTranslatorVersion is null)
             failures.Add($"Census run '{corpus.Name}' gates parity, so it must set {nameof(CensusCorpus.ReferenceTranslatorVersion)}.");
 
-        // A counts-only corpus is licensed content: its failure names no library.
+        // This failure names no library, so it holds for a confidential corpus too.
         var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
         if (failedLibraries > 0)
             failures.Add($"{corpus.Name}: the ELM of {failedLibraries} of {checkedLibraries} clean libraries does not read back as written, cannot be normalized, is not valid against the ELM schema, or has a call whose signature names no single definition.");
@@ -272,20 +286,20 @@ public class TranslatorCensusTest
         // The known-parity file describes the reference ELM as it is: a regenerated reference makes it meaningless.
         if (comparison.OracleMismatches.Count > 0)
             failures.Add($"{corpus.Name}: the reference ELM was regenerated; refresh {corpus.ParityBaselineFileName} and the expected translator in TranslatorCensusTest on purpose."
-                         + string.Concat(comparison.OracleMismatches.Select(m => Environment.NewLine + "  " + m)));
+                         + Details(corpus, comparison.OracleMismatches, "reference files"));
 
         if (parityBaseline is null)
         {
-            failures.Add($"{corpus.Name}: baseline file '{corpus.ParityBaselineFileName}' is missing from Input/Census. Copy the candidate the test wrote next to its report there.");
+            failures.Add($"{corpus.Name}: baseline file '{corpus.ParityBaselineFileName}' is missing from {corpus.BaselineLocation}. Copy the candidate the test wrote next to its report there.");
             return failures;
         }
 
         var outcome = CheckParity(parityBaseline, comparison.ByStatement, comparison.ComparisonErrors);
         if (outcome.Failures.Count > 0)
             failures.Add($"{corpus.Name}: statements listed in {corpus.ParityBaselineFileName} no longer match their reference ELM."
-                         + string.Concat(outcome.Failures.Select(f => Environment.NewLine + "  " + f)));
+                         + Details(corpus, outcome.Failures, "statements"));
         if (outcome.Promoted > 0)
-            failures.Add($"{corpus.Name}: {outcome.Promoted} definitions now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}. Copy the candidate {corpus.ParityBaselineFileName} the test wrote next to its report into Input/Census.");
+            failures.Add($"{corpus.Name}: {outcome.Promoted} definitions now match their reference ELM but are not listed in {corpus.ParityBaselineFileName}. Copy the candidate {corpus.ParityBaselineFileName} the test wrote next to its report into {corpus.BaselineLocation}.");
         return failures;
     }
 
@@ -442,6 +456,15 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
+    /// The detail lines of a failure, each on a line of its own; for a confidential corpus, whose lines name its libraries
+    /// or definitions, only how many there are.
+    /// </summary>
+    internal static string Details(CensusCorpus corpus, IReadOnlyCollection<string> lines, string what) =>
+        corpus.Confidential
+            ? string.Create(CultureInfo.InvariantCulture, $"{Environment.NewLine}  {lines.Count} {what}; the corpus is confidential, so they are named only in the reports the test wrote on the machine that ran it.")
+            : string.Concat(lines.Select(l => Environment.NewLine + "  " + l));
+
+    /// <summary>
     /// The directory the report and candidate baseline are written to: the test results directory
     /// (<c>--results-directory</c>), which is the parent of the run's deployment directory.
     /// MSTest deletes the deployment directory, including <see cref="TestContext.TestRunResultsDirectory"/>,
@@ -453,47 +476,55 @@ public class TranslatorCensusTest
         ?? AppContext.BaseDirectory;
 
     /// <summary>
-    /// Fails when the number of clean libraries dropped below the committed count.
-    /// Only counts are reported, never library names.
-    /// </summary>
-    private void CompareCounts(CensusCorpus corpus, CensusCounts counts, string baselinePath)
-    {
-        var baseline = CensusCounts.Parse(ReadBaselineLines(baselinePath));
-
-        if (counts.Total != baseline.Total)
-            TestContext.WriteLine($"WARNING: {corpus.Name} now has {counts.Total} libraries; the baseline has {baseline.Total}.");
-        if (counts.Clean > baseline.Clean)
-            TestContext.WriteLine($"WARNING: {corpus.Name} now has {counts.Clean} clean libraries; the baseline has {baseline.Clean}. Copy the candidate counts file into Input/Census.");
-
-        if (counts.Clean < baseline.Clean)
-            Assert.Fail($"{corpus.Name}: {counts.Clean} libraries translate cleanly, below the baseline of {baseline.Clean}. Now {counts}; baseline {baseline}. See the report file for details.");
-    }
-
-    /// <summary>
     /// Fails when a listed library is no longer clean or no longer present;
     /// reports clean libraries that are not listed as warnings.
     /// </summary>
-    private void CompareKnownPass(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, string baselinePath)
+    private void CompareKnownPass(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, string baselinePath, string reportPath) =>
+        Report(KnownPassCheck(corpus, results, ReadBaselineLines(baselinePath), reportPath));
+
+    /// <summary>
+    /// Writes the warnings of a baseline comparison to the test output, and fails the test when it failed.
+    /// </summary>
+    private void Report(BaselineCheck check)
     {
-        var expected = new HashSet<string>(ReadBaselineLines(baselinePath), StringComparer.Ordinal);
+        foreach (var warning in check.Warnings)
+            TestContext.WriteLine(warning);
+        if (check.Failure is { } failure)
+            Assert.Fail(failure);
+    }
+
+    /// <summary>
+    /// The result of comparing a run with one of its baselines.
+    /// </summary>
+    /// <param name="Warnings">The warnings to write to the test output.</param>
+    /// <param name="Failure">The failure message, or <see langword="null"/> when the run holds the baseline.</param>
+    internal sealed record BaselineCheck(IReadOnlyList<string> Warnings, string? Failure);
+
+    /// <summary>
+    /// Compares the translation results with the libraries listed in the known-pass file. For a confidential corpus no
+    /// warning or failure names a library: they give counts and point to <paramref name="reportPath"/>.
+    /// </summary>
+    internal static BaselineCheck KnownPassCheck(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, IEnumerable<string> baseline, string reportPath)
+    {
+        var expected = new HashSet<string>(baseline, StringComparer.Ordinal);
         var byId = results.ToDictionary(r => r.Id, StringComparer.Ordinal);
 
         var missing = expected.Where(id => !byId.ContainsKey(id)).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var regressed = expected.Where(byId.ContainsKey).Select(id => byId[id]).Where(r => r.Outcome != Outcome.Clean).OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
         var promoted = results.Where(r => r.Outcome == Outcome.Clean && !expected.Contains(r.Id)).ToList();
 
-        foreach (var r in promoted)
-            TestContext.WriteLine($"WARNING: {r.Id} now translates cleanly but is not listed in {corpus.BaselineFileName}; add it.");
+        IReadOnlyList<string> warnings = corpus.Confidential
+            ? promoted.Count > 0 ? [$"WARNING: {promoted.Count} libraries now translate cleanly but are not listed in {corpus.BaselineFileName}; copy the candidate into {corpus.BaselineLocation}."] : []
+            : promoted.Select(r => $"WARNING: {r.Id} now translates cleanly but is not listed in {corpus.BaselineFileName}; add it.").ToList();
 
         if (missing.Count == 0 && regressed.Count == 0)
-            return;
+            return new(warnings, null);
 
-        var message = new StringBuilder($"{corpus.Name}: libraries listed in {corpus.BaselineFileName} no longer translate cleanly.");
-        foreach (var r in regressed)
-            message.AppendLine().Append($"  {r.Id}: {r.Outcome}: {r.ReportLines.FirstOrDefault()}");
-        foreach (var id in missing)
-            message.AppendLine().Append($"  {id}: not found in the corpus");
-        Assert.Fail(message.ToString());
+        var lines = regressed.Select(r => $"{r.Id}: {r.Outcome}: {r.ReportLines.FirstOrDefault()}")
+                             .Concat(missing.Select(id => $"{id}: not found in the corpus"))
+                             .ToList();
+        return new(warnings, $"{corpus.Name}: libraries listed in {corpus.BaselineFileName} no longer translate cleanly."
+                             + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
     }
 
     /// <summary>
@@ -730,7 +761,7 @@ public class TranslatorCensusTest
     /// <summary>
     /// Runs the independent checkers on the ELM of every library that did not crash, and compares the ELM of every
     /// clean library with the reference ELM, if the corpus has any. Writes the results to
-    /// <c>&lt;run&gt;.elm-report.txt</c>; for a counts-only corpus that report is not attached, and
+    /// <c>&lt;run&gt;.elm-report.txt</c>; for a confidential corpus that report is not attached, and
     /// <c>&lt;run&gt;.elm-counts.txt</c> with only the counts is attached instead.
     /// </summary>
     /// <remarks>
@@ -755,7 +786,7 @@ public class TranslatorCensusTest
         var reportFileName = $"{corpus.Name}.elm-report.txt";
         var reportPath = Path.Combine(outputDirectory, reportFileName);
         File.WriteAllText(reportPath, BuildElmReport(corpus, checkedLibraries, checks.Failures, checks.Signatures, comparison));
-        if (corpus.CountsOnly)
+        if (corpus.Confidential)
         {
             var countsPath = Path.Combine(outputDirectory, $"{corpus.Name}.elm-counts.txt");
             File.WriteAllText(countsPath, BuildElmCounts(corpus, checkedLibraries, failedLibraries, checks.Failures.Count - failedLibraries, checks.Signatures, comparison));
@@ -774,7 +805,8 @@ public class TranslatorCensusTest
         {
             var parityCandidatePath = Path.Combine(outputDirectory, corpus.ParityBaselineFileName);
             File.WriteAllText(parityCandidatePath, BuildKnownParityFile(corpus, comparison));
-            TestContext.AddResultFile(parityCandidatePath);
+            if (!corpus.Confidential)
+                TestContext.AddResultFile(parityCandidatePath);
             TestContext.WriteLine($"Candidate parity baseline: {parityCandidatePath}");
         }
 
@@ -1128,7 +1160,7 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
-    /// The counts of the ELM checks of a counts-only corpus: no library names, definition names or literals.
+    /// The counts of the ELM checks of a confidential corpus: no library names, definition names or literals.
     /// </summary>
     private static string BuildElmCounts(CensusCorpus corpus, int checkedLibraries, int failedLibraries, int failedLibrariesWithErrors, SignatureCounts signatures, ReferenceComparison? comparison)
     {
@@ -1186,7 +1218,7 @@ public class TranslatorCensusTest
     /// <param name="Id">The library identifier, as in <see cref="LibraryResult.Id"/>.</param>
     /// <param name="Outcome">Whether it compiled, and if not, why.</param>
     /// <param name="Detail">For a library that did not compile, the dependency or the failure responsible.</param>
-    private sealed record CompileResult(string Id, CompileOutcome Outcome, string? Detail = null);
+    internal sealed record CompileResult(string Id, CompileOutcome Outcome, string? Detail = null);
 
     /// <summary>
     /// The number of clean libraries per compile outcome.
@@ -1199,17 +1231,6 @@ public class TranslatorCensusTest
                 results.Count(r => r.Outcome == CompileOutcome.Failed),
                 results.Count(r => r.Outcome == CompileOutcome.Cascade));
 
-        /// <summary>
-        /// Parses <c>key=value</c> lines for the keys <c>compiled</c>, <c>blocked</c>, <c>failed</c> and <c>cascade</c>.
-        /// </summary>
-        public static CompileCounts Parse(IEnumerable<string> lines)
-        {
-            var values = lines
-                         .Select(line => line.Split('=', 2))
-                         .ToDictionary(parts => parts[0].Trim(), parts => int.Parse(parts[1].Trim(), CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
-            return new(values["compiled"], values["blocked"], values["failed"], values["cascade"]);
-        }
-
         public override string ToString() => $"compiled {Compiled}, blocked {Blocked}, failed {Failed}, cascade {Cascade}";
     }
 
@@ -1219,11 +1240,12 @@ public class TranslatorCensusTest
     /// <param name="Results">One result per clean library.</param>
     /// <param name="Counts">The number of results per outcome.</param>
     /// <param name="CandidatePath">Where the candidate compile baseline was written.</param>
-    private sealed record CompileSummary(IReadOnlyList<CompileResult> Results, CompileCounts Counts, string CandidatePath);
+    /// <param name="ReportPath">Where the compile report was written.</param>
+    private sealed record CompileSummary(IReadOnlyList<CompileResult> Results, CompileCounts Counts, string CandidatePath, string ReportPath);
 
     /// <summary>
     /// Compiles the clean libraries of a corpus, writes the compile report and the candidate compile baseline, and
-    /// attaches them; for a counts-only corpus only the candidate, which holds counts, is attached.
+    /// attaches them unless the corpus is confidential.
     /// </summary>
     private CompileSummary CompileCorpus(CensusCorpus corpus, IReadOnlyList<LibraryResult> results, string outputDirectory)
     {
@@ -1235,15 +1257,17 @@ public class TranslatorCensusTest
         var reportPath = Path.Combine(outputDirectory, $"{corpus.Name}.compile-report.txt");
         File.WriteAllText(reportPath, BuildCompileReport(corpus, compileResults, counts, stopwatch.Elapsed));
         var candidatePath = Path.Combine(outputDirectory, corpus.CompileBaselineFileName);
-        File.WriteAllText(candidatePath, corpus.CountsOnly ? BuildCompileCountsFile(corpus, counts) : BuildKnownCompileFile(corpus, compileResults));
-        if (!corpus.CountsOnly)
+        File.WriteAllText(candidatePath, BuildKnownCompileFile(corpus, compileResults));
+        if (!corpus.Confidential)
+        {
             TestContext.AddResultFile(reportPath);
-        TestContext.AddResultFile(candidatePath);
+            TestContext.AddResultFile(candidatePath);
+        }
 
         TestContext.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{corpus.Name}: {counts} in {stopwatch.Elapsed.TotalSeconds:F1}s"));
         TestContext.WriteLine($"Compile report: {reportPath}");
         TestContext.WriteLine($"Candidate compile baseline: {candidatePath}");
-        return new CompileSummary(compileResults, counts, candidatePath);
+        return new CompileSummary(compileResults, counts, candidatePath, reportPath);
     }
 
     /// <summary>
@@ -1415,37 +1439,33 @@ public class TranslatorCensusTest
     /// Fails when a listed library no longer compiles or is no longer clean; reports compiled libraries that are not
     /// listed as warnings.
     /// </summary>
-    private void CompareKnownCompile(CensusCorpus corpus, IReadOnlyList<CompileResult> results, string baselinePath)
+    private void CompareKnownCompile(CensusCorpus corpus, IReadOnlyList<CompileResult> results, string baselinePath, string reportPath) =>
+        Report(KnownCompileCheck(corpus, results, ReadBaselineLines(baselinePath), reportPath));
+
+    /// <summary>
+    /// Compares the compile results with the libraries listed in the known-compile file. For a confidential corpus no
+    /// warning or failure names a library: they give counts and point to <paramref name="reportPath"/>.
+    /// </summary>
+    internal static BaselineCheck KnownCompileCheck(CensusCorpus corpus, IReadOnlyList<CompileResult> results, IEnumerable<string> baseline, string reportPath)
     {
-        var expected = new HashSet<string>(ReadBaselineLines(baselinePath), StringComparer.Ordinal);
+        var expected = new HashSet<string>(baseline, StringComparer.Ordinal);
         var byId = results.ToDictionary(r => r.Id, StringComparer.Ordinal);
 
         var lost = expected.Where(id => !byId.ContainsKey(id)).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var regressed = expected.Where(byId.ContainsKey).Select(id => byId[id]).Where(r => r.Outcome != CompileOutcome.Compiled).OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
-        foreach (var r in results.Where(r => r.Outcome == CompileOutcome.Compiled && !expected.Contains(r.Id)))
-            TestContext.WriteLine($"WARNING: {r.Id} now compiles but is not listed in {corpus.CompileBaselineFileName}; add it.");
+        var promoted = results.Where(r => r.Outcome == CompileOutcome.Compiled && !expected.Contains(r.Id)).ToList();
+        IReadOnlyList<string> warnings = corpus.Confidential
+            ? promoted.Count > 0 ? [$"WARNING: {promoted.Count} libraries now compile but are not listed in {corpus.CompileBaselineFileName}; copy the candidate into {corpus.BaselineLocation}."] : []
+            : promoted.Select(r => $"WARNING: {r.Id} now compiles but is not listed in {corpus.CompileBaselineFileName}; add it.").ToList();
 
         if (lost.Count == 0 && regressed.Count == 0)
-            return;
+            return new(warnings, null);
 
-        var message = new StringBuilder($"{corpus.Name}: libraries listed in {corpus.CompileBaselineFileName} no longer compile.");
-        foreach (var r in regressed)
-            message.AppendLine().Append($"  {r.Id}: {r.Outcome}: {r.Detail}");
-        foreach (var id in lost)
-            message.AppendLine().Append($"  {id}: no longer translates cleanly");
-        Assert.Fail(message.ToString());
-    }
-
-    /// <summary>
-    /// Fails when fewer clean libraries compile than the committed count. Only counts are reported, never library names.
-    /// </summary>
-    private void CompareCompileCounts(CensusCorpus corpus, CompileCounts counts, string baselinePath)
-    {
-        var baseline = CompileCounts.Parse(ReadBaselineLines(baselinePath));
-        if (counts.Compiled > baseline.Compiled)
-            TestContext.WriteLine($"WARNING: {corpus.Name} now has {counts.Compiled} compiling libraries; the baseline has {baseline.Compiled}. Copy the candidate compile counts file into Input/Census.");
-        if (counts.Compiled < baseline.Compiled)
-            Assert.Fail($"{corpus.Name}: {counts.Compiled} libraries compile, below the baseline of {baseline.Compiled}. Now {counts}; baseline {baseline}. See the compile report file for details.");
+        var lines = regressed.Select(r => $"{r.Id}: {r.Outcome}: {r.Detail}")
+                             .Concat(lost.Select(id => $"{id}: no longer translates cleanly"))
+                             .ToList();
+        return new(warnings, $"{corpus.Name}: libraries listed in {corpus.CompileBaselineFileName} no longer compile."
+                             + Details(corpus, lines, "libraries") + (corpus.Confidential ? $" See {reportPath}." : ""));
     }
 
     private static string BuildCompileReport(CensusCorpus corpus, IReadOnlyList<CompileResult> results, CompileCounts counts, TimeSpan elapsed)
@@ -1493,24 +1513,6 @@ public class TranslatorCensusTest
         return file.ToString();
     }
 
-    private static string BuildCompileCountsFile(CensusCorpus corpus, CompileCounts counts)
-    {
-        var file = new StringBuilder();
-        file.AppendLine($"# Compile outcome counts of the clean libraries in {corpus.RelativeDirectory}.");
-        file.AppendLine("# Checked by TranslatorCensusTest: the test fails when fewer libraries than 'compiled' compile to an assembly.");
-        file.AppendLine("# Only counts are kept here because the corpus is licensed content; see README.md.");
-        file.AppendLine("# Refresh by copying the candidate file the test writes next to its report over this one.");
-        file.AppendLine(CultureInfo.InvariantCulture, $"compiled={counts.Compiled}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"blocked={counts.Blocked}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"failed={counts.Failed}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"cascade={counts.Cascade}");
-        return file.ToString();
-    }
-
-    #endregion
-
-    #region Counts, report and baseline files
-
     /// <summary>
     /// The number of libraries per outcome.
     /// </summary>
@@ -1521,17 +1523,6 @@ public class TranslatorCensusTest
                 results.Count(r => r.Outcome == Outcome.Clean),
                 results.Count(r => r.Outcome == Outcome.Errors),
                 results.Count(r => r.Outcome == Outcome.Crash));
-
-        /// <summary>
-        /// Parses <c>key=value</c> lines for the keys <c>total</c>, <c>clean</c>, <c>errors</c> and <c>crash</c>.
-        /// </summary>
-        public static CensusCounts Parse(IEnumerable<string> lines)
-        {
-            var values = lines
-                         .Select(line => line.Split('=', 2))
-                         .ToDictionary(parts => parts[0].Trim(), parts => int.Parse(parts[1].Trim(), CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
-            return new(values["total"], values["clean"], values["errors"], values["crash"]);
-        }
 
         public override string ToString() => $"total {Total}, clean {Clean}, errors {Errors}, crash {Crash}";
     }
@@ -1602,20 +1593,6 @@ public class TranslatorCensusTest
         file.AppendLine("# Refresh by copying the candidate file the test writes next to its report over this one; see README.md.");
         foreach (var id in results.Where(r => r.Outcome == Outcome.Clean).Select(r => r.Id).OrderBy(id => id, StringComparer.Ordinal))
             file.AppendLine(id);
-        return file.ToString();
-    }
-
-    private static string BuildCountsFile(CensusCorpus corpus, CensusCounts counts)
-    {
-        var file = new StringBuilder();
-        file.AppendLine($"# Translation outcome counts for {corpus.RelativeDirectory}.");
-        file.AppendLine("# Checked by TranslatorCensusTest: the test fails when fewer libraries than 'clean' translate without errors.");
-        file.AppendLine("# Only counts are kept here because the corpus is licensed content; see README.md.");
-        file.AppendLine("# Refresh by copying the candidate file the test writes next to its report over this one.");
-        file.AppendLine(CultureInfo.InvariantCulture, $"total={counts.Total}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"clean={counts.Clean}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"errors={counts.Errors}");
-        file.AppendLine(CultureInfo.InvariantCulture, $"crash={counts.Crash}");
         return file.ToString();
     }
 

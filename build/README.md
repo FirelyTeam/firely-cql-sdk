@@ -22,7 +22,7 @@ Centralized variables used across pipeline configurations:
 - **Test project configuration**:
   - `unitTestProjects`: Unit test projects (CoreTests, CqlToElmTests)
   - `net10IntegrationTestProjects`: Integration tests (IntegrationRunner)
-  - `hedisIntegrationTestProjects`: HEDIS 2025 golden-parity tests (Hedis2025.GoldenTests)
+  - `hedisIntegrationTestProjects`: HEDIS golden tests (Hedis.GoldenTests, in the private test corpus submodule)
   - `excludedTestProjects`: Projects excluded from all test runs (XsdToCSharpConverterTests)
 
 ### `build-test-sign.yml`
@@ -39,7 +39,7 @@ Reusable Azure Pipelines template that implements an optimized build-once, test-
 **Test Stage** (three parallel jobs):
 - **TestNet10**: Downloads artifacts, tests CoreTests/CqlToElmTests on .NET 10
 - **TestIntegrationNet10**: Downloads artifacts, tests IntegrationRunner on .NET 10
-- **TestHedisNet10**: Downloads artifacts, tests Hedis2025.GoldenTests on .NET 10
+- **TestHedisNet10**: Downloads artifacts, tests Hedis.GoldenTests and runs the translator census over HEDIS on .NET 10
 
 Each test job only installs the .NET SDK version it needs, maximizing efficiency.
 
@@ -103,8 +103,8 @@ All test project specifications are centralized in `variables.yml`:
 **Integration Tests** (own parallel job):
 - `submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj` - Integration test suite
 
-**HEDIS 2025 Golden-Parity Tests** (own parallel job):
-- `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025.GoldenTests/Hedis2025.GoldenTests.csproj` - HEDIS 2025 corpus golden-parity tests
+**HEDIS Golden Tests** (own parallel job):
+- `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj` - compiles the Java ELM of the HEDIS corpus to C# and assemblies
 
 **Excluded Tests** (not run in pipeline):
 - `tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj` - Internal tool tests
@@ -144,8 +144,8 @@ variables:
     # Add new integration test projects here
 
   hedisIntegrationTestProjects: |
-    submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025.GoldenTests/Hedis2025.GoldenTests.csproj
-    # Add new HEDIS golden-parity test projects here
+    submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
+    # Add new HEDIS golden test projects here
   
   excludedTestProjects: |
     !**/XsdToCSharpConverterTests.csproj
@@ -163,7 +163,7 @@ Testing is fully integrated into `azure-pipelines.yml` and runs automatically on
 dotnet test Cql/CoreTests/CoreTests.csproj
 dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj
 dotnet test submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj
-dotnet test submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025.GoldenTests/Hedis2025.GoldenTests.csproj
+dotnet test submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
 ```
 
 **Test entire solution**:
@@ -223,11 +223,11 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 - Publishes test results as "Integration Tests on .NET 10"
 
 **Job 3: TestHedisNet10**
-- Checks out source tree **with submodules** (for the vendored HEDIS 2025 corpus)
+- Checks out source tree **with submodules** (for the private test corpus, which holds the HEDIS corpus and its golden tests)
 - Installs only .NET 10 SDK
 - Downloads `BuildOutput` artifact (bin/obj overlaid onto source tree)
-- Runs `dotnet test --no-build` on `Hedis2025.GoldenTests.csproj` for .NET 10
-- Publishes test results as "HEDIS 2025 Golden Parity Tests on .NET 10"
+- Runs `dotnet test --no-build` on `Hedis.GoldenTests.csproj` for .NET 10, then the translator census with the HEDIS row
+- Publishes test results as "HEDIS Golden Tests on .NET 10" and "Translator census over HEDIS on .NET 10"
 
 **Summary job**
 - Runs after all three test jobs complete
@@ -251,7 +251,7 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 Test results are published with distinct titles for easy identification:
 - **Tests on .NET 10** - CoreTests and CqlToElmTests
 - **Integration Tests on .NET 10** - IntegrationRunner
-- **HEDIS 2025 Golden Parity Tests on .NET 10** - Hedis2025.GoldenTests
+- **HEDIS Golden Tests on .NET 10** - Hedis.GoldenTests
 
 The summary job reports the status of all three after they complete.
 
@@ -296,7 +296,7 @@ The pipeline executes in two stages:
 **Test Stage** (three parallel jobs):
 - ✅ TestNet10 - CoreTests/CqlToElmTests on .NET 10
 - ✅ TestIntegrationNet10 - IntegrationRunner on .NET 10
-- ✅ TestHedisNet10 - Hedis2025.GoldenTests on .NET 10
+- ✅ TestHedisNet10 - Hedis.GoldenTests and the HEDIS census on .NET 10
 
 All test jobs must succeed before deployment stages run. This ensures:
 - Unit and integration test validation

@@ -2,3 +2,6 @@
 	path = submodules/Firely.Cql.Sdk.Integration.Runner
 	url = https://github.com/FirelyTeam/Firely.Cql.Sdk.Integration.Runner
 
+[submodule "submodules/firely-cql-sdk-test-corpus"]
+	path = submodules/firely-cql-sdk-test-corpus
+	url = https://github.com/FirelyTeam/firely-cql-sdk-test-corpus
