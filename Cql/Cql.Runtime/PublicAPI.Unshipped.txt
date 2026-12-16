@@ -1,6 +1,4 @@
 ﻿#nullable enable
-Hl7.Cql.Operators.ICqlOperators.Is<T>(object? argument) -> bool?
-Hl7.Cql.Operators.ICqlOperators.ToChars(string? argument) -> System.Collections.Generic.IEnumerable<string!>?
 Hl7.Cql.Operators.Errors.CqlMessageError
 Hl7.Cql.Operators.Errors.CqlMessageError.Code.get -> string?
 Hl7.Cql.Operators.Errors.CqlMessageError.CqlMessageError() -> void

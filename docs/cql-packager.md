@@ -42,10 +42,10 @@ FHIR Library resource  ───────────────────
 Install globally from NuGet:
 
 ```shell
-dotnet tool install Hl7.Cql.Packager --global --prerelease
+dotnet tool install Hl7.Cql.Packager --global
 ```
 
-> **Note**: The `--prerelease` flag is required while only prerelease versions are published.
+Add `--prerelease` to also consider pre-release versions.
 
 Verify the installation:
 
@@ -200,7 +200,7 @@ cql-package replace-library-attachments \
 
 A FHIR `Measure-*.json` resource is generated for a library when its CQL carries measure
 annotations — `@name: value` tags in comment blocks that the CQL-to-ELM translator copies into the
-ELM `annotation` element. See `LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
+ELM `annotation` element. See `Cql/CoreTests/Input/LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
 
 | Tag | On | Effect |
 |-----|----|--------|
@@ -249,7 +249,7 @@ an error.
 
 ## Common Options
 
-All commands share the following logging options:
+All commands share the following logging and profile options:
 
 | Option | Description |
 |--------|-------------|
@@ -257,6 +257,7 @@ All commands share the following logging options:
 | `--log-append` | Append to the log file instead of overwriting |
 | `--console-log-level <level>` | Minimum log level for console output |
 | `--file-log-level <level>` | Minimum log level for file output |
+| `--profile <name>` | Name of the profile to use from the configuration file, e.g. `{App}.{Profile}.appsettings.json`; it can load different settings per library set |
 
 Log levels: `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical`, `None`
 
@@ -361,11 +362,11 @@ The `--debug-symbols` option controls how debug information is generated when pr
 
 The `cql` command includes a .NET-based CQL-to-ELM compiler that is **not production ready** and only supports basic CQL. For production use, generate ELM files with the Java-based [CQL-to-ELM CLI](https://github.com/cqframework/clinical_quality_language) and run `cql-package elm`. See the full disclaimer in `cql-package --help`.
 
-The Java tooling version used to generate ELM files must match the version configured in the packager. The expected version is set in `Demo/Cql/Build/Java-Dependencies-Vars.ps1` (and `.sh`).
+The Java tooling version used to generate ELM files must match the version configured in the packager. The expected version is set in `tools/CqlTooling/Java-Dependencies-Vars.ps1` (and `.sh`).
 
 ## Further Reading
 
 - [PackagerCLI source and full reference](../Cql/PackagerCLI/README.md)
-- [Demo projects and build pipeline](demo-projects.md) — how PackagerCLI integrates into the MSBuild pipeline
+- [CQL Build Pipeline](build-pipeline.md) — how PackagerCLI integrates into the MSBuild pipeline
 - [Getting started](getting-started.md) — prerequisites and first steps
 - [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — Java CQL-to-ELM tool

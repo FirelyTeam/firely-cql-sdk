@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Diagnostics;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Microsoft.Extensions.Logging;
@@ -34,6 +33,6 @@ partial class Program
         elmToolkit.SaveCSharpFilesToDirectory(new DirectoryInfo("output/cs"));
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
     }
 }

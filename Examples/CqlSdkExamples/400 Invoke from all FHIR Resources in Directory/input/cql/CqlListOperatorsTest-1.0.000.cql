@@ -362,8 +362,6 @@ define "SingletonFrom.SingletonFromListNull": singleton from {null}
 
 define "SingletonFrom.SingletonFrom1": singleton from { 1 }
 
-define "SingletonFrom.SingletonFrom12": singleton from { 1, 2 }
-
 define "SingletonFrom.SingletonFromDateTime": singleton from { DateTime(2012, 5, 10) }
 
 define "SingletonFrom.SingletonFromTime": singleton from { @T15:59:59.999 }

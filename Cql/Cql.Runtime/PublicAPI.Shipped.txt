@@ -822,3 +822,5 @@ Hl7.Cql.Operators.ICqlOperators.Size(Hl7.Cql.Primitives.CqlInterval<Hl7.Cql.Prim
 Hl7.Cql.Operators.ICqlOperators.Size(Hl7.Cql.Primitives.CqlInterval<decimal?>? argument) -> decimal?
 Hl7.Cql.Operators.ICqlOperators.Size(Hl7.Cql.Primitives.CqlInterval<int?>? argument) -> int?
 Hl7.Cql.Operators.ICqlOperators.Size(Hl7.Cql.Primitives.CqlInterval<long?>? argument) -> long?
+Hl7.Cql.Operators.ICqlOperators.Is<T>(object? argument) -> bool?
+Hl7.Cql.Operators.ICqlOperators.ToChars(string? argument) -> System.Collections.Generic.IEnumerable<string!>?

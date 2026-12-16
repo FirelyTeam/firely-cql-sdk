@@ -23,14 +23,29 @@ to collide, e.g. `add-benchmark-skill.md`; rename it to `<PR-number>-<slug>.md` 
 
 ## Format
 
-Each fragment file uses the same section headings as the versioned release notes, scoped to only the section(s) this PR
-needs:
+Each fragment file uses `##` headings that say what kind of change it is, scoped to only the heading(s) this PR needs:
+`## Potentially Breaking`, `## Fixes` or `## Performance`. The versioned release notes
+([template](../release-notes-template.md)) group their bullets per component under `####` headings instead, so the
+release cut folds each fragment bullet into the template section its component and heading select:
+
+| Fragment heading | Component in the bullet | Section in the versioned release notes |
+|---|---|---|
+| `## Potentially Breaking` | SDK components | CQL SDK, `#### Potentially Breaking` |
+| `## Potentially Breaking` | `Packager CLI` | CQL Packager, `#### Breaking` |
+| `## Potentially Breaking` | `Build tooling` | Demo Projects and Build Tooling, `#### Breaking` |
+| `## Fixes`, `## Performance` | SDK components | CQL SDK, `#### Improvements` |
+| `## Fixes`, `## Performance` | `Packager CLI` | CQL Packager, `#### Improvements` |
+| `## Fixes`, `## Performance` | `Build tooling` | Demo Projects and Build Tooling, `#### Improvements` |
+
+New public API goes under `#### New Public API` and dependency bumps under `#### Dependency Updates`; a fragment
+mentions them in the bullet text and the release cut lifts them out. An example fragment:
 
 ```md
 ## Fixes
 
 - **Runtime** — `Expand` no longer emits a trailing interval that overshoots the upper
-  boundary when `per` does not divide the interval width. ... (#1413)
+  boundary when `per` does not divide the interval width. ...
+  ([#1413](https://github.com/FirelyTeam/firely-cql-sdk/pull/1413))
 ```
 
 Each bullet opens with the affected SDK component in bold, followed by an em dash and the change. Use `Runtime`,
@@ -40,8 +55,13 @@ for example ``**Runtime (`Hl7.Cql.Fhir`)**``. For a change spanning components, 
 `**CQL to ELM translation, code generation and runtime**`. The component tells readers whether they need to regenerate
 ELM, regenerate C#, or nothing.
 
+Every reference to a PR or an issue is a full Markdown link, such as
+`[#1413](https://github.com/FirelyTeam/firely-cql-sdk/pull/1413)` for a PR or
+`[#1507](https://github.com/FirelyTeam/firely-cql-sdk/issues/1507)` for an issue, never a bare `#1413`: GitHub does
+not link a bare number in a Markdown file.
+
 A PR with both a breaking change and a fix writes both `##` sections in its one fragment file. No
-frontmatter or other metadata — the category comes from the `##` heading, same as today.
+frontmatter or other metadata — the category comes from the `##` heading.
 
 ## Which heading drives the version
 

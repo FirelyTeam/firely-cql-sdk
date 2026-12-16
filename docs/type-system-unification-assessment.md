@@ -1,10 +1,9 @@
 # Unifying the CQL type systems: Cql.Primitives vs. Hl7.Fhir.ElementModel.Types
 
-Companion to `generated-csharp-optimization-opportunities.md` (§3, conversion
-specialization). Assessment of whether this repo should migrate its CQL primitives
+Assessment of whether this repo should migrate its CQL primitives
 (`Hl7.Cql.Primitives` + `Hl7.Cql.Iso8601`) onto the Firely .NET SDK's System types
 (`Hl7.Fhir.ElementModel.Types`, "P.*"), reachable from POCOs via `IToSystemPrimitive`
-(SDK ≥ 5.13.1/6.0.0; the version this repo references is `FirelyNetVersion` in [`Directory.Packages.props`](../Directory.Packages.props)).
+(the first Firely SDK release that has `IToSystemPrimitive`; the version this repo references is `FirelyNetVersion` in [`Directory.Packages.props`](../Directory.Packages.props)).
 
 ## Why this is a semantics question, not just deduplication
 
@@ -34,10 +33,10 @@ product family.
 
 **Where they differ** decides the question:
 
-| Capability | Cql.Primitives (here) | ElementModel.Types (SDK 6.3) |
+| Capability | Cql.Primitives (here) | ElementModel.Types |
 |---|---|---|
-| `Interval<T>` with open/closed bounds | first-class; **186 signature references in ICqlOperators** | **absent entirely** |
-| UCUM canonicalization/conversion | yes (Fhir.Metrics 1.4), incl. the CQL calendar-unit shim | none — Quantity comparison requires exact unit equality (doc-comment overstates) |
+| `Interval<T>` with open/closed bounds | first-class; **many signatures in `ICqlOperators` take or return it** | **absent entirely** |
+| UCUM canonicalization/conversion | yes (Fhir.Metrics), incl. the CQL calendar-unit shim | none — Quantity comparison requires exact unit equality (doc-comment overstates) |
 | Code/Concept CQL semantics | records with defined equality | explicitly none; `Parse` throws `NotImplementedException` |
 | Ratio ordering/equivalence | present | absent (structural `==` only) |
 | Sub-second comparison | spec-shaped | deliberately simplified (second+ms collapsed; documented) |
@@ -56,7 +55,7 @@ Today the repo's only contact with P.* is incidental: `FhirTypeConverter` borrow
 **Do not migrate now; build a first-class bridge now; treat unification as an SDK-side
 roadmap item gated on a concrete gap list (below).**
 
-1. **Migration is not viable against SDK 6.3 as-is.** The absent pieces (Interval — the
+1. **Migration is not viable against the referenced SDK as-is.** The absent pieces (Interval — the
    single largest coupling in `ICqlOperators` — UCUM math, Code/Concept semantics, tuple
    metadata) mean this repo would keep roughly half its types anyway, while paying the full
    blast radius for the other half: `ICqlOperators` + every operator/comparer
@@ -73,7 +72,7 @@ roadmap item gated on a concrete gap list (below).**
      (`P.DateTime ↔ CqlDateTime`, `P.Date ↔ CqlDate`, `P.Time ↔ CqlTime`,
      `P.Quantity ↔ CqlQuantity`, `P.Code ↔ CqlCode`, `P.Concept ↔ CqlConcept`) — roughly a
      dozen small, allocation-conscious functions;
-   - let the post-phase-6 conversion specialization (optimization doc §3) target these
+   - let a conversion specialization in the binder target these
      compile-time-known paths instead of the runtime converter dictionary — the two ideas
      compose: the binder already knows the types statically, and `IToSystemPrimitive` gives
      it a hard-coded method to call;
@@ -87,8 +86,7 @@ roadmap item gated on a concrete gap list (below).**
    ElementModel.Types. Because FhirPath is specified as a subset of CQL, each of these is
    a FhirPath spec-compliance improvement independently of this repo — the gap list is an
    SDK backlog on its own merits. Re-evaluate the cql-sdk migration when that list closes;
-   the golden corpus built for the Linq.Expressions removal is then exactly the safety net
-   a type swap would need.
+   the golden corpus is then the safety net a type swap would need.
 5. **Start the bridge with differential tests.** Before (and while) writing adapters, run
    both implementations over a shared table of comparison/arithmetic cases (partial
    precisions, offsets, sub-second values, decimal scales, calendar vs UCUM durations).

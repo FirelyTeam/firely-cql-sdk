@@ -20,9 +20,9 @@ This package is used by the CQL packager tool to create FHIR Library resources t
 
 ## Dependencies
 
-- **CodeGeneration.NET**: .NET code generation utilities
+- **Hl7.Cql.CodeGeneration.NET**: .NET code generation utilities
 - **Hl7.Cql.Compiler**: CQL compilation services
-- **Hl7.Cql.Firely**: FHIR integration components
+- **Hl7.Cql.Fhir**: FHIR integration components
 - **Hl7.Fhir.R4**: FHIR R4 model and serialization
 
 ## Further Reading

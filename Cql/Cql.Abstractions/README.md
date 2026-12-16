@@ -19,7 +19,7 @@ This package is typically referenced as a dependency by other CQL packages rathe
 
 ## Dependencies
 
-- **Iso8601**: For ISO 8601 date/time handling
+- **Hl7.Cql.Iso8601**: For ISO 8601 date/time handling
 
 ## CQL Evaluation Exceptions
 
@@ -42,28 +42,28 @@ The SDK uses an `ICqlError` struct as the _payload_ of a `CqlException<TError>` 
 Place the struct in the `Errors/` folder of the area that throws it, with namespace `<that area's namespace>.Errors`, and make it implement `ICqlEvaluationError` when the CQL specification requires the error to be signalled to the calling environment. The struct must hold the **metadata** (raw facts) as get-only properties, set by its constructor — `GetMessage()` constructs the human-readable string from that metadata on demand.
 
 ```csharp
+using Hl7.Cql.Exceptions;
+
 // ✅ Correct — struct holds metadata; GetMessage() constructs the string lazily
-public readonly record struct CqlArithmeticError : ICqlArithmeticError
+public readonly record struct CqlExampleUnitError : ICqlArithmeticError
 {
-    internal CqlArithmeticError(string unit, string calendarEquivalent)
+    internal CqlExampleUnitError(string unit, string type)
     {
         Unit = unit;
-        CalendarEquivalent = calendarEquivalent;
+        Type = type;
     }
 
     public string Unit { get; }
-    public string CalendarEquivalent { get; }
+    public string Type { get; }
 
     public string GetMessage() =>
-        $"If a definite-quantity duration above days (or weeks) appears in a date/time arithmetic " +
-        $"calculation, the evaluation will end and signal an error to the calling environment. " +
-        $"Use '{CalendarEquivalent}' instead of UCUM unit '{Unit}'.";
+        $"The quantity unit '{Unit}' is not supported in {Type} arithmetic.";
 }
 
 // ❌ Wrong — do NOT pass a pre-built message string as a constructor argument
-public readonly record struct CqlArithmeticError : ICqlEvaluationError
+public readonly record struct CqlPrebuiltMessageError : ICqlEvaluationError
 {
-    internal CqlArithmeticError(string message) => Message = message;
+    internal CqlPrebuiltMessageError(string message) => Message = message;
 
     public string Message { get; }
 
@@ -71,31 +71,51 @@ public readonly record struct CqlArithmeticError : ICqlEvaluationError
 }
 ```
 
+The SDK's own [`CqlUnsupportedTemporalUnitError`](Primitives/Errors/Errors.cs) is an example of the same pattern.
+
 > **Note:** When all metadata is fully encoded in the type name (e.g. `CqlUcumYearArithmeticError` always refers to unit `"a"`), a parameterless struct is acceptable. The rule is: never pass a pre-formatted message string — all variable information must be in typed properties.
 
 ### Throwing and catching
 
 ```csharp
-// Throwing:
-throw new CqlArithmeticError("a", "year").ToException();
+using System;
+using Hl7.Cql.Exceptions;
 
+try
+{
+    // Throwing:
+    throw new CqlExampleUnitError("a", "Date").ToException();
+}
 // Catching a specific error type:
-catch (CqlException<CqlArithmeticError> ex)
+catch (CqlException<CqlExampleUnitError> ex)
 {
     string unit = ex.Error.Unit;              // structured metadata
     string msg  = ex.Error.GetMessage();      // human-readable string, built on demand
 }
-
 // Catching any CQL evaluation error, but not a failure inside the SDK:
 catch (CqlException ex) when (ex.Error is ICqlEvaluationError)
 {
     var frames = ex.EvaluationFrames;         // the CQL definitions being evaluated, innermost first
 }
-
 // Any other exception thrown during evaluation, such as one from a data source, carries the same frames:
 catch (Exception ex)
 {
     var frames = ex.GetCqlEvaluationFrames();
+}
+
+public readonly record struct CqlExampleUnitError : ICqlArithmeticError
+{
+    internal CqlExampleUnitError(string unit, string type)
+    {
+        Unit = unit;
+        Type = type;
+    }
+
+    public string Unit { get; }
+    public string Type { get; }
+
+    public string GetMessage() =>
+        $"The quantity unit '{Unit}' is not supported in {Type} arithmetic.";
 }
 ```
 

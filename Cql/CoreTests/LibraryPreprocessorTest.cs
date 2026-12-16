@@ -227,24 +227,33 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void DuplicateFunctionDefs_SurvivePreprocessing_AndFailWhereCallIsResolved()
+        public void IdenticalDuplicateFunctionDefs_AmongOtherOverloads_CollapseAndTheCallCompiles()
         {
-            // Hand-edited ELM that defines F(Integer) twice next to an F(String) overload. Preprocessing keeps
-            // all three definitions.
-            var typedCallLib = DuplicateFunctionLibrary(callResultType: SystemTypes.IntegerType);
-            new LibraryPreprocessor(new LibrarySet("", typedCallLib), NullLoggerFactory.Instance).PreprocessLibrary(typedCallLib);
-            typedCallLib.statements.OfType<FunctionDef>().Should().HaveCount(3);
+            // Hand-edited ELM that defines F(Integer) twice, with the same body, next to an F(String) overload.
+            var lib = DuplicateFunctionLibrary();
+            var firstFInteger = lib.statements.OfType<FunctionDef>().ElementAt(1);
 
-            // A call whose result type the preprocessor has to resolve finds two equally good F(Integer)
-            // candidates. A call that already carries its result type is compiled without that check.
-            var untypedCallLib = DuplicateFunctionLibrary(callResultType: null);
-            var build = () => BuildLibrary(untypedCallLib);
-            var exception = build.Should().Throw<CqlException<ExpressionBuildingError>>().Which;
-            ExceptionChain(exception).OfType<CqlException<AmbiguousMatch>>()
-                .Should().ContainSingle().Which.Error.Ref.name.Should().Be("F");
+            new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+
+            lib.statements.OfType<FunctionDef>().Should().HaveCount(2).And.Contain(firstFInteger);
+            var build = () => BuildLibrary(DuplicateFunctionLibrary());
+            build.Should().NotThrow();
         }
 
-        private static Library DuplicateFunctionLibrary(NamedTypeSpecifier? callResultType) => new()
+        [TestMethod]
+        public void DuplicateFunctionDefs_WithDifferentBodies_FailPreprocessing()
+        {
+            var lib = DuplicateFunctionLibrary(secondFIntegerBody: "1");
+            var functions = lib.statements.OfType<FunctionDef>().ToArray();
+
+            var preprocess = () => new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+
+            var error = preprocess.Should().Throw<CqlException<LibraryHasConflictingOverloads>>().Which.Error;
+            error.First.Should().BeSameAs(functions[1]);
+            error.Second.Should().BeSameAs(functions[2]);
+        }
+
+        private static Library DuplicateFunctionLibrary(string secondFIntegerBody = "0") => new()
         {
             identifier = new VersionedIdentifier { id = "DuplicateFunctionTest", version = "1.0.0" },
             schemaIdentifier = new VersionedIdentifier { id = "urn:hl7-org:elm", version = "r1" },
@@ -252,14 +261,12 @@ namespace CoreTests
             [
                 IntegerFunctionDef("F", SystemTypes.StringType),
                 IntegerFunctionDef("F", SystemTypes.IntegerType),
-                IntegerFunctionDef("F", SystemTypes.IntegerType),
+                IntegerFunctionDef("F", SystemTypes.IntegerType, secondFIntegerBody),
                 IntegerExpressionDef("CallsF", new FunctionRef
                 {
                     name = "F",
                     signature = [SystemTypes.IntegerType],
-                    operand = [IntegerLiteral("1")],
-                    resultTypeSpecifier = callResultType,
-                    resultTypeName = callResultType?.name
+                    operand = [IntegerLiteral("1")]
                 })
             ]
         };
@@ -294,12 +301,12 @@ namespace CoreTests
             resultTypeName = SystemTypes.IntegerType.name
         };
 
-        private static FunctionDef IntegerFunctionDef(string name, NamedTypeSpecifier operandType) => new()
+        private static FunctionDef IntegerFunctionDef(string name, NamedTypeSpecifier operandType, string body = "0") => new()
         {
             name = name,
             context = "Patient",
             operand = [new OperandDef { name = "x", operandTypeSpecifier = operandType, operandType = operandType.name }],
-            expression = IntegerLiteral("0"),
+            expression = IntegerLiteral(body),
             resultTypeSpecifier = SystemTypes.IntegerType,
             resultTypeName = SystemTypes.IntegerType.name
         };

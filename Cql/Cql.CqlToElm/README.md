@@ -26,7 +26,7 @@ This package provides the conversion functionality that transforms Clinical Qual
 ## 1.4. Reference Configuration
 
 The translator's defaults reproduce the configuration the repository's reference ELM is produced with: the Java CQL
-translator run by [`Demo/Cql/Build/CqlTooling.Targets.xml`](../../Demo/Cql/Build/CqlTooling.Targets.xml) with
+translator run by [`tools/CqlTooling/CqlTooling.Targets.xml`](../../tools/CqlTooling/CqlTooling.Targets.xml) with
 `-locators true -result-types true -signatures All` and no promotion or demotion flags. That ELM records
 `translatorOptions = EnableLocators,EnableResultTypes`.
 
@@ -48,9 +48,9 @@ This package is used in the CQL compilation pipeline to convert CQL source to EL
 
 - **Hl7.Cql.Model**: Model definitions and metadata
 - **Hl7.Cql.Runtime**: Runtime components for type resolution
-- **Elm**: ELM abstractions and utilities
-- **Iso8601**: ISO 8601 date/time handling
-- **Hl7.Cql.Grammar**: CQL grammar and parsing components
+- **Hl7.Cql.Elm**: ELM abstractions and utilities
+- **Hl7.Cql.Iso8601**: ISO 8601 date/time handling
+- **Hl7.Cql.CqlToElm.Grammar**: CQL grammar and parsing components
 - **Microsoft.Extensions.Configuration**: Configuration framework
 - **Microsoft.Extensions.DependencyInjection**: Dependency injection
 - **Microsoft.Extensions.Logging**: Logging framework
