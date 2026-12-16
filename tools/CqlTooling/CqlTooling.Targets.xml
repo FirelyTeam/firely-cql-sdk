@@ -235,9 +235,11 @@ static string PrettyPrintJson(string json)
       Overwrite="true"
       Encoding="Unicode"/>
 
-		<!-- Reformat the generated ELM JSON, since the Kotlin-based CLI only emits compact JSON -->
+		<!-- Reformat the generated ELM JSON, since the Kotlin-based CLI only emits compact JSON.
+		     The CLI translates the whole folder, so take every file it wrote, not only the
+		     out-of-date ones in @(CqlFiles). -->
 		<ItemGroup>
-			<GeneratedElmFiles Include="@(CqlFiles->'$(ElmDirectory)/%(FileName).json')" />
+			<GeneratedElmFiles Include="$(ElmDirectory)/*.json" />
 		</ItemGroup>
 
 		<PrettyPrintJsonFiles Files="@(GeneratedElmFiles)" />
