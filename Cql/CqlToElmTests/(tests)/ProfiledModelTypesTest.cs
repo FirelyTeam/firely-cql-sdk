@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using System.Xml;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
@@ -142,6 +140,36 @@ namespace Hl7.Cql.CqlToElm.Test
             var right = libraryB.statements.Single(s => s.name == "Right").expression.Should().BeOfType<FunctionRef>().Subject;
             right.signature.Should().Equal(FhirType("Observation"));
             right.resultTypeSpecifier.Should().Be(FhirType("Observation"));
+        }
+
+        [TestMethod]
+        public void A_Library_On_Another_Model_Writes_The_Profiled_Types_It_Reaches_Through_An_Include_As_Mapped()
+        {
+            // B uses only FHIR, but its references into A are typed by A's QICore definitions.
+            var a = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                using QICore version '6.0.0'
+                context Patient
+                define Diagnoses: [ConditionEncounterDiagnosis]
+                define function Identity(condition ConditionEncounterDiagnosis): condition
+                """);
+            var b = CqlLibraryString.Parse("""
+                library B version '1.0.0'
+                using FHIR version '4.0.1'
+                include A version '1.0.0'
+                context Patient
+                define X: A.Diagnoses
+                define Y: A.Identity(First(A.Diagnoses))
+                """);
+            var artifacts = CreateQICoreToolkit().AddCqlLibraries([a, b]).TranslateToElm().ArtifactsById;
+
+            var libraryB = artifacts[b].ResultElmLibrary!;
+            libraryB.ShouldSucceed();
+            libraryB.statements.Single(s => s.name == "X").resultTypeSpecifier.Should().Be(FhirType("Condition").ToListType());
+            var y = libraryB.statements.Single(s => s.name == "Y").expression.Should().BeOfType<FunctionRef>().Subject;
+            y.signature.Should().Equal(FhirType("Condition"));
+            y.resultTypeSpecifier.Should().Be(FhirType("Condition"));
+            libraryB.SerializeToJson(writeIndented: false).Should().NotContain("http://hl7.org/fhir/us/qicore}");
         }
 
         [TestMethod]

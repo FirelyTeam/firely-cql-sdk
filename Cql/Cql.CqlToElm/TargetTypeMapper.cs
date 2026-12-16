@@ -33,8 +33,8 @@ namespace Hl7.Cql.CqlToElm
         private readonly Dictionary<XmlQualifiedName, XmlQualifiedName> mappedNames = [];
 
         /// <summary>
-        /// Whether any of <paramref name="usings"/> names a model that maps onto another model, so that there is
-        /// something to map.
+        /// Whether any of <paramref name="usings"/> names a model that maps onto another model, so that the types a
+        /// library declares itself can be mapped.
         /// </summary>
         public bool MapsAny(IEnumerable<UsingDef> usings) =>
             usings.Any(u => u.uri is { } uri

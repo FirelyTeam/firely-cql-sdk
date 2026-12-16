@@ -7,9 +7,9 @@
   choice is mapped on its own. The `using` of such a model names its `targetUrl`, and its `targetVersion`, so a `using`
   of QICore names no version. A retrieve names the class's `identifier` as its `templateId`, such as the QICore profile
   URL, instead of a URL built from the type name. The translator still type-checks against the profiles: a function
-  declared on one profile does not accept another profile of the same FHIR type. The ELM-to-C# compiler cannot resolve
-  QICore-namespace types, so this change lets QICore libraries translated by this translator compile.
-  ([#1741](https://github.com/FirelyTeam/firely-cql-sdk/issues/1741))
+  declared on one profile does not accept another profile of the same FHIR type. This removes the QICore-namespace
+  types the ELM-to-C# compiler cannot resolve; ELM that reaches a profile's extensions or slices still does not compile, which is
+  [#407](https://github.com/FirelyTeam/firely-cql-sdk/issues/407). ([#1741](https://github.com/FirelyTeam/firely-cql-sdk/issues/1741))
 - **CQL to ELM translation** — two overloads of a function in one library that differ only by profiles of the same
   base type, such as `isCommunity(MedicationRequest)` and `isCommunity(MedicationNotRequested)` in `QICoreCommon`
   2.0.000 on QICore 4.1.1, are now a translation error on the later one: their ELM signatures are the same, so a call

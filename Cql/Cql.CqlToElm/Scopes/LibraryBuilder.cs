@@ -168,9 +168,9 @@ namespace Hl7.Cql.CqlToElm
         /// Builds a library from the current state of the builder.
         /// </summary>
         /// <remarks>
-        /// The library holds the types it uses as the types they map to (see <see cref="TargetTypeMapper"/>). Where a model
-        /// it uses maps onto another, it is a copy, so the definitions of the builder keep their own types for the
-        /// libraries that reference them.
+        /// The library holds the types it uses as the types they map to (see <see cref="TargetTypeMapper"/>), also those
+        /// it reaches through an include of a library that uses another model. It is a copy, so the definitions of the
+        /// builder keep their own types for the libraries that reference them.
         /// </remarks>
         public Library Build()
         {
@@ -205,8 +205,7 @@ namespace Hl7.Cql.CqlToElm
                 annotation = errors.ToArray()
             };
 
-            ClaimErrors(library);
-            return TargetTypes.MapsAny(library.usings) ? TargetTypes.MapCopy(library) : library;
+            return TargetTypes.MapCopy(ClaimErrors(library));
         }
 
         /// <summary>
