@@ -7,11 +7,13 @@
 # matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AdultOutpatientEncounters-4.19.000|(library)
+AdultOutpatientEncounters-4.19.000|Patient
 AdultOutpatientEncounters-4.19.000|context:Patient
 AdultOutpatientEncounters-4.19.000|include:FHIRHelpers
 AdultOutpatientEncounters-4.19.000|include:QICoreCommon
 AdultOutpatientEncounters-4.19.000|include:Status
 AdultOutpatientEncounters-4.19.000|parameter:Measurement Period
+AdultOutpatientEncounters-4.19.000|using:QICore
 AdultOutpatientEncounters-4.19.000|using:System
 AdultOutpatientEncounters-4.19.000|valueset:Annual Wellness Visit
 AdultOutpatientEncounters-4.19.000|valueset:Home Healthcare Services
@@ -21,6 +23,8 @@ AdultOutpatientEncounters-4.19.000|valueset:Preventive Care Services Initial Off
 AdultOutpatientEncounters-4.19.000|valueset:Telephone Visits
 AdultOutpatientEncounters-4.19.000|valueset:Virtual Encounter
 AlaraCommonFunctions-1.10.000|(library)
+AlaraCommonFunctions-1.10.000|CT Scan Qualifies(Observation)
+AlaraCommonFunctions-1.10.000|Patient
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis High Dose
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis Low Dose
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis Routine Dose
@@ -43,16 +47,24 @@ AlaraCommonFunctions-1.10.000|code:Simultaneous Thoracic and Lumbar Spine
 AlaraCommonFunctions-1.10.000|code:Thoracic or Lumbar Spine
 AlaraCommonFunctions-1.10.000|codesystem:LOINC
 AlaraCommonFunctions-1.10.000|context:Patient
+AlaraCommonFunctions-1.10.000|ctScanQualifies(Observation)
 AlaraCommonFunctions-1.10.000|include:FHIRHelpers
+AlaraCommonFunctions-1.10.000|using:QICore
 AlaraCommonFunctions-1.10.000|using:System
 Antibiotic-1.11.000|(library)
+Antibiotic-1.11.000|Patient
 Antibiotic-1.11.000|context:Patient
 Antibiotic-1.11.000|include:CMD
 Antibiotic-1.11.000|include:FHIRHelpers
 Antibiotic-1.11.000|include:QICoreCommon
 Antibiotic-1.11.000|parameter:Measurement Period
+Antibiotic-1.11.000|using:QICore
 Antibiotic-1.11.000|using:System
 CMS1056FHIRCTClinical-1.0.000|(library)
+CMS1056FHIRCTClinical-1.0.000|Denominator
+CMS1056FHIRCTClinical-1.0.000|Initial Population
+CMS1056FHIRCTClinical-1.0.000|Numerator
+CMS1056FHIRCTClinical-1.0.000|Patient
 CMS1056FHIRCTClinical-1.0.000|SDE Ethnicity
 CMS1056FHIRCTClinical-1.0.000|SDE Payer
 CMS1056FHIRCTClinical-1.0.000|SDE Race
@@ -66,8 +78,13 @@ CMS1056FHIRCTClinical-1.0.000|include:CQMCommon
 CMS1056FHIRCTClinical-1.0.000|include:FHIRHelpers
 CMS1056FHIRCTClinical-1.0.000|include:QICoreCommon
 CMS1056FHIRCTClinical-1.0.000|include:SDE
+CMS1056FHIRCTClinical-1.0.000|using:QICore
 CMS1056FHIRCTClinical-1.0.000|using:System
 CMS1074FHIRCTIQR-1.0.000|(library)
+CMS1074FHIRCTIQR-1.0.000|Denominator
+CMS1074FHIRCTIQR-1.0.000|Initial Population
+CMS1074FHIRCTIQR-1.0.000|Numerator
+CMS1074FHIRCTIQR-1.0.000|Patient
 CMS1074FHIRCTIQR-1.0.000|SDE Ethnicity
 CMS1074FHIRCTIQR-1.0.000|SDE Payer
 CMS1074FHIRCTIQR-1.0.000|SDE Race
@@ -81,9 +98,14 @@ CMS1074FHIRCTIQR-1.0.000|include:CQMCommon
 CMS1074FHIRCTIQR-1.0.000|include:FHIRHelpers
 CMS1074FHIRCTIQR-1.0.000|include:QICoreCommon
 CMS1074FHIRCTIQR-1.0.000|include:SDE
+CMS1074FHIRCTIQR-1.0.000|using:QICore
 CMS1074FHIRCTIQR-1.0.000|using:System
 CMS1074FHIRCTIQR-1.0.000|valueset:Encounter Inpatient
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|(library)
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator Exclusions
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|Numerator
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|Patient
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Ethnicity
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Payer
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Race
@@ -100,6 +122,7 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:CQMCommon
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:FHIRHelpers
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:QICoreCommon
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:SDE
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|using:QICore
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|using:System
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Anticoagulant Medications
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Encounter Inpatient
@@ -116,6 +139,10 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Intervention
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
 CMS1206FHIRCTOQR-1.0.000|(library)
+CMS1206FHIRCTOQR-1.0.000|Denominator
+CMS1206FHIRCTOQR-1.0.000|Initial Population
+CMS1206FHIRCTOQR-1.0.000|Numerator
+CMS1206FHIRCTOQR-1.0.000|Patient
 CMS1206FHIRCTOQR-1.0.000|SDE Ethnicity
 CMS1206FHIRCTOQR-1.0.000|SDE Payer
 CMS1206FHIRCTOQR-1.0.000|SDE Race
@@ -129,12 +156,15 @@ CMS1206FHIRCTOQR-1.0.000|include:CQMCommon
 CMS1206FHIRCTOQR-1.0.000|include:FHIRHelpers
 CMS1206FHIRCTOQR-1.0.000|include:QICoreCommon
 CMS1206FHIRCTOQR-1.0.000|include:SDE
+CMS1206FHIRCTOQR-1.0.000|using:QICore
 CMS1206FHIRCTOQR-1.0.000|using:System
 CMS1206FHIRCTOQR-1.0.000|valueset:Encounter Inpatient
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|(library)
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator Exclusions
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Has No Record Of Glycemic Status Assessment
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Numerator
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Patient
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Ethnicity
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Payer
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|SDE Race
@@ -156,6 +186,7 @@ CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:PalliativeCare
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:QICoreCommon
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:SDE
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:Status
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|using:QICore
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|using:System
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Annual Wellness Visit
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Diabetes
@@ -167,10 +198,25 @@ CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Establi
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Telephone Visits
 CMS1264FHIRECATREHQR-1.0.000|(library)
+CMS1264FHIRECATREHQR-1.0.000|Adult With Mental Health Diagnosis
+CMS1264FHIRECATREHQR-1.0.000|Adult With No Mental Health Diagnosis
+CMS1264FHIRECATREHQR-1.0.000|Boarded Time Greater Than 240 Minutes
+CMS1264FHIRECATREHQR-1.0.000|Denominator
+CMS1264FHIRECATREHQR-1.0.000|ED Length of Stay Greater Than 480 Minutes
+CMS1264FHIRECATREHQR-1.0.000|ED Triage and Evaluation Management
+CMS1264FHIRECATREHQR-1.0.000|Initial Population
+CMS1264FHIRECATREHQR-1.0.000|Patient
+CMS1264FHIRECATREHQR-1.0.000|Pediatric With Mental Health Diagnosis
+CMS1264FHIRECATREHQR-1.0.000|Pediatric With No Mental Health Diagnosis
 CMS1264FHIRECATREHQR-1.0.000|SDE Ethnicity
 CMS1264FHIRECATREHQR-1.0.000|SDE Payer
 CMS1264FHIRECATREHQR-1.0.000|SDE Race
 CMS1264FHIRECATREHQR-1.0.000|SDE Sex
+CMS1264FHIRECATREHQR-1.0.000|Stratification 1
+CMS1264FHIRECATREHQR-1.0.000|Stratification 2
+CMS1264FHIRECATREHQR-1.0.000|Stratification 3
+CMS1264FHIRECATREHQR-1.0.000|Stratification 4
+CMS1264FHIRECATREHQR-1.0.000|Time to Treatment Room Greater Than 60 Minutes
 CMS1264FHIRECATREHQR-1.0.000|code:Emergency room
 CMS1264FHIRECATREHQR-1.0.000|code:Emergency trauma unit
 CMS1264FHIRECATREHQR-1.0.000|code:Patient left without being seen (finding)
@@ -181,6 +227,7 @@ CMS1264FHIRECATREHQR-1.0.000|include:CQMCommon
 CMS1264FHIRECATREHQR-1.0.000|include:FHIRHelpers
 CMS1264FHIRECATREHQR-1.0.000|include:QICoreCommon
 CMS1264FHIRECATREHQR-1.0.000|include:SDE
+CMS1264FHIRECATREHQR-1.0.000|using:QICore
 CMS1264FHIRECATREHQR-1.0.000|using:System
 CMS1264FHIRECATREHQR-1.0.000|valueset:Decision to Transfer
 CMS1264FHIRECATREHQR-1.0.000|valueset:Emergency Department Evaluation and Management Visit
@@ -192,6 +239,7 @@ CMS1264FHIRECATREHQR-1.0.000|valueset:Triage
 CMS139FHIRFallRiskScreening-1.0.000|(library)
 CMS139FHIRFallRiskScreening-1.0.000|Denominator
 CMS139FHIRFallRiskScreening-1.0.000|Denominator Exclusions
+CMS139FHIRFallRiskScreening-1.0.000|Patient
 CMS139FHIRFallRiskScreening-1.0.000|SDE Ethnicity
 CMS139FHIRFallRiskScreening-1.0.000|SDE Payer
 CMS139FHIRFallRiskScreening-1.0.000|SDE Race
@@ -202,6 +250,7 @@ CMS139FHIRFallRiskScreening-1.0.000|include:Hospice
 CMS139FHIRFallRiskScreening-1.0.000|include:QICoreCommon
 CMS139FHIRFallRiskScreening-1.0.000|include:SDE
 CMS139FHIRFallRiskScreening-1.0.000|include:Status
+CMS139FHIRFallRiskScreening-1.0.000|using:QICore
 CMS139FHIRFallRiskScreening-1.0.000|using:System
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Annual Wellness Visit
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Audiology Visit
@@ -220,6 +269,9 @@ CMS139FHIRFallRiskScreening-1.0.000|valueset:Preventive Care Services Initial Of
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Telephone Visits
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Virtual Encounter
 CMS146FHIRApproTestPharyngitis-1.0.000|(library)
+CMS146FHIRApproTestPharyngitis-1.0.000|Denominator
+CMS146FHIRApproTestPharyngitis-1.0.000|Encounters and Assessments with Hospice Patient
+CMS146FHIRApproTestPharyngitis-1.0.000|Patient
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Ethnicity
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Payer
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Race
@@ -233,6 +285,7 @@ CMS146FHIRApproTestPharyngitis-1.0.000|include:Hospice
 CMS146FHIRApproTestPharyngitis-1.0.000|include:QICoreCommon
 CMS146FHIRApproTestPharyngitis-1.0.000|include:SDE
 CMS146FHIRApproTestPharyngitis-1.0.000|include:Status
+CMS146FHIRApproTestPharyngitis-1.0.000|using:QICore
 CMS146FHIRApproTestPharyngitis-1.0.000|using:System
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Acute Pharyngitis
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Acute Tonsillitis
@@ -254,6 +307,9 @@ CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Preventive Care, Established Off
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Telephone Visits
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Virtual Encounter
 CMS154FHIRAppropriateTxforURI-1.0.000|(library)
+CMS154FHIRAppropriateTxforURI-1.0.000|Denominator
+CMS154FHIRAppropriateTxforURI-1.0.000|Encounters and Assessments with Hospice Patient
+CMS154FHIRAppropriateTxforURI-1.0.000|Patient
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Ethnicity
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Payer
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Race
@@ -267,6 +323,7 @@ CMS154FHIRAppropriateTxforURI-1.0.000|include:Hospice
 CMS154FHIRAppropriateTxforURI-1.0.000|include:QICoreCommon
 CMS154FHIRAppropriateTxforURI-1.0.000|include:SDE
 CMS154FHIRAppropriateTxforURI-1.0.000|include:Status
+CMS154FHIRAppropriateTxforURI-1.0.000|using:QICore
 CMS154FHIRAppropriateTxforURI-1.0.000|using:System
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Acute Pharyngitis
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Acute Tonsillitis
@@ -289,7 +346,9 @@ CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Upper Respiratory Infection
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Virtual Encounter
 CMS50FHIRReceiptofSpecialistReport-1.0.000|(library)
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Denominator
+CMS50FHIRReceiptofSpecialistReport-1.0.000|Initial Population
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Numerator
+CMS50FHIRReceiptofSpecialistReport-1.0.000|Patient
 CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Ethnicity
 CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Payer
 CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Race
@@ -305,6 +364,7 @@ CMS50FHIRReceiptofSpecialistReport-1.0.000|include:FHIRHelpers
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:QICoreCommon
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:SDE
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:Status
+CMS50FHIRReceiptofSpecialistReport-1.0.000|using:QICore
 CMS50FHIRReceiptofSpecialistReport-1.0.000|using:System
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Behavioral/Neuropsych Assessment
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Consultant Report
@@ -317,6 +377,9 @@ CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Preventive Care, Established
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Psych Visit Diagnostic Evaluation
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Referral
 CMS68FHIRDocumentationCurrentMeds-1.0.000|(library)
+CMS68FHIRDocumentationCurrentMeds-1.0.000|Denominator
+CMS68FHIRDocumentationCurrentMeds-1.0.000|Initial Population
+CMS68FHIRDocumentationCurrentMeds-1.0.000|Patient
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Ethnicity
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Payer
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Race
@@ -328,11 +391,13 @@ CMS68FHIRDocumentationCurrentMeds-1.0.000|context:Patient
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:FHIRHelpers
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:QICoreCommon
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:SDE
+CMS68FHIRDocumentationCurrentMeds-1.0.000|using:QICore
 CMS68FHIRDocumentationCurrentMeds-1.0.000|using:System
 CMS68FHIRDocumentationCurrentMeds-1.0.000|valueset:Encounter to Document Medications
 CMS74FHIRDentalCariesPrevention-1.0.000|(library)
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator Exclusions
+CMS74FHIRDentalCariesPrevention-1.0.000|Patient
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Ethnicity
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Payer
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Race
@@ -343,6 +408,7 @@ CMS74FHIRDentalCariesPrevention-1.0.000|include:Hospice
 CMS74FHIRDentalCariesPrevention-1.0.000|include:QICoreCommon
 CMS74FHIRDentalCariesPrevention-1.0.000|include:SDE
 CMS74FHIRDentalCariesPrevention-1.0.000|include:Status
+CMS74FHIRDentalCariesPrevention-1.0.000|using:QICore
 CMS74FHIRDentalCariesPrevention-1.0.000|using:System
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Clinical Oral Evaluation
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Health Care Facility for Hospice Care
@@ -350,6 +416,10 @@ CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Home for Hosice C
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Encounter Inpatient
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Fluoride Varnish Application for Children
 CMS816FHIRHHHypo-1.0.000|(library)
+CMS816FHIRHHHypo-1.0.000|Denominator
+CMS816FHIRHHHypo-1.0.000|Initial Population
+CMS816FHIRHHHypo-1.0.000|Numerator
+CMS816FHIRHHHypo-1.0.000|Patient
 CMS816FHIRHHHypo-1.0.000|SDE Ethnicity
 CMS816FHIRHHHypo-1.0.000|SDE Payer
 CMS816FHIRHHHypo-1.0.000|SDE Race
@@ -359,12 +429,17 @@ CMS816FHIRHHHypo-1.0.000|include:CQMCommon
 CMS816FHIRHHHypo-1.0.000|include:FHIRHelpers
 CMS816FHIRHHHypo-1.0.000|include:QICoreCommon
 CMS816FHIRHHHypo-1.0.000|include:SDE
+CMS816FHIRHHHypo-1.0.000|using:QICore
 CMS816FHIRHHHypo-1.0.000|using:System
 CMS816FHIRHHHypo-1.0.000|valueset:Encounter Inpatient
 CMS816FHIRHHHypo-1.0.000|valueset:Glucose Lab Test Mass Per Volume
 CMS816FHIRHHHypo-1.0.000|valueset:Hypoglycemics Severe Hypoglycemia
 CMS816FHIRHHHypo-1.0.000|valueset:Positive Pregnancy Status
 CMS819FHIRHHORAE-1.0.000|(library)
+CMS819FHIRHHORAE-1.0.000|Denominator
+CMS819FHIRHHORAE-1.0.000|Initial Population
+CMS819FHIRHHORAE-1.0.000|Numerator
+CMS819FHIRHHORAE-1.0.000|Patient
 CMS819FHIRHHORAE-1.0.000|SDE Ethnicity
 CMS819FHIRHHORAE-1.0.000|SDE Payer
 CMS819FHIRHHORAE-1.0.000|SDE Race
@@ -375,6 +450,7 @@ CMS819FHIRHHORAE-1.0.000|include:CQMCommon
 CMS819FHIRHHORAE-1.0.000|include:FHIRHelpers
 CMS819FHIRHHORAE-1.0.000|include:QICoreCommon
 CMS819FHIRHHORAE-1.0.000|include:SDE
+CMS819FHIRHHORAE-1.0.000|using:QICore
 CMS819FHIRHHORAE-1.0.000|using:System
 CMS819FHIRHHORAE-1.0.000|valueset:Encounter Inpatient
 CMS819FHIRHHORAE-1.0.000|valueset:Operating Room Suite
@@ -382,16 +458,35 @@ CMS819FHIRHHORAE-1.0.000|valueset:Opioid Antagonist
 CMS819FHIRHHORAE-1.0.000|valueset:Opioids, All
 CMS819FHIRHHORAE-1.0.000|valueset:Routes of Administration for Opioid Antagonists
 CMS986FHIRMalnutritionScore-1.0.000|(library)
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Dietitian Referral
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Hospice during Eligible Encounter
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Malnutrition Diagnosis
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Malnutrition Not At Risk Screening and without Dietitian Referral
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Malnutrition Risk Screening
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Malnutrition Risk Screening At Risk or with Dietitian Referral
+CMS986FHIRMalnutritionScore-1.0.000|Encounters with Malnutrition Risk Screening or with Dietitian Referral
+CMS986FHIRMalnutritionScore-1.0.000|Has Malnutrition Diagnosis
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation 1(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation 2(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation 3(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation 4(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation Total Malnutrition Care Score as Percentage(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Observation Total Malnutrition Components Score(Encounter)
+CMS986FHIRMalnutritionScore-1.0.000|Measure Population
+CMS986FHIRMalnutritionScore-1.0.000|Measure Population Exclusion
+CMS986FHIRMalnutritionScore-1.0.000|Patient
 CMS986FHIRMalnutritionScore-1.0.000|SDE Ethnicity
 CMS986FHIRMalnutritionScore-1.0.000|SDE Payer Type
 CMS986FHIRMalnutritionScore-1.0.000|SDE Race
 CMS986FHIRMalnutritionScore-1.0.000|SDE Sex
+CMS986FHIRMalnutritionScore-1.0.000|Total Malnutrition Care Score Eligible Occurrences(Encounter)
 CMS986FHIRMalnutritionScore-1.0.000|context:Patient
 CMS986FHIRMalnutritionScore-1.0.000|include:CQMCommon
 CMS986FHIRMalnutritionScore-1.0.000|include:FHIRHelpers
 CMS986FHIRMalnutritionScore-1.0.000|include:QICoreCommon
 CMS986FHIRMalnutritionScore-1.0.000|include:SDE
 CMS986FHIRMalnutritionScore-1.0.000|include:Status
+CMS986FHIRMalnutritionScore-1.0.000|using:QICore
 CMS986FHIRMalnutritionScore-1.0.000|using:System
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Dietitian Referral
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Encounter Inpatient
@@ -407,6 +502,8 @@ CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding of Well Nourished or Not Malnourished or Mildly Malnourished
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Care Plan
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|(library)
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|Initial Population
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|Patient
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Ethnicity
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Payer
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Race
@@ -418,6 +515,7 @@ CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:CQMCommon
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:FHIRHelpers
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:QICoreCommon
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:SDE
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|using:QICore
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|using:System
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Bicarbonate lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Creatinine lab test
@@ -433,6 +531,8 @@ CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Potassium lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Sodium lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:White blood cells count lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|(library)
+CMSFHIR844HybridHospitalWideMortality-0.5.001|Initial Population
+CMSFHIR844HybridHospitalWideMortality-0.5.001|Patient
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Ethnicity
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Payer
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Race
@@ -444,6 +544,7 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|include:CQMCommon
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:FHIRHelpers
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:QICoreCommon
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:SDE
+CMSFHIR844HybridHospitalWideMortality-0.5.001|using:QICore
 CMSFHIR844HybridHospitalWideMortality-0.5.001|using:System
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Bicarbonate lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Creatinine lab test
@@ -757,6 +858,8 @@ NHSNHelpers-0.1.000|include:FHIRHelpers
 NHSNHelpers-0.1.000|using:FHIR
 NHSNHelpers-0.1.000|using:System
 PCMaternal-5.25.000|(library)
+PCMaternal-5.25.000|Patient
+PCMaternal-5.25.000|calculatedGestationalAge(Encounter)
 PCMaternal-5.25.000|code:Date and time of obstetric delivery
 PCMaternal-5.25.000|code:Delivery date Estimated
 PCMaternal-5.25.000|codesystem:LOINC
@@ -765,6 +868,7 @@ PCMaternal-5.25.000|include:CQMCommon
 PCMaternal-5.25.000|include:FHIRHelpers
 PCMaternal-5.25.000|include:QICoreCommon
 PCMaternal-5.25.000|parameter:Measurement Period
+PCMaternal-5.25.000|using:QICore
 PCMaternal-5.25.000|using:System
 PCMaternal-5.25.000|valueset:Delivery Procedures
 PCMaternal-5.25.000|valueset:ED Visit and OB Triage
@@ -773,10 +877,13 @@ PCMaternal-5.25.000|valueset:Estimated Gestational Age at Delivery
 PCMaternal-5.25.000|valueset:Observation Services
 QICoreCommon-4.0.000|(library)
 QICoreCommon-4.0.000|Days In Period(Interval<DateTime>)
+QICoreCommon-4.0.000|Earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|GetId(String)
 QICoreCommon-4.0.000|HasEnd(Interval<DateTime>)
 QICoreCommon-4.0.000|HasStart(Interval<DateTime>)
 QICoreCommon-4.0.000|Interval To Day Numbers(Interval<DateTime>)
+QICoreCommon-4.0.000|Latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|Patient
 QICoreCommon-4.0.000|code:AD
 QICoreCommon-4.0.000|code:Billing
 QICoreCommon-4.0.000|code:Birthdate
@@ -853,14 +960,20 @@ QICoreCommon-4.0.000|codesystem:USCoreConditionCategoryExtensionCodes
 QICoreCommon-4.0.000|codesystem:USCoreObservationCategoryExtensionCodes
 QICoreCommon-4.0.000|context:Patient
 QICoreCommon-4.0.000|daysInPeriod(Interval<DateTime>)
+QICoreCommon-4.0.000|earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|getId(String)
 QICoreCommon-4.0.000|hasEnd(Interval<DateTime>)
 QICoreCommon-4.0.000|hasStart(Interval<DateTime>)
 QICoreCommon-4.0.000|include:FHIRHelpers
 QICoreCommon-4.0.000|includesCode(List<Concept>, Code)
+QICoreCommon-4.0.000|latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
+QICoreCommon-4.0.000|references(List<Reference>, Resource)
+QICoreCommon-4.0.000|references(List<Reference>, String)
 QICoreCommon-4.0.000|toDayNumbers(Interval<DateTime>)
+QICoreCommon-4.0.000|using:QICore
 QICoreCommon-4.0.000|using:System
 Status-1.15.000|(library)
+Status-1.15.000|Patient
 Status-1.15.000|code:confirmed
 Status-1.15.000|code:differential
 Status-1.15.000|code:exam
@@ -871,13 +984,16 @@ Status-1.15.000|codesystem:ConditionVerificationStatusCodes
 Status-1.15.000|codesystem:ObservationCategoryCodes
 Status-1.15.000|context:Patient
 Status-1.15.000|include:FHIRHelpers
+Status-1.15.000|using:QICore
 Status-1.15.000|using:System
 SupplementalDataElements-5.1.000|(library)
+SupplementalDataElements-5.1.000|Patient
 SupplementalDataElements-5.1.000|code:Female (finding)
 SupplementalDataElements-5.1.000|code:Male (finding)
 SupplementalDataElements-5.1.000|codesystem:SNOMEDCT
 SupplementalDataElements-5.1.000|context:Patient
 SupplementalDataElements-5.1.000|include:FHIRHelpers
+SupplementalDataElements-5.1.000|using:QICore
 SupplementalDataElements-5.1.000|using:System
 SupplementalDataElements-5.1.000|valueset:Ethnicity
 SupplementalDataElements-5.1.000|valueset:Federal Administrative Sex

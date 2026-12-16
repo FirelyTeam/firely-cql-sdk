@@ -8,6 +8,7 @@
 
 #nullable enable
 
+using System.Xml;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 
@@ -19,10 +20,6 @@ namespace Hl7.Cql.CqlToElm.Test
     [TestClass]
     public class BundledModelTest : Base
     {
-        // These tests assert that the bundled model resolves and that a retrieve against it translates
-        // without errors. The retrieve's dataType and templateId are asserted once #1741 emits the
-        // profile's target type and the profile id.
-
         [DataTestMethod]
         [DataRow("4.1.1", CqlModel.USCore311, CqlModel.QICore411)]
         [DataRow("6.0.0", CqlModel.USCore610, CqlModel.QICore600)]
@@ -39,7 +36,9 @@ namespace Hl7.Cql.CqlToElm.Test
                                                  define Encounters: [Encounter]
                                                  """);
 
-            library.statements.Single(s => s.name == "Encounters").expression.Should().BeOfType<Retrieve>();
+            var retrieve = library.statements.Single(s => s.name == "Encounters").expression.Should().BeOfType<Retrieve>().Subject;
+            retrieve.dataType.Should().Be(new XmlQualifiedName("{http://hl7.org/fhir}Encounter"));
+            retrieve.templateId.Should().Be("http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter");
         }
 
         [DataTestMethod]
@@ -53,12 +52,38 @@ namespace Hl7.Cql.CqlToElm.Test
 
                                                  using USCore version '{version}'
 
+                                                 context Patient
+
                                                  define Encounters: [EncounterProfile]
                                                  """);
 
-            // `context Patient` is left out: US Core names its patient class PatientProfile, and the
-            // translator resolves a context by class name rather than through the model's contextInfo (#1741).
-            library.statements.Single(s => s.name == "Encounters").expression.Should().BeOfType<Retrieve>();
+            var retrieve = library.statements.Single(s => s.name == "Encounters").expression.Should().BeOfType<Retrieve>().Subject;
+            retrieve.dataType.Should().Be(new XmlQualifiedName("{http://hl7.org/fhir}Encounter"));
+            retrieve.templateId.Should().Be("http://hl7.org/fhir/us/core/StructureDefinition/us-core-encounter");
+        }
+
+        [DataTestMethod]
+        [DataRow("3.1.1", CqlModel.USCore311)]
+        [DataRow("6.1.0", CqlModel.USCore610)]
+        public void A_Context_Is_The_Class_The_Model_Declares_For_It(string version, CqlModel usCore)
+        {
+            // US Core declares PatientProfile as the class of its Patient context.
+            var cqlToolkit = CreateCqlToolkit(Models: [CqlModel.ElmR1, usCore]);
+            var library = cqlToolkit.MakeLibrary($"""
+                                                 library USCoreContextTest version '1.0.0'
+
+                                                 using USCore version '{version}'
+
+                                                 context Patient
+
+                                                 define Me: Patient
+                                                 """);
+
+            library.contexts.Should().ContainSingle().Which.name.Should().Be("Patient");
+            var patient = library.statements.Single(s => s.name == "Patient");
+            var retrieve = patient.expression.Should().BeOfType<SingletonFrom>().Which.operand.Should().BeOfType<Retrieve>().Subject;
+            retrieve.dataType.Should().Be(new XmlQualifiedName("{http://hl7.org/fhir}Patient"));
+            retrieve.templateId.Should().Be("http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient");
         }
 
         [TestMethod]

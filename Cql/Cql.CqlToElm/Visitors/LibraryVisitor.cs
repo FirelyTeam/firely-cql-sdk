@@ -52,7 +52,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         internal LibraryBuilder CreateReferenceBuilder(
             ElmLibrary elmLibrary,
             out IReadOnlyList<string> conflictingNames) =>
-            LibraryBuilder.CreateReference(elmLibrary, SystemLibrary, LocalIdentifierProvider, out conflictingNames);
+            LibraryBuilder.CreateReference(elmLibrary, SystemLibrary, LocalIdentifierProvider, ModelProvider, out conflictingNames);
 
         // libraryDefinition? definition* statement* EOF;
         // definition : usingDefinition | includeDefinition | codesystemDefinition  | valuesetDefinition  | codeDefinition
@@ -62,7 +62,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             var identifier = context.libraryDefinition()?.Parse()
                 ?? throw new InvalidOperationException($"This library does not have an identifier and cannot be processed.");
-            var libraryBuilder = new LibraryBuilder(identifier, SystemLibrary, LocalIdentifierProvider);
+            var libraryBuilder = new LibraryBuilder(identifier, SystemLibrary, LocalIdentifierProvider, ModelProvider);
             // Add the default model, System
             if (GetDefaultSystemModel() is { } systemModel)
                 libraryBuilder.CurrentScope.TryAdd(systemModel);
@@ -388,6 +388,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
                             }
                         }
+                        else if (overloadWrittenTheSame(dd) is { } elmOperandTypes)
+                        {
+                            // The ELM writes each type as the type it maps to, so two overloads on different profiles of
+                            // the same base type get the same signature in ELM, and a call to either names both.
+                            var message = MessagingProvider.FunctionDiffersOnlyByProfile(
+                                dd.Name,
+                                signature.Select(op => op.GetTypeSpecifier()),
+                                elmOperandTypes);
+                            LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                        }
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)
                     {
@@ -415,6 +425,25 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         throw new InvalidOperationException(
                             "Encountered unknown statement type in statement rule.");
                 }
+
+                // The operand types of function as the ELM writes them, when an overload defined before it is written
+                // with the same operand types; null otherwise.
+                TypeSpecifier?[]? overloadWrittenTheSame(DeferredFunctionDef function)
+                {
+                    if (!table.TryResolveSymbol(function.Name, out var symbol) || symbol is not OverloadedFunctionDef overloads)
+                        return null;
+
+                    var written = writtenOperandTypes(function);
+                    return overloads.Functions
+                        .Any(overload => !ReferenceEquals(overload, function) && writtenOperandTypes(overload).SequenceEqual(written))
+                        ? written
+                        : null;
+                }
+
+                TypeSpecifier?[] writtenOperandTypes(IHasSignature function) =>
+                    function.Operands
+                        .Select(operand => operand.GetTypeSpecifier() is { } type ? LibraryBuilder.TargetTypes.MapCopy(type) : null)
+                        .ToArray();
 
                 FunctionDef createFunctionDef(AccessModifier access, bool fluent, string name, OperandDef[] signature,
                     cqlParser.FunctionDefinitionContext context)
@@ -498,10 +527,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 }.WithLocator(statementContext.Locator()).WithResultType(resultType.ToListType());
 
                 var singleton = InvocationBuilder.Invoke(SystemLibrary.SingletonFrom, retrieve);
-                var (_, exprName) = resultType;
                 var exprDef = new ExpressionDef
                 {
-                    name = exprName,
+                    // The expression is named after the context, which can name another class than its own name.
+                    name = cd.name[(cd.name.LastIndexOf('.') + 1)..],
                     expression = singleton,
                     context = cd.name,
                 }.WithLocator(statementContext.Locator()).WithResultType(singleton.resultTypeSpecifier);
@@ -531,7 +560,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         {
                             if (symbol is UsingDefSymbol ud)
                             {
-                                var type = TypeSpecifierVisitor.GetModelType(ud, identifier);
+                                var type = contextType(ud, identifier) ?? TypeSpecifierVisitor.GetModelType(ud, identifier);
                                 if (type is not null)
                                     resultType = type.ToNamedType();
                                 else
@@ -561,7 +590,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     else
                     {
                         var usings = LibraryBuilder.SymbolTable.OfType<UsingDefSymbol>();
-                        if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out var _))
+                        var contextTypes = usings.Select(ud => contextType(ud, identifier)).OfType<ModelType>().ToList();
+                        if (contextTypes is [var declaredContextType])
+                            resultType = declaredContextType.ToNamedType();
+                        else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out var _))
                             resultType = modelType.ToNamedType();
                         else
                         {
@@ -577,6 +609,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 }
 
                 return cd;
+
+                // The class a model declares for the context of this name in its contextInfo, such as PatientProfile for
+                // the Patient context of US Core.
+                ModelType? contextType(UsingDefSymbol usingDef, string name) =>
+                    usingDef.Model.contextInfo?.FirstOrDefault(ci => ci.name == name)?.contextType is { name: { } typeName }
+                        ? TypeSpecifierVisitor.GetModelType(usingDef, typeName)
+                        : null;
             }
         }
     }

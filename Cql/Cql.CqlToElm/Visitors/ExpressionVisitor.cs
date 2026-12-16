@@ -215,6 +215,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 codeProperty = codePath,
             }.WithResultType(type.ToListType()).WithLocator(context.Locator());
 
+            if (ModelProvider.IsUnretrievableClass(type))
+                retrieve.AddError(MessagingProvider.DataTypeNotRetrievable(type));
             return retrieve;
         }
 

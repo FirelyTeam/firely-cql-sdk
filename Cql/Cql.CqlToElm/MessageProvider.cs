@@ -65,6 +65,10 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.ExpressionCannotBeLibraryRef, library);
         public string FoundMultipleLibraries(string name) =>
             string.Format(Culture, Messages.FoundMultipleLibraries, name);        
+        public string DataTypeNotRetrievable(object type) =>
+            string.Format(Culture, Messages.DataTypeNotRetrievable, type);
+        public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
+            string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
         public string FunctionRedefined(string name) =>
             string.Format(Culture, Messages.FunctionRedefined, name);
         public string IdentifierAlreadyInUse(string name) =>

@@ -37,11 +37,12 @@ namespace Hl7.Cql.CqlToElm
             Library library,
             SystemLibrary systemLibrary,
             LocalIdentifierProvider localIdentifierProvider,
+            IModelProvider modelProvider,
             out IReadOnlyList<string> conflictingNames)
         {
             var conflicts = new List<string>();
             conflictingNames = conflicts;
-            var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider);
+            var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider, modelProvider);
             var symbols = builder.SymbolTable;
 
             // The symbol table combines the overloads of a function, so the overloads added so far are kept to tell
@@ -145,20 +146,31 @@ namespace Hl7.Cql.CqlToElm
             };
         }
 
-        public LibraryBuilder(VersionedIdentifier identifier, SystemLibrary systemLibrary, LocalIdentifierProvider localIdentifierProvider)
+        public LibraryBuilder(VersionedIdentifier identifier, SystemLibrary systemLibrary, LocalIdentifierProvider localIdentifierProvider, IModelProvider modelProvider)
         {
             Identifier = identifier;
             SymbolTable = new SymbolTable(Identifier.ToString()!, systemLibrary);
             CurrentScope = SymbolTable;
             LocalIdentifierProvider = localIdentifierProvider;
+            TargetTypes = new TargetTypeMapper(modelProvider);
         }
 
         public VersionedIdentifier Identifier { get; set; }
         public LocalIdentifierProvider LocalIdentifierProvider { get; }
         internal string NextId() => LocalIdentifierProvider.Next();
+
+        /// <summary>
+        /// Writes the types of the models this library uses as the types they map to.
+        /// </summary>
+        public TargetTypeMapper TargetTypes { get; }
+
         /// <summary>
         /// Builds a library from the current state of the builder.
         /// </summary>
+        /// <remarks>
+        /// The library holds the types it uses as the types they map to (see <see cref="TargetTypeMapper"/>). It is a copy,
+        /// so the definitions of the builder keep their own types for the libraries that reference them.
+        /// </remarks>
         public Library Build()
         {
             var symbols = SymbolTable;
@@ -192,7 +204,7 @@ namespace Hl7.Cql.CqlToElm
                 annotation = errors.ToArray()
             };
 
-            return ClaimErrors(library);
+            return TargetTypes.MapCopy(ClaimErrors(library));
         }
 
         /// <summary>

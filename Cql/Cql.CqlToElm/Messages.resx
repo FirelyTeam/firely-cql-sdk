@@ -152,6 +152,10 @@
     <value>Could not resolve model name {0}</value>
     <comment>{0} = model name</comment>
   </data>
+  <data name="DataTypeNotRetrievable" xml:space="preserve">
+    <value>Specified data type {0} does not support retrieval.</value>
+    <comment>{0} = the type of the retrieve</comment>
+  </data>
   <data name="ExpressionCannotBeLibraryRef" xml:space="preserve">
     <value>Identifier {0} is a library and cannot be used as an expression.</value>
     <comment>{0} = unquoted library name</comment>
@@ -163,6 +167,10 @@
   <data name="FunctionRedefined" xml:space="preserve">
     <value>A function named {0} with the same type of arguments is already defined in this library.</value>
     <comment>{0} = unquoted identifier</comment>
+  </data>
+  <data name="FunctionDiffersOnlyByProfile" xml:space="preserve">
+    <value>Function {0}({1}) differs only by profile from an overload defined before it: both are written as {0}({2}) in ELM, so a call cannot tell them apart.</value>
+    <comment>{0} = unquoted identifier, {1} = the operand types as declared, {2} = the operand types as written in ELM</comment>
   </data>
   <data name="IdentifierAlreadyInScope" xml:space="preserve">
     <value>Identifier {0} is already in use in this scope.</value>

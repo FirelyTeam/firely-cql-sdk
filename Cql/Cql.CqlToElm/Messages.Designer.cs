@@ -150,6 +150,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Specified data type {0} does not support retrieval..
+        /// </summary>
+        internal static string DataTypeNotRetrievable {
+            get {
+                return ResourceManager.GetString("DataTypeNotRetrievable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Identifier {0} is a library and cannot be used as an expression..
         /// </summary>
         internal static string ExpressionCannotBeLibraryRef {
@@ -164,6 +173,15 @@ namespace Hl7.Cql.CqlToElm {
         internal static string FoundMultipleLibraries {
             get {
                 return ResourceManager.GetString("FoundMultipleLibraries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Function {0}({1}) differs only by profile from an overload defined before it: both are written as {0}({2}) in ELM, so a call cannot tell them apart..
+        /// </summary>
+        internal static string FunctionDiffersOnlyByProfile {
+            get {
+                return ResourceManager.GetString("FunctionDiffersOnlyByProfile", resourceCulture);
             }
         }
         
