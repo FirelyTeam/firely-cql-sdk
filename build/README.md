@@ -9,7 +9,7 @@ Main pipeline configuration that orchestrates the complete CI/CD process with th
 
 1. **checkForDocChangesStage**: Checks if only documentation changed (skips build if so)
 2. **Build**: Builds the solution once, signs assemblies (conditionally), and packages NuGet packages
-3. **Test**: Three parallel test jobs that download build artifacts and run tests, followed by a summary job
+3. **Test**: Parallel test jobs that download build artifacts and run tests, followed by a summary job
 4. **deployToGitHub**: Deploys to GitHub Packages (non-PR builds only)
 5. **deployToNuget**: Deploys to NuGet.org (release tags only)
 
@@ -21,7 +21,6 @@ Centralized variables used across pipeline configurations:
 - API keys for package deployment
 - **Test project configuration**:
   - `unitTestProjects`: Unit test projects (CoreTests, CqlToElmTests)
-  - `net10IntegrationTestProjects`: Integration tests (IntegrationRunner)
   - `hedisIntegrationTestProjects`: HEDIS golden tests (Hedis.GoldenTests, in the private test corpus submodule)
   - `excludedTestProjects`: Projects excluded from all test runs (XsdToCSharpConverterTests)
 
@@ -36,9 +35,8 @@ Reusable Azure Pipelines template that implements an optimized build-once, test-
 - Packages NuGet packages
 - Publishes build artifacts for test jobs
 
-**Test Stage** (three parallel jobs):
+**Test Stage** (parallel jobs):
 - **TestNet10**: Downloads artifacts, tests CoreTests/CqlToElmTests on .NET 10
-- **TestIntegrationNet10**: Downloads artifacts, tests IntegrationRunner on .NET 10
 - **TestHedisNet10**: Downloads artifacts, tests Hedis.GoldenTests and runs the translator census over HEDIS on .NET 10
 
 Each test job only installs the .NET SDK version it needs, maximizing efficiency.
@@ -65,10 +63,10 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Test Stage                                   │
-│     ┌───────────┐ ┌──────────────────┐ ┌──────────┐    │
-│     │ TestNet10 │ │ TestIntegration  │ │ TestHedis│    │
-│     │           │ │ Net10            │ │ Net10    │    │
-│     └───────────┘ └──────────────────┘ └──────────┘    │
+│     ┌───────────┐ ┌──────────┐                                │
+│     │ TestNet10 │ │ TestHedis│                                │
+│     │           │ │ Net10    │                                │
+│     └───────────┘ └──────────┘                                │
 │                       (run in parallel)                         │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -83,14 +81,14 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
 - **Java dependency caching** - Maven dependencies cached to avoid redundant downloads
 - **Conditional signing** - Assemblies signed only on release tags or develop branch (not PRs), saving ~12 minutes on PR builds
 - **Optimized SDK installation** - Each test job only installs the .NET version it needs
-- **Maximum test parallelization** - All three test jobs start simultaneously after build completes
+- **Maximum test parallelization** - All test jobs start simultaneously after build completes
 - **Build artifacts shared** - Test jobs download pre-built artifacts instead of rebuilding
 - **All tests gate deployment** - Cannot deploy unless all test jobs succeed
 
 ## Testing
 
 ### Overview
-The SDK targets .NET 10 (LTS). The `build-test-sign.yml` template implements a build-once, test-parallel workflow: a single Build stage compiles the solution once, then three parallel Test jobs run against its artifacts.
+The SDK targets .NET 10 (LTS). The `build-test-sign.yml` template implements a build-once, test-parallel workflow: a single Build stage compiles the solution once, then parallel Test jobs run against its artifacts.
 
 ### Test Project Configuration
 
@@ -99,9 +97,6 @@ All test project specifications are centralized in `variables.yml`:
 **Unit Tests** (`unitTestProjects`):
 - `Cql/CoreTests/CoreTests.csproj` - Core SDK unit tests
 - `Cql/CqlToElmTests/CqlToElmTests.csproj` - CQL to ELM conversion tests
-
-**Integration Tests** (own parallel job):
-- `submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj` - Integration test suite
 
 **HEDIS Golden Tests** (own parallel job):
 - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj` - compiles the Java ELM of the HEDIS corpus to C# and assemblies
@@ -118,7 +113,6 @@ The `Build` and `Test` stages in `azure-pipelines.yml` use the template with par
   parameters:
     dotNetCoreVersion: $(DOTNET_CORE_SDK)
     unitTestProjects: $(unitTestProjects)
-    net10IntegrationTestProjects: $(net10IntegrationTestProjects)
     hedisIntegrationTestProjects: $(hedisIntegrationTestProjects)
     buildConfiguration: $(buildConfiguration)
     checkoutSubmodules: 'true'
@@ -139,10 +133,6 @@ variables:
     Cql/CqlToElmTests/CqlToElmTests.csproj
     # Add new unit test projects here
   
-  net10IntegrationTestProjects: |
-    submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj
-    # Add new integration test projects here
-
   hedisIntegrationTestProjects: |
     submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
     # Add new HEDIS golden test projects here
@@ -154,7 +144,7 @@ variables:
 
 ### Usage
 
-Testing is fully integrated into `azure-pipelines.yml` and runs automatically on every build (unless only documentation changed). The Build stage completes first, then three parallel Test jobs execute simultaneously, providing fast feedback.
+Testing is fully integrated into `azure-pipelines.yml` and runs automatically on every build (unless only documentation changed). The Build stage completes first, then the Test jobs execute in parallel, providing fast feedback.
 
 #### Running Tests Locally
 
@@ -162,7 +152,6 @@ Testing is fully integrated into `azure-pipelines.yml` and runs automatically on
 ```bash
 dotnet test Cql/CoreTests/CoreTests.csproj
 dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj
-dotnet test submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj
 dotnet test submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
 ```
 
@@ -193,20 +182,20 @@ The build stage produces two separate artifacts for the test stage:
 - Created via `dotnet publish --no-build`, producing a flat directory (`net10.0/`) with all DLLs and dependencies.
 - Test agents run `dotnet test` directly on the published `*Tests.dll` files — **no MSBuild or NuGet resolution needed at test time**. This avoids the risk of `dotnet test --no-build` on a `.csproj` silently producing no output when SDK targets can't resolve on the agent.
 
-**`BuildOutput`** (for IntegrationRunner):
+**`BuildOutput`** (for the HEDIS tests):
 - Contains the `bin/` and `obj/` directories from the source tree, overlaid onto a fresh checkout on the test agent.
-- The IntegrationRunner cannot use flat published DLLs because its test code uses `FindParentDirectoryContaining("IntegrationRunner")` to walk up the directory tree at runtime and locate `CMS Resources/` (FHIR Library JSON files). This requires the original source tree layout to be present.
+- The HEDIS tests run `dotnet test --no-build` on their `.csproj` files and read the corpus from the private test corpus submodule, so they need the original source tree layout.
 
 #### Why Test Jobs Need `checkout: self`
 
 Several test projects locate test data by walking up the directory tree from the working directory to find the solution root:
 
 - **CoreTests**: `LibrarySetsDirs` walks up to the solution directory, then accesses `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm/` and `Cql/CoreTests/Input/LibrarySets/Demo/` for ELM test data.
-- **IntegrationRunner**: `CqlLibraryFactoryFactory` calls `FindParentDirectoryContaining("IntegrationRunner")` to locate `CMS Resources/` containing ~80 FHIR Library JSON files.
+- **Hedis.GoldenTests** and the HEDIS census walk up to the repository root to find `submodules/firely-cql-sdk-test-corpus/HEDIS/`.
 
 Because of this, all test jobs use `checkout: self` to ensure the source tree (including `Cql/CoreTests/Input/LibrarySets/` and submodule directories) is present at runtime, even though the actual test binaries come from pre-built artifacts.
 
-**Test Stage** (three parallel jobs):
+**Test Stage** (parallel jobs):
 
 **Job 1: TestNet10**
 - Checks out source tree (for `Cql/CoreTests/Input/LibrarySets/` directory access)
@@ -215,14 +204,7 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 - Runs `dotnet test` on `*Tests.dll` for .NET 10
 - Publishes test results as "Tests on .NET 10"
 
-**Job 2: TestIntegrationNet10**
-- Checks out source tree **with submodules** (for `CMS Resources/` access)
-- Installs only .NET 10 SDK
-- Downloads `BuildOutput` artifact (bin/obj overlaid onto source tree)
-- Runs `dotnet test --no-build` on the `.csproj` for .NET 10
-- Publishes test results as "Integration Tests on .NET 10"
-
-**Job 3: TestHedisNet10**
+**Job 2: TestHedisNet10**
 - Checks out source tree **with submodules** (for the private test corpus, which holds the HEDIS corpus and its golden tests)
 - Installs only .NET 10 SDK
 - Downloads `BuildOutput` artifact (bin/obj overlaid onto source tree)
@@ -230,7 +212,7 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 - Publishes test results as "HEDIS Golden Tests on .NET 10" and "Translator census over HEDIS on .NET 10"
 
 **Summary job**
-- Runs after all three test jobs complete
+- Runs after the test jobs complete
 - Reports the result of each job in one place
 - Fails the stage if any test job did not succeed
 
@@ -240,8 +222,8 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 - ✅ **Java Dependency Caching**: Maven dependencies cached to avoid redundant downloads across builds
 - ✅ **Conditional Signing**: Assemblies signed only on release tags or develop branch (~12 min saved on PRs)
 - ✅ **Optimized SDK Installation**: Each test job installs only the .NET version it needs
-- ✅ **Maximum Test Parallelization**: Three test jobs execute simultaneously after build
-- ✅ **Comprehensive Testing**: Unit tests + integration tests + HEDIS golden-parity tests
+- ✅ **Maximum Test Parallelization**: The test jobs execute simultaneously after build
+- ✅ **Comprehensive Testing**: Unit tests + HEDIS golden-parity tests
 - ✅ **Signed Artifacts**: Assemblies signed using Azure Trusted Signing
 - ✅ **Fast Feedback**: Parallel execution minimizes total pipeline time
 - ✅ **Deployment Gating**: All tests must pass before packages are deployed
@@ -250,10 +232,9 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 
 Test results are published with distinct titles for easy identification:
 - **Tests on .NET 10** - CoreTests and CqlToElmTests
-- **Integration Tests on .NET 10** - IntegrationRunner
 - **HEDIS Golden Tests on .NET 10** - Hedis.GoldenTests
 
-The summary job reports the status of all three after they complete.
+The summary job reports the status of both after they complete.
 
 ### Azure Trusted Signing
 
@@ -293,13 +274,12 @@ The pipeline executes in two stages:
 - ✅ Packages NuGet packages
 - ✅ Publishes build artifacts
 
-**Test Stage** (three parallel jobs):
+**Test Stage** (parallel jobs):
 - ✅ TestNet10 - CoreTests/CqlToElmTests on .NET 10
-- ✅ TestIntegrationNet10 - IntegrationRunner on .NET 10
 - ✅ TestHedisNet10 - Hedis.GoldenTests and the HEDIS census on .NET 10
 
 All test jobs must succeed before deployment stages run. This ensures:
-- Unit and integration test validation
+- Unit and HEDIS test validation
 - Signed assemblies ready for distribution (when signing is enabled)
 
 ### Troubleshooting

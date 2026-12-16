@@ -13,8 +13,6 @@
 		What does NOT live here:
 		  - The SDK's own product version. VersionPrefix stays in cql-sdk.props and
 		    Demo/cql-demo.props; it is the version we ship, not a version we consume.
-		  - Versions for the private Firely.Cql.Sdk.Integration.Runner submodule, which opts
-		    out via submodules/Directory.Packages.props. It is a separate repository.
 
 		This file is also the consumer-facing record of what we pin: documentation does not restate
 		package versions, it points here, so changing a version here is the whole job.
