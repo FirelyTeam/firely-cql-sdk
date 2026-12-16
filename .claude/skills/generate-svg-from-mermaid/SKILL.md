@@ -105,10 +105,12 @@ Mermaid source: [<name>.mmd](diagrams/<name>.mmd)
 2. Regenerate its `.svg`:
    - PowerShell: `pwsh tools/mermaid/export-mermaid-svg.ps1 -MarkdownPath <doc.md> -SourcePath <diagrams/name.mmd> -OutputDir <diagrams-dir>`
    - Bash: `tools/mermaid/export-mermaid-svg.sh --markdown-path <doc.md> --source-path <diagrams/name.mmd> --output-dir <diagrams-dir>`
-   - `-MarkdownPath`/`--markdown-path` only needs to point at *a* markdown file in the repo (used
-     to resolve the repo root) — when `-SourcePath`/`--source-path` is given explicitly, the
-     output `.svg` is named after the *source* file, not the markdown file, so this is safe to
-     reuse across multiple diagrams sharing one doc.
+   - `-MarkdownPath`/`--markdown-path` is required and must name an existing markdown file. Its
+     folder is the output folder when `-OutputDir`/`--output-dir` is left out, and without
+     `-SourcePath`/`--source-path` the script renders `<doc>.mmd` beside it.
+   - The script renders the `.mmd` source only when the markdown file has no fenced `mermaid`
+     block left; otherwise it renders those blocks. The `.svg` is named after the source file,
+     so several diagrams can share one doc.
 3. Confirm the script reports success and the `.svg` file's mtime/size changed.
 4. Diff the rendered `.svg` mentions the classes/edges you expect (open it, or `grep` the SVG
    text for a class/edge name you added) before committing — a syntax mistake in the `.mmd` can
