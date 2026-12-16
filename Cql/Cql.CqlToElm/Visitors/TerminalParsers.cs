@@ -70,7 +70,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // quantity: NUMBER unit?;
-        // The value is the unsigned NUMBER as written; ExpressionVisitor.ParseQuantity checks that a decimal holds it.
+        // The value is the unsigned NUMBER as written; ParseQuantity in LiteralVisitor.cs checks that a decimal holds it.
         public static (string valueText, string unit) Parse(this cqlParser.QuantityContext context)
         {
             var valueText = context.NUMBER().GetText();

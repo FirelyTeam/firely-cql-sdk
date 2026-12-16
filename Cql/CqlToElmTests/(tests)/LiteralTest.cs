@@ -222,7 +222,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("0.00000000000000000000000000001")]  // 29 digits after the decimal point
         [DataRow("0.12345678901234567890123456789")]  // 29 digits after the decimal point
         [DataRow("123456789012345678901234567890.0")] // above decimal.MaxValue
-        public void Decimal_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
+        public void Decimal_Or_Quantity_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
         {
             // decimal.Parse would round or overflow on these; the reference translator accepts them.
             var parses = decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed);
@@ -233,6 +233,13 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define private Decimal_Literal: {value}
                 """, "Decimal literals must be representable exactly: *");
+
+            // The value of a quantity has the same limit.
+            CreateCqlToolkit().MakeLibrary($"""
+                library QuantityDigits version '1.0.0'
+
+                define private Quantity_Literal: {value} 'mg'
+                """, "Quantity values must be representable exactly: *");
         }
 
         #endregion
@@ -1779,10 +1786,10 @@ namespace Hl7.Cql.CqlToElm.Test
             var error = library.GetErrors().Should().ContainSingle().Subject;
             (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, 11, 3, 47));
 
-            var quantity = library.statements.Single(s => s.name == "Q").expression.Should().BeOfType<Quantity>().Subject;
+            var quantity = library.ShouldDefine<ExpressionDef>("Q").expression.Should().BeOfType<Quantity>().Subject;
             quantity.valueSpecified.Should().BeFalse();
             quantity.resultTypeName.Name.Should().Be($"{{{SystemUri}}}Quantity");
-            library.statements.Single(s => s.name == "R").expression.Should().BeOfType<Quantity>()
+            library.ShouldDefine<ExpressionDef>("R").expression.Should().BeOfType<Quantity>()
                    .Which.value.Should().Be(1m);
         }
 
@@ -1800,33 +1807,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
             var quantity = library.statements.Single().expression.Should().BeOfType<Quantity>().Subject;
             quantity.valueSpecified.Should().BeTrue();
-            quantity.value.Should().Be(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+            quantity.value.Should().Be(decimal.Parse(value, CultureInfo.InvariantCulture));
             quantity.unit.Should().Be("mg");
-        }
-
-        [DataTestMethod]
-        [DataRow("79228162514264337593543950336")]    // decimal.MaxValue + 1
-        [DataRow("0.00000000000000000000000000001")]  // 29 digits after the decimal point
-        [DataRow("0.12345678901234567890123456789")]  // 29 digits after the decimal point
-        [DataRow("123456789012345678901234567890.0")] // above decimal.MaxValue
-        public void Quantity_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
-        {
-            // decimal.Parse would round or overflow on these; the reference translator accepts them.
-            var parses = decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed);
-            (parses && parsed.ToString(System.Globalization.CultureInfo.InvariantCulture).TrimEnd('0') == value.TrimEnd('0')).Should().BeFalse();
-
-            // The limit is the one for Decimal literals.
-            CreateCqlToolkit().MakeLibrary($"""
-                library DecimalDigits version '1.0.0'
-
-                define private Decimal_Literal: {(value.Contains('.') ? value : value + ".0")}
-                """, "Decimal literals must be representable exactly: *");
-
-            CreateCqlToolkit().MakeLibrary($"""
-                library QuantityDigits version '1.0.0'
-
-                define private Quantity_Literal: {value} 'mg'
-                """, "Quantity values must be representable exactly: *");
         }
 
         [DataTestMethod]
@@ -1835,6 +1817,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 'mg' : 123456789012345678901234567890 'mg'")]
         [DataRow("@2020-01-01 within 123456789012345678901234567890 days of @2020-01-02")]
         [DataRow("(@2020-01-01 - 123456789012345678901234567890 days) before @2020-01-02")]
+        [DataRow("@2020-01-01 123456789012345678901234567890 days before @2020-01-02")] // a quantity offset
         [DataRow("({ 1 'mg' }) X aggregate A starting 123456789012345678901234567890 'mg': A + X")]
         public void Quantity_That_A_Net_Decimal_Cannot_Hold_Is_An_Error_Wherever_It_Appears(string expression)
         {
@@ -1860,11 +1843,11 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define private Quantity_Literal: {value} 'mg'
                 """);
-            library.GetErrors().Should().ContainSingle().Which.Should().Match<CqlToElmError>(e =>
-                e.errorSeverity == ErrorSeverity.warning);
-            library.GetErrors().Single().message.Should().Match(warning);
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            error.errorSeverity.Should().Be(ErrorSeverity.warning);
+            error.message.Should().Match(warning);
             library.statements.Single().expression.Should().BeOfType<Quantity>()
-                   .Which.value.Should().Be(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+                   .Which.value.Should().Be(decimal.Parse(value, CultureInfo.InvariantCulture));
         }
 
         [DataTestMethod]
@@ -1883,8 +1866,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Without_ValidateLiterals_A_Quantity_Gets_No_Warning_But_Still_The_Error()
         {
-            var toolkit = CreateCqlToolkit(ValidateLiterals: false);
-            toolkit.MakeLibrary("""
+            CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""
                 library QuantityUnchecked version '1.0.0'
 
                 define private Scale: 0.123456789 'mg'

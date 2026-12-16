@@ -265,6 +265,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             NamedTypeSpecifier typeSpecifier;
             if (DecimalExpression.IsMatch(value))
             {
+                // The ELM keeps a Decimal literal as text, so without ValidateLiterals it goes unchecked. A quantity
+                // keeps its value as a decimal, so ParseQuantity checks it either way.
                 if (CqlToElmOptions.ValidateLiterals ?? true)
                     CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
                 typeSpecifier = SystemTypes.DecimalType;
@@ -334,7 +336,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         /// <summary>
-        /// The quantity that <paramref name="context"/> stands for, located at it. A value that a .NET decimal cannot
+        /// The quantity that <paramref name="context"/> stands for, located at it and numbered. A value that a .NET decimal cannot
         /// hold exactly is an error on the quantity, which is then left without a value.
         /// </summary>
         private Quantity ParseQuantity(cqlParser.QuantityContext context)
@@ -420,12 +422,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
         }
 
-        public override Expression VisitQuantityLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityLiteralContext context)
-        {
-            var quantity = ParseQuantity(context.quantity());
-            quantity.localId = NextId();
-            return quantity;
-        }
+        public override Expression VisitQuantityLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityLiteralContext context) =>
+            ParseQuantity(context.quantity());
 
         public override Expression VisitQuantity([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityContext context)
         {
@@ -439,13 +437,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 quantity.unit = unit ?? "1";
             }
-            if (!decimal.TryParse(context.NUMBER().GetText(), out var value))
+            var valueText = context.NUMBER().GetText();
+            if (CheckDecimalLimits(quantity, valueText, "Quantity values"))
             {
-                quantity.AddError($"Could not parse {context.NUMBER()} as a number.");
-            }
-            else
-            {
-                quantity.value = value;
+                quantity.value = decimal.Parse(valueText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
                 quantity.valueSpecified = true;
             }
             return quantity
@@ -460,9 +455,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             var ratioId = NextId();
             var numerator = ParseQuantity(quantities[0]);
-            numerator.localId = NextId();
             var denominator = ParseQuantity(quantities[1]);
-            denominator.localId = NextId();
 
             var ratio = new Ratio
             {

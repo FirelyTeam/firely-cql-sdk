@@ -308,8 +308,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         starting = Visit(sl);
                     else if (startingCtx.quantity() is { } quantity)
                     {
-                        starting = ParseQuantity(quantity)
-                            .WithId();
+                        starting = ParseQuantity(quantity);
                     }
                     else if (startingCtx.expression() is { } expr)
                         starting = Visit(expr);
