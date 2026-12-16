@@ -52,7 +52,7 @@ firely-cql-sdk/
 
 External submodule repositories:
 * `submodules/firely-cql-sdk-test-corpus/` — the HEDIS test corpus and its golden tests. A
-  **private** repository: `git submodule update` only succeeds if you have access, and the
+  **private** repository: `git submodule update --init submodules/firely-cql-sdk-test-corpus` only succeeds if you have access, and the
   `Cql-Sdk-All.slnx` solution needs it, which is why `Cql-Sdk.slnf` is the recommended build.
 
 ## Building the SDK
@@ -63,7 +63,7 @@ Build the core SDK using the `Cql-Sdk.slnf` solution filter (recommended):
 dotnet build Cql-Sdk.slnf
 ```
 
-To build the examples or the benchmarks, build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
+To build the examples or the benchmarks, build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update --init submodules/firely-cql-sdk-test-corpus`).
 
 ## Invoking CQL — The Recommended Approach
 
@@ -79,6 +79,7 @@ The primary way to execute CQL from .NET is via the **Invocation Toolkit** (`Hl7
 ### Example: Hello World
 
 ```csharp
+using Hl7.Cql.CqlToElm;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;

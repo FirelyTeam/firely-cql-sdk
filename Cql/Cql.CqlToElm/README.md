@@ -48,9 +48,9 @@ This package is used in the CQL compilation pipeline to convert CQL source to EL
 
 - **Hl7.Cql.Model**: Model definitions and metadata
 - **Hl7.Cql.Runtime**: Runtime components for type resolution
-- **Elm**: ELM abstractions and utilities
-- **Iso8601**: ISO 8601 date/time handling
-- **Hl7.Cql.Grammar**: CQL grammar and parsing components
+- **Hl7.Cql.Elm**: ELM abstractions and utilities
+- **Hl7.Cql.Iso8601**: ISO 8601 date/time handling
+- **Hl7.Cql.CqlToElm.Grammar**: CQL grammar and parsing components
 - **Microsoft.Extensions.Configuration**: Configuration framework
 - **Microsoft.Extensions.DependencyInjection**: Dependency injection
 - **Microsoft.Extensions.Logging**: Logging framework
