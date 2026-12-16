@@ -21,7 +21,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.4 CI skips the full build when every changed file matches an `ignorePatterns` entry in `build/azure-pipelines.yml` (currently `docs/`, any `*.md` file, and `.claude/`). If a PR touching only those also needs CI to actually run (e.g. testing a skill's shell commands), touch a non-ignored file too.
 
-5.1.5 Check that new projects are included in `Cql-Sdk.slnf` and `Cql-Sdk-All.slnx`
+5.1.5 Add every new project to `Cql-Sdk-All.slnx`, and to `Cql-Sdk.slnf` unless it needs the submodules
 
 5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
 

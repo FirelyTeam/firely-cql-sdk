@@ -35,7 +35,7 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 ## 3.2. Where an operator lives
 
-3.2.1 `ICqlOperators` is one interface in `Cql/Cql.Runtime/Operators/ICqlOperators.cs`. Its implementation is split over `CqlOperators.<Family>.cs` in the same folder: `ArithmeticOperators`, `AggregateFunctions`, `ComparisonOperators`, `DateTimeOperators`, `EqualityAndEquivalence`, `IntervalOperators` plus `IntervalBoundaries`, `ListOperators`, `LogicalOperators`, `NullologicalOperators`, `StringOperators`, `TypeOperators` (conversions, `ConvertQuantity`), `ClinicalOperators2` (age, codes, value sets), `FusedOperators` and `CrossJoin` (query fusion), and `Bridges` (the private adapters from the comparer to `IComparer` and `IEqualityComparer`, not operators).
+3.2.1 `ICqlOperators` is one interface in `Cql/Cql.Runtime/Operators/ICqlOperators.cs`. Its implementation is split over `CqlOperators.<Family>.cs` in the same folder: `ArithmeticOperators`, `AggregateFunctions`, `ComparisonOperators`, `DateTimeOperators`, `EqualityAndEquivalence`, `IntervalOperators` plus `IntervalBoundaries`, `ListOperators`, `LogicalOperators`, `NullologicalOperators`, `StringOperators`, `TypeOperators` (conversions, `ConvertQuantity`), `ClinicalOperators2` (age, codes, value sets), `FusedOperators` and `CrossJoin` (query fusion). `CqlOperators.Bridges.cs` holds the private adapters from the comparer to `IComparer` and `IEqualityComparer`; it has no operators.
 
 3.2.2 Date, time and quantity arithmetic itself is on the primitives (`CqlDate.Add`, `CqlQuantity`, in `Cql/Cql.Abstractions/Primitives/`).
 

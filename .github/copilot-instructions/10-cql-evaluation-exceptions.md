@@ -66,7 +66,7 @@ public readonly record struct CqlUnsupportedTemporalUnitError : ICqlArithmeticEr
 }
 
 // Throw it:
-throw new CqlUnsupportedTemporalUnitError("a", "Date").ToException();
+throw new CqlUnsupportedTemporalUnitError("h", "Date").ToException();
 // Catch it:
 catch (CqlException<CqlUnsupportedTemporalUnitError> e) { ... }
 ```

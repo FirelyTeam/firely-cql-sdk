@@ -20,7 +20,7 @@ Full process (authoritative source): [Creating Tags and Releases](https://github
    - **A `*REMOVED*` entry is not copied.** It deletes the matching line, the same text without the `*REMOVED*` prefix, from that project's `PublicAPI.Shipped.txt`, and is then dropped. This is the public API analyzer's convention. A removal whose line is missing from `PublicAPI.Shipped.txt` means the files have drifted: stop and find out why before going on.
    - **Every other entry** moves to `PublicAPI.Shipped.txt` unchanged.
 9. After the new release notes document is written, consolidate all pending content into it — none of it may be left behind:
-   - Glob `docs/releases/vnext/*.md` (excluding `README.md`). Fold each fragment's `## Potentially Breaking`, `## Fixes` and `## Performance` bullets into the matching section of the new document, then delete the fragment file.
+   - Glob `docs/releases/vnext/*.md` (excluding `README.md`). Fold each fragment's `## Potentially Breaking`, `## Fixes` and `## Performance` bullets into the new document under the component each bullet names (CQL SDK, CQL Packager, or Demo Projects and Build Tooling): `## Potentially Breaking` goes to that component's `#### Potentially Breaking` or `#### Breaking`, and `## Fixes` and `## Performance` go to its `#### Improvements`. Then delete the fragment file.
    - Link every PR and issue reference in the new document, as the template's guidance says.
    - Tell a PR from an issue with one query, for example `gh api graphql -f query='{repository(owner:"FirelyTeam",name:"firely-cql-sdk"){n1272: issueOrPullRequest(number:1272){__typename}}}'`.
    - Check that no bare `#NNNN` is left.
