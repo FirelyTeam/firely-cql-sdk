@@ -164,6 +164,10 @@
     <value>Found multiple libraries with name '{0}'.</value>
     <comment>{0} = library name</comment>
   </data>
+  <data name="FluentFunctionCalledWithoutFluentSyntax" xml:space="preserve">
+    <value>Function {0} with signature ({1}) is a fluent function and can only be invoked with fluent syntax.</value>
+    <comment>{0} = unquoted identifier, {1} = the argument types of the call</comment>
+  </data>
   <data name="FunctionRedefined" xml:space="preserve">
     <value>A function named {0} with the same type of arguments is already defined in this library.</value>
     <comment>{0} = unquoted identifier</comment>
