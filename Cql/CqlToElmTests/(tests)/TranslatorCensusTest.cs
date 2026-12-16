@@ -258,8 +258,9 @@ public class TranslatorCensusTest
     /// The failures of the ELM gate of one run, each a message; none when it passes. The gate fails when the ELM of a
     /// clean library fails an independent checker (it does not read back as written, cannot be normalized, is not valid
     /// against the ELM schema, or has a call whose signature names no single definition). For a run that gates parity it
-    /// also fails when the run does not say which translator its reference ELM must come from, when the reference ELM
-    /// came from another translator or other options, when the known-parity file is missing, when a statement it lists
+    /// also fails when the run does not say which translator its reference ELM must come from, when a reference file
+    /// cannot be read or declares the same library as another, when the reference ELM came from another translator or
+    /// other options, when the known-parity file is missing, when a statement it lists
     /// no longer matches its reference ELM or is no longer compared, and when a matching statement is not listed.
     /// </summary>
     /// <param name="corpus">The run.</param>
@@ -282,6 +283,11 @@ public class TranslatorCensusTest
 
         if (!corpus.GatesParity || comparison is null)
             return failures;
+
+        // A reference file that is not indexed is not compared, nor checked against the expected translator.
+        if (comparison.ReferenceFileProblems.Count > 0)
+            failures.Add($"{corpus.Name}: reference ELM files cannot be read, declare no library, or declare a library another file declares too; none of them is compared."
+                         + Details(corpus, comparison.ReferenceFileProblems, "problems with reference files"));
 
         // The known-parity file describes the reference ELM as it is: a regenerated reference makes it meaningless.
         if (comparison.OracleMismatches.Count > 0)
@@ -777,10 +783,13 @@ public class TranslatorCensusTest
         var checkedLibraries = results.Count(r => r.Outcome == Outcome.Clean);
         var failedLibraries = checks.Failures.Count(f => f.Outcome == Outcome.Clean);
 
-        var comparison = corpus.ReferenceElmDirectory is { } referenceDirectory
+        var referenceIndex = corpus.ReferenceElmDirectory is { } referenceDirectory
+                                 ? IndexReferenceElm(new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
+                                 : null;
+        var comparison = referenceIndex is not null
                              ? CompareWithReference(corpus, results, checks.NormalizedById,
-                                 IndexReferenceElm(new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
-                                     .ToDictionary(p => p.Key, p => (Func<string>)(() => File.ReadAllText(p.Value.FullName)), StringComparer.Ordinal))
+                                 referenceIndex.Files.ToDictionary(p => p.Key, p => (Func<string>)(() => File.ReadAllText(p.Value.FullName)), StringComparer.Ordinal),
+                                 referenceIndex.Problems)
                              : null;
 
         var reportFileName = $"{corpus.Name}.elm-report.txt";
@@ -890,6 +899,8 @@ public class TranslatorCensusTest
     /// expected options, with what their <c>CqlToElmInfo</c> annotation records instead.</param>
     /// <param name="Rewrites">For each compared library, the number of nodes each known difference rewrote, by its name:
     /// in this translator's ELM and in the reference ELM.</param>
+    /// <param name="ReferenceFileProblems">The reference files that could not be indexed: a file that cannot be read or
+    /// declares no library identifier, or a library that more than one file declares (see <see cref="IndexReferenceElm"/>).</param>
     internal sealed record ReferenceComparison(
         IReadOnlyDictionary<string, IReadOnlyList<Divergence>> Divergences,
         IReadOnlyList<string> NoReference,
@@ -897,7 +908,8 @@ public class TranslatorCensusTest
         IReadOnlyDictionary<string, string> ComparisonErrors,
         IReadOnlyDictionary<string, IReadOnlyList<Divergence>> ByStatement,
         IReadOnlyList<string> OracleMismatches,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, (int Actual, int Reference)>> Rewrites)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, (int Actual, int Reference)>> Rewrites,
+        IReadOnlyList<string> ReferenceFileProblems)
     {
         public int MatchingStatements => ByStatement.Count(p => p.Value.Count == 0);
 
@@ -957,8 +969,10 @@ public class TranslatorCensusTest
     /// <param name="results">The translation results of the corpus.</param>
     /// <param name="normalizedById">The normalized ELM of the libraries (see <see cref="CheckLibraries"/>).</param>
     /// <param name="references">The reference ELM JSON of each library that has any, by library identifier, read on demand.</param>
+    /// <param name="referenceFileProblems">The reference files that could not be indexed (see <see cref="ReferenceIndex.Problems"/>).</param>
     internal static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results,
-        IReadOnlyDictionary<string, JsonObject> normalizedById, IReadOnlyDictionary<string, Func<string>> references)
+        IReadOnlyDictionary<string, JsonObject> normalizedById, IReadOnlyDictionary<string, Func<string>> references,
+        IReadOnlyList<string>? referenceFileProblems = null)
     {
         var divergences = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
         var byStatement = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
@@ -1003,7 +1017,8 @@ public class TranslatorCensusTest
             }
         }
 
-        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors, byStatement, oracleMismatches, rewrites);
+        return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors, byStatement, oracleMismatches, rewrites,
+            referenceFileProblems ?? []);
     }
 
     /// <summary>
@@ -1018,34 +1033,59 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
-    /// The ELM JSON files of a directory, by the library identifier they declare, as the census names libraries.
-    /// A file that is not ELM, or that declares no identifier, is left out.
+    /// The reference ELM files of a directory, by the library identifier they declare, and the files that cannot be
+    /// indexed.
     /// </summary>
-    private static Dictionary<string, FileInfo> IndexReferenceElm(DirectoryInfo directory)
+    /// <param name="Files">The file of each library that exactly one file declares.</param>
+    /// <param name="Problems">A line per file that cannot be read or declares no library identifier, and per library
+    /// that more than one file declares, naming the files by their path in the directory. None of these files is
+    /// compared, and any problem fails the census.</param>
+    internal sealed record ReferenceIndex(IReadOnlyDictionary<string, FileInfo> Files, IReadOnlyList<string> Problems);
+
+    /// <summary>
+    /// Indexes the ELM JSON files of a directory by the library identifier they declare, as the census names libraries.
+    /// A library that more than one file declares has no entry, since picking one would depend on the order of the
+    /// paths, which differs between platforms.
+    /// </summary>
+    internal static ReferenceIndex IndexReferenceElm(DirectoryInfo directory)
     {
-        var index = new Dictionary<string, FileInfo>(StringComparer.Ordinal);
+        var problems = new List<string>();
+        var filesById = new SortedDictionary<string, List<FileInfo>>(StringComparer.Ordinal);
         if (!directory.Exists)
-            return index;
-        foreach (var file in directory.EnumerateFiles("*.json", SearchOption.AllDirectories).OrderBy(f => f.FullName, StringComparer.Ordinal))
+            return new ReferenceIndex(new Dictionary<string, FileInfo>(StringComparer.Ordinal), problems);
+
+        string RelativePath(FileInfo file) => Path.GetRelativePath(directory.FullName, file.FullName).Replace('\\', '/');
+
+        foreach (var file in directory.EnumerateFiles("*.json", SearchOption.AllDirectories).OrderBy(RelativePath, StringComparer.Ordinal))
         {
             string id;
             try
             {
                 var identifier = JsonNode.Parse(File.ReadAllText(file.FullName), documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["identifier"];
                 if (identifier?["id"] is not JsonValue nameValue || !nameValue.TryGetValue<string>(out var name))
+                {
+                    problems.Add($"{RelativePath(file)}: declares no library identifier");
                     continue;
+                }
+
                 var version = identifier["version"] is JsonValue versionValue && versionValue.TryGetValue<string>(out var v) ? v : null;
                 id = CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(name, version).ToString();
             }
-            catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException or FormatException or InvalidOperationException)
+            catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException or FormatException or InvalidOperationException or IOException or UnauthorizedAccessException)
             {
+                problems.Add($"{RelativePath(file)}: cannot be read: {e.GetType().Name}: {e.Message.ReplaceLineEndings(" ")}");
                 continue;
             }
 
-            index.TryAdd(id, file);
+            if (!filesById.TryGetValue(id, out var files))
+                filesById[id] = files = [];
+            files.Add(file);
         }
 
-        return index;
+        foreach (var (id, files) in filesById.Where(p => p.Value.Count > 1))
+            problems.Add($"{id}: declared by {files.Count} files: {string.Join(", ", files.Select(RelativePath))}");
+
+        return new ReferenceIndex(filesById.Where(p => p.Value.Count == 1).ToDictionary(p => p.Key, p => p.Value[0], StringComparer.Ordinal), problems);
     }
 
     /// <summary>
@@ -1081,6 +1121,8 @@ public class TranslatorCensusTest
         report.AppendLine(comparison.Summary);
         foreach (var id in comparison.NoReference)
             report.AppendLine($"No reference ELM: {id}");
+        foreach (var problem in comparison.ReferenceFileProblems)
+            report.AppendLine($"Reference file not indexed: {problem}");
         foreach (var (id, error) in comparison.ComparisonErrors)
             report.AppendLine($"Failed to compare: {id}: {error.ReplaceLineEndings(" ")}");
         report.AppendLine();
@@ -1179,6 +1221,7 @@ public class TranslatorCensusTest
         file.AppendLine(CultureInfo.InvariantCulture, $"noReference={comparison.NoReference.Count}");
         file.AppendLine(CultureInfo.InvariantCulture, $"notCompared={comparison.NotCompared}");
         file.AppendLine(CultureInfo.InvariantCulture, $"comparisonErrors={comparison.ComparisonErrors.Count}");
+        file.AppendLine(CultureInfo.InvariantCulture, $"referenceFileProblems={comparison.ReferenceFileProblems.Count}");
         foreach (var kind in Enum.GetValues<DivergenceKind>())
             file.AppendLine(CultureInfo.InvariantCulture, $"{kind}={comparison.Total(kind)}");
         foreach (var difference in KnownDifferences.All)

@@ -58,11 +58,31 @@ internal sealed record Divergence(DivergenceKind Kind, string Path, string Detai
 /// </summary>
 internal static class ElmStructuralDiff
 {
-    private static readonly HashSet<string> ConversionNodes = new(StringComparer.Ordinal)
+    /// <summary>
+    /// The ELM nodes that count as a conversion: the operators of the schema's Type Operators section
+    /// (<c>Cql/Elm/Schema/expression.xsd</c>) that take one operand. These are the conversions (<c>As</c>,
+    /// <c>Convert</c> and the <c>To</c> operators) and the tests whether a conversion succeeds (<c>CanConvert</c> and
+    /// the <c>ConvertsTo</c> operators). <c>ElmStructuralDiffTest</c> checks this list against the schema.
+    /// </summary>
+    /// <remarks>
+    /// Deliberate exceptions: <c>Is</c> is left out, because it tests the type of its operand rather than converting it.
+    /// <c>ConvertQuantity</c> and <c>CanConvertQuantity</c> are left out, because they take a second operand, the unit,
+    /// so neither wraps a single expression. A call to a <c>FHIRHelpers</c> function whose name starts with <c>To</c>,
+    /// a model conversion, also counts as a conversion (see <see cref="IsConversion"/>).
+    /// </remarks>
+    internal static readonly IReadOnlySet<string> ConversionNodes = new HashSet<string>(StringComparer.Ordinal)
     {
-        "As", "Convert", "ToList", "SingletonFrom", "ToBoolean", "ToConcept", "ToDate", "ToDateTime", "ToDecimal", "ToInteger",
-        "ToLong", "ToQuantity", "ToRatio", "ToString", "ToTime", "ToInterval",
+        "As", "Convert", "CanConvert", "ToBoolean", "ToConcept", "ToDate", "ToDateTime", "ToDecimal", "ToInteger", "ToLong",
+        "ToQuantity", "ToRatio", "ToList", "ToChars", "ToString", "ToTime", "ConvertsToBoolean", "ConvertsToDate",
+        "ConvertsToDateTime", "ConvertsToDecimal", "ConvertsToInteger", "ConvertsToLong", "ConvertsToQuantity",
+        "ConvertsToRatio", "ConvertsToString", "ConvertsToTime",
     };
+
+    /// <summary>
+    /// The operators of the schema's Type Operators section that take one operand but are not in
+    /// <see cref="ConversionNodes"/>, as its remarks explain.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> UnaryTypeOperatorsThatAreNotConversions = new HashSet<string>(StringComparer.Ordinal) { "Is" };
 
     /// <summary>
     /// Lists the differences between the normalized <paramref name="actual"/> library, emitted by this translator,
