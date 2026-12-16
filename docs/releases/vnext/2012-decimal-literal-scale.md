@@ -26,5 +26,5 @@
   included, which rejected literals a decimal holds. A literal beyond it is an error, although the Java translator
   accepts it.
 
-  The value of a quantity gets the same checks, see
+  The value of a quantity has the same limit and warnings, and its error does not depend on `ValidateLiterals`, see
   [#2009](https://github.com/FirelyTeam/firely-cql-sdk/issues/2009). ([#1994](https://github.com/FirelyTeam/firely-cql-sdk/issues/1994))

@@ -1864,6 +1864,35 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void A_Quantity_Offset_Is_Parsed_Independently_Of_The_Current_Culture()
+        {
+            // In nl-NL the '.' is the group separator, so a culture-dependent parse reads 1.5 as 15.
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
+                var library = CreateCqlToolkit().MakeLibrary("""
+                    library QuantityOffset version '1.0.0'
+
+                    define private Offset: @2020-01-01 1.5 days before @2020-01-02
+                    """);
+
+                var quantities = new List<Quantity>();
+                new ElmTreeWalker(node =>
+                {
+                    if (node is Quantity q)
+                        quantities.Add(q);
+                    return false;
+                }).Start(library);
+                quantities.Should().ContainSingle().Which.value.Should().Be(1.5m);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
+        }
+
+        [TestMethod]
         public void Without_ValidateLiterals_A_Quantity_Gets_No_Warning_But_Still_The_Error()
         {
             CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""

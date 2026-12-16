@@ -266,7 +266,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (DecimalExpression.IsMatch(value))
             {
                 // The ELM keeps a Decimal literal as text, so without ValidateLiterals it goes unchecked. A quantity
-                // keeps its value as a decimal, so ParseQuantity checks it either way.
+                // keeps its value as a decimal, so ParseQuantity and VisitQuantity check it either way.
                 if (CqlToElmOptions.ValidateLiterals ?? true)
                     CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
                 typeSpecifier = SystemTypes.DecimalType;
