@@ -213,7 +213,6 @@ The version is the `cql.version` property in `pom.xml`, and is repeated in `Java
 - `pom.xml`
 - `Java-Dependencies-Vars.ps1`
 - `Java-Dependencies-Vars.sh`
-- `JavaToolVersion` in [`Cql/PackagerCLI/Program.cs`](../Cql/PackagerCLI/Program.cs)
 
 Maven downloads JARs on first build into `tools/CqlTooling/target/dependency/` and caches them there. Downloads are mutex-protected to handle parallel MSBuild processes safely.
 

@@ -17,7 +17,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # * pom.xml
 # * Java-Dependencies-Vars.ps1
 # * Java-Dependencies-Vars.sh
-# * The Hl7.Cql.Packager.Program.JavaToolVersion for the Packager CLI
 : "${CqlToElmCliVersion:=5.0.0}"
 
 : "${TargetDependencies:=$SCRIPT_DIR/target/dependency}"
