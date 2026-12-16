@@ -192,11 +192,8 @@ internal partial class CSharpEmitter
 
         private Atom Hoist(string code, string keyCode, CodeExpression node)
         {
-            // A duplicate reuses the original's local — name, key identity and all. (The old
-            // pipeline allocated a fresh name for the duplicate before the deduper removed its
-            // statement, which burned a letter out of the naming sequence and, because that
-            // burned name keyed the duplicate for its parents, kept identical parent
-            // expressions from ever deduplicating with each other.)
+            // A duplicate reuses the original's local — name and key identity — so it consumes
+            // no name from the sequence and identical parent expressions deduplicate too.
             if (TryGetHoisted(keyCode, node, out var existing))
                 return existing;
 
