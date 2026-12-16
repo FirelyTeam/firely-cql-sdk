@@ -33,13 +33,25 @@ The SDK can compile CQL into .NET assemblies containing generated C# classes. It
 `LibrarySetInvokerPool` is the opt-in fix. Create one, keep it for as long as the process needs those library sets, and ask it for invokers instead of creating them:
 
 ```csharp
+using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
+using Hl7.Cql.Invocation.Toolkit.Extensions;
+using Hl7.Cql.Runtime;
+using Hl7.Fhir.Model;
+
+// A toolkit over the packaged libraries of the library set, as in "Invoke from packaged FHIR Library resources" below.
+var invocationToolkit = new InvocationToolkit()
+    .AddAssemblyBinariesInFhirLibrariesFromDirectory(new DirectoryInfo("output/fhir"));
 
 // Once, for the lifetime of the host.
 using var pool = new LibrarySetInvokerPool(new LibrarySetInvokerPoolOptions(Capacity: 4));
 
 // Per evaluation: loads on the first call, reused after that.
 var librarySetInvoker = pool.GetOrCreate(invocationToolkit, "HEDIS");
+
+// The subject's data, and the library to evaluate.
+var bundle = new Bundle();
+var libraryIdentifier = CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion("MyLibrary", "1.0.0");
 var result = librarySetInvoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(bundle), libraryIdentifier, "Numerator");
 ```
 
@@ -60,6 +72,7 @@ See **[Caching strategies](../../docs/caching-strategies.md)** for how pooling r
 ### Invoke inline CQL
 
 ```csharp
+using Hl7.Cql.CqlToElm;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
@@ -90,11 +103,11 @@ Console.WriteLine(result); // Hello from CQL!
 If you have pre-built ELM JSON files (e.g. produced by the [CQL-to-ELM translator](https://github.com/cqframework/clinical_quality_language)), load them with `ElmToolkit` and compile them in-memory to a `LibrarySetInvoker`:
 
 ```csharp
-using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit.Extensions;
+using Hl7.Cql.Runtime;
 using Microsoft.Extensions.Logging;
 
 var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
@@ -118,9 +131,10 @@ Console.WriteLine(result);
 ### Invoke from packaged FHIR Library resources
 
 ```csharp
+using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
 using Hl7.Cql.Invocation.Toolkit.Extensions;
-using Hl7.Cql.Fhir;
+using Hl7.Cql.Primitives;
 
 var invoker = new InvocationToolkit()
     .AddAssemblyBinariesInFhirLibrariesFromDirectory(new DirectoryInfo("output/fhir"));
@@ -130,7 +144,14 @@ using var librarySetInvoker = invoker.CreateLibrarySetInvoker();
 var context = FhirCqlContext.WithDataSource(
     parameters: new Dictionary<string, object>
     {
-        { "Measurement Period", new CqlInterval<CqlDateTime>(...) }
+        {
+            "Measurement Period",
+            new CqlInterval<CqlDateTime>(
+                new CqlDateTime(2026, 1, 1, 0, 0, 0, 0, 0, 0),
+                new CqlDateTime(2026, 12, 31, 23, 59, 59, 999, 0, 0),
+                true,
+                true)
+        }
     });
 
 var results = librarySetInvoker
@@ -143,6 +164,15 @@ var results = librarySetInvoker
 ### Pass a parameter to a CQL expression
 
 ```csharp
+using Hl7.Cql.CqlToElm;
+using Hl7.Cql.CqlToElm.Toolkit;
+using Hl7.Cql.CqlToElm.Toolkit.Extensions;
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Invocation.Toolkit.Extensions;
+using Microsoft.Extensions.Logging;
+
+var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
+
 var cql = (CqlLibraryString)"""
     library GreetingLib version '1.0.0'
     parameter greeting String
@@ -164,7 +194,7 @@ var result = invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, "Gr
 
 - **Hl7.Cql.Packaging** — CQL packaging and FHIR resource handling
 - **Hl7.Cql.CqlToElm** — CQL to ELM conversion
-- **CodeGeneration.NET** — ELM to .NET assembly compilation
+- **Hl7.Cql.CodeGeneration.NET** — ELM to .NET assembly compilation
 
 ## Further Reading
 

@@ -75,7 +75,7 @@ internal partial class CSharpEmitter
         /// lambda parameters: the old writer printed a parameter's <c>p.Name</c> (the CQL
         /// alias) verbatim wherever it occurred (BuildLambdaExpressionParameters /
         /// GetOrCreateName). In particular a nested lambda's alias reuses the ancestor's name
-        /// verbatim, shadowing it — HEDIS 2025's PCR_Details maps over "stay" tuples inside a
+        /// verbatim, shadowing it — a measure that maps over "stay" tuples inside a
         /// lambda whose own parameter is already named "stay", and the old output prints both
         /// as <c>stay</c>. (An earlier lineage-reservation rule here renamed the inner one to
         /// a generated name; that was stricter than old and broke byte parity.)
@@ -149,11 +149,9 @@ internal partial class CSharpEmitter
                     return LinearizeTypeSwitch(typeSwitch, tailPosition);
 
                 // Pass-through composites: printed inline over their (spine-linearized)
-                // children instead of being hoisted into a local. This mirrors the old
-                // SimplifyExpressionsVisitor's dispatch exactly — Constant/Parameter/New/
-                // Member/ElmAs/Default passed straight through, Convert/TypeAs/Throw unaries
-                // and Equal/NotEqual/Coalesce binaries were not simplified — balancing
-                // unnecessary hoisting against per-line readability.
+                // children instead of being hoisted into a local. Constants, parameters, New,
+                // member access, casts, Throw, and Equal/NotEqual/Coalesce binaries stay inline,
+                // balancing unnecessary hoisting against per-line readability.
                 case CodeProperty { NullConditional: false }
                     or CodeCast
                     or CodeNew
@@ -175,10 +173,11 @@ internal partial class CSharpEmitter
             }
         }
 
-        /// <summary>Prints <paramref name="node"/> shallowly twice over the same linearized
-        /// children: once with replacement codes (the real output) and once with
-        /// pre-replacement key codes (for dedup decisions). Children are linearized exactly
-        /// once via the memo.</summary>
+        /// <summary>Prints <paramref name="node"/> shallowly over its linearized children,
+        /// once with each child's <see cref="Atom.Code"/> (the real output) and once with its
+        /// <see cref="Atom.KeyCode"/> (for dedup decisions); every atom's key code equals its
+        /// code, so the two strings are identical. Children are linearized exactly once via
+        /// the memo.</summary>
         private (string printed, string keyPrinted) PrintBoth(CodeExpression node)
         {
             Dictionary<CodeExpression, Atom> memo = new(ReferenceEqualityComparer.Instance);
@@ -192,11 +191,8 @@ internal partial class CSharpEmitter
 
         private Atom Hoist(string code, string keyCode, CodeExpression node)
         {
-            // A duplicate reuses the original's local — name, key identity and all. (The old
-            // pipeline allocated a fresh name for the duplicate before the deduper removed its
-            // statement, which burned a letter out of the naming sequence and, because that
-            // burned name keyed the duplicate for its parents, kept identical parent
-            // expressions from ever deduplicating with each other.)
+            // A duplicate reuses the original's local — name and key identity — so it consumes
+            // no name from the sequence and identical parent expressions deduplicate too.
             if (TryGetHoisted(keyCode, node, out var existing))
                 return existing;
 
@@ -536,7 +532,7 @@ internal partial class CSharpEmitter
                 // in the old pipeline — an extension node, NOT a MemberExpression — so
                 // SimplifyExpressionsVisitor.DoVisit fell through to "_ => MakeLet(...)": exactly
                 // one assignment for itself plus its receiver's. That keeps a when-condition like
-                // "info?.snfStay ?? false" (HEDIS PCR_Elements) or "period?.StartElement is null"
+                // "info?.flag ?? false" or "period?.StartElement is null"
                 // (FHIRHelpers ToInterval) within isSimpleWhen's "<= 1" budget, printing inline.
                 CodeProperty { NullConditional: true } p => 1 + (p.Receiver is null ? 0 : CountSpineNodes(p.Receiver)),
                 CodeCast c => CountSpineNodes(c.Operand),
@@ -552,14 +548,13 @@ internal partial class CSharpEmitter
                 // NESTED visitors — only "MakeLet(caseStatementLambda)" landed on the trial
                 // visitor itself. isSimpleWhen's "<= 1" therefore held and the when printed
                 // inline as the raw ternary, branches and all (BuildExpression of the
-                // unvisited ConditionalExpression). Found via the HEDIS 2025 corpus
-                // (TRC_Elements/IET_Elements/AISE_Reporting/HEDIS's
-                // "if (((X) ?? false ? A : B)"-shaped when-conditions).
+                // unvisited ConditionalExpression), as in measure libraries'
+                // "if (((X) ?? false ? A : B)"-shaped when-conditions.
                 CodeConditional => 1,
                 CodeInvoke i => 1 + (i.Receiver is null ? 0 : CountSpineNodes(i.Receiver)) + i.Arguments.Sum(CountSpineNodes),
                 // A type test (old: TypeBinaryExpression) also had no special case in the old
                 // DoVisit — "_ => MakeLet(...)", one assignment plus its operand's. Keeps
-                // "proc is CodeableConcept" (HEDIS Claims/Encounters) inline as a when.
+                // "proc is CodeableConcept" inline as a when.
                 CodeTypeIs t => 1 + CountSpineNodes(t.Operand),
                 // A definition/function call is DoVisit's default case in the old visitor too
                 // (DefinitionCallExpression/FunctionCallExpression aren't in its pass-through
@@ -570,7 +565,7 @@ internal partial class CSharpEmitter
                 // "Coalesce(DefinitionCall, false)" always hoisted into a zero-arg bool
                 // function instead of printing inline like old's
                 // "(this.Foo(context)) ?? false" (isSimpleWhen's threshold is "<= 1") —
-                // ~131 HEDIS 2025 libraries hit this (e.g. AAB_Details' data-source guards).
+                // many measure libraries hit this, in their data-source guards.
                 CodeDefinitionCall d => 1 + d.Arguments.Sum(CountSpineNodes),
                 _ => 2, // any other spine node: treat as "complex enough" to defer
             };

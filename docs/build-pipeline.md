@@ -35,24 +35,30 @@ Two cross-platform build scripts at the repository root drive the multi-stage bu
 **`build.ps1`** (PowerShell):
 
 ```powershell
-.\build.ps1 [-Configuration <Debug|Release>]
+.\build.ps1 [-Framework <net10.0>] [-Configuration <Debug|Release>]
             [-EnableCqlTooling] [-EnableElmTooling]
 ```
 
 **`build.sh`** (Bash):
 
 ```bash
-./build.sh [--configuration <Debug|Release>]
+./build.sh [--framework <net10.0>] [--configuration <Debug|Release>]
            [--enable-cql-tooling] [--enable-elm-tooling]
 ```
 
-If you run either script without arguments it prompts interactively.
+`net10.0` is the only framework and the default; the script passes it to MSBuild as `TargetFramework`.
+
+The scripts prompt for what the command line leaves out: for the configuration unless `-Configuration` / `--configuration` is given, and for the code generation stages unless at least one of the two tooling switches is given. There is no switch for "no code generation": a build without it answers that prompt with `1` (None), or runs `dotnet build Cql-Sdk.slnf` directly.
 
 ### Examples
 
 ```bash
-# Build with no code generation (fastest — only compiles C# from committed sources)
+# Build with no code generation (fastest — only compiles C# from committed sources).
+# The script asks which code generation stages to run; answer 1 (None).
 ./build.sh --framework net10.0 --configuration Debug
+
+# Build the core SDK only (Cql-Sdk.slnf), without the script's prompt
+dotnet build Cql-Sdk.slnf
 
 # Regenerate ELM from CQL (requires Java + Maven), then build
 ./build.sh --framework net10.0 --enable-cql-tooling
@@ -103,7 +109,7 @@ Handles the **CQL → ELM** step using the Java CQL-to-ELM CLI.
 
 **How it works:**
 
-1. A `BeforeTargets="PreBuildEvent"` target named `"Download CQL to ELM CLI"` runs the Maven-based download script (`Java-Dependencies-Download.ps1` on Windows, `.sh` on Unix) to fetch the `cql-to-elm-cli` and `elm-fhir` JARs into `tools/CqlTooling/target/dependency/`. Downloads are cached; Maven is only invoked when the JAR directory is empty.
+1. A `BeforeTargets="PreBuildEvent"` target named `"Download CQL to ELM CLI"`, gated by `CqlToolingEnabled == true` and a target framework of `net10.0` or none, runs the Maven-based download script (`Java-Dependencies-Download.ps1` on Windows, `.sh` on Unix) to fetch the `cql-to-elm-cli` and `elm-fhir` JARs into `tools/CqlTooling/target/dependency/`. Downloads are cached; Maven is only invoked when the JAR directory is empty. A target `Delete JAR Dependencies` runs the matching clean script after every `Clean`, whether or not `CqlToolingEnabled` is set, so `dotnet clean` removes the downloaded JARs.
 
 2. A second target `GenerateElmFiles` (also `BeforeTargets="PreBuildEvent"`) is gated by:
    - `CqlToolingEnabled == true`
@@ -116,9 +122,9 @@ Handles the **CQL → ELM** step using the Java CQL-to-ELM CLI.
    Outputs="@(CqlFiles->'$(ElmDirectory)/%(FileName).json')"
    ```
 
-   The Java command invoked is:
+   The target first deletes the `*.json` files in `$(ElmDirectory)`, prints `java --version`, and then runs:
    ```
-   java -classpath <JARs> org.cqframework.cql.cql2elm.cli.Main
+   java -classpath "<tools/CqlTooling/target/dependency>/*" org.cqframework.cql.cql2elm.cli.Main
         -input <CqlDirectory>
         -f JSON
         -output <ElmDirectory>
@@ -129,7 +135,9 @@ Handles the **CQL → ELM** step using the Java CQL-to-ELM CLI.
 
    Console output is captured and written to `elm-build.log` in the project directory.
 
-3. A `CleanElmFiles` target (runs `AfterTargets="Clean"`) deletes all generated ELM JSON files when `dotnet clean` is run.
+   The CLI writes compact JSON, so the `PrettyPrintJsonFiles` inline MSBuild task then reformats each generated ELM file with indentation and CRLF line endings, to keep the files readable and diffable.
+
+3. A `CleanElmFiles` target (runs `AfterTargets="Clean"`, gated by `CqlToolingEnabled == true`) deletes all generated ELM JSON files when `dotnet clean` is run.
 
 **Key properties consumed:**
 
@@ -151,18 +159,22 @@ A `BeforeTargets="PreBuildEvent"` target named `GenerateCSharp` is gated by:
 - Target framework matches `$(ToolTargetFramework)` (defaults to `net10.0`) or is unspecified
 
 The target:
-1. **Deletes** all existing files under `CSharp/**/*.cs` and `$(ResourcesDirectory)/*.json` to avoid stale artefacts when CQL definitions are renamed.
-2. **Invokes PackagerCLI** with the `elm` sub-command:
+1. **Deletes** all existing files under the project's `CSharp/**/*.cs` and `$(ResourcesDirectory)/*.json` to avoid stale artefacts when CQL definitions are renamed.
+2. **Invokes PackagerCLI** with the `elm` sub-command. Each argument is passed only when its property is non-empty:
    ```
    Hl7.Cql.Packager elm
+       --override-utc-date-time "1970-01-01T00:00:00Z"   (or $(OverrideUtcDateTime))
+       --canonical-root-url <CanonicalRootUrl>
        --elm       <ElmDirectory>
        --cql       <CqlDirectory>
-       --cs        <CSharpDirectory>
+       --cs        <project>/CSharp
+       --dll       <DllDirectory>
        --fhir      <ResourcesDirectory>
-       --canonical-root-url <CanonicalRootUrl>
-       --override-utc-date-time "1970-01-01T00:00:00Z"
-       --json-pretty true
-       --log-file  packager.log
+       --libraries <LibrariesDirectory>
+       --measures  <MeasuresDirectory>
+       --json-pretty <JsonPretty>
+       --profile   <Profile>
+       --log-file  <PackagerLogFile>
    ```
 3. **Adds** the freshly-generated `CSharp/**/*.cs` files to the MSBuild `Compile` item group so Roslyn compiles them as part of the current project.
 4. On **error**, touches the CQL source files (`TouchFiles` target) so the next build retries the generation step.
@@ -175,13 +187,16 @@ Cleanup targets (`Delete CSharp`, `Delete Resources`, `Delete Results`) run on `
 |----------|-------------|
 | `ElmDirectory` | Input ELM JSON files |
 | `CqlDirectory` | Input CQL source files (for source mapping) |
-| `CSharpDirectory` | Output directory for generated `.cs` files (conventionally `<Project>/CSharp/`) |
-| `ResourcesDirectory` | Output directory for generated FHIR `Library` JSON resources |
-| `CanonicalRootUrl` | Base URL for FHIR canonical identifiers (e.g. `https://fire.ly/fhir/`) |
+| `DllDirectory` | (Optional) Output directory for compiled `.dll` assemblies |
+| `ResourcesDirectory` | (Optional) Output directory for generated FHIR `Library` and `Measure` JSON resources |
+| `OverrideUtcDateTime` | (Optional) Timestamp written into the FHIR resources; `1970-01-01T00:00:00Z` when empty |
+| `JsonPretty` | Pretty-print the FHIR resource JSON; `true` from `packaging-tooling.props` |
 | `PackagerLogFile` | Path for PackagerCLI log output |
-| `LibrariesDirectory` | (Optional) Additional FHIR Library dependencies directory |
-| `MeasuresDirectory` | (Optional) FHIR Measure resource directory |
+| `LibrariesDirectory` | (Optional) FHIR Library output directory, used with `MeasuresDirectory` instead of `ResourcesDirectory` |
+| `MeasuresDirectory` | (Optional) FHIR Measure output directory, used with `LibrariesDirectory` |
 | `Profile` | (Optional) Profile name passed to the packager |
+
+The target itself sets two values: the C# output directory, always `<project>/CSharp`, and `CanonicalRootUrl`, `https://fire.ly/fhir/`.
 
 ### `tools/CqlTooling/pom.xml`
 
@@ -192,13 +207,12 @@ Maven project descriptor used exclusively to download the Java CQL-to-ELM toolin
 | `org.cqframework:cql-to-elm-cli` | CQL-to-ELM command-line interface |
 | `org.cqframework:elm-fhir` | ELM-to-FHIR conversion support |
 
-> **Note:** The Maven groupId changed from `info.cqframework` to `org.cqframework` starting with upstream version `4.0.0`. The upstream [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) project rewrote its Java codebase in Kotlin (Kotlin Multiplatform, targeting JVM/JS/Wasm) around that release and renamed the groupId as part of that migration. The CLI is still distributed as a JVM application and invoked the same way (`java -classpath ... org.cqframework.cql.cql2elm.cli.Main`) — only the groupId, and the language the tool itself is implemented in, changed. Upgrading from `3.29.0` to `4.0.0` produced no changes to ELM output beyond the `translatorVersion` annotation field and a couple of inconsequential JSON key reorderings (verified by diffing regenerated output against the pre-upgrade baseline for every checked-in ELM fixture in this repo).
+The CLI is a JVM application, invoked as `java -classpath ... org.cqframework.cql.cql2elm.cli.Main`.
 
-The version is pinned in `Java-Dependencies-Vars.ps1` / `Java-Dependencies-Vars.sh` (currently `5.0.0`). When updating the version you must keep it consistent across:
+The version is the `cql.version` property in `pom.xml`, and is repeated in `Java-Dependencies-Vars.ps1` and `Java-Dependencies-Vars.sh`; this document does not restate it. When updating the version you must keep it consistent across:
 - `pom.xml`
 - `Java-Dependencies-Vars.ps1`
 - `Java-Dependencies-Vars.sh`
-- `Hl7.Cql.Packager.Program.JavaToolVersion` in `PackagerCLI`
 
 Maven downloads JARs on first build into `tools/CqlTooling/target/dependency/` and caches them there. Downloads are mutex-protected to handle parallel MSBuild processes safely.
 
@@ -235,4 +249,4 @@ The demo projects in [FirelyTeam/firely-cql-sdk-demos](https://github.com/Firely
 - [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos) — the demo projects, on the SDK's NuGet packages
 - [CQL Packager Reference](cql-packager.md) — all `cql-package` commands, options, and examples
 - [Getting Started](getting-started.md) — prerequisites and first steps
-- [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — upstream CQL-to-ELM tool (Kotlin-based as of `4.0.0`, still runs on the JVM)
+- [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — upstream CQL-to-ELM tool (Kotlin-based, runs on the JVM)

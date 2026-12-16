@@ -21,7 +21,3 @@ variables:
   # HEDIS golden tests, in the private test corpus submodule (run in parallel as their own separate job)
   hedisIntegrationTestProjects: |
     submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
-
-  # Excluded tests (not run in any stage)
-  excludedTestProjects: |
-    !**/XsdToCSharpConverterTests.csproj  # internal tooling, not for production
