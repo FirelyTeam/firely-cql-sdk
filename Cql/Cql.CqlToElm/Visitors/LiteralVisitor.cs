@@ -273,17 +273,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 typeSpecifier = SystemTypes.IntegerType;
-            else
+            else if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) && !(CqlToElmOptions.LongsRequireSuffix ?? true))
             {
-                // A whole number that does not fit an Integer is a Long only when Longs do not require the L suffix.
-                var longsRequireSuffix = CqlToElmOptions.LongsRequireSuffix ?? true;
-                typeSpecifier = longsRequireSuffix ? SystemTypes.IntegerType : SystemTypes.LongType;
-                // A number that does not fit that type cannot be held by any execution environment, so this is an error
-                // whatever ValidateLiterals says. The literal keeps the type, as a Decimal or Long literal out of range
-                // does, so that the expressions around it resolve without errors of their own.
-                if (longsRequireSuffix || !long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
-                    literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
+                typeSpecifier = SystemTypes.LongType;
             }
+            else
+                // A number that does not fit its type cannot be held by any execution environment, so this is an error
+                // whatever ValidateLiterals says. The literal is left without a type.
+                return literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
             literal.valueType = typeSpecifier.name;
             return literal
                 .WithResultType(typeSpecifier);
@@ -377,7 +374,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (text == "-2147483648")
                 return ElmFactory.Literal(-2147483648)
                                  .WithLocator(context.Locator());
-            else if (text == "-9223372036854775808L")
+            else if (text == "-9223372036854775808L"
+                     || (text == "-9223372036854775808" && !(CqlToElmOptions.LongsRequireSuffix ?? true)))
                 return ElmFactory.Literal(-9223372036854775808L)
                                  .WithLocator(context.Locator());
             else if (text == "-99999999999999999999.99999999")

@@ -367,12 +367,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
         /// <summary>
         /// Translates <paramref name="value"/> with <see cref="CqlToolkitConfig.ValidateLiterals"/> off, and checks that
-        /// it gets exactly one error, on the unsigned number, and keeps the type its suffix gives it.
+        /// it gets exactly one error, on the unsigned number. A Long literal keeps its type; an unsuffixed number is
+        /// left without one, and never gets <c>System.Any</c>.
         /// </summary>
         private static void ShouldReportOneLocatedRangeError(string value, int startChar, int endChar)
         {
             var isLong = value.EndsWith('L');
-            var expectedType = isLong ? SystemTypes.LongType : SystemTypes.IntegerType;
             var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
                 library NumberUncheckedError version '1.0.0'
 
@@ -383,40 +383,42 @@ namespace Hl7.Cql.CqlToElm.Test
             var error = library.GetErrors().Should().ContainSingle().Subject;
             (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, startChar, 3, endChar));
             var literal = library.ShouldDefine<ExpressionDef>("Number_Literal").expression.Should().BeOfType<Literal>().Subject;
-            literal.Should().HaveType(expectedType);
-            literal.valueType.Should().Be(expectedType.name);
+            if (isLong)
+            {
+                literal.Should().HaveType(SystemTypes.LongType);
+                literal.valueType.Should().Be(SystemTypes.LongType.name);
+            }
+            else
+            {
+                literal.resultTypeSpecifier.Should().BeNull();
+                literal.resultTypeName.Should().BeNull();
+                literal.valueType.Should().BeNull();
+            }
             literal.value.Should().Be(value.TrimEnd('L'));
             library.ShouldDefine<ExpressionDef>("Other").expression.Should().BeOfType<Literal>()
                    .Which.Should().HaveType(SystemTypes.IntegerType);
         }
 
-        [TestMethod]
-        public void Without_LongsRequireSuffix_A_Number_Above_Long_Is_A_Long_Typed_Error()
+        [DataTestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void Without_LongsRequireSuffix_An_Unsuffixed_Number_Is_A_Long_Up_To_The_Range_Of_A_Long(bool validateLiterals)
         {
-            var library = CreateCqlToolkit(ValidateLiterals: false, LongsRequireSuffix: false).MakeLibrary("""
+            var library = CreateCqlToolkit(ValidateLiterals: validateLiterals, LongsRequireSuffix: false).MakeLibrary("""
                 library NumberWithoutSuffix version '1.0.0'
 
                 define private Long_Literal: 3000000000
-                define private Overflow_Literal: 9223372036854775808
-                """, "Unparseable numeric literal '9223372036854775808'.");
+                define private Long_Maximum: 9223372036854775807
+                define private Long_Minimum: -9223372036854775808
+                define private Above_Long: 9223372036854775808
+                define private Below_Long: -9223372036854775809
+                """, "Unparseable numeric literal '9223372036854775808'.", "Unparseable numeric literal '9223372036854775809'.");
 
-            library.ShouldDefine<ExpressionDef>("Long_Literal").expression.Should().BeOfType<Literal>()
-                   .Which.Should().HaveType(SystemTypes.LongType);
-            library.ShouldDefine<ExpressionDef>("Overflow_Literal").expression.Should().BeOfType<Literal>()
-                   .Which.Should().HaveType(SystemTypes.LongType);
-        }
-
-        [TestMethod]
-        public void An_Integer_That_Does_Not_Fit_Its_Type_Gives_No_Further_Error_In_The_Expression_Around_It()
-        {
-            var library = CreateCqlToolkit().MakeLibrary("""
-                library NumberInExpression version '1.0.0'
-
-                define private Sum: 3000000000 + 1
-                define private Product: Sum * 2
-                """, "Unparseable numeric literal '3000000000'.");
-
-            library.ShouldDefine<ExpressionDef>("Product").expression.Should().HaveType(SystemTypes.IntegerType);
+            foreach (var name in new[] { "Long_Literal", "Long_Maximum", "Long_Minimum" })
+                library.ShouldDefine<ExpressionDef>(name).expression.Should().BeOfType<Literal>()
+                       .Which.Should().HaveType(SystemTypes.LongType);
+            library.ShouldDefine<ExpressionDef>("Long_Minimum").expression.Should().BeOfType<Literal>()
+                   .Which.value.Should().Be("-9223372036854775808");
         }
 
         [TestMethod]

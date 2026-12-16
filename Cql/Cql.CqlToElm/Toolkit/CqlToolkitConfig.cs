@@ -199,7 +199,7 @@ public record CqlToolkitConfig(
     /// The default value is <see langword="true"/>.
     /// </summary>
     /// <remarks>
-    /// If your execution environment has different minimum and maximum values for some types, you should set this value to <see langword="false"/> as necessary.
+    /// If your execution environment supports Decimal values with a larger scale or range, you can set this value to <see langword="false"/> to leave out those warnings.
     /// Note that doing so will run the risk of creating ELM libraries that cannot be used by other execution environments.
     /// </remarks>
     public bool ValidateLiterals { get; init; } = ValidateLiterals;
