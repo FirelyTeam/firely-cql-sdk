@@ -388,7 +388,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 if (expression is Literal literal)
                 {
-                    literal.value = apply(sign, literal.value);
+                    var signed = apply(sign, literal.value);
+                    // Negating the minimum Integer or Long gives a value its type cannot hold, so it stays a Negate,
+                    // which evaluates to null, rather than becoming a literal out of range. A literal already out of
+                    // range has its error, and takes the sign.
+                    if (fitsItsType(literal, literal.value) && !fitsItsType(literal, signed))
+                        return new Negate
+                        {
+                            operand = literal,
+                        }
+                        .WithLocator(context.Locator())
+                        .WithResultType(literal.resultTypeSpecifier);
+                    literal.value = signed;
                     return literal;
                 }
                 else if (sign == "-")
@@ -428,6 +439,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         return number;
                     }
                 }
+
+                static bool fitsItsType(Literal literal, string value) =>
+                    literal.valueType == SystemTypes.IntegerType.name
+                        ? int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
+                        : literal.valueType != SystemTypes.LongType.name
+                          || long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
             }
         }
 
