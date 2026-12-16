@@ -21,11 +21,11 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.4 CI skips the full build when every changed file matches an `ignorePatterns` entry in `build/azure-pipelines.yml` (currently `docs/`, any `*.md` file, and `.claude/`). If a PR touching only those also needs CI to actually run (e.g. testing a skill's shell commands), touch a non-ignored file too.
 
-5.1.4 Check that new projects are included in solution files (`*.sln`)
+5.1.5 Check that new projects are included in `Cql-Sdk.slnf` and `Cql-Sdk-All.slnx`
 
-5.1.5 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
+5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
 
-5.1.6 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
+5.1.7 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
 
 ## 5.2. Cross-Platform Compatibility
 
@@ -63,7 +63,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 5.3. Code Generation Version Management
 
-5.3.1 **What counts as a code generation change**: `GeneratorToolVersion` marks the ELM-to-C# pipeline. The test is whether identical ELM now produces different C#. Changes in `Cql.CqlToElm` that alter the ELM for a given CQL do not bump this version, even if the resulting C# changes; this boundary was established in [#1595](https://github.com/FirelyTeam/firely-cql-sdk/pull/1595). Record translator changes that affect CQL evaluation results in a `docs/releases/vnext/` fragment under `## Potentially Breaking` or `## Fixes`; the golden generation tests over checked-in ELM verify that the ELM-to-C# pipeline remains stable. Pipeline changes that require a version update include:
+5.3.1 **What counts as a code generation change**: `GeneratorToolVersion` marks the ELM-to-C# pipeline. The test is whether identical ELM now produces different C#. Changes in `Cql.CqlToElm` that alter the ELM for a given CQL do not bump this version, even if the resulting C# changes. Record translator changes that affect CQL evaluation results in a `docs/releases/vnext/` fragment under `## Potentially Breaking` or `## Fixes`; the golden generation tests over checked-in ELM verify that the ELM-to-C# pipeline remains stable. Pipeline changes that require a version update include:
 5.3.1.1 Changes in `CodeGeneration.NET` (the C# writer itself)
 
 5.3.1.2 Changes in `Cql.Compiler` that affect type resolution or the expression trees emitted for the same ELM — for example, `CqlOperatorsBinder` selecting a different `ICqlOperators` method or overload (e.g., binding `Coalesce<T>` instead of `CoalesceValueTypes<T>`), changed generic type arguments, or changed conversions
