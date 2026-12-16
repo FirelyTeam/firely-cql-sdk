@@ -20,10 +20,13 @@ AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services - Estab
 AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|(library)
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Has Long Term Care Periods Longer Than 90 Consecutive Days
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Inpatient Encounter with Advanced Illness
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Adjacent Periods
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Overlapping Periods
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Periods During Measurement Period
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Max Long Term Care Period Length
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Patient
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Two Outpatient Encounters with Advanced Illness on Different Dates of Service
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|context:Patient
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:CMD
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|include:FHIRHelpers
@@ -46,10 +49,12 @@ AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Observation
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|valueset:Outpatient
 BCSEHEDISMY2022-1.0.0|(library)
 BCSEHEDISMY2022-1.0.0|Bilateral Mastectomy Diagnosis
+BCSEHEDISMY2022-1.0.0|Bilateral Mastectomy Procedure
 BCSEHEDISMY2022-1.0.0|Denominator
 BCSEHEDISMY2022-1.0.0|Enrolled During Participation Period
 BCSEHEDISMY2022-1.0.0|Exclusions
 BCSEHEDISMY2022-1.0.0|Left Mastectomy Diagnosis
+BCSEHEDISMY2022-1.0.0|Left Mastectomy Procedure
 BCSEHEDISMY2022-1.0.0|Mastectomy Exclusion
 BCSEHEDISMY2022-1.0.0|Member Coverage
 BCSEHEDISMY2022-1.0.0|Numerator
@@ -57,6 +62,7 @@ BCSEHEDISMY2022-1.0.0|October 1 Two Years Prior to the Measurement Period
 BCSEHEDISMY2022-1.0.0|Participation Period
 BCSEHEDISMY2022-1.0.0|Patient
 BCSEHEDISMY2022-1.0.0|Right Mastectomy Diagnosis
+BCSEHEDISMY2022-1.0.0|Right Mastectomy Procedure
 BCSEHEDISMY2022-1.0.0|context:Patient
 BCSEHEDISMY2022-1.0.0|include:AdvancedIllnessFrailty
 BCSEHEDISMY2022-1.0.0|include:Enrollment
@@ -85,14 +91,24 @@ BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Left
 BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Right
 BreastCancerScreeningsFHIR-0.0.009|(library)
 BreastCancerScreeningsFHIR-0.0.009|Bilateral Mastectomy Diagnosis
+BreastCancerScreeningsFHIR-0.0.009|Bilateral Mastectomy Procedure
 BreastCancerScreeningsFHIR-0.0.009|Denominator
+BreastCancerScreeningsFHIR-0.0.009|Diagnostic Report with status
+BreastCancerScreeningsFHIR-0.0.009|Diagnostic Report without appropriate status
 BreastCancerScreeningsFHIR-0.0.009|Final Numerator Population
+BreastCancerScreeningsFHIR-0.0.009|Left Mastectomy Diagnosis
+BreastCancerScreeningsFHIR-0.0.009|Left Mastectomy Procedure
 BreastCancerScreeningsFHIR-0.0.009|Numerator
+BreastCancerScreeningsFHIR-0.0.009|Observation with status
+BreastCancerScreeningsFHIR-0.0.009|Observation without appropriate status
 BreastCancerScreeningsFHIR-0.0.009|Patient
+BreastCancerScreeningsFHIR-0.0.009|Right Mastectomy Diagnosis
+BreastCancerScreeningsFHIR-0.0.009|Right Mastectomy Procedure
 BreastCancerScreeningsFHIR-0.0.009|SDE Ethnicity
 BreastCancerScreeningsFHIR-0.0.009|SDE Payer
 BreastCancerScreeningsFHIR-0.0.009|SDE Race
 BreastCancerScreeningsFHIR-0.0.009|SDE Sex
+BreastCancerScreeningsFHIR-0.0.009|Telehealth Services
 BreastCancerScreeningsFHIR-0.0.009|context:Patient
 BreastCancerScreeningsFHIR-0.0.009|include:AdultOutpatientEncounters
 BreastCancerScreeningsFHIR-0.0.009|include:CMD
@@ -119,12 +135,24 @@ BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy Right
 BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
 ColorectalCancerScreeningsFHIR-0.0.003|(library)
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Display Date
+ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Performed
+ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Performed without appropriate status
 ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Display Date
+ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Performed
+ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Performed without appropriate status
 ColorectalCancerScreeningsFHIR-0.0.003|Denominator
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed
 ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate category, ignore status, day of TZoffset
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate status, ignore category, day of TZoffset
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed, day of TZoffset
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Occult Blood Test Performed
 ColorectalCancerScreeningsFHIR-0.0.003|Fecal Occult Blood Test Performed without appropriate category, ignore status, day of TZoffset
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Occult Blood Test Performed without appropriate status, ignore category, day of TZoffset
+ColorectalCancerScreeningsFHIR-0.0.003|Fecal Occult Blood Test Performed, day of TZoffset
 ColorectalCancerScreeningsFHIR-0.0.003|Final Numerator Population
 ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Display Date
+ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Performed
+ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Performed without appropriate status
 ColorectalCancerScreeningsFHIR-0.0.003|Malignant Neoplasm
 ColorectalCancerScreeningsFHIR-0.0.003|Numerator
 ColorectalCancerScreeningsFHIR-0.0.003|Patient
@@ -132,7 +160,9 @@ ColorectalCancerScreeningsFHIR-0.0.003|SDE Ethnicity
 ColorectalCancerScreeningsFHIR-0.0.003|SDE Payer
 ColorectalCancerScreeningsFHIR-0.0.003|SDE Race
 ColorectalCancerScreeningsFHIR-0.0.003|SDE Sex
+ColorectalCancerScreeningsFHIR-0.0.003|Telehealth Services
 ColorectalCancerScreeningsFHIR-0.0.003|Total Colectomy Condition
+ColorectalCancerScreeningsFHIR-0.0.003|Total Colectomy Performed
 ColorectalCancerScreeningsFHIR-0.0.003|code:laboratory
 ColorectalCancerScreeningsFHIR-0.0.003|codesystem:ObservationCategoryCodes
 ColorectalCancerScreeningsFHIR-0.0.003|context:Patient
@@ -181,7 +211,10 @@ ColorectalCancerScreeningsFHIR-0.0.003|valueset:Total Colectomy ICD9
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|(library)
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Diabetic Retinopathy Encounter
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtension(DomainResource, String)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtensions(DomainResource, String)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Macular Exam Performed
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Numerator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Patient
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Results of Dilated Macular or Fundus Exam Communicated
@@ -218,8 +251,10 @@ DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Outpatient Con
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|valueset:Patient Reason
 DevDays-2023.0.0|(library)
 DevDays-2023.0.0|Initial population
+DevDays-2023.0.0|Jet engine conditions
 DevDays-2023.0.0|Numerator
 DevDays-2023.0.0|Patient
+DevDays-2023.0.0|Subsequent encounters
 DevDays-2023.0.0|code:Sucked into jet engine
 DevDays-2023.0.0|code:Sucked into jet engine, subsequent encounter
 DevDays-2023.0.0|codesystem:ICD10
@@ -230,13 +265,16 @@ DevDays-2023.0.0|using:FHIR
 DevDays-2023.0.0|using:System
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|(library)
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Denominator
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent Elevated HbA1c
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent HbA1c Without Result
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has No Record Of HbA1c
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Numerator
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Patient
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Ethnicity
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Payer
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Race
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Sex
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Telehealth Services
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|code:Birth date
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|codesystem:LOINC
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|context:Patient
@@ -264,11 +302,17 @@ DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Preventive Care Serv
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|valueset:Telephone Visits
 DischargedonAntithromboticTherapyFHIR-0.0.010|(library)
+DischargedonAntithromboticTherapyFHIR-0.0.010|Antithrombotic Not Given at Discharge
+DischargedonAntithromboticTherapyFHIR-0.0.010|Antithrombotic Therapy at Discharge
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exceptions
 DischargedonAntithromboticTherapyFHIR-0.0.010|Denominator Exclusions
+DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With No Antithrombotic At Discharge
+DischargedonAntithromboticTherapyFHIR-0.0.010|Encounter With Pharmacological Contraindications for Antithrombotic Therapy at Discharge
 DischargedonAntithromboticTherapyFHIR-0.0.010|Initial Population
+DischargedonAntithromboticTherapyFHIR-0.0.010|Numerator
 DischargedonAntithromboticTherapyFHIR-0.0.010|Patient
+DischargedonAntithromboticTherapyFHIR-0.0.010|Pharmacological Contraindications for Antithrombotic Therapy at Discharge
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Ethnicity
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Payer
 DischargedonAntithromboticTherapyFHIR-0.0.010|SDE Race
@@ -297,14 +341,24 @@ DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Refusal
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Pharmacological Contraindications For Antithrombotic Therapy
 Exam125FHIR-0.0.009|(library)
 Exam125FHIR-0.0.009|Bilateral Mastectomy Diagnosis
+Exam125FHIR-0.0.009|Bilateral Mastectomy Procedure
 Exam125FHIR-0.0.009|Denominator
+Exam125FHIR-0.0.009|Diagnostic Report with status
+Exam125FHIR-0.0.009|Diagnostic Report without appropriate status
 Exam125FHIR-0.0.009|Final Numerator Population
+Exam125FHIR-0.0.009|Left Mastectomy Diagnosis
+Exam125FHIR-0.0.009|Left Mastectomy Procedure
 Exam125FHIR-0.0.009|Numerator
+Exam125FHIR-0.0.009|Observation with status
+Exam125FHIR-0.0.009|Observation without appropriate status
 Exam125FHIR-0.0.009|Patient
+Exam125FHIR-0.0.009|Right Mastectomy Diagnosis
+Exam125FHIR-0.0.009|Right Mastectomy Procedure
 Exam125FHIR-0.0.009|SDE Ethnicity
 Exam125FHIR-0.0.009|SDE Payer
 Exam125FHIR-0.0.009|SDE Race
 Exam125FHIR-0.0.009|SDE Sex
+Exam125FHIR-0.0.009|Telehealth Services
 Exam125FHIR-0.0.009|context:Patient
 Exam125FHIR-0.0.009|include:AdultOutpatientEncounters
 Exam125FHIR-0.0.009|include:CMD
@@ -331,12 +385,24 @@ Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy Right
 Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
 Exam130FHIR-0.0.003|(library)
 Exam130FHIR-0.0.003|CT Colonography Display Date
+Exam130FHIR-0.0.003|CT Colonography Performed
+Exam130FHIR-0.0.003|CT Colonography Performed without appropriate status
 Exam130FHIR-0.0.003|Colonoscopy Display Date
+Exam130FHIR-0.0.003|Colonoscopy Performed
+Exam130FHIR-0.0.003|Colonoscopy Performed without appropriate status
 Exam130FHIR-0.0.003|Denominator
+Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed
 Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate category, ignore status, day of TZoffset
+Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate status, ignore category, day of TZoffset
+Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed, day of TZoffset
+Exam130FHIR-0.0.003|Fecal Occult Blood Test Performed
 Exam130FHIR-0.0.003|Fecal Occult Blood Test Performed without appropriate category, ignore status, day of TZoffset
+Exam130FHIR-0.0.003|Fecal Occult Blood Test Performed without appropriate status, ignore category, day of TZoffset
+Exam130FHIR-0.0.003|Fecal Occult Blood Test Performed, day of TZoffset
 Exam130FHIR-0.0.003|Final Numerator Population
 Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Display Date
+Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Performed
+Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Performed without appropriate status
 Exam130FHIR-0.0.003|Malignant Neoplasm
 Exam130FHIR-0.0.003|Numerator
 Exam130FHIR-0.0.003|Patient
@@ -344,7 +410,9 @@ Exam130FHIR-0.0.003|SDE Ethnicity
 Exam130FHIR-0.0.003|SDE Payer
 Exam130FHIR-0.0.003|SDE Race
 Exam130FHIR-0.0.003|SDE Sex
+Exam130FHIR-0.0.003|Telehealth Services
 Exam130FHIR-0.0.003|Total Colectomy Condition
+Exam130FHIR-0.0.003|Total Colectomy Performed
 Exam130FHIR-0.0.003|code:laboratory
 Exam130FHIR-0.0.003|codesystem:ObservationCategoryCodes
 Exam130FHIR-0.0.003|context:Patient
@@ -655,6 +723,7 @@ FHIRHelpers-4.0.001|context:Patient
 FHIRHelpers-4.0.001|using:FHIR
 FHIRHelpers-4.0.001|using:System
 HospiceFHIR4-2.3.000|(library)
+HospiceFHIR4-2.3.000|Has Hospice
 HospiceFHIR4-2.3.000|Patient
 HospiceFHIR4-2.3.000|code:Discharge to healthcare facility for hospice care (procedure)
 HospiceFHIR4-2.3.000|code:Discharge to home for hospice care (procedure)
@@ -678,6 +747,8 @@ HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Interval To Day Numb
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator Observations(Encounter)
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Patient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Elevated Blood Glucose Lab
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Existing Diabetes Diagnosis
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Hospitalization Period
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Ethnicity
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|SDE Payer
@@ -750,6 +821,7 @@ NCQACQLBase-1.0.0|DateTime Interval Gaps Relative to Base Interval Stats(Interva
 NCQACQLBase-1.0.0|using:FHIR
 NCQACQLBase-1.0.0|using:System
 NCQAClaims-1.0.0|(library)
+NCQAClaims-1.0.0|Get Claim With Corresponding Claim Response(List<ClaimResponse>, List<Claim>)
 NCQAClaims-1.0.0|Pharmacy Claims Response(List<ClaimResponse>)
 NCQAClaims-1.0.0|Pharmacy Claims(List<Claim>)
 NCQAClaims-1.0.0|Professional or Institutional Claims Response(List<ClaimResponse>)
@@ -763,6 +835,7 @@ NCQAClaims-1.0.0|valueset:Inpatient Stay
 NCQAClaims-1.0.0|valueset:Nonacute Inpatient Stay
 NCQAEncounter-1.0.0|(library)
 NCQAEncounter-1.0.0|Encounter Completed during Period(List<Encounter>, Interval<DateTime>)
+NCQAEncounter-1.0.0|Encounter Has Diagnosis(Encounter, List<Condition>)
 NCQAEncounter-1.0.0|Finished Encounter with Ambulatory POS(List<Encounter>)
 NCQAEncounter-1.0.0|Finished Encounter with Outpatient POS(List<Encounter>)
 NCQAEncounter-1.0.0|Finished Encounter with Telehealth POS(List<Encounter>)
@@ -824,6 +897,14 @@ NCQAPalliativeCare-1.0.0|valueset:Palliative Care Assessment
 NCQAPalliativeCare-1.0.0|valueset:Palliative Care Encounter
 NCQAPalliativeCare-1.0.0|valueset:Palliative Care Intervention
 NCQAStatus-1.0.0|(library)
+NCQAStatus-1.0.0|Active Allergy(List<AllergyIntolerance>)
+NCQAStatus-1.0.0|Active Condition(List<Condition>)
+NCQAStatus-1.0.0|Active Medication(List<MedicationRequest>)
+NCQAStatus-1.0.0|Completed Immunization(List<Immunization>)
+NCQAStatus-1.0.0|Completed Procedure(List<Procedure>)
+NCQAStatus-1.0.0|Completed or Ongoing Procedure(List<Procedure>)
+NCQAStatus-1.0.0|Dispensed Medication(List<MedicationDispense>)
+NCQAStatus-1.0.0|Finished Encounter(List<Encounter>)
 NCQAStatus-1.0.0|Patient
 NCQAStatus-1.0.0|context:Patient
 NCQAStatus-1.0.0|include:FHIRHelpers
@@ -900,6 +981,7 @@ NCQATerminology-1.0.0|include:FHIRHelpers
 NCQATerminology-1.0.0|using:FHIR
 NCQATerminology-1.0.0|using:System
 PalliativeCareFHIR-0.6.000|(library)
+PalliativeCareFHIR-0.6.000|Palliative Care in the Measurement Period
 PalliativeCareFHIR-0.6.000|Patient
 PalliativeCareFHIR-0.6.000|code:Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)
 PalliativeCareFHIR-0.6.000|code:survey
@@ -916,6 +998,7 @@ PalliativeCareFHIR-0.6.000|valueset:Palliative Care Intervention
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|(library)
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator Exclusions
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Numerator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Patient
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Ethnicity
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Payer
@@ -942,6 +1025,8 @@ PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Pre
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Telephone Visits
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|(library)
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator Exclusion
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Numerator
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Patient
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Ethnicity
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Payer
@@ -966,7 +1051,9 @@ SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule II & III Opi
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|valueset:Schedule IV Benzodiazepines
 SupplementalDataElementsFHIR4-2.0.000|(library)
 SupplementalDataElementsFHIR4-2.0.000|Patient
+SupplementalDataElementsFHIR4-2.0.000|SDE Ethnicity
 SupplementalDataElementsFHIR4-2.0.000|SDE Payer
+SupplementalDataElementsFHIR4-2.0.000|SDE Race
 SupplementalDataElementsFHIR4-2.0.000|context:Patient
 SupplementalDataElementsFHIR4-2.0.000|include:FHIRHelpers
 SupplementalDataElementsFHIR4-2.0.000|using:FHIR
@@ -978,8 +1065,10 @@ SupplementalDataElementsFHIR4-2.0.000|valueset:Race
 VTEFHIR4-4.8.000|(library)
 VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
 VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
+VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterAdmission(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
 VTEFHIR4-4.8.000|Patient
+VTEFHIR4-4.8.000|StartOfFirstICU(Encounter)
 VTEFHIR4-4.8.000|context:Patient
 VTEFHIR4-4.8.000|include:FHIRHelpers
 VTEFHIR4-4.8.000|include:Global
