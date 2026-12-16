@@ -24,7 +24,7 @@ This new tool provides:
 
 ## Requirements
 
-- .NET 8.0 or later (to build and run the tool)
+- The .NET 10 SDK (the project targets `net10.0`)
 - No additional dependencies
 
 ## Building
@@ -109,11 +109,13 @@ Generates C# code that matches the output of the legacy `xsd.exe` tool:
 
 ### Future Enhancements
 
-Potential features for future versions:
-- **.NET 10 serialization support** - Update generated code for .NET 10's enhanced serialization features
-- Nullable reference type annotations (Phase 2)
-- Modern C# features: record types, init properties, collection expressions (Phase 3)
-- Custom code generation templates (Phase 4)
+Not implemented yet, in the order they are planned:
+1. Nullable reference type annotations
+2. Modern C# features: record types, init properties, collection expressions
+3. Configuration files and custom code generation templates for the output format
+4. Plugins for extending the generation logic
+
+This is the one roadmap for the tool; [implementation-summary.md](implementation-summary.md) and [reference-source-comparison.md](reference-source-comparison.md) refer to it.
 
 ## Using with Elm.g.cs Generation
 
@@ -129,7 +131,7 @@ This script automatically builds the tool if needed, runs the generation, and ad
 
 ## Cross-Platform Compatibility
 
-This tool is designed to work on all platforms supported by .NET 8.0:
+This tool is designed to work on all platforms supported by .NET 10:
 - ✅ Windows (x64, x86, ARM64)
 - ✅ Linux (x64, ARM64)
 - ✅ macOS (x64, ARM64)
@@ -143,10 +145,7 @@ The code generator can be customized by modifying:
 - `CommandLineOptions.cs` - Command-line options and modes
 - Generation modes for different output styles
 
-Future enhancements may include:
-- Configuration files for code generation settings
-- Templates for customizing output format
-- Plugins for extending generation logic
+See [Future Enhancements](#future-enhancements) for what is planned.
 
 ## Integration with Build Process
 
@@ -182,7 +181,7 @@ The tool includes comprehensive unit tests validating all features:
 - Validates default value initialization
 
 **ElmSerializerTests** (`Cql/CoreTests/`):
-- 13 comprehensive tests covering all quirks and features
+- Comprehensive tests covering all quirks and features
 - DefaultValueAttribute with constructor initialization
 - *Specified pattern behavior
 - XmlElementAttribute for array elements

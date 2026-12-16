@@ -7,11 +7,6 @@ HTML→Markdown logic (`html_to_markdown.py`):
 - `fetch_fhir_page.py` — FHIR spec, fetched page-by-page from a URL you pass in (the FHIR spec is
   too large to vendor wholesale, so this only pulls the pages actually needed)
 
-**Created in:** PR for "Experimental - Using AI to verify codebase conformance with CQL spec"  
-**Branch:** `copilot/validate-cql-conformance`  
-**Extended in:** [#1389](https://github.com/FirelyTeam/firely-cql-sdk/issues/1389) to add the FHIR
-fetch tool and split output by technology (`spec/cql/`, `spec/fhir/`)
-
 ## Versioning
 
 Neither tool encodes the spec version in a folder name — that would rename the whole output
@@ -24,9 +19,9 @@ tool's section below.
 
 ## CQL spec: `condense_spec.py`
 
-The official CQL specification website contains 1,752 files (40MB) including HTML, CSS, JavaScript, images, and other web assets. This makes it difficult for AI agents to parse and analyze the specification content.
+The official CQL specification website is a site export of HTML, CSS, JavaScript, images, and other web assets. This makes it difficult for AI agents to parse and analyze the specification content.
 
-This tool extracts the main content from the specification HTML files and converts them to clean Markdown format, reducing the total size from 40MB to 912KB (97.7% reduction).
+This tool extracts the main content from the specification HTML files and converts them to clean Markdown format. `spec/cql/README.md` records the size reduction of the last conversion.
 
 ### Usage
 
@@ -74,7 +69,6 @@ python3 tools/condense_spec/fetch_fhir_page.py <url1> <url2> ...
 - JavaScript code
 - Images and icons
 - Footer and header elements
-- FHIR Binary resources (test files, examples - these are separate from the spec text)
 
 ## What Gets Preserved
 
@@ -99,18 +93,8 @@ Both tools share `html_to_markdown.py`:
 - No additional packages required — `fetch_fhir_page.py` uses `urllib` from the standard library,
   no `requests` dependency
 
-## Background
-
-This tool was created as part of the CQL specification conformance analysis work (issue
-"Experimental - Using AI to verify codebase conformance with CQL spec", branch
-`copilot/validate-cql-conformance`). The condensed CQL spec enabled an AI-assisted analysis pass
-that found several real conformance bugs; those findings are now tracked as GitHub issues under
-epic [#1193](https://github.com/FirelyTeam/firely-cql-sdk/issues/1193) rather than as markdown
-reports in the repo (see `spec/report/README.md`).
-
-## Future Use
+## Keeping the output current
 
 Re-run `condense_spec.py` whenever a newer CQL spec errata is vendored into `spec/cql/source/`, and
 run `fetch_fhir_page.py` against the FHIR pages tracked in `spec/fhir/README.md` whenever those
-pages might have changed. See [#1389](https://github.com/FirelyTeam/firely-cql-sdk/issues/1389) for
-the plan to make this periodic rather than ad hoc.
+pages might have changed.

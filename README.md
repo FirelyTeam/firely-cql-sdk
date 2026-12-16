@@ -37,8 +37,6 @@ Pre-release packages keep standard SemVer 2.0 suffixes — `2.15.0-alpha.1`, `-b
 
 Full rules, including where this deviates from EffVer as published: [docs/versioning.md](docs/versioning.md).
 
-1.x releases are maintained with hotfixes only and do not receive new features.
-
 ## Getting Started
 
 - Read the [Getting Started guide](docs/getting-started.md) included in the repository.
@@ -48,13 +46,14 @@ Full rules, including where this deviates from EffVer as published: [docs/versio
 - The [Toolkit Services Dependency Diagrams](docs/dependency-diagrams.md) showing the internal dependencies of the CQL SDK toolkit services.
 - The [Technical README](docs/technical-readme.md) for maintainers contains implementation details and target-framework information.
 - The demo projects in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos), which run CQL measures on the SDK's NuGet packages the way a consumer does.
-- The [Demo Projects and CQL Build Pipeline](docs/demo-projects.md) guide covering the build scripts, Java CQL-to-ELM tooling, and PackagerCLI MSBuild targets used by the projects in `Demo/`.
+- The [CQL Build Pipeline](docs/build-pipeline.md) guide covering the build scripts, Java CQL-to-ELM tooling, and PackagerCLI MSBuild targets that regenerate the SDK's test ELM and C#.
 
 ### Quick Start: Invoking CQL
 
 The recommended way to execute CQL from .NET is through the **Invocation Toolkit** (`Hl7.Cql.Invocation`). It handles compiling CQL through ELM to .NET assemblies and exposes a clean API for invoking definitions. Never call generated library classes directly — doing so bypasses caching, version checking, and context management.
 
 ```csharp
+using Hl7.Cql.CqlToElm;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
@@ -80,6 +79,8 @@ var result = invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, "He
 Console.WriteLine(result); // Hello from CQL!
 ```
 
+This path translates CQL with the .NET CQL-to-ELM translator, which is not production ready (see [Hl7.Cql.CqlToElm](Cql/Cql.CqlToElm/README.md)). For production use, generate ELM with the Java tooling and load it with `ElmToolkit`, as described in the [Invocation Toolkit README](Cql/Cql.Invocation/README.md#invoke-from-elm-files).
+
 See the [Examples](Examples/CqlSdkExamples/) project for more complete samples including parameters, function arguments, FHIR resource loading, and caching.
 
 ## SDK Packages
@@ -89,31 +90,31 @@ This SDK consists of the following packages:
 ### Core Packages
 
 - **Hl7.Cql**: The main package providing complete CQL engine functionality
-- **Hl7.Cql.Abstractions**: Core interfaces and abstractions used throughout the SDK
+- **HL7.Cql.Abstractions**: Core interfaces and abstractions used throughout the SDK
 - **Hl7.Cql.Runtime**: Runtime execution engine for CQL expressions
-- **Hl7.Cql.Compiler**: ELM to .NET compilation
+- **Hl7.Cql.Compiler**: ELM to a typed intermediate representation (IR)
 - **Hl7.Cql.Invocation**: High-level APIs for invoking CQL libraries and expressions. This is the **recommended entry point** for applications that need to execute CQL — it manages assembly loading, version checking, context lifecycle, and result enumeration. Always use this package instead of calling generated library classes directly.
 
 ### Integration & Data Packages
 
-- **Hl7.Cql.Firely**: FHIR integration layer
+- **Hl7.Cql.Fhir**: FHIR integration layer
 - **Hl7.Cql.Model**: Model definitions and metadata
 - **Hl7.Cql.Packaging**: CQL packaging functionality
 
 ### Conversion & Code Generation
 
 - **Hl7.Cql.CqlToElm**: CQL to ELM conversion (early development, not production-ready)
-- **CodeGeneration.NET**: .NET code generation utilities
-- **Elm**: ELM abstractions and utilities
+- **Hl7.Cql.CodeGeneration.NET**: C# code generation from the IR, and compilation to .NET assemblies
+- **Hl7.Cql.Elm**: ELM abstractions and utilities
 
 ### Support Packages
 
-- **Hl7.Cql.Grammar**: CQL grammar definitions using ANTLR4
-- **Iso8601**: ISO 8601 date/time handling
+- **Hl7.Cql.CqlToElm.Grammar**: CQL grammar definitions using ANTLR4
+- **Hl7.Cql.Iso8601**: ISO 8601 date/time handling
 
 ### Tools
 
-- **PackagerCLI** (cql-package): Command-line tool for packaging CQL/ELM into FHIR resources and .NET assemblies
+- **Hl7.Cql.Packager** (`cql-package`): Command-line tool for packaging CQL/ELM into FHIR resources and .NET assemblies
 
 ## External Dependencies
 
@@ -145,7 +146,7 @@ Further information can be found in [docs/getting-started.md](docs/getting-start
 **Test Categories:**
 
 - **Unit tests**: `CoreTests` and `CqlToElmTests`
-- **Integration tests**: `IntegrationRunner` and `Hedis2025.GoldenTests` (both in the `Firely.Cql.Sdk.Integration.Runner` submodule)
+- **Integration tests**: `Hedis.GoldenTests` (in the private `firely-cql-sdk-test-corpus` submodule)
 - **Excluded**: `XsdToCSharpConverterTests` (internal tooling)
 
 ```bash
@@ -156,17 +157,16 @@ dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
 
 **CI/CD Testing:**
 Testing is fully integrated into the Azure Pipelines CI/CD workflow. A single Build stage compiles the
-solution once, then the Test stage runs three jobs in parallel against the build artifacts:
+solution once, then the Test stage runs these jobs in parallel:
 
 - `TestNet10`: `CoreTests` and `CqlToElmTests`
-- `TestIntegrationNet10`: `IntegrationRunner`
-- `TestHedisNet10`: `Hedis2025.GoldenTests`
+- `TestHedisNet10`: `Hedis.GoldenTests`, and the translator census over HEDIS
 
 See [build/README.md](build/README.md) for complete CI/CD testing documentation and configuration details.
 
 ## Support
 
-We actively monitor the issues coming in through the GitHub repository at [https://github.com/FirelyTeam/firely-cql-sdk/issues](https://github.com/FirelyTeam/firely-cql-sdk/issues). You are welcome to register your bugs and feature suggestions there. For questions and broader discussions, we use the [.NET FHIR Implementers chat][netsdk-zulip] and [CQL chat][cql-spec] on Zulip.
+We actively monitor the issues coming in through the GitHub repository at [https://github.com/FirelyTeam/firely-cql-sdk/issues](https://github.com/FirelyTeam/firely-cql-sdk/issues). You are welcome to register your bugs and feature suggestions there. For questions and broader discussions, we use the [.NET FHIR Implementers chat][netsdk-zulip] and [CQL chat][cql-zulip] on Zulip.
 
 ## Contributing
 
@@ -174,10 +174,10 @@ We are welcoming contributions!
 
 If you want to participate in this project, we're using [Git Flow][nvie] for our branch management. Please submit PRs with changes against the `develop` branch.
 
-Current 2.x development is done against the `develop` branch, while hotfixes are done under the `support/1.x` branch. Please refer to our [Git Branching and Workflow Guidelines](https://github.com/FirelyTeam/firely-cql-sdk/wiki/Git-Branching-and-Workflow-Guidelines) on the wiki for detailed guidelines on git branching and naming conventions.
+Development is done against the `develop` branch. Please refer to our [Git Branching and Workflow Guidelines](https://github.com/FirelyTeam/firely-cql-sdk/wiki/Git-Branching-and-Workflow-Guidelines) on the wiki for detailed guidelines on git branching and naming conventions.
 
 [cql-spec]: https://cql.hl7.org/
 [netsdk-zulip]: https://chat.fhir.org/#narrow/stream/dotnet
 [cql-zulip]: https://chat.fhir.org/#narrow/stream/179220-cql
 [nvie]: http://nvie.com/posts/a-successful-git-branching-model/
-[github-pat]: https://github.com/settings/apps
+[github-pat]: https://github.com/settings/tokens

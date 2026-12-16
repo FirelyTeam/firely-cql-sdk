@@ -42,10 +42,10 @@ FHIR Library resource  ───────────────────
 Install globally from NuGet:
 
 ```shell
-dotnet tool install Hl7.Cql.Packager --global --prerelease
+dotnet tool install Hl7.Cql.Packager --global
 ```
 
-> **Note**: The `--prerelease` flag is required while only prerelease versions are published.
+Add `--prerelease` to also consider pre-release versions.
 
 Verify the installation:
 
@@ -249,7 +249,7 @@ an error.
 
 ## Common Options
 
-All commands share the following logging options:
+All commands share the following logging and profile options:
 
 | Option | Description |
 |--------|-------------|
@@ -257,6 +257,7 @@ All commands share the following logging options:
 | `--log-append` | Append to the log file instead of overwriting |
 | `--console-log-level <level>` | Minimum log level for console output |
 | `--file-log-level <level>` | Minimum log level for file output |
+| `--profile <name>` | Name of the profile to use from the configuration file, e.g. `{App}.{Profile}.appsettings.json`; it can load different settings per library set |
 
 Log levels: `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical`, `None`
 
@@ -366,6 +367,6 @@ The Java tooling version used to generate ELM files must match the version confi
 ## Further Reading
 
 - [PackagerCLI source and full reference](../Cql/PackagerCLI/README.md)
-- [Demo projects and build pipeline](demo-projects.md) — how PackagerCLI integrates into the MSBuild pipeline
+- [CQL Build Pipeline](build-pipeline.md) — how PackagerCLI integrates into the MSBuild pipeline
 - [Getting started](getting-started.md) — prerequisites and first steps
 - [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — Java CQL-to-ELM tool

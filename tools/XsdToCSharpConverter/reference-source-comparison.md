@@ -17,7 +17,7 @@ https://github.com/microsoft/referencesource/tree/main/xsd/microsoft/devapps/xsd
 **Our Implementation**
 - Uses `System.Xml.Schema.XmlSchemaSet` for schema loading and compilation
 - Uses `System.CodeDom` directly for code generation
-- Fully cross-platform, works on .NET 8.0+
+- Fully cross-platform, works on current .NET (the tool targets `net10.0`)
 
 ### 2. Code Generation Approach
 
@@ -125,7 +125,6 @@ public abstract partial class Expression : Element {
 - Our tool: Includes only DIRECT derivations (class A has XmlInclude only for B) = 246 total
 - Both work correctly with PolymorphicTypeResolver for JSON serialization
 - Our approach is more maintainable and sufficient for runtime type discovery
-```
 
 ### 5. Advantages of Our Implementation
 
@@ -135,7 +134,7 @@ public abstract partial class Expression : Element {
 ✅ **Open source** - Can be extended and improved by the community
 ✅ **No legacy dependencies** - Uses modern .NET APIs available on all platforms
 ✅ **Feature support for ELM schemas** - All XSD constructs used by ELM schemas supported
-✅ **Comprehensive tests** - 13+ unit tests validate all features and quirks
+✅ **Comprehensive tests** - ElmSerializerTests and XsdToCSharpConverterTests validate all features and quirks
 ✅ **Efficient XmlInclude** - Direct derivations only (sufficient, more maintainable)
 
 ### 6. Validated Features
@@ -158,10 +157,10 @@ All features have been tested and validated against xsd.exe output:
 ### 7. Testing and Validation
 
 **Test Suite:**
-- ElmSerializerTests: 13 comprehensive tests covering all features
-- XsdToCSharpConverterTests: Round-trip serialization tests with 37+ libraries
-- All tests pass on generated Elm.g.cs (7076 lines)
-- Build: 0 errors, 184 pre-existing warnings (not related to generation)
+- ElmSerializerTests: 14 comprehensive tests covering all features
+- XsdToCSharpConverterTests: Round-trip serialization tests over the libraries in `Cql/CoreTests/Input/LibrarySets/Demo/Elm`
+- All tests pass on the generated `Elm.g.cs`
+- Build: 0 errors
 
 **Validation Results:**
 - Generated code compiles successfully
@@ -180,10 +179,7 @@ These classes are:
 
 ### Migration Path
 
-Our implementation provides a foundation for:
-1. **Phase 1** (Current): Match xsd.exe output structure
-2. **Phase 2** (Future): Add nullable reference type annotations
-3. **Phase 3** (Future): Add modern C# features (collection expressions, records, init properties)
+The implementation matches the xsd.exe output structure today. What is planned beyond that, such as nullable reference type annotations and modern C# features, is listed under [Future Enhancements](README.md#future-enhancements) in the README.
 
 ## Testing Strategy
 
@@ -192,9 +188,9 @@ Validation approach to ensure compatibility:
 2. ✅ Compare structure (classes, properties, fields, attributes)
 3. ✅ Verify XML serialization/deserialization works identically
 4. ✅ Verify JSON serialization/deserialization works identically
-5. ✅ Run comprehensive unit tests (13 tests in ElmSerializerTests)
+5. ✅ Run comprehensive unit tests (ElmSerializerTests)
 6. ✅ Validate with runtime usage (CqlSdkExamples)
-7. ✅ Compare with xsd.exe output (7076 vs 7898 lines, difference explained by XmlInclude strategy)
+7. ✅ Compare with xsd.exe output (the line-count difference is explained by the XmlInclude strategy)
 
 ## Conclusion
 
@@ -202,8 +198,8 @@ Our implementation takes a different technical approach than xsd.exe due to API 
 - ✅ Serializes/deserializes XML and JSON identically
 - ✅ Has the same class and property structure
 - ✅ Uses the same XML serialization attributes
-- ✅ Passes all 13 comprehensive unit tests
+- ✅ Passes all comprehensive unit tests
 - ✅ Works correctly in runtime scenarios (CqlSdkExamples)
 - ✅ Provides a foundation for future enhancements (nullable annotations, modern C# features)
 
-The main advantages are **cross-platform support**, **maintainability**, and **future extensibility**. The 822-line difference from xsd.exe output is intentional and beneficial (direct XmlInclude strategy vs transitive).
+The main advantages are **cross-platform support**, **maintainability**, and **future extensibility**. The difference in size from xsd.exe output is intentional and beneficial (direct XmlInclude strategy vs transitive).

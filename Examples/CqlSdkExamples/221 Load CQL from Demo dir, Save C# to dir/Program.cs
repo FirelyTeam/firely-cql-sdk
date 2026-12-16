@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Diagnostics;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.CqlToElm.Toolkit;
@@ -24,13 +23,13 @@ partial class Program
 
         var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        // Add CQL libraries from directory
-        var cqlDirectory = new DirectoryInfo(Path.Combine(LibrarySetsDirectory, "Demo", "Cql"));
+        // Add CQL libraries from directory. The .NET translator cannot translate BCSEHEDISMY2022,
+        // NCQAAdvancedIllnessandFrailty and NCQAClaims yet ("Element codes does not have a type specifier"):
+        // SetIgnoreEnumerationExceptions logs a warning for each and carries on with the other nine.
+        var cqlDirectory = new DirectoryInfo(Path.Combine(DemoInputDirectory, "Cql"));
         var cqlToolkit = new CqlToolkit(loggerFactory);
         cqlToolkit.SetIgnoreEnumerationExceptions();
-        cqlToolkit.AddCqlLibrariesFromDirectory(
-            cqlDirectory,
-            filePredicate: f => f.Name is "CumulativeMedicationDurationFHIR4.cql" or "FHIRHelpers.cql");
+        cqlToolkit.AddCqlLibrariesFromDirectory(cqlDirectory);
         cqlToolkit.TranslateToElm();
 
         // Save ELM to directory
@@ -50,6 +49,6 @@ partial class Program
         elmToolkit.SaveCSharpFilesToDirectory(outputDirectory);
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
     }
 }

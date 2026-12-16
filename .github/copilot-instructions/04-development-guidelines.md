@@ -108,7 +108,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 4.5.2 **When adding dependencies, also update the README's Dependencies section**
 
-4.5.2.1 **External package versions are centrally managed: every version lives in the root `Directory.Packages.props`**, which explains the arrangement in full and is the one place to change a version. Projects carry a bare `<PackageReference Include="Foo" />` with no `Version` attribute; adding one is an error (`NU1008`). Two things are deliberately not centrally managed: `VersionPrefix` (the version we ship, in `cql-sdk.props` and `Demo/cql-demo.props`), and the private `Firely.Cql.Sdk.Integration.Runner` submodule, which opts out via `submodules/Directory.Packages.props` because it is a separate repository.
+4.5.2.1 **External package versions are centrally managed: every version lives in the root `Directory.Packages.props`**, which explains the arrangement in full and is the one place to change a version. Projects carry a bare `<PackageReference Include="Foo" />` with no `Version` attribute; adding one is an error (`NU1008`). `VersionPrefix` (the version we ship, in `cql-sdk.props`) is deliberately not centrally managed. The `firely-cql-sdk-test-corpus` submodule does not opt out: its own `Directory.Packages.props` imports the root one, so its tests build with the SDK's package versions.
 
 4.5.2.2 **Documentation never restates a package version, so bumping one is a single-file change: edit `Directory.Packages.props` and stop.** No README, design doc or assessment doc may carry a copy of a pinned version; they link to that file instead, so there is nothing to keep in sync and nothing that can silently drift. If you find a markdown file stating a package version, remove the number and link to `Directory.Packages.props` rather than correcting it. The one exception is **release notes** — `docs/releases/release-notes-*.md` and `docs/releases/vnext/` fragments are a historical record and legitimately name the versions a release shipped or moved between; never "correct" those.
 
@@ -142,7 +142,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 4.5.7.2 Include working command examples
 
-4.5.7.3 Keep version numbers and dates current
+4.5.7.3 Never state a package version (see 4.5.2.2); keep dates current
 
 4.5.7.4 Mark completed items with ✅ where applicable
 
@@ -188,13 +188,13 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 4.5.11 **Mermaid diagrams**
 
-4.5.11.1 Pre-render every Mermaid diagram to `.svg` and embed it as an image — never leave a raw `` ```mermaid `` fenced block as the only way to view it. GitHub's inline renderer doesn't reliably support `classDiagram` `namespace` blocks, multi-target `style` directives, or custom `<<stereotype>>` annotations, which this repo's diagrams use, and can silently fail to render them.
+4.5.11.1 Pre-render every Mermaid diagram to `.svg` and embed it as an image — never leave a raw `` ```mermaid `` fenced block as the only way to view it. GitHub's inline renderer doesn't reliably support `subgraph` grouping, HTML node labels, or per-node `style` directives, which this repo's diagrams use, and can silently fail to render them.
 
 4.5.11.2 For the full authoring workflow (file layout/naming, embedding, editing, migrating an old inline diagram), follow [generate-svg-from-mermaid](../../.claude/skills/generate-svg-from-mermaid/SKILL.md).
 
 ## 4.6. Release Notes
 
-4.6.1 **Any breaking change** (public API, generated C# output, Packager CLI behavior, build/tooling behavior) must be recorded in the same PR that introduces it — not deferred to release time. Add a new fragment file under [docs/releases/vnext/](../../docs/releases/vnext/README.md#format) (one file per PR — see that folder's README for the naming/format convention) rather than editing `vnext-release-notes.md` (now a static pointer doc — not directly editable), which causes merge conflicts between parallel PRs ([#1432](https://github.com/FirelyTeam/firely-cql-sdk/issues/1432)).
+4.6.1 **Any breaking change** (public API, generated C# output, Packager CLI behavior, build/tooling behavior) must be recorded in the same PR that introduces it — not deferred to release time. Add a new fragment file under [docs/releases/vnext/](../../docs/releases/vnext/README.md#format) (one file per PR — see that folder's README for the naming/format convention) rather than editing `vnext-release-notes.md`, a static pointer doc that is not directly editable.
 
 4.6.2 For the full procedure to turn that accumulated content into a versioned release note (template, README version sync, consolidating and clearing the `docs/releases/vnext/` fragment files), follow [cut-release-notes](../../.claude/skills/cut-release-notes/SKILL.md).
 

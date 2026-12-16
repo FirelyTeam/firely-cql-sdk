@@ -23,8 +23,22 @@ to collide, e.g. `add-benchmark-skill.md`; rename it to `<PR-number>-<slug>.md` 
 
 ## Format
 
-Each fragment file uses the same section headings as the versioned release notes, scoped to only the section(s) this PR
-needs:
+Each fragment file uses `##` headings that say what kind of change it is, scoped to only the heading(s) this PR needs:
+`## Potentially Breaking`, `## Fixes` or `## Performance`. The versioned release notes
+([template](../release-notes-template.md)) group their bullets per component under `####` headings instead, so the
+release cut folds each fragment bullet into the template section its component and heading select:
+
+| Fragment heading | Component in the bullet | Section in the versioned release notes |
+|---|---|---|
+| `## Potentially Breaking` | SDK components | CQL SDK, `#### Potentially Breaking` |
+| `## Potentially Breaking` | `Packager CLI` | CQL Packager, `#### Breaking` |
+| `## Potentially Breaking` | `Build tooling` | Demo Projects and Build Tooling, `#### Breaking` |
+| `## Fixes`, `## Performance` | SDK components | CQL SDK, `#### Improvements` |
+| `## Fixes`, `## Performance` | `Packager CLI` | CQL Packager, `#### Improvements` |
+| `## Fixes`, `## Performance` | `Build tooling` | Demo Projects and Build Tooling, `#### Improvements` |
+
+New public API goes under `#### New Public API` and dependency bumps under `#### Dependency Updates`; a fragment
+mentions them in the bullet text and the release cut lifts them out. An example fragment:
 
 ```md
 ## Fixes
@@ -47,7 +61,7 @@ Every reference to a PR or an issue is a full Markdown link, such as
 not link a bare number in a Markdown file.
 
 A PR with both a breaking change and a fix writes both `##` sections in its one fragment file. No
-frontmatter or other metadata — the category comes from the `##` heading, same as today.
+frontmatter or other metadata — the category comes from the `##` heading.
 
 ## Which heading drives the version
 

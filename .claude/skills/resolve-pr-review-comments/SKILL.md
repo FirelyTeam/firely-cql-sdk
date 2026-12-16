@@ -37,4 +37,4 @@ Match `comments.nodes[0].databaseId` back to the REST comment ID from step 1 to 
 mutation { resolveReviewThread(input: {threadId: "<thread-id>"}) { thread { isResolved } } }
 ```
 
-Check `isResolved` first — some threads may already flip to resolved on their own after a push (observed with Copilot's reviewer), so don't assume every thread still needs the mutation.
+Check `isResolved` first — some threads may already be resolved after a push, so don't assume every thread still needs the mutation.

@@ -21,15 +21,19 @@ This package provides the core runtime engine that executes CQL expressions and 
 
 ### Enabling Caching
 
+A `CqlContext` is created by a model binding, such as `FhirCqlContext` in `Hl7.Cql.Fhir`; the `CqlContext` constructor is not available to code outside the SDK's assemblies and derived classes.
+
 ```csharp
-var context = new CqlContext();
+using Hl7.Cql.Fhir;
+
+var context = FhirCqlContext.WithDataSource();
 context.UseNewCache();  // Enable caching
 ```
 
 ### Disabling Caching
 
 ```csharp
-context.DontUseCaching();  // Disable caching
+context.DontUseCaching();  // Disable caching (on the context created above)
 ```
 
 ### How It Works
@@ -54,9 +58,11 @@ Enable caching when:
 Each `CqlContext` instance maintains its own cache, making it safe to run multiple contexts in parallel without contention:
 
 ```csharp
+using Hl7.Cql.Fhir;
+
 Parallel.For(0, 10, i =>
 {
-    var context = new CqlContext();
+    var context = FhirCqlContext.WithDataSource();
     context.UseNewCache();
     // Evaluate expressions...
 });
@@ -67,6 +73,10 @@ Parallel.For(0, 10, i =>
 One `CqlContext` may also be shared by threads that evaluate definitions concurrently. Size its cache for the expected degree of parallelism, so that concurrent cache misses are not serialized on a single write lock (reads are lock-free at any level):
 
 ```csharp
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Runtime;
+
+var context = FhirCqlContext.WithDataSource();
 context.UseNewCache(CqlContext.CacheInitialCapacity, Environment.ProcessorCount);
 ```
 
@@ -84,10 +94,10 @@ This package is used by the CQL compiler and other runtime components to execute
 
 ## Dependencies
 
-- **Hl7.Cql.Abstractions**: Core abstractions and interfaces
-- **Hl7.Cql.Grammar**: CQL grammar definitions
+- **HL7.Cql.Abstractions**: Core abstractions and interfaces
+- **Hl7.Cql.CqlToElm.Grammar**: CQL grammar definitions
 - **Fhir.Metrics**: FHIR unit and quantity handling
-- **Microsoft.Extensions.Logging**: Logging framework support
+- **Microsoft.Extensions.Logging.Debug**: Logging framework support
 
 ## Further Reading
 
