@@ -288,6 +288,13 @@ public class CensusGateTest
     }
 
     [TestMethod]
+    public void A_Hidden_Reference_File_Is_Not_Left_Out()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), (".hidden/L-copy.json", MatchingLibrary)).Should()
+            .Contain(f => f.Contains("L-1.0.0: declared by 2 files: .hidden/L-copy.json, L.json"));
+    }
+
+    [TestMethod]
     public void An_Unreadable_Reference_File_Fails()
     {
         GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), ("broken.json", "{ not json")).Should().ContainSingle()

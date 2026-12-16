@@ -1046,8 +1046,13 @@ public class TranslatorCensusTest
     {
         var problems = new List<string>();
         var declared = new List<(string Id, FileInfo File)>();
-        // The extension is matched case-insensitively on every platform, as Windows matches it.
-        var files = directory.Exists ? directory.EnumerateFiles("*.json", new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive }) : [];
+        // The extension is matched case-insensitively on every platform, as Windows matches it. Hidden files are
+        // included, and a directory that cannot be read throws, so that no file is left out without a problem.
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = 0, IgnoreInaccessible = false,
+        };
+        var files = directory.Exists ? directory.EnumerateFiles("*.json", options) : [];
         foreach (var file in files.OrderBy(f => RelativePath(directory, f), StringComparer.Ordinal))
         {
             try
