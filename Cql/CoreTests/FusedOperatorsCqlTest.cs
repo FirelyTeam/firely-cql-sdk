@@ -23,11 +23,9 @@ namespace CoreTests;
 ///
 /// <para><see cref="FusedOperatorTests"/> calls the runtime operators directly and
 /// <see cref="CqlOperatorsBinderFusionTests"/> asserts on the rewritten IR; neither proves that
-/// the compiler and the runtime agree on a library that was actually generated. Only
-/// <c>SelectDistinct</c> occurs in the rest of this repository's generated corpus — every
-/// <c>WhereAny</c>, <c>WhereSelect</c> and <c>SelectWhere</c> call site lives in
-/// <c>Demo/Measures.dqm-content-qicore-2025</c>, which is outside <c>Cql-Sdk.slnf</c> and whose
-/// runtime tests live in a private submodule. This fixture is what makes a regression in those
+/// the compiler and the runtime agree on a library that was actually generated. Outside this
+/// fixture, <c>WhereAny</c>, <c>WhereSelect</c> and <c>SelectWhere</c> occur only in a golden
+/// file that is compared as text and never run. This fixture is what makes a regression in those
 /// three fail a build a public-repo contributor can run.</para>
 /// </summary>
 [TestClass]

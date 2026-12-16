@@ -60,12 +60,6 @@
   <Folder Name="/CQL SDK/55 Library Invocation/">
     <Project Path="Cql/Cql.Invocation/Cql.Invocation.csproj" />
   </Folder>
-  <Folder Name="/Demo/">
-    <File Path="Demo/cql-demo.props" />
-  </Folder>
-  <Folder Name="/Demo/10 Demo Projects/">
-    <Project Path="Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj" />
-  </Folder>
   <Folder Name="/Examples/">
     <File Path="Examples/CqlSdkExamplesCodeGeneration.targets" />
     <Project Path="Examples/CqlSdkExamples/CqlSdkExamples.csproj" />

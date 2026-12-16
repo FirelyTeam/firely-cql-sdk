@@ -366,6 +366,6 @@ The Java tooling version used to generate ELM files must match the version confi
 ## Further Reading
 
 - [PackagerCLI source and full reference](../Cql/PackagerCLI/README.md)
-- [Demo projects and build pipeline](demo-projects.md) — how PackagerCLI integrates into the MSBuild pipeline
+- [CQL Build Pipeline](build-pipeline.md) — how PackagerCLI integrates into the MSBuild pipeline
 - [Getting started](getting-started.md) — prerequisites and first steps
 - [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — Java CQL-to-ELM tool
