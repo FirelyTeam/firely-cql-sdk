@@ -129,14 +129,15 @@ EffVer describes the three digits only; it says nothing about pre-release identi
 pre-release sorts below the corresponding final release, and is not installed unless the consumer
 explicitly asks for it (`--prerelease`, or an explicit version).
 
-The full version is assembled by MSBuild from two properties in `cql-sdk.props`:
+The full version is assembled by MSBuild from two properties in `cql-sdk.props`. For example, a prefix of
+`2.15.0` with a suffix of `rc.1` gives `2.15.0-rc.1`:
 
 ```xml
 <VersionPrefix>2.15.0</VersionPrefix>
 <VersionSuffix>rc.1</VersionSuffix>   <!-- commented out for a final release -->
 ```
 
-giving `2.15.0-rc.1`. `VersionSuffix` stays commented out except while a pre-release is in flight.
+`VersionSuffix` stays commented out except while a pre-release is in flight.
 
 | Suffix | Meaning |
 | --- | --- |

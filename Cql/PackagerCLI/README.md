@@ -9,7 +9,7 @@ For documentation on commands, options, and examples see the **[CQL Packager Ref
 The HL7 CQL Packager is a utility for converting CQL or ELM into other artifacts, such as C#, .NET assemblies, or FHIR Resources. It performs the following steps:
 
 1. **CQL to ELM Conversion**: Converts CQL files into ELM JSON files. Please read the disclaimer in the help documentation.
-2. **ELM to C#**: Converts ELM JSON files into LINQ expressions, then translates those into C# code.
+2. **ELM to C#**: Compiles ELM JSON files into a typed intermediate representation and prints that as C# source code.
 3. **C# to .NET DLL Compilation**: Compiles the generated C# code into .NET assemblies.
 4. **Packaging to FHIR Libraries/Measures**: Packages the assembly 
    (and optionally the original CQL, ELM, and C# source code) into a FHIR Library resource, 
@@ -23,10 +23,10 @@ The HL7 CQL Packager is a utility for converting CQL or ELM into other artifacts
 Install the packager tool globally using the following command:
 
 ```shell
-dotnet tool install Hl7.Cql.Packager --global --prerelease
+dotnet tool install Hl7.Cql.Packager --global
 ```
 
-> **Note**: The `--prerelease` option is required because only prerelease versions are currently available.
+Add `--prerelease` to install the newest pre-release build instead of the newest stable release.
 
 ## Usage
 
@@ -42,7 +42,16 @@ cql-package replace-library-attachments --help
 
 ### Command Reference
 
-The CQL Packager has the following commands:
+The CQL Packager has the following commands. Every command also takes the logging and profile options below.
+
+**Logging and Profile Options (all commands):**
+- `--log-file <path>` - Path of the log file. If not specified, no file logging is performed.
+- `--log-append` - Append to existing log file instead of clearing (only relevant when `--log-file` is specified)
+- `--console-log-level <level>` - Minimum log level for console output
+- `--file-log-level <level>` - Minimum log level for file output (only relevant when `--log-file` is specified)
+- `--profile <name>` - Name of the profile to use from the configuration file, e.g. `{App}.{Profile}.appsettings.json`. It can load different settings per library set.
+
+Log levels: `Critical`, `Debug`, `Error`, `Information`, `None`, `Trace`, `Warning`
 
 #### `elm` Command
 
@@ -71,6 +80,7 @@ Start from ELM files and convert to one or more of the following outputs: C#, DL
 **FHIR-specific Options:**
 - `--cql <directory>` - CQL input directory (REQUIRED with --fhir, searched recursively in subdirectories)
 - `--canonical-root-url <url>` - The root canonical URL output in FHIR library
+- `--measure-group-code-system <url>` - The code system URL for the group codes in FHIR measures. When set, each measure group's id is also output as a coding on `Measure.group.code` with this system and the group id as its code (used with `--fhir` or `--measures`)
 - `--override-utc-date-time <datetime>` - Override date output in FHIR library
 - `--json-pretty` - Output JSON using multiline and indentation (for --fhir)
 
@@ -111,6 +121,7 @@ Start from CQL files and convert to one or more of the following outputs: ELM, C
 
 **FHIR-specific Options:**
 - `--canonical-root-url <url>` - The root canonical URL output in FHIR library
+- `--measure-group-code-system <url>` - The code system URL for the group codes in FHIR measures (same as elm command)
 - `--override-utc-date-time <datetime>` - Override date output in FHIR library
 - `--json-pretty` - Output JSON using multiline and indentation (for --fhir or --elm)
 
@@ -137,14 +148,6 @@ Extract attachments from a FHIR Library resource to individual files. This comma
 - `--csharp-dir <directory>` - C# output directory for extracted C# source code files "*.g.cs"
 - `--dll-dir <directory>` - DLL output directory for extracted .NET assembly libraries "*.dll"
 - `--pdb-dir <directory>` - PDB output directory for extracted portable debug symbol files "*.pdb"
-
-**Logging Options (all commands):**
-- `--log-file <path>` - Path of the log file. If not specified, no file logging is performed.
-- `--log-append` - Append to existing log file instead of clearing (only relevant when `--log-file` is specified)
-- `--console-log-level <level>` - Minimum log level for console output
-- `--file-log-level <level>` - Minimum log level for file output (only relevant when `--log-file` is specified)
-
-Log levels: `Critical`, `Debug`, `Error`, `Information`, `None`, `Trace`, `Warning`
 
 #### `replace-library-attachments` Command
 
@@ -217,7 +220,7 @@ it is currently in an early stage of development and only supports basic CQL tra
 
 **The preferred and recommended approach** is to use the mature, battle-tested Java-based CQL to ELM tooling 
 to generate ELM files, and then use the `elm` command from this packager to process those ELM files.
-(See the getting-started.md documentation for more information, and the [Java Tooling README](https://github.com/cqframework/clinical_quality_language/blob/master/Src/java/README.md#generate-an-elm-representation-of-cql-logic)).
+(See the [getting started guide](../../docs/getting-started.md) for more information, and the [Java Tooling README](https://github.com/cqframework/clinical_quality_language/blob/master/Src/java/README.md#generate-an-elm-representation-of-cql-logic)).
 
 If you do use the `cql` command and encounter issues with the CQL to ELM conversion, 
 please log them in the [Firely CQL SDK issue tracker](https://github.com/FirelyTeam/firely-cql-sdk/issues).
@@ -253,7 +256,7 @@ cql-package cql --cql input/cql --fhir output/fhir --cs output/csharp --json-pre
 - The generated C# source code is saved to directory `output/csharp`.
 - Read the disclaimer in the help.
 
-3. Flatten directory structure (get old pre-v5.x behavior):
+3. Flatten directory structure (get old pre-v2.5 behavior):
 
 ```shell
 cql-package cql --cql input/cql --fhir output/fhir --flatten-dir-hierarchy
@@ -261,7 +264,7 @@ cql-package cql --cql input/cql --fhir output/fhir --flatten-dir-hierarchy
 
 - Packages all CQL files from `input/cql` and its subdirectories into FHIR Library resources.
 - **All output files are placed directly in `output/fhir`**, ignoring the subdirectory structure from input.
-- This was the default behavior before v5.x.
+- This was the default behavior before v2.5.
 
 4. Package ELM into .NET assembly DLL's, which can be stepped through in a debugger:
 
@@ -355,13 +358,7 @@ cql-package replace-library-attachments --library-file Library-MyLibrary.json --
 
 ## Exit Codes
 
-All commands return exit codes to indicate success or failure. The following exit codes are used:
-
-### Common Exit Codes
-
-- `0` - Success
-- `5` - No output directories specified
-- `99` - Unknown error occurred during processing
+All commands return exit codes to indicate success or failure. Each command's `--help` lists its own codes, which are the ones below.
 
 ### `cql` Command Exit Codes
 
@@ -372,10 +369,11 @@ All commands return exit codes to indicate success or failure. The following exi
 - `5` - No output directories specified
 - `7` - If --pdb is specified, then --debug-symbols must be PortablePdb
 - `8` - If --pdb is specified, then --dll is required
-- `9` - If --debug-symbols is PortablePdb, then (--dll with --pdb) or (--fhir) must be specified
+- `9` - If --debug-symbols is PortablePdb, then (--dll with --pdb) or (--fhir) or (--libraries with --measures) must be specified
 - `16` - No CQL libraries converted to ELM
 - `17` - Cannot mix --fhir with --libraries or --measures
 - `18` - Both --libraries and --measures must be specified together
+- `19` - Failed to set up the log file
 
 ### `elm` Command Exit Codes
 
@@ -385,19 +383,21 @@ All commands return exit codes to indicate success or failure. The following exi
 - `4` - Cannot package: No matching CQL-ELM pairs found
 - `5` - No output directories specified
 - `6` - CQL directory is required when FHIR output is requested
+- `13` - No CQL libraries found in the CQL input directory (when FHIR output is requested)
 - `7` - If --pdb is specified, then --debug-symbols must be PortablePdb
 - `8` - If --pdb is specified, then --dll is required
-- `9` - If --debug-symbols is PortablePdb, then (--dll with --pdb) or (--fhir) must be specified
-- `13` - No CQL libraries found in the CQL input directory (when FHIR output is requested)
+- `9` - If --debug-symbols is PortablePdb, then (--dll with --pdb) or (--fhir) or (--libraries with --measures) must be specified
 - `17` - Cannot mix --fhir with --libraries or --measures
 - `18` - Both --libraries and --measures must be specified together
+- `19` - Failed to set up the log file
 
 ### `extract-library-attachments` Command Exit Codes
 
 - `0` - Success
+- `5` - No output directories specified
 - `10` - Library extraction error occurred
-- `11` - No input files specified or one or more input files do not exist
-- `12` - Invalid library JSON
+- `15` - FHIR Library must have a Name property
+- `19` - Failed to set up the log file
 
 ### `replace-library-attachments` Command Exit Codes
 
@@ -405,7 +405,7 @@ All commands return exit codes to indicate success or failure. The following exi
 - `11` - No input files specified or one or more input files do not exist
 - `12` - Invalid library JSON
 - `14` - Invalid FHIR library, missing required Name and Version
-- `15` - FHIR Library must have a Name property
+- `19` - Failed to set up the log file
 - `99` - Unknown error occurred during processing
 
 ## Further Reading

@@ -39,14 +39,11 @@ The repository contains the following solution files:
 ## Framework Target Summary
 
 ### Target framework (net10.0)
-The following projects target both .NET 8 and .NET 10:
+Every project targets `net10.0` and nothing else:
 - All core SDK library projects (Cql.Abstractions, Cql.Runtime, Cql.Invocation, etc.)
 - Core test projects (CoreTests, CqlToElmTests)
 - Example project (CqlSdkExamples)
 - PackagerCLI executable
-
-### .NET 10 Only
-The following projects target .NET 10 only:
 - Benchmarks
 - Tools (XsdToCSharpConverter, XsdToCSharpConverterTests)
 - The HEDIS golden tests (Hedis.GoldenTests)

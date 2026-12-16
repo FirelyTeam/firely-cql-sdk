@@ -7,9 +7,9 @@ This directory contains Azure Pipelines configuration for building, testing, and
 ### `azure-pipelines.yml`
 Main pipeline configuration that orchestrates the complete CI/CD process with the following stages:
 
-1. **checkForDocChangesStage**: Checks if only documentation changed (skips build if so)
-2. **Build**: Builds the solution once, signs assemblies (conditionally), and packages NuGet packages
-3. **Test**: Parallel test jobs that download build artifacts and run tests, followed by a summary job
+1. **checkSkipStage**: Runs the shared `check-skip-stage.yml` template, which checks whether every changed file matches an ignore pattern (`docs/`, any `*.md` file, `.claude/`) and skips the build if so
+2. **Build**: Builds the solution once, packages the NuGet packages and signs them (on release tags only)
+3. **Test**: Parallel jobs `TestNet10`, `TestHedisNet10` and `RunExamples` that download build artifacts or build from source, followed by the `CompareTestResults` summary job
 4. **deployToGitHub**: Deploys to GitHub Packages (non-PR builds only)
 5. **deployToNuget**: Deploys to NuGet.org (release tags only)
 
@@ -22,7 +22,8 @@ Centralized variables used across pipeline configurations:
 - **Test project configuration**:
   - `unitTestProjects`: Unit test projects (CoreTests, CqlToElmTests)
   - `hedisIntegrationTestProjects`: HEDIS golden tests (Hedis.GoldenTests, in the private test corpus submodule)
-  - `excludedTestProjects`: Projects excluded from all test runs (XsdToCSharpConverterTests)
+
+  `XsdToCSharpConverterTests` is in neither list, so the pipeline does not run it.
 
 ### `build-test-sign.yml`
 Reusable Azure Pipelines template that implements an optimized build-once, test-parallel workflow:
@@ -31,13 +32,15 @@ Reusable Azure Pipelines template that implements an optimized build-once, test-
 - Installs the .NET 10 SDK
 - Caches Java dependencies (Maven) to avoid redundant downloads
 - Restores NuGet packages and builds the entire solution once
-- Signs assemblies using Azure Trusted Signing (conditionally - only on release tags or develop branch)
 - Packages NuGet packages
+- Signs the NuGet packages using Azure Trusted Signing (conditionally - only on release tags)
 - Publishes build artifacts for test jobs
 
 **Test Stage** (parallel jobs):
 - **TestNet10**: Downloads artifacts, tests CoreTests/CqlToElmTests on .NET 10
 - **TestHedisNet10**: Downloads artifacts, tests Hedis.GoldenTests and runs the translator census over HEDIS on .NET 10
+- **RunExamples**: Builds and runs every example in `Examples/CqlSdkExamples`, on Windows and on Linux
+- **CompareTestResults**: Reports the results of `TestNet10` and `TestHedisNet10` in one place
 
 Each test job only installs the .NET SDK version it needs, maximizing efficiency.
 
@@ -47,7 +50,7 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│              checkForDocChangesStage                            │
+│                      checkSkipStage                             │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -55,19 +58,20 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
 │               Build, Sign & Package Stage                       │
 │  • Restore NuGet packages                                       │
 │  • Build solution                                               │
-│  • Sign assemblies (if release/develop)                         │
 │  • Pack NuGet packages (on same agent - no restore needed!)     │
+│  • Sign the NuGet packages (release tags only)                  │
 │  • Publish artifacts                                            │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Test Stage                                   │
-│     ┌───────────┐ ┌──────────┐                                │
-│     │ TestNet10 │ │ TestHedis│                                │
-│     │           │ │ Net10    │                                │
-│     └───────────┘ └──────────┘                                │
+│  ┌───────────┐ ┌───────────┐ ┌─────────────┐                    │
+│  │ TestNet10 │ │ TestHedis │ │ RunExamples │                    │
+│  │           │ │ Net10     │ │ (Win, Linux)│                    │
+│  └───────────┘ └───────────┘ └─────────────┘                    │
 │                       (run in parallel)                         │
+│  CompareTestResults (after TestNet10 and TestHedisNet10)        │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -79,7 +83,7 @@ Each test job only installs the .NET SDK version it needs, maximizing efficiency
 **Key Benefits of This Architecture**:
 - **Single build** - Solution is built exactly once, not duplicated across jobs
 - **Java dependency caching** - Maven dependencies cached to avoid redundant downloads
-- **Conditional signing** - Assemblies signed only on release tags or develop branch (not PRs), saving ~12 minutes on PR builds
+- **Conditional signing** - Packages signed only on release tags (not on PR or branch builds), saving ~12 minutes on those builds
 - **Optimized SDK installation** - Each test job only installs the .NET version it needs
 - **Maximum test parallelization** - All test jobs start simultaneously after build completes
 - **Build artifacts shared** - Test jobs download pre-built artifacts instead of rebuilding
@@ -116,8 +120,8 @@ The `Build` and `Test` stages in `azure-pipelines.yml` use the template with par
     hedisIntegrationTestProjects: $(hedisIntegrationTestProjects)
     buildConfiguration: $(buildConfiguration)
     checkoutSubmodules: 'true'
-    shouldSign: ${{ ... }}  # true only for release tags or develop branch
-    buildStageDependsOn: checkForDocChangesStage
+    shouldSign: ${{ ... }}  # true only for release tags
+    buildStageDependsOn: checkSkipStage
     buildStageCondition: ...
     # Additional signing parameters...
 ```
@@ -136,10 +140,6 @@ variables:
   hedisIntegrationTestProjects: |
     submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
     # Add new HEDIS golden test projects here
-  
-  excludedTestProjects: |
-    !**/XsdToCSharpConverterTests.csproj
-    # Add additional test exclusions here
 ```
 
 ### Usage
@@ -170,8 +170,8 @@ The `build-test-sign.yml` template creates a two-stage pipeline optimized for ef
 - Caches Java dependencies using `Cache@2` task with `tools/CqlTooling/pom.xml` as cache key
 - Restores NuGet packages
 - Builds entire solution targeting net10.0
-- Conditionally signs assemblies using Azure Trusted Signing (`shouldSign` parameter)
 - Packages NuGet packages with proper version suffix
+- Conditionally signs the NuGet packages using Azure Trusted Signing (`shouldSign` parameter)
 - Publishes two test artifacts (see below)
 
 #### Test Artifacts
@@ -211,20 +211,25 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 - Runs `dotnet test --no-build` on `Hedis.GoldenTests.csproj` for .NET 10, then the translator census with the HEDIS row
 - Publishes test results as "HEDIS Golden Tests on .NET 10" and "Translator census over HEDIS on .NET 10"
 
-**Summary job**
-- Runs after the test jobs complete
-- Reports the result of each job in one place
-- Fails the stage if any test job did not succeed
+**Job 3: RunExamples**
+- Runs once on Windows and once on Linux
+- Checks out the source tree and installs only .NET 10 SDK; it builds the examples from source, so it needs neither build artifact
+- Runs `Examples/run-examples.ps1` (Windows) or `Examples/run-examples.sh` (Linux), which fail when an example exits with a non-zero code
+
+**Job 4: CompareTestResults**
+- Runs after `TestNet10` and `TestHedisNet10`, whatever their results
+- Reports the result of each in one place
+- Only prints a report; the stage fails through the jobs it reports on, not through this one
 
 ### Benefits
 
 - ✅ **Single Build**: Solution built once, artifacts shared with test jobs
 - ✅ **Java Dependency Caching**: Maven dependencies cached to avoid redundant downloads across builds
-- ✅ **Conditional Signing**: Assemblies signed only on release tags or develop branch (~12 min saved on PRs)
+- ✅ **Conditional Signing**: Packages signed only on release tags (~12 min saved on other builds)
 - ✅ **Optimized SDK Installation**: Each test job installs only the .NET version it needs
 - ✅ **Maximum Test Parallelization**: The test jobs execute simultaneously after build
-- ✅ **Comprehensive Testing**: Unit tests + HEDIS golden-parity tests
-- ✅ **Signed Artifacts**: Assemblies signed using Azure Trusted Signing
+- ✅ **Comprehensive Testing**: Unit tests + HEDIS golden-parity tests + the examples on Windows and Linux
+- ✅ **Signed Artifacts**: NuGet packages signed using Azure Trusted Signing on release tags
 - ✅ **Fast Feedback**: Parallel execution minimizes total pipeline time
 - ✅ **Deployment Gating**: All tests must pass before packages are deployed
 
@@ -233,29 +238,21 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 Test results are published with distinct titles for easy identification:
 - **Tests on .NET 10** - CoreTests and CqlToElmTests
 - **HEDIS Golden Tests on .NET 10** - Hedis.GoldenTests
+- **Translator census over HEDIS on .NET 10** - the translator census with the HEDIS row
 
-The summary job reports the status of both after they complete.
+The `CompareTestResults` job reports the status of `TestNet10` and `TestHedisNet10` after they complete.
 
 ### Azure Trusted Signing
 
-The pipeline uses Azure Trusted Signing to sign assemblies, matching the approach in FirelyTeam/azure-pipeline-templates:
+The pipeline uses Azure Trusted Signing to sign the NuGet packages, through the `codesign-nuget-package-using-trusted-signing.yml` template of FirelyTeam/azure-pipeline-templates:
 
 **Conditional Signing**: Signing is only performed when the `shouldSign` parameter is `true`:
-- ✅ Release tags (e.g., `v1.0.0`, `refs/tags/v*`)
-- ✅ Builds merged to `develop` branch
-- ❌ Pull request builds (signing skipped to save ~12 minutes)
+- ✅ Release tags (`refs/tags/v*`, e.g. `v2.20.0`)
+- ❌ Every other build, pull requests and `develop` included (signing skipped to save ~12 minutes)
 
-**Signing Tool**: `dotnet sign`
-- Installed as a .NET global tool; the pinned version lives in `build-test-sign.yml`
-- Authenticates via Azure CLI service connection
+**What is signed**: every `*.nupkg` in the `NuGetPackages` staging directory, after packing. The external template does the signing, with no `dotnet sign` step in this repository.
 
-**Signed Files**:
-- All `Hl7.Cql*.dll` assemblies
-- All `Cql.*.dll` assemblies
-- `PackagerCLI.dll`
-- Excludes: CodeGeneration assemblies and test assemblies
-
-**Configuration**:
+**Configuration** (set in `azure-pipelines.yml`):
 - Service Connection: `AzureTrustedSigningPrincipal`
 - Endpoint: `https://weu.codesigning.azure.net/`
 - Account: `FirelyCodeSigning`
@@ -270,17 +267,19 @@ The pipeline executes in two stages:
 **Build Stage** (single job):
 - ✅ Builds the solution once
 - ✅ Caches Java dependencies (Maven)
-- ✅ Signs assemblies conditionally (release tags/develop branch only)
 - ✅ Packages NuGet packages
+- ✅ Signs the packages conditionally (release tags only)
 - ✅ Publishes build artifacts
 
 **Test Stage** (parallel jobs):
 - ✅ TestNet10 - CoreTests/CqlToElmTests on .NET 10
 - ✅ TestHedisNet10 - Hedis.GoldenTests and the HEDIS census on .NET 10
+- ✅ RunExamples - the examples on Windows and Linux
+- ✅ CompareTestResults - one report over `TestNet10` and `TestHedisNet10`
 
 All test jobs must succeed before deployment stages run. This ensures:
 - Unit and HEDIS test validation
-- Signed assemblies ready for distribution (when signing is enabled)
+- Signed packages ready for distribution (when signing is enabled)
 
 ### Troubleshooting
 
@@ -296,13 +295,13 @@ All test jobs must succeed before deployment stages run. This ensures:
   - Locally: `dotnet --list-sdks` to verify installation
   - Download from: https://dotnet.microsoft.com/download
 
-**Issue**: Signing fails with "dotnet sign: command not found"
-- **Solution**: Verify the tool install step ran, and that Azure CLI authentication is configured
+**Issue**: Signing fails
+- **Solution**: Signing runs in the `codesign-nuget-package-using-trusted-signing.yml` template of FirelyTeam/azure-pipeline-templates. Check that the `AzureTrustedSigningPrincipal` service connection is authorized and that the signing parameters in `azure-pipelines.yml` are filled in
 
 **Issue**: Signing is skipped unexpectedly
-- **Solution**: Signing only runs on release tags or develop branch
+- **Solution**: Signing only runs on release tags (`refs/tags/v*`)
   - Check the `shouldSign` parameter in azure-pipelines.yml
-  - PR builds intentionally skip signing to save time
+  - PR and branch builds intentionally skip signing to save time
 
 **Issue**: Java dependencies downloading on every build
 - **Solution**: The pipeline uses `Cache@2` task to cache Maven dependencies
@@ -322,7 +321,7 @@ This implementation follows Microsoft's recommendations for CI/CD:
 1. **Target framework**: Uses `<TargetFrameworks>net10.0</TargetFrameworks>`, centrally in `cql-base.props`
 2. **Parallel Execution**: Leverages Azure Pipelines jobs to run the test suites simultaneously
 3. **Separate Results**: Per-suite test results aid in debugging
-4. **SDK Management**: Installs all required SDK versions before building/testing
+4. **SDK Management**: Installs the .NET SDK each job needs before building/testing
 5. **SemVer-valid pre-release suffixes**: Uses VersionSuffix for preview builds (e.g., `1.0.0-build-20260118-1`). This concerns NuGet's suffix grammar only — the SDK version itself uses EffVer, see [docs/versioning.md](../docs/versioning.md)
 6. **Code Signing**: Uses Azure Trusted Signing for secure assembly signing
 
