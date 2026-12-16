@@ -330,7 +330,35 @@ namespace Hl7.Cql.CqlToElm
                 if (IsImplicitlyConvertible(first, second))
                     return second;
             }
-            return new ChoiceTypeSpecifier(ElmFactory.FlattenChoice(first).Concat(ElmFactory.FlattenChoice(second)).Distinct());
+            return ElmFactory.ChoiceOf(first, second);
+        }
+
+        /// <summary>
+        /// The element type that both operands of a list <c>union</c>, <c>intersect</c> or <c>except</c> are cast to,
+        /// as the reference translator does: when the element types of <paramref name="left"/> and <paramref name="right"/>
+        /// differ, the choice of the alternatives of both, flattened and without duplicates. It is <see langword="null"/>
+        /// when an operand is not a list, or when the operands need no common choice: one element type is <c>Any</c> or a
+        /// subtype of the other, or one converts implicitly to the other, or the choice is left with a single alternative.
+        /// </summary>
+        /// <remarks>
+        /// As in <see cref="FindCompatibleType(TypeSpecifier, TypeSpecifier)"/>, no conversion is considered when either
+        /// element type is a choice, or between two tuple types. A choice is not a subtype of another choice, nor a type a
+        /// subtype of a choice that includes it, so a list of a choice and a list of one of its alternatives are both cast
+        /// too, as the reference translator does.
+        /// </remarks>
+        /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
+        internal ChoiceTypeSpecifier? FindSetOperandChoice(TypeSpecifier left, TypeSpecifier right)
+        {
+            if (left is not ListTypeSpecifier { elementType: { } first } || right is not ListTypeSpecifier { elementType: { } second })
+                return null;
+            if (first == SystemTypes.AnyType || second == SystemTypes.AnyType || IsSubtype(first, second) || IsSubtype(second, first))
+                return null;
+            if (first is not ChoiceTypeSpecifier && second is not ChoiceTypeSpecifier
+                && !(first is TupleTypeSpecifier && second is TupleTypeSpecifier)
+                && (IsImplicitlyConvertible(first, second) || IsImplicitlyConvertible(second, first)))
+                return null;
+            var choice = ElmFactory.ChoiceOf(first, second);
+            return choice.choice.Length > 1 ? choice : null;
         }
 
         /// <summary>

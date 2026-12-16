@@ -325,10 +325,50 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "intersect" => SystemLibrary.Intersect,
                 _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {context.GetChild(1).GetText()}")
             };
-            var result = InvocationBuilder.Invoke(function, left, right);
-            return result
+            // Lists of different element types are both cast to a list of the choice of their element types, as the
+            // reference translator does, so that the operator applies to them.
+            var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
+            if (choice is null)
+                return InvocationBuilder.Invoke(function, left, right)
+                    .WithId()
+                    .WithLocator(context.Locator());
+
+            var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
+            var rightElementType = ((ListTypeSpecifier)right.resultTypeSpecifier).elementType;
+            var listType = choice.ToListType();
+            var result = InvocationBuilder.Invoke(function, castTo(left, listType), castTo(right, listType))
                 .WithId()
                 .WithLocator(context.Locator());
+            // The spec narrows the result of intersect to the alternatives both operands have, and the result of except
+            // to the element type of its left operand; union keeps the choice of all of them.
+            var resultElementType = function == SystemLibrary.Except ? leftElementType
+                : function == SystemLibrary.Intersect ? commonAlternatives()
+                : null;
+            // The narrowing casts each element, as any list conversion does.
+            return resultElementType is null || resultElementType == choice
+                ? result
+                : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result;
+
+            Expression castTo(Expression operand, TypeSpecifier type) =>
+                new As
+                {
+                    operand = operand,
+                    asTypeSpecifier = type,
+                    locator = operand.locator,
+                }.WithResultType(type);
+
+            // The alternatives both operands of an intersect have, as one type. Without any in common the result keeps
+            // the choice: it is always empty, and there is no empty choice.
+            TypeSpecifier? commonAlternatives()
+            {
+                var rightAlternatives = ElmFactory.FlattenChoice(rightElementType).ToArray();
+                return ElmFactory.FlattenChoice(leftElementType).Where(rightAlternatives.Contains).Distinct().ToArray() switch
+                {
+                    [] => null,
+                    [var single] => single,
+                    var common => new ChoiceTypeSpecifier(common),
+                };
+            }
         }
 
         //  ('expand' | 'collapse') expression ('per' (dateTimePrecision | expression))?
