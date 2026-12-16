@@ -243,10 +243,10 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [DataTestMethod]
-        [DataRow("123456789012345678901234567890.0")]  // above decimal.MaxValue
-        [DataRow("-123456789012345678901234567890.0")] // below decimal.MinValue
-        [DataRow("0.12345678901234567890123456789")]   // 29 digits after the decimal point
-        public void Without_ValidateLiterals_A_Decimal_That_A_Net_Decimal_Cannot_Hold_Is_Still_A_Located_Error(string value)
+        [DataRow("123456789012345678901234567890.0", 33, 64)]  // above decimal.MaxValue
+        [DataRow("-123456789012345678901234567890.0", 34, 65)] // below decimal.MinValue; the error is on the number, after the sign
+        [DataRow("0.12345678901234567890123456789", 33, 63)]   // 29 digits after the decimal point
+        public void Without_ValidateLiterals_A_Decimal_That_A_Net_Decimal_Cannot_Hold_Is_Still_A_Located_Error(string value, int startChar, int endChar)
         {
             var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
                 library DecimalUncheckedError version '1.0.0'
@@ -256,9 +256,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, "Decimal literals must be representable exactly: *");
 
             var error = library.GetErrors().Should().ContainSingle().Subject;
-            var unsigned = value.TrimStart('-');
-            var column = "define private Decimal_Literal: ".Length + value.Length - unsigned.Length + 1;
-            (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, column, 3, column + unsigned.Length - 1));
+            (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, startChar, 3, endChar));
             library.ShouldDefine<ExpressionDef>("Other").expression.Should().BeOfType<Literal>()
                    .Which.Should().HaveType(SystemTypes.DecimalType);
         }

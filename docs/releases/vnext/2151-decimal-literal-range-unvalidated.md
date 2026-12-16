@@ -4,7 +4,7 @@
   such as `123456789012345678901234567890.0`, now gets the same located error it gets with `ValidateLiterals` on,
   instead of translating without a diagnostic. C# generated from that ELM evaluated such a literal to null, or rounded
   it silently when it had 29 or more digits after the decimal point. This matches what
-  [#2009](https://github.com/FirelyTeam/firely-cql-sdk/issues/2009) did for quantities. `ValidateLiterals` now switches
-  off only the checks that do not decide whether the value can be stored: the errors for Integer and Long literals that
-  do not fit their type, and the two Decimal warnings. Integer and Long literals are now parsed independently of the
-  current culture. ([#2151](https://github.com/FirelyTeam/firely-cql-sdk/issues/2151))
+  [#2009](https://github.com/FirelyTeam/firely-cql-sdk/issues/2009) did for quantities. `ValidateLiterals` still switches
+  off the errors for Integer and Long literals that do not fit their type, and the two Decimal warnings. ([#2151](https://github.com/FirelyTeam/firely-cql-sdk/issues/2151))
+- **CQL to ELM translation** — Integer and Long literals are now parsed independently of the current culture.
+  ([#2151](https://github.com/FirelyTeam/firely-cql-sdk/issues/2151))
