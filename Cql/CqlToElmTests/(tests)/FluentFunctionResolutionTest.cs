@@ -310,4 +310,132 @@ public class FluentFunctionResolutionTest
 
         CallsConflict(library).libraryName.Should().BeNull();
     }
+
+    [TestMethod]
+    public void A_Fluent_Function_Called_Without_Fluent_Syntax_Through_Its_Library_Is_Reported()
+    {
+        var library = Toolkit(Library("Bar", "Integer")).MakeLibrary("""
+            library Caller version '1.0.0'
+
+            include Bar version '1.0.0'
+
+            define callsConflict: Bar.Conflict(1)
+            """,
+            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+
+        CallsConflict(library).libraryName.Should().Be("Bar");
+    }
+
+    [TestMethod]
+    public void A_Fluent_Function_Called_Without_Fluent_Syntax_In_Its_Own_Library_Is_Reported()
+    {
+        var library = Toolkit().MakeLibrary("""
+            library Bar version '1.0.0'
+
+            define fluent function Conflict(x Integer): 'Bar'
+
+            define callsConflict: Conflict(1)
+            """,
+            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+
+        CallsConflict(library).libraryName.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void An_Overloaded_Fluent_Function_Called_Without_Fluent_Syntax_Is_Reported()
+    {
+        var library = Toolkit().MakeLibrary("""
+            library Bar version '1.0.0'
+
+            define fluent function Conflict(x Integer): 'Integer'
+            define fluent function Conflict(x String): 'String'
+
+            define callsConflict: Conflict('a')
+            """,
+            "Function Conflict with signature (String) is a fluent function and can only be invoked with fluent syntax.");
+
+        CallsConflict(library).operand.Should().ContainSingle().Which.Should().BeOfType<Literal>();
+    }
+
+    [DataTestMethod]
+    [DataRow("Mixed(1)", "Function Mixed with signature (Integer) is a fluent function and can only be invoked with fluent syntax.")]
+    [DataRow("Mixed('a')", null)]
+    public void Only_The_Fluent_Overload_Of_A_Function_Requires_Fluent_Syntax(string call, string? expectedError)
+    {
+        var library = Toolkit().MakeLibrary($$"""
+            library Bar version '1.0.0'
+
+            define fluent function Mixed(x Integer): 'fluent'
+            define function Mixed(x String): 'not fluent'
+
+            define callsConflict: {{call}}
+            """,
+            expectedError is null ? [] : [expectedError]);
+
+        CallsConflict(library).name.Should().Be("Mixed");
+    }
+
+    [TestMethod]
+    public void A_Fluent_Function_Called_Before_Its_Definition_Without_Fluent_Syntax_Is_Reported()
+    {
+        Toolkit().MakeLibrary("""
+            library Bar version '1.0.0'
+
+            define callsConflict: Conflict(1)
+
+            define fluent function Conflict(x Integer): 'Bar'
+            """,
+            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+    }
+
+    [TestMethod]
+    public void A_Call_With_Its_Own_Arguments_In_A_Sort_Is_Not_A_Call_On_The_Sorted_Element_And_Is_Reported()
+    {
+        // Conflict(1) does not apply to the sorted element and the argument together, so it is an ordinary call.
+        Toolkit().MakeLibrary("""
+            library Bar version '1.0.0'
+
+            define fluent function Conflict(x Integer): 'Bar'
+
+            define callsConflict: ({1, 2}) X sort by Conflict(1)
+            """,
+            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+    }
+
+    [TestMethod]
+    public void A_Fluent_Function_On_The_Sorted_Element_In_Its_Own_Library_Is_Accepted()
+    {
+        var library = Toolkit().MakeLibrary("""
+            library Bar version '1.0.0'
+
+            define fluent function Conflict(x Integer): 'Bar'
+
+            define callsConflict: ({1, 2}) X sort by Conflict()
+            """);
+
+        var sortBy = library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Query>().Subject
+                            .sort.by.Should().ContainSingle().Which.Should().BeOfType<ByExpression>().Subject;
+        sortBy.expression.Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Which.Should().BeOfType<IdentifierRef>();
+    }
+
+    [TestMethod]
+    public void A_Function_That_Is_Not_Fluent_Called_Without_Fluent_Syntax_Is_Accepted()
+    {
+        var library = Toolkit("""
+            library Bar version '1.0.0'
+
+            define function NotFluent(x Integer): 'Bar'
+            """).MakeLibrary("""
+            library Caller version '1.0.0'
+
+            include Bar version '1.0.0'
+
+            define function LocalNotFluent(x Integer): 'local'
+
+            define callsConflict: Bar.NotFluent(1)
+            define callsLocal: LocalNotFluent(1)
+            """);
+
+        CallsConflict(library).libraryName.Should().Be("Bar");
+    }
 }
