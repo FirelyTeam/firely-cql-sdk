@@ -48,7 +48,7 @@ public class CensusGateTest
         IReadOnlyList<LibraryResult> results = [Clean("L-1.0.0", actual)];
         var checks = CheckLibraries(results, _ => []);
         var comparison = CompareWithReference(corpus, results, checks.NormalizedById,
-            new Dictionary<string, Func<string>> { ["L-1.0.0"] = () => reference });
+            new ReferenceIndex(new Dictionary<string, Func<string>> { ["L-1.0.0"] = () => reference }, []));
         return ElmGateFailures(corpus, comparison, checks.Failures, 1, baseline);
     }
 
@@ -234,5 +234,89 @@ public class CensusGateTest
 
         Gate(confidential, actual, reference, ["L-1.0.0|(library)", "L-1.0.0|Secret definition"]).Should().ContainSingle()
             .Which.Should().Contain("no longer match").And.Contain("1 statements").And.NotContain("Secret").And.NotContain("L-1.0.0");
+    }
+
+    /// <summary>
+    /// Runs the gate over library <c>L</c>, as the census does, with the reference ELM indexed from a directory holding
+    /// the given files, by their path in it.
+    /// </summary>
+    private static IReadOnlyList<string> GateWithReferenceFiles(CensusCorpus corpus, string actual, params (string Path, string Json)[] files)
+    {
+        var directory = Directory.CreateTempSubdirectory("census-reference-");
+        try
+        {
+            foreach (var (path, json) in files)
+            {
+                var file = new FileInfo(Path.Combine(directory.FullName, path));
+                file.Directory!.Create();
+                File.WriteAllText(file.FullName, json);
+            }
+
+            IReadOnlyList<LibraryResult> results = [Clean("L-1.0.0", actual)];
+            var checks = CheckLibraries(results, _ => []);
+            var comparison = CompareWithReference(corpus, results, checks.NormalizedById, IndexReferenceElm(directory));
+            return ElmGateFailures(corpus, comparison, checks.Failures, 1, ["L-1.0.0|(library)", "L-1.0.0|X"]);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static readonly string MatchingLibrary = LibraryJson("""{ "name": "X", "expression": { "type": "Null" } }""");
+
+    [TestMethod]
+    public void A_Reference_Directory_With_One_File_Per_Library_Passes()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Two_Reference_Files_Declaring_One_Library_Fail_And_Neither_Is_Compared()
+    {
+        var failures = GateWithReferenceFiles(Gated, MatchingLibrary, ("b/L.json", MatchingLibrary), ("a/L-copy.json", MatchingLibrary));
+
+        failures.Should().Contain(f => f.Contains("reference ELM files cannot be read") && f.Contains("L-1.0.0: declared by 2 files: a/L-copy.json, b/L.json"));
+        failures.Should().Contain(f => f.Contains("no longer match") && f.Contains("not compared"));
+    }
+
+    [TestMethod]
+    public void A_Reference_File_Is_Found_Whatever_The_Case_Of_Its_Extension()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), ("L-copy.JSON", MatchingLibrary)).Should()
+            .Contain(f => f.Contains("L-1.0.0: declared by 2 files: L-copy.JSON, L.json"));
+    }
+
+    [TestMethod]
+    public void A_Hidden_Reference_File_Is_Not_Left_Out()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), (".hidden/L-copy.json", MatchingLibrary)).Should()
+            .Contain(f => f.Contains("L-1.0.0: declared by 2 files: .hidden/L-copy.json, L.json"));
+    }
+
+    [TestMethod]
+    public void An_Unreadable_Reference_File_Fails()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), ("broken.json", "{ not json")).Should().ContainSingle()
+            .Which.Should().Contain("reference ELM files cannot be read").And.Contain("broken.json: cannot be read: ");
+    }
+
+    [TestMethod]
+    public void A_Reference_File_That_Declares_No_Library_Fails()
+    {
+        GateWithReferenceFiles(Gated, MatchingLibrary, ("L.json", MatchingLibrary), ("other.json", """{ "library": {} }""")).Should().ContainSingle()
+            .Which.Should().Contain("other.json: declares no library identifier");
+    }
+
+    [TestMethod]
+    public void A_Confidential_Reference_File_Failure_Names_No_File_Or_Library()
+    {
+        var confidential = Gated with { Confidential = true };
+
+        var failures = GateWithReferenceFiles(confidential, MatchingLibrary,
+            ("Secret.json", MatchingLibrary), ("Secret-copy.json", MatchingLibrary), ("Hidden.json", "{ not json"));
+
+        failures.Should().Contain(f => f.Contains("reference ELM files cannot be read") && f.Contains("2 problems with reference files"));
+        failures.Should().AllSatisfy(f => f.Should().NotContain("Secret").And.NotContain("Hidden").And.NotContain("L-1.0.0"));
     }
 }

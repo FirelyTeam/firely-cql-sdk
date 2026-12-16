@@ -6,7 +6,9 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Xml.Linq;
 using Hl7.Cql.CqlToElm.Test.ElmComparison;
+using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CqlToElm.Test;
 
@@ -378,6 +380,46 @@ public class ElmStructuralDiffTest
                 Expression("""{ "type": "Property", "path": "birthDate.value", "scope": "P" }"""))
             .Should().ContainSingle().Which.Should().Be(
                 new Divergence(DivergenceKind.ValueDifference, "statements[X].expression.path", "\"birthDate\" vs \"birthDate.value\""));
+    }
+
+    [TestMethod]
+    public void The_Conversion_Nodes_Are_The_Unary_Type_Operators_Of_The_Schema()
+    {
+        var repositoryRoot = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining("Cql-Sdk.slnf")
+                             ?? throw new InvalidOperationException("Could not find the repository root.");
+        var schema = XDocument.Load(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema", "expression.xsd"));
+        XNamespace xs = "http://www.w3.org/2001/XMLSchema";
+
+        // The complex types between the schema's Type Operators comment and the next section comment.
+        var section = "";
+        var unaryTypeOperators = new List<string>();
+        foreach (var node in schema.Root!.Nodes())
+        {
+            if (node is XComment comment && comment.Value.Trim().EndsWith("Operators", StringComparison.Ordinal))
+                section = comment.Value.Trim();
+            else if (section == "Type Operators" && node is XElement { Name.LocalName: "complexType" } type
+                     && type.Descendants(xs + "extension").Single().Attribute("base")?.Value == "UnaryExpression")
+                unaryTypeOperators.Add(type.Attribute("name")!.Value);
+        }
+
+        unaryTypeOperators.Should().Contain(["As", "ToChars", "ConvertsToBoolean"], "the section must be found");
+        // Is tests the type of its operand rather than converting it; see the remarks on ConversionNodes.
+        ElmStructuralDiff.ConversionNodes.Should().BeEquivalentTo(unaryTypeOperators.Except(["Is"]));
+    }
+
+    [TestMethod]
+    public void A_Conversion_Test_On_One_Side_Only_Is_A_Conversion_Placement()
+    {
+        Compare(Expression($$"""{ "type": "ConvertsToInteger", "operand": {{One}} }"""), Expression(One))
+            .Should().ContainSingle().Which.Should().Be(
+                new Divergence(DivergenceKind.ConversionPlacement, "statements[X].expression", "ConvertsToInteger vs none"));
+    }
+
+    [TestMethod]
+    public void A_List_Operator_On_One_Side_Only_Is_Not_A_Conversion()
+    {
+        Compare(Expression($$"""{ "type": "SingletonFrom", "operand": {{One}} }"""), Expression(One))
+            .Should().ContainSingle().Which.Kind.Should().Be(DivergenceKind.ReplacedNode);
     }
 
     private static string Expression(string expression) =>

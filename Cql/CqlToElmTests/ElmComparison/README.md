@@ -33,3 +33,9 @@ A new known difference must:
 - get a row in the table above.
 
 A difference that a translator change can remove, because the .NET translator could just as well write the reference's shape, is a translator change, not a known difference.
+
+## 1.3. Conversions
+
+`ElmStructuralDiff` reports a conversion that only one side has, or two different conversions of the same operand, as one `ConversionPlacement`, and then compares what is converted. A conversion is one of the operators of the Type Operators section of the ELM schema ([`expression.xsd`](../../../Elm/Schema/expression.xsd)) that take one operand: `As`, `Convert`, the `To` operators (`ToDecimal`, `ToChars`, `ToList`, …), `CanConvert` and the `ConvertsTo` operators. `ElmStructuralDiffTest.The_Conversion_Nodes_Are_The_Unary_Type_Operators_Of_The_Schema` reads that section of the schema and fails when the list in `ElmStructuralDiff.ConversionNodes` differs from it.
+
+The exceptions are deliberate, and the remarks on `ConversionNodes` give the reason for each: `Is`, which tests a type rather than converting; `ConvertQuantity` and `CanConvertQuantity`, which take a unit as a second operand; and calls to `FHIRHelpers` functions whose name starts with `To`, which are model conversions and do count.
