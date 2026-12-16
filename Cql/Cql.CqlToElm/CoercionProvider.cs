@@ -619,7 +619,7 @@ namespace Hl7.Cql.CqlToElm
                             libraryName = libraryName,
                             name = functionName,
                         };
-                        return @ref;
+                        return ConversionSignatures.MarkAsConversion(@ref);
                     }
                 }
             }

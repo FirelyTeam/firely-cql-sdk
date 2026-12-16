@@ -749,7 +749,9 @@ FHIRHelpers-4.4.000|using:FHIR
 FHIRHelpers-4.4.000|using:System
 NHSNHelpers-0.1.000|(library)
 NHSNHelpers-0.1.000|GetId(String)
+NHSNHelpers-0.1.000|GetLocation(Reference)
 NHSNHelpers-0.1.000|Patient
+NHSNHelpers-0.1.000|ToDateInterval(Period)
 NHSNHelpers-0.1.000|context:Patient
 NHSNHelpers-0.1.000|include:FHIRHelpers
 NHSNHelpers-0.1.000|using:FHIR
