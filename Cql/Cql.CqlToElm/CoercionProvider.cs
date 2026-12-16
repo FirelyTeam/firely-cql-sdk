@@ -367,15 +367,16 @@ namespace Hl7.Cql.CqlToElm
         /// The element type of the result of an <c>intersect</c> of lists of <paramref name="left"/> and
         /// <paramref name="right"/>: the alternatives both have, as one type; or <see langword="null"/> when the result
         /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
-        /// alternative of one may hold a value of a different alternative of the other: one is a subtype of the other, or
-        /// both are written as the same type, such as two profiles of one FHIR resource.
+        /// alternative of one may hold a value equal to one of a different alternative of the other: one is a subtype of
+        /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
+        /// same type, such as two profiles of one FHIR resource.
         /// </summary>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
         internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right)
         {
             var leftAlternatives = ElmFactory.FlattenChoice(left).Distinct().ToArray();
             var rightAlternatives = ElmFactory.FlattenChoice(right).Distinct().ToArray();
-            var mapper = new TargetTypeMapper(ModelProvider);
+            TargetTypeMapper? mapper = null;
             if (leftAlternatives.Any(l => rightAlternatives.Any(r => mayShareValues(l, r))))
                 return null;
             return leftAlternatives.Intersect(rightAlternatives).ToArray() switch
@@ -385,8 +386,15 @@ namespace Hl7.Cql.CqlToElm
                 var common => new ChoiceTypeSpecifier(common),
             };
 
-            bool mayShareValues(TypeSpecifier l, TypeSpecifier r) =>
-                l != r && (IsSubtype(l, r) || IsSubtype(r, l) || mapper.MapCopy(l) == mapper.MapCopy(r));
+            bool mayShareValues(TypeSpecifier l, TypeSpecifier r)
+            {
+                if (l == r)
+                    return false;
+                if (IsSubtype(l, r) || IsSubtype(r, l) || IsImplicitlyConvertible(l, r) || IsImplicitlyConvertible(r, l))
+                    return true;
+                mapper ??= new TargetTypeMapper(ModelProvider);
+                return mapper.MapCopy(l) == mapper.MapCopy(r);
+            }
         }
 
         /// <summary>

@@ -178,11 +178,20 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Intersect_Is_Narrowed_To_The_Choice_Of_The_Common_Types()
         {
-            var result = Translate("({1} union {'a'} union {true}) intersect ({'a'} union {true} union {2.0})");
+            var result = Translate("({1} union {'a'} union {true}) intersect ({'a'} union {true} union {@2020-01-01})");
 
             result.resultTypeSpecifier.Should().Be(Choice(SystemTypes.StringType, SystemTypes.BooleanType).ToListType());
             Narrowed(result).Should().BeOfType<Intersect>();
             Evaluate(result).Should().BeEquivalentTo(new object?[] { "a", true });
+        }
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_An_Alternative_Converts_Implicitly_To_One_Of_The_Other_Side()
+        {
+            var intersect = Translate("({1} union {'a'}) intersect ({1.0} union {'a'})").Should().BeOfType<Intersect>().Subject;
+
+            intersect.resultTypeSpecifier.Should().Be(Choice(SystemTypes.IntegerType, SystemTypes.StringType, SystemTypes.DecimalType).ToListType(),
+                "the Integer 1 equals the Decimal 1.0");
         }
 
         [TestMethod]

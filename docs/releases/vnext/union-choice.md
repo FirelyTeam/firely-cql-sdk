@@ -5,8 +5,9 @@
   `Could not resolve call to operator Union`. As the reference translator does, both operands are cast to a list of the
   choice of their element types, flattened and without duplicates, so `[Condition] union [Procedure]` is a
   `List<Choice<FHIR.Condition, FHIR.Procedure>>` and a union of two profiles of one resource, such as two QICore
-  `Condition` profiles, translates. A union keeps that choice. Following the spec, where the reference translator keeps
-  the choice, the result of an `except` is narrowed to the element type of its left operand, and the result of an
-  `intersect` to the alternatives both operands have, unless an alternative of one operand may hold values of another
-  alternative of the other. Lists whose element types convert implicitly, such as `{1} union {2.0}`, are converted as
+  `Condition` profiles, translates. A union keeps that choice. The result of an `except` is narrowed to the element
+  type of its left operand, and the result of an `intersect` to the alternatives both operands have, as the spec gives
+  them; the reference translator types both as the choice. An `intersect` keeps the choice when an alternative of one
+  operand may hold values equal to those of another alternative of the other: a subtype, an implicitly convertible
+  type, or another profile of the same resource. Lists whose element types convert implicitly, such as `{1} union {2.0}`, are converted as
   before. ([#1295](https://github.com/FirelyTeam/firely-cql-sdk/issues/1295))
