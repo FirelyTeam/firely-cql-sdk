@@ -265,48 +265,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             NamedTypeSpecifier typeSpecifier;
             if (DecimalExpression.IsMatch(value))
             {
-                var abs = value;
-                if (abs.StartsWith('-'))
-                    abs = abs[1..];
-                var parts = abs.Split('.');
-
                 if (CqlToElmOptions.ValidateLiterals ?? true)
-                {
-                    var integerPart = parts[0];
-                    // Trailing zeros after the decimal point do not change the value.
-                    var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
-
-                    // A .NET decimal is an integer of at most 96 bits scaled by at most 28 digits after the decimal
-                    // point, so a literal beyond either cannot be represented exactly, although the reference translator
-                    // accepts it.
-                    if (fractionPart.Length > 28
-                        || System.Numerics.BigInteger.Parse("0" + integerPart + fractionPart, CultureInfo.InvariantCulture) > MaxDecimalUnscaledValue)
-                    {
-                        literal.AddError("Decimal literals must be representable exactly: at most 28 digits after the decimal point, and at most 79228162514264337593543950335 when the decimal point is left out.", ErrorType.syntax);
-                    }
-                    else
-                    {
-                        if (fractionPart.Length > 8)
-                        {
-                            // The specification is not clear whether more than 8 digits after the decimal point are
-                            // allowed: the table of primitive types and their ranges in the developer's guide (Table
-                            // 3-G) gives Decimal a step of 10^-8, while the type reference has implementations support
-                            // at least 8 and possibly more. The reference translator accepts them, so this is a
-                            // warning, not an error.
-                            literal.AddError("Decimal literals with more than 8 digits after the decimal point go beyond the scale the specification requires; equality and comparison use only the first 8 digits.",
-                                ErrorType.syntax, ErrorSeverity.warning);
-                        }
-
-                        // A .NET decimal holds the value exactly here, so parsing it does not round. The reference
-                        // translator accepts a literal above the specification's maximum as well, so this too is a
-                        // warning, not an error.
-                        if (decimal.Parse(abs, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) > SpecificationMaxDecimal)
-                        {
-                            literal.AddError("Decimal literals greater than 99999999999999999999.99999999 in magnitude go beyond the range the specification requires.",
-                                ErrorType.syntax, ErrorSeverity.warning);
-                        }
-                    }
-                }
+                    CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
                 typeSpecifier = SystemTypes.DecimalType;
             }
             else if (int.TryParse(value, out var i))
@@ -324,6 +284,74 @@ namespace Hl7.Cql.CqlToElm.Visitors
             literal.valueType = typeSpecifier.name;
             return literal
                 .WithResultType(typeSpecifier);
+        }
+
+        /// <summary>
+        /// Checks the text of an unsigned decimal number against the limits of a Decimal, and adds the diagnostics to
+        /// <paramref name="element"/>, starting each message with <paramref name="subject"/>. It is an error when a
+        /// .NET decimal cannot hold the value exactly, whatever <see cref="CqlToElmOptions.ValidateLiterals"/> says.
+        /// Otherwise, under <see cref="CqlToElmOptions.ValidateLiterals"/>, more than 8 digits after the decimal point
+        /// and a value above the specification's maximum are each a warning.
+        /// </summary>
+        /// <returns>Whether a .NET decimal holds the value exactly.</returns>
+        private bool CheckDecimalLimits(Element element, string unsignedText, string subject)
+        {
+            var parts = unsignedText.Split('.');
+            var integerPart = parts[0];
+            // Trailing zeros after the decimal point do not change the value.
+            var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
+
+            // A .NET decimal is an integer of at most 96 bits scaled by at most 28 digits after the decimal point, so
+            // a number beyond either cannot be represented exactly, although the reference translator accepts it.
+            if (fractionPart.Length > 28
+                || System.Numerics.BigInteger.Parse("0" + integerPart + fractionPart, CultureInfo.InvariantCulture) > MaxDecimalUnscaledValue)
+            {
+                element.AddError($"{subject} must be representable exactly: at most 28 digits after the decimal point, and at most 79228162514264337593543950335 when the decimal point is left out.", ErrorType.syntax);
+                return false;
+            }
+
+            if (!(CqlToElmOptions.ValidateLiterals ?? true))
+                return true;
+
+            if (fractionPart.Length > 8)
+            {
+                // The specification is not clear whether more than 8 digits after the decimal point are allowed: the
+                // table of primitive types and their ranges in the developer's guide (Table 3-G) gives Decimal a step
+                // of 10^-8, while the type reference has implementations support at least 8 and possibly more. The
+                // reference translator accepts them, so this is a warning, not an error.
+                element.AddError($"{subject} with more than 8 digits after the decimal point go beyond the scale the specification requires; equality and comparison use only the first 8 digits.",
+                    ErrorType.syntax, ErrorSeverity.warning);
+            }
+
+            // A .NET decimal holds the value exactly here, so parsing it does not round. The reference translator
+            // accepts a value above the specification's maximum as well, so this too is a warning, not an error.
+            if (decimal.Parse(unsignedText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) > SpecificationMaxDecimal)
+            {
+                element.AddError($"{subject} greater than 99999999999999999999.99999999 in magnitude go beyond the range the specification requires.",
+                    ErrorType.syntax, ErrorSeverity.warning);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The quantity that <paramref name="context"/> stands for, located at it. A value that a .NET decimal cannot
+        /// hold exactly is an error on the quantity, which is then left without a value.
+        /// </summary>
+        private Quantity ParseQuantity(cqlParser.QuantityContext context)
+        {
+            var (valueText, unit) = context.Parse();
+            var quantity = new Quantity
+            {
+                unit = unit,
+            }
+            .WithLocator(context.Locator())
+            .WithResultType(SystemTypes.QuantityType);
+            if (CheckDecimalLimits(quantity, valueText, "Quantity values"))
+            {
+                quantity.value = decimal.Parse(valueText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+                quantity.valueSpecified = true;
+            }
+            return quantity;
         }
 
         public override Expression VisitParenthesizedTerm([Antlr4.Runtime.Misc.NotNull] cqlParser.ParenthesizedTermContext context) =>
@@ -394,15 +422,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         public override Expression VisitQuantityLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityLiteralContext context)
         {
-            var (decimalValue, unit) = context.quantity().Parse();
-            var quantity = new Quantity
-            {
-                localId = NextId(),
-                locator = context.Locator(),
-                value = decimalValue,
-                unit = unit,
-                valueSpecified = true,
-            }.WithResultType(SystemTypes.QuantityType);
+            var quantity = ParseQuantity(context.quantity());
+            quantity.localId = NextId();
             return quantity;
         }
 
@@ -435,38 +456,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitRatioLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.RatioLiteralContext context)
         {
             var ratioType = SystemTypes.RatioType;
-            var quantityType = SystemTypes.QuantityType;
             var quantities = context.ratio().quantity();
 
-            var (numValue, numUnit) = quantities[0].Parse();
-            var (denomValue, denomUnit) = quantities[1].Parse();
+            var ratioId = NextId();
+            var numerator = ParseQuantity(quantities[0]);
+            numerator.localId = NextId();
+            var denominator = ParseQuantity(quantities[1]);
+            denominator.localId = NextId();
 
             var ratio = new Ratio
             {
-                localId = NextId(),
+                localId = ratioId,
                 locator = context.Locator(),
                 resultTypeName = ratioType.name,
                 resultTypeSpecifier = ratioType,
-                numerator = new Quantity
-                {
-                    localId = NextId(),
-                    locator = quantities[0].Locator(),
-                    value = numValue,
-                    unit = numUnit,
-                    resultTypeName = quantityType.name,
-                    resultTypeSpecifier = quantityType,
-                    valueSpecified = true,
-                },
-                denominator = new Quantity
-                {
-                    localId = NextId(),
-                    locator = quantities[1].Locator(),
-                    value = denomValue,
-                    unit = denomUnit,
-                    resultTypeName = quantityType.name,
-                    resultTypeSpecifier = quantityType,
-                    valueSpecified = true,
-                }
+                numerator = numerator,
+                denominator = denominator,
             };
             return ratio;
         }

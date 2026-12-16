@@ -308,10 +308,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         starting = Visit(sl);
                     else if (startingCtx.quantity() is { } quantity)
                     {
-                        var (value, unit) = quantity.Parse();
-                        starting = ElmFactory.Quantity(value, unit)
-                            .WithId()
-                            .WithLocator(quantity.Locator());
+                        starting = ParseQuantity(quantity)
+                            .WithId();
                     }
                     else if (startingCtx.expression() is { } expr)
                         starting = Visit(expr);

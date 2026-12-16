@@ -58,9 +58,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // 'occurs' is optional and ignored: "X occurs within Q of Y" means "X within Q of Y".
                 _        => lhs
             };
-            var (value, unit) = context.quantity().Parse();
-
-            var quantity = ElmFactory.Quantity(value, unit);
+            var quantity = ParseQuantity(context.quantity());
 
             var kwLast = context.children[^1].GetText();
 

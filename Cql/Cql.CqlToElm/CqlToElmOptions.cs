@@ -79,7 +79,7 @@ namespace Hl7.Cql.CqlToElm
 
         /// <summary>
         /// When <see langword="true"/>, illegal literals that would fall outside the range of their minimum and maximum values will raise errors.
-        /// A Decimal literal with more than 8 digits after the decimal point, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead, unless a .NET decimal cannot hold it exactly, in which case it is an error.
+        /// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead, unless a .NET decimal cannot hold it exactly, in which case it is an error. The value of a quantity that a .NET decimal cannot hold exactly is an error even when this is <see langword="false"/>.
         /// The default value is <see langword="true"/>.
         /// </summary>
         /// <remarks>
