@@ -48,7 +48,7 @@ public class CensusGateTest
         IReadOnlyList<LibraryResult> results = [Clean("L-1.0.0", actual)];
         var checks = CheckLibraries(results, _ => []);
         var comparison = CompareWithReference(corpus, results, checks.NormalizedById,
-            new Dictionary<string, Func<string>> { ["L-1.0.0"] = () => reference });
+            new ReferenceIndex(new Dictionary<string, Func<string>> { ["L-1.0.0"] = () => reference }, []));
         return ElmGateFailures(corpus, comparison, checks.Failures, 1, baseline);
     }
 
@@ -252,11 +252,9 @@ public class CensusGateTest
                 File.WriteAllText(file.FullName, json);
             }
 
-            var index = IndexReferenceElm(directory);
             IReadOnlyList<LibraryResult> results = [Clean("L-1.0.0", actual)];
             var checks = CheckLibraries(results, _ => []);
-            var comparison = CompareWithReference(corpus, results, checks.NormalizedById,
-                index.Files.ToDictionary(p => p.Key, p => (Func<string>)(() => File.ReadAllText(p.Value.FullName))), index.Problems);
+            var comparison = CompareWithReference(corpus, results, checks.NormalizedById, IndexReferenceElm(directory));
             return ElmGateFailures(corpus, comparison, checks.Failures, 1, ["L-1.0.0|(library)", "L-1.0.0|X"]);
         }
         finally

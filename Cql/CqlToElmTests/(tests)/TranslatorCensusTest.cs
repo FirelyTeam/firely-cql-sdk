@@ -677,7 +677,7 @@ public class TranslatorCensusTest
 
         foreach (var file in CqlFiles(directory).OrderBy(f => f.FullName, StringComparer.Ordinal))
         {
-            var relativePath = Path.GetRelativePath(directory.FullName, file.FullName).Replace(Path.DirectorySeparatorChar, '/');
+            var relativePath = RelativePath(directory, file);
             CqlLibraryString library;
             try
             {
@@ -783,13 +783,9 @@ public class TranslatorCensusTest
         var checkedLibraries = results.Count(r => r.Outcome == Outcome.Clean);
         var failedLibraries = checks.Failures.Count(f => f.Outcome == Outcome.Clean);
 
-        var referenceIndex = corpus.ReferenceElmDirectory is { } referenceDirectory
-                                 ? IndexReferenceElm(new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory)))
-                                 : null;
-        var comparison = referenceIndex is not null
+        var comparison = corpus.ReferenceElmDirectory is { } referenceDirectory
                              ? CompareWithReference(corpus, results, checks.NormalizedById,
-                                 referenceIndex.Files.ToDictionary(p => p.Key, p => (Func<string>)(() => File.ReadAllText(p.Value.FullName)), StringComparer.Ordinal),
-                                 referenceIndex.Problems)
+                                 IndexReferenceElm(new DirectoryInfo(Path.Combine(repositoryRoot.FullName, referenceDirectory))))
                              : null;
 
         var reportFileName = $"{corpus.Name}.elm-report.txt";
@@ -968,12 +964,11 @@ public class TranslatorCensusTest
     /// <param name="corpus">The run.</param>
     /// <param name="results">The translation results of the corpus.</param>
     /// <param name="normalizedById">The normalized ELM of the libraries (see <see cref="CheckLibraries"/>).</param>
-    /// <param name="references">The reference ELM JSON of each library that has any, by library identifier, read on demand.</param>
-    /// <param name="referenceFileProblems">The reference files that could not be indexed (see <see cref="ReferenceIndex.Problems"/>).</param>
+    /// <param name="referenceIndex">The reference ELM of the corpus (see <see cref="IndexReferenceElm"/>).</param>
     internal static ReferenceComparison CompareWithReference(CensusCorpus corpus, IReadOnlyList<LibraryResult> results,
-        IReadOnlyDictionary<string, JsonObject> normalizedById, IReadOnlyDictionary<string, Func<string>> references,
-        IReadOnlyList<string>? referenceFileProblems = null)
+        IReadOnlyDictionary<string, JsonObject> normalizedById, ReferenceIndex referenceIndex)
     {
+        var references = referenceIndex.Files;
         var divergences = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
         var byStatement = new SortedDictionary<string, IReadOnlyList<Divergence>>(StringComparer.Ordinal);
         var rewrites = new SortedDictionary<string, IReadOnlyDictionary<string, (int Actual, int Reference)>>(StringComparer.Ordinal);
@@ -1018,7 +1013,7 @@ public class TranslatorCensusTest
         }
 
         return new ReferenceComparison(divergences, noReference, results.Count(r => r.Outcome != Outcome.Clean || r.ElmJson is null), errors, byStatement, oracleMismatches, rewrites,
-            referenceFileProblems ?? []);
+            referenceIndex.Problems);
     }
 
     /// <summary>
@@ -1033,14 +1028,14 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
-    /// The reference ELM files of a directory, by the library identifier they declare, and the files that cannot be
-    /// indexed.
+    /// The reference ELM of a corpus, and the files that cannot be indexed.
     /// </summary>
-    /// <param name="Files">The file of each library that exactly one file declares.</param>
+    /// <param name="Files">The reference ELM JSON of each library that exactly one file declares, by library
+    /// identifier, read on demand.</param>
     /// <param name="Problems">A line per file that cannot be read or declares no library identifier, and per library
     /// that more than one file declares, naming the files by their path in the directory. None of these files is
     /// compared, and any problem fails the census.</param>
-    internal sealed record ReferenceIndex(IReadOnlyDictionary<string, FileInfo> Files, IReadOnlyList<string> Problems);
+    internal sealed record ReferenceIndex(IReadOnlyDictionary<string, Func<string>> Files, IReadOnlyList<string> Problems);
 
     /// <summary>
     /// Indexes the ELM JSON files of a directory by the library identifier they declare, as the census names libraries.
@@ -1050,43 +1045,42 @@ public class TranslatorCensusTest
     internal static ReferenceIndex IndexReferenceElm(DirectoryInfo directory)
     {
         var problems = new List<string>();
-        var filesById = new SortedDictionary<string, List<FileInfo>>(StringComparer.Ordinal);
-        if (!directory.Exists)
-            return new ReferenceIndex(new Dictionary<string, FileInfo>(StringComparer.Ordinal), problems);
-
-        string RelativePath(FileInfo file) => Path.GetRelativePath(directory.FullName, file.FullName).Replace('\\', '/');
-
-        foreach (var file in directory.EnumerateFiles("*.json", SearchOption.AllDirectories).OrderBy(RelativePath, StringComparer.Ordinal))
+        var declared = new List<(string Id, FileInfo File)>();
+        var files = directory.Exists ? directory.EnumerateFiles("*.json", SearchOption.AllDirectories) : [];
+        foreach (var file in files.OrderBy(f => RelativePath(directory, f), StringComparer.Ordinal))
         {
-            string id;
             try
             {
                 var identifier = JsonNode.Parse(File.ReadAllText(file.FullName), documentOptions: ElmNormalizer.DocumentOptions)?["library"]?["identifier"];
                 if (identifier?["id"] is not JsonValue nameValue || !nameValue.TryGetValue<string>(out var name))
                 {
-                    problems.Add($"{RelativePath(file)}: declares no library identifier");
+                    problems.Add($"{RelativePath(directory, file)}: declares no library identifier");
                     continue;
                 }
 
                 var version = identifier["version"] is JsonValue versionValue && versionValue.TryGetValue<string>(out var v) ? v : null;
-                id = CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(name, version).ToString();
+                declared.Add((CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(name, version).ToString(), file));
             }
             catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException or FormatException or InvalidOperationException or IOException or UnauthorizedAccessException)
             {
-                problems.Add($"{RelativePath(file)}: cannot be read: {e.GetType().Name}: {e.Message.ReplaceLineEndings(" ")}");
-                continue;
+                problems.Add($"{RelativePath(directory, file)}: cannot be read: {e.GetType().Name}: {e.Message.ReplaceLineEndings(" ")}");
             }
-
-            if (!filesById.TryGetValue(id, out var files))
-                filesById[id] = files = [];
-            files.Add(file);
         }
 
-        foreach (var (id, files) in filesById.Where(p => p.Value.Count > 1))
-            problems.Add($"{id}: declared by {files.Count} files: {string.Join(", ", files.Select(RelativePath))}");
+        var byId = declared.GroupBy(d => d.Id, d => d.File, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+        foreach (var duplicate in byId.Where(g => g.Count() > 1))
+            problems.Add($"{duplicate.Key}: declared by {duplicate.Count()} files: {string.Join(", ", duplicate.Select(f => RelativePath(directory, f)))}");
 
-        return new ReferenceIndex(filesById.Where(p => p.Value.Count == 1).ToDictionary(p => p.Key, p => p.Value[0], StringComparer.Ordinal), problems);
+        return new ReferenceIndex(
+            byId.Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => (Func<string>)(() => File.ReadAllText(g.Single().FullName)), StringComparer.Ordinal),
+            problems);
     }
+
+    /// <summary>
+    /// The path of a file in a directory, with <c>/</c> as the separator on every platform.
+    /// </summary>
+    private static string RelativePath(DirectoryInfo directory, FileInfo file) =>
+        Path.GetRelativePath(directory.FullName, file.FullName).Replace(Path.DirectorySeparatorChar, '/');
 
     /// <summary>
     /// The most divergences listed per library in the report; the counts per kind cover all of them.

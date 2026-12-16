@@ -403,8 +403,8 @@ public class ElmStructuralDiffTest
         }
 
         unaryTypeOperators.Should().Contain(["As", "ToChars", "ConvertsToBoolean"], "the section must be found");
-        ElmStructuralDiff.ConversionNodes.Should().BeEquivalentTo(unaryTypeOperators.Except(ElmStructuralDiff.UnaryTypeOperatorsThatAreNotConversions));
-        ElmStructuralDiff.UnaryTypeOperatorsThatAreNotConversions.Should().BeSubsetOf(unaryTypeOperators);
+        // Is tests the type of its operand rather than converting it; see the remarks on ConversionNodes.
+        ElmStructuralDiff.ConversionNodes.Should().BeEquivalentTo(unaryTypeOperators.Except(["Is"]));
     }
 
     [TestMethod]

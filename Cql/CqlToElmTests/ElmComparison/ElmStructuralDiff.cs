@@ -79,12 +79,6 @@ internal static class ElmStructuralDiff
     };
 
     /// <summary>
-    /// The operators of the schema's Type Operators section that take one operand but are not in
-    /// <see cref="ConversionNodes"/>, as its remarks explain.
-    /// </summary>
-    internal static readonly IReadOnlySet<string> UnaryTypeOperatorsThatAreNotConversions = new HashSet<string>(StringComparer.Ordinal) { "Is" };
-
-    /// <summary>
     /// Lists the differences between the normalized <paramref name="actual"/> library, emitted by this translator,
     /// and the normalized <paramref name="reference"/> library.
     /// </summary>
