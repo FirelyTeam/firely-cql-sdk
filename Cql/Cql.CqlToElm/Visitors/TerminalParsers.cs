@@ -268,7 +268,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var versionedIdentifier = new VersionedIdentifier
             {
                 id = id.id,
-                // A library without a namespace has no system, as in the Java translator.
+                // A library without a namespace has no system.
                 system = string.IsNullOrEmpty(id.qualifier) ? null : id.qualifier,
                 version = context.versionSpecifier()?.STRING().ParseString()
             };

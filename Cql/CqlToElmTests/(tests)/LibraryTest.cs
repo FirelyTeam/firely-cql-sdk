@@ -58,6 +58,31 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Statements_TakeTheContextInForceWhereTheyAreWritten()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library ContextTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                define "Before": 1
+                define function "BeforeF"(): 2
+
+                context Patient
+
+                define "After": 3
+                define function "AfterF"(): 4
+                """);
+            var contexts = library.statements
+                .Where(statement => statement.name != "Patient")
+                .ToDictionary(statement => statement.name, statement => statement.context);
+            Assert.AreEqual("Unfiltered", contexts["Before"]);
+            Assert.AreEqual("Unfiltered", contexts["BeforeF"]);
+            Assert.AreEqual("Patient", contexts["After"]);
+            Assert.AreEqual("Patient", contexts["AfterF"]);
+        }
+
+        [TestMethod]
         public void Using_ImplicitSystem_HasNoVersion()
         {
             var library = CreateCqlToolkit().MakeLibrary("library UsingTest version '1.0.0'");
