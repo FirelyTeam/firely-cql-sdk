@@ -62,7 +62,7 @@ release candidates.
 - Repository-maintenance scripts (for example `Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1`).
 - Contributor-facing documentation, CI configuration, and build scripts that do not change
   shipped behavior.
-- The private `Firely.Cql.Sdk.Integration.Runner` submodule and its vendored resources.
+- The private `firely-cql-sdk-test-corpus` submodule.
 - `CLAUDE.md`, `.claude/`, and `.github/` instruction files.
 - Tests.
 

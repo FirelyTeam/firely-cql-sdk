@@ -145,7 +145,7 @@ Further information can be found in [docs/getting-started.md](docs/getting-start
 **Test Categories:**
 
 - **Unit tests**: `CoreTests` and `CqlToElmTests`
-- **Integration tests**: `IntegrationRunner` (in the `Firely.Cql.Sdk.Integration.Runner` submodule) and `Hedis.GoldenTests` (in the private `firely-cql-sdk-test-corpus` submodule)
+- **Integration tests**: `Hedis.GoldenTests` (in the private `firely-cql-sdk-test-corpus` submodule)
 - **Excluded**: `XsdToCSharpConverterTests` (internal tooling)
 
 ```bash
@@ -156,10 +156,9 @@ dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
 
 **CI/CD Testing:**
 Testing is fully integrated into the Azure Pipelines CI/CD workflow. A single Build stage compiles the
-solution once, then the Test stage runs three jobs in parallel against the build artifacts:
+solution once, then the Test stage runs these jobs in parallel:
 
 - `TestNet10`: `CoreTests` and `CqlToElmTests`
-- `TestIntegrationNet10`: `IntegrationRunner`
 - `TestHedisNet10`: `Hedis.GoldenTests`, and the translator census over HEDIS
 
 See [build/README.md](build/README.md) for complete CI/CD testing documentation and configuration details.

@@ -109,7 +109,6 @@ Testing is **fully integrated** and runs automatically on every build, in a dedi
    - `Cql/CqlToElmTests/CqlToElmTests.csproj` - CQL to ELM conversion tests
 
 2. **Integration Tests**:
-   - `submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj`
    - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj`
 
 3. **Excluded Tests**:

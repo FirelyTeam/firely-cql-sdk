@@ -38,11 +38,6 @@ Python was chosen for the scripts that parse or emit structured data — a JSON 
 parser from its standard library rather than an indentation-shaped text assumption — and it is
 deliberately kept to the standard library so that "install Python 3" is the whole setup.
 
-The integration runner submodule is a **private** repository, so the rest of this note applies only if
-you have access to it. It carries its own tooling with its own prerequisites, documented in that
-repository's README — including a Python script that completes paged VSAC value set expansions, which
-additionally needs a UMLS API key.
-
 ## Repository Structure
 
 ```
@@ -56,7 +51,7 @@ firely-cql-sdk/
 ```
 
 External submodule repositories:
-* `submodules/Firely.Cql.Sdk.Integration.Runner/` — integration test runner for CMS measures. A
+* `submodules/firely-cql-sdk-test-corpus/` — the HEDIS test corpus and its golden tests. A
   **private** repository: `git submodule update` only succeeds if you have access, and the
   `Cql-Sdk-All.slnx` solution needs it, which is why `Cql-Sdk.slnf` is the recommended build.
 

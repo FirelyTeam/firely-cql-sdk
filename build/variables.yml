@@ -18,9 +18,6 @@ variables:
     Cql/CoreTests/CoreTests.csproj
     Cql/CqlToElmTests/CqlToElmTests.csproj
 
-  # .NET 10 integration tests (run in parallel as separate job)
-  net10IntegrationTestProjects: |
-    submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj
   # HEDIS golden tests, in the private test corpus submodule (run in parallel as their own separate job)
   hedisIntegrationTestProjects: |
     submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
