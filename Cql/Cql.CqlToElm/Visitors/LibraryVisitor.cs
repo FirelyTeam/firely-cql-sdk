@@ -430,7 +430,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // with the same operand types; null otherwise.
                 TypeSpecifier?[]? overloadWrittenTheSame(DeferredFunctionDef function)
                 {
-                    if (!table.TryResolveSymbol(function.Name, out var symbol) || symbol is not OverloadedFunctionDef overloads)
+                    if (!table.TryResolveSymbol(function.Name, out var symbol) || symbol is not OverloadedFunctionDef overloads
+                        || !LibraryBuilder.TargetTypes.MapsAny(table.OfType<UsingDef>()))
                         return null;
 
                     var written = writtenOperandTypes(function);
@@ -523,7 +524,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var retrieve = new Retrieve
                 {
                     dataType = resultType.name,
-                    templateId = ModelProvider.GetDefaultProfileUriForType(resultType),
+                    templateId = ModelProvider.GetTemplateId(resultType),
                 }.WithLocator(statementContext.Locator()).WithResultType(resultType.ToListType());
 
                 var singleton = InvocationBuilder.Invoke(SystemLibrary.SingletonFrom, retrieve);

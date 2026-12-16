@@ -208,7 +208,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var retrieve = new Retrieve
             {
                 dataType = type.name,
-                templateId = ModelProvider.GetDefaultProfileUriForType(type),
+                templateId = ModelProvider.GetTemplateId(type),
                 context = contextExpression,
                 codeComparator = codeComparator,
                 codes = terminology,

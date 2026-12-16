@@ -29,20 +29,40 @@ namespace Hl7.Cql.CqlToElm
         // The settable properties of each ELM type, in declaration order, as the copy reads and writes them.
         private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertiesByType = new();
 
+        // A library names the same few types many times over, and finding a type scans its model.
+        private readonly Dictionary<XmlQualifiedName, XmlQualifiedName> mappedNames = [];
+
+        /// <summary>
+        /// Whether any of <paramref name="usings"/> names a model that maps onto another model, so that there is
+        /// something to map.
+        /// </summary>
+        public bool MapsAny(IEnumerable<UsingDef> usings) =>
+            usings.Any(u => u.uri is { } uri
+                            && modelProvider.TryGetModelFromUri(uri, out var model)
+                            && !string.IsNullOrEmpty(model.targetUrl));
+
         /// <summary>
         /// The type <paramref name="qualifiedName"/> maps to, or <paramref name="qualifiedName"/> itself when its model
         /// maps onto no other model.
         /// </summary>
-        public XmlQualifiedName Map(XmlQualifiedName qualifiedName)
+        private XmlQualifiedName Map(XmlQualifiedName qualifiedName)
+        {
+            if (!mappedNames.TryGetValue(qualifiedName, out var mapped))
+                mappedNames[qualifiedName] = mapped = MapUncached(qualifiedName);
+            return mapped;
+        }
+
+        private XmlQualifiedName MapUncached(XmlQualifiedName qualifiedName)
         {
             if (!qualifiedName.Name.StartsWith('{'))
                 return qualifiedName;
 
             var (uri, name) = qualifiedName;
-            if (!modelProvider.TryGetModelFromUri(uri, out var model) || string.IsNullOrEmpty(model.targetUrl))
+            var found = modelProvider.TryFindTypeInfoByName(uri, name, out var typeInfo, out var model);
+            if (model is null || string.IsNullOrEmpty(model.targetUrl))
                 return qualifiedName;
 
-            var target = model.TryGetTypeInfoFor(name, out var typeInfo)
+            var target = found
                 ? typeInfo switch
                 {
                     ClassInfo classInfo => classInfo.target,
@@ -113,8 +133,7 @@ namespace Hl7.Cql.CqlToElm
             while (elmType.Assembly != ElmAssembly)
                 elmType = elmType.BaseType!;
 
-            var copy = Activator.CreateInstance(elmType)
-                       ?? throw new InvalidOperationException($"Cannot copy an ELM element of type {elmType}.");
+            var copy = Activator.CreateInstance(elmType)!;
             copies[value] = copy;
             foreach (var property in PropertiesByType.GetOrAdd(elmType, SettableProperties))
                 property.SetValue(copy, Copy(property.GetValue(value), copies));
@@ -125,13 +144,11 @@ namespace Hl7.Cql.CqlToElm
         }
 
         private static bool IsElmType(Type type) =>
-            !type.IsEnum && (type.IsAssignableTo(typeof(Element)) || type.Assembly == ElmAssembly
-                             || (type.IsArray && IsElmType(type.GetElementType()!)));
+            !type.IsEnum && (type.IsAssignableTo(typeof(Element)) || type.Assembly == ElmAssembly);
 
         private static PropertyInfo[] SettableProperties(Type type) =>
             type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0
-                            && p.GetSetMethod() is not null)
+                .Where(p => p.CanRead && p.GetSetMethod() is not null && p.GetIndexParameters().Length == 0)
                 .ToArray();
     }
 }

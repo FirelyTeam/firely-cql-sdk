@@ -403,7 +403,7 @@ namespace Hl7.Cql.CqlToElm
         /// The profile a retrieve of <paramref name="type"/> names as its template: the <c>identifier</c> the model gives the
         /// type, or null when it gives none.
         /// </summary>
-        internal static string? GetDefaultProfileUriForType(this IModelProvider provider, Elm.NamedTypeSpecifier type)
+        internal static string? GetTemplateId(this IModelProvider provider, Elm.NamedTypeSpecifier type)
         {
             var (_, typeInfo) = provider.FindTypeInfoByNamedType(type);
             return typeInfo is ClassInfo { identifier: { Length: > 0 } identifier } ? identifier : null;
