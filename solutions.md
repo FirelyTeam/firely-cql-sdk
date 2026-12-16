@@ -8,9 +8,6 @@ The repository contains the following solution files:
 
 1. **Cql-Sdk-All.slnx** - Complete solution including all projects (requires submodule access)
 2. **Cql-Sdk.slnf** - Solution filter for core SDK projects (recommended for building)
-3. **Cql-Sdk-Demos-Examples.slnf** - Solution filter including SDK, the `Demo/` projects, and examples
-4. **IntegrationRunner.slnf** - Integration test runner (submodule)
-5. **IntegrationRunner-All.sln** - Complete integration runner solution (submodule)
 
 ## All Projects by Solution
 
@@ -32,38 +29,30 @@ The repository contains the following solution files:
 | | Elm | Cql/Elm/Elm.csproj | net10.0 | Library |
 | | Iso8601 | Cql/Iso8601/Iso8601.csproj | net10.0 | Library |
 | | PackagerCLI | Cql/PackagerCLI/PackagerCLI.csproj | net10.0 | Executable |
-| **Cql-Sdk-Demos-Examples.slnf** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
+| **Cql-Sdk-All.slnx** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
 | | Benchmarks | Cql/Benchmarks/Benchmarks.csproj | net10.0 | Executable |
-| | Measures.dqm-content-qicore-2025 | Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj | net10.0 | Library |
 | | CqlSdkExamples | Examples/CqlSdkExamples/CqlSdkExamples.csproj | net10.0 | Executable |
-| **IntegrationRunner.slnf** | IntegrationRunner | submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj | net10.0 | Test |
-| | CodeGen | submodules/Firely.Cql.Sdk.Integration.Runner/CodeGen/CodeGen.csproj | net10.0 | Executable |
-| **Cql-Sdk-All.slnx** | *(includes all above projects)* | | | |
+| | Hedis.GoldenTests | submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj | net10.0 | Test |
 | **Tools** (not in solution filters) | XsdToCSharpConverter | tools/XsdToCSharpConverter/XsdToCSharpConverter.csproj | net10.0 | Executable |
 | | XsdToCSharpConverterTests | tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj | net10.0 | Test |
 
 ## Framework Target Summary
 
 ### Target framework (net10.0)
-The following projects target both .NET 8 and .NET 10:
+Every project targets `net10.0` and nothing else:
 - All core SDK library projects (Cql.Abstractions, Cql.Runtime, Cql.Invocation, etc.)
 - Core test projects (CoreTests, CqlToElmTests)
 - Example project (CqlSdkExamples)
 - PackagerCLI executable
-
-### .NET 10 Only
-The following projects target .NET 10 only:
-- The `Demo/` projects (Cql, Measures.dqm-content-qicore-2025)
 - Benchmarks
 - Tools (XsdToCSharpConverter, XsdToCSharpConverterTests)
-- Integration test projects (IntegrationRunner, CodeGen)
+- The HEDIS golden tests (Hedis.GoldenTests)
 
 ## Build Recommendations
 
 1. **For SDK development**: Use `Cql-Sdk.slnf` - includes core SDK projects only
-2. **For the `Demo/` projects and examples**: Use `Cql-Sdk-Demos-Examples.slnf` - includes SDK + `Demo/` projects + examples
-3. **For integration testing**: Use `IntegrationRunner.slnf` in the submodules/Firely.Cql.Sdk.Integration.Runner directory
-4. **Complete build**: Use `Cql-Sdk-All.slnx` (requires submodule access)
+2. **For the examples or the benchmarks**: build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`; it builds the SDK projects it references
+3. **Complete build**: Use `Cql-Sdk-All.slnx` (requires submodule access)
 
 ## Notes
 

@@ -22,7 +22,7 @@ This package provides model definitions and metadata that enable the CQL runtime
 - **US Core 3.1.1 and 6.1.0 Model Infos**: US Core profile model definitions, used together with QICore 4.1.1 and 6.0.0 respectively
 - **ELM R1 Model Info**: Expression Logical Model definitions
 
-The QICore and US Core model infos are unmodified copies of the ones in the `quick` artifact of the Java [CQL tooling](https://github.com/cqframework/clinical_quality_language), at the version pinned in [`tools/CqlTooling/pom.xml`](../../tools/CqlTooling/pom.xml). Translating CQL against them is opt-in: select them through the `CqlModel` members of `Hl7.Cql.CqlToElm` (`QICore411`, `USCore311`, `QICore600`, `USCore610`).
+The QICore and US Core model infos are unmodified copies of the ones in the `quick` artifact of the Java [CQL tooling](https://github.com/cqframework/clinical_quality_language), at the version pinned in [`tools/CqlTooling/pom.xml`](../../tools/CqlTooling/pom.xml). Translating CQL against them is opt-in: select them through the `CqlModel` members of `Hl7.Cql.CqlToElm.Toolkit` (`QICore411`, `USCore311`, `QICore600`, `USCore610`).
 
 A model that is not bundled can be read from its model info XML with `ModelInfo.LoadFromFile` or `ModelInfo.LoadFromStream`, and passed to the CQL-to-ELM toolkit through `CqlToolkitConfig.ModelInfos`.
 

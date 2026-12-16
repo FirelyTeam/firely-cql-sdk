@@ -13,7 +13,6 @@ if (-not (Test-Path variable:CqlToElmCliVersion)) {
 	# * pom.xml
 	# * Java-Dependencies-Vars.ps1
 	# * Java-Dependencies-Vars.sh
-	# * The Hl7.Cql.Packager.Program.JavaToolVersion for the Packager CLI
     $script:CqlToElmCliVersion = "5.0.0"
 }
 

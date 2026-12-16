@@ -116,7 +116,7 @@ $sln  = "Cql-Sdk-All.slnx"
 if ($EnableElmTooling) {
     # Phase 1: build the core SDK solution (Cql-Sdk.slnf) without ElmToCSharp.
     # This ensures PackagerCLI and all its dependencies are fully compiled and
-    # at rest before any Demo/Measures project launches the packager.
+    # at rest before any project that runs the ELM tooling launches the packager.
     Write-Host "Phase 1: Building core SDK solution (Cql-Sdk.slnf)..." -ForegroundColor Blue
     Write-Host ""
     $phase1Properties = $baseProperties + ($codeGenProperties | Where-Object { $_ -notmatch "ElmToolingEnabled" })

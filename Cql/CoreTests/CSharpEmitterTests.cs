@@ -144,9 +144,8 @@ public class CSharpEmitterTests
     {
         // Two separately-constructed, but structurally identical, CodeInvoke nodes: the emitter
         // dedups on printed code + type, so only one "Math.Abs(-5)" local is introduced even
-        // though it is referenced twice, and the naming sequence stays contiguous (the old
-        // pipeline burned a letter per removed duplicate, a deduper artifact dropped in the
-        // post-migration cleanup); arrays also print as multi-line collection expressions
+        // though it is referenced twice, and the naming sequence stays contiguous (a removed
+        // duplicate consumes no name); arrays also print as multi-line collection expressions
         // (see ObjectCreation_NewArrayAndNewArrayBounds).
         var call1 = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int)));
         var call2 = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int)));
@@ -166,9 +165,8 @@ public class CSharpEmitterTests
         // Casts are pass-through, so the function body returns the cast inline; the
         // function's own generated name comes first in the a_, b_, ... sequence. The body
         // linearizes without hoisting any statement, so the local function prints expression-
-        // bodied ("=> expr;", no surrounding blank lines) — the old writer's
-        // BuildLambdaOperator/BuildBlockExpression rule, keyed on the body actually being a
-        // multi-statement block (see HoistLocalFunction in CSharpEmitter.Scope.cs).
+        // bodied ("=> expr;", no surrounding blank lines); only a multi-statement body prints
+        // as a block (see HoistLocalFunction in CSharpEmitter.Scope.cs).
         var innerLambda = new CodeLambda([p], new CodeCast(p, typeof(int?), CodeCastKind.Cast));
         var call = new CodeInvoke(null, applyFunc, innerLambda, new CodeConstant(5, typeof(int)));
         var lambda = new CodeLambda([], call);
@@ -236,9 +234,8 @@ public class CSharpEmitterTests
         // complexity. The CQL shape is a "case when <boolean expr> then ... else ..." whose
         // when-clause is nullable-boolean-valued: Case()'s "if (caseWhen.Type.
         // IsNullableValueType(out _)) caseWhen = caseWhen.Coalesce();" wraps it in
-        // Coalesce(_, false) before it ever reaches the writer. Found via the HEDIS 2025 corpus
-        // (AAB_Details and ~130 other libraries all define a "Check_data_source(context)"-shaped
-        // guard this way). The printed condition also picks up the old writer's
+        // Coalesce(_, false) before it ever reaches the writer. Many measure libraries
+        // define a data-source guard this way. The printed condition also picks up the old writer's
         // ParenthesizeIfNeeded quirk: "this.Foo(context)" ends with ')' but doesn't start with
         // '(', so the XOR rule wraps it in an extra pair of parens even though it has no
         // whitespace.
@@ -274,9 +271,8 @@ public class CSharpEmitterTests
         // contents went to NESTED visitors — only "MakeLet(caseStatementLambda)" landed on
         // the trial visitor, so isSimpleWhen's "Assignments.Count <= 1" held and the when
         // printed as the raw unvisited ternary, branches and all (see CountSpineNodes'
-        // CodeConditional => 1 arm in CSharpEmitter.Scope.cs). Found via the HEDIS 2025
-        // corpus (TRC_Elements/IET_Elements/AISE_Reporting/HEDIS's
-        // "if (((X) ?? false ? A : B))" when-conditions).
+        // CodeConditional => 1 arm in CSharpEmitter.Scope.cs). Measure libraries write
+        // "if (((X) ?? false ? A : B))" when-conditions.
         var isNullOrEmpty = ReflectionUtility.MethodOf(() => string.IsNullOrEmpty(default!));
         var c = new CodeLocal(typeof(bool), "c");
         var s = new CodeLocal(typeof(string), "s");
@@ -939,8 +935,8 @@ public class CSharpEmitterTests
         // is the shape produced by the old As() branch that resolves a plain type NAME (as
         // opposed to a nested type-specifier): its operand goes through the ordinary ELM Null
         // dispatch ("Null e => NullExpression.ForType(TypeFor(e)!)", a real ConstantExpression),
-        // not the asTypeSpecifier branch's special-cased Expression.Default(type). Found via the
-        // HEDIS 2025 corpus (a parameter's "Interval[3, null]" default value:
+        // not the asTypeSpecifier branch's special-cased Expression.Default(type). Measure libraries
+        // hit it (a parameter's "Interval[3, null]" default value:
         // "context.Operators.Interval(3, default, true, true)").
         var castOfNullConstant = new CodeCast(new CodeConstant(null, typeof(object)), typeof(int?), CodeCastKind.As);
         Assert.AreEqual(
@@ -962,9 +958,7 @@ public class CSharpEmitterTests
     {
         // Casts to object never print: the conversion is always implicit in C# (an implicit
         // reference conversion for reference types, boxing for value types), so the cast token
-        // is pure noise. (The old pipeline let a subset survive — ELM "as"-operator casts over
-        // reference-typed operands — purely because of a visitor-ordering accident; that quirk
-        // was dropped in the post-migration cleanup.)
+        // is pure noise, including ELM "as"-operator casts over reference-typed operands.
         var s = new CodeLocal(typeof(string), "s");
         Assert.AreEqual(
             "{\n    return s;\n}",
@@ -1534,7 +1528,7 @@ public class CSharpEmitterTests
         // LambdaDefinitionWriter.BuildBinaryExpression parenthesizes ONLY the left operand
         // ("leftCode = leftCode.ParenthesizeIfNeeded();") -- rightCode is used verbatim,
         // however it printed, e.g. an "as" cast: "g ?? h as string", never
-        // "g ?? (h as string)". Found via the HEDIS 2025 corpus (Claims/ExplanationOfBenefits'
+        // "g ?? (h as string)". Measure libraries print it (for example
         // "g_ ?? h_ as IEnumerable<CodeableConcept>").
         var g = new CodeLocal(typeof(string), "g");
         var h = new CodeLocal(typeof(object), "h");
@@ -1563,8 +1557,8 @@ public class CSharpEmitterTests
         // "{" on its own line, one "Member = value," per indented line (trailing comma even on
         // the last binding), closing "}" back at the original indent (see PrintMemberInit in
         // CSharpEmitter.Print.cs). This replaced an earlier single-line "new Type() { ... }"
-        // rendering that never matched the old pipeline (found via the HEDIS 2025 corpus —
-        // ResultParameters/HFS_Elements construct a FHIR Parameters resource this way).
+        // rendering that never matched the old pipeline (measure libraries
+        // construct a FHIR Parameters resource this way).
         Assert.AreEqual(
             "{\n    CSharpEmitterTestWidget a_ = new CSharpEmitterTestWidget\n    {\n        Count = 7,\n    };\n    return a_;\n}",
             EmitBody(new CodeLambda([], memberInit)));
@@ -1574,7 +1568,7 @@ public class CSharpEmitterTests
     public void ObjectCreation_NewArrayAndNewArrayBounds()
     {
         // Arrays print as multi-line collection expressions with trailing commas, matching
-        // the old writer's array format (see CSharpEmitter.Print.cs PrintNewArray).
+        // the array format of PrintNewArray (see CSharpEmitter.Print.cs).
         var newArray = new CodeNewArray(typeof(int), new CodeConstant(1, typeof(int)), new CodeConstant(2, typeof(int)));
         Assert.AreEqual(
             "{\n    int[] a_ = [\n        1,\n        2,\n    ];\n    return a_;\n}",
@@ -1583,7 +1577,7 @@ public class CSharpEmitterTests
         // LambdaDefinitionWriter.BuildNewArrayExpression: "case ExpressionType.NewArrayBounds:
         // return "[]";" — unconditional, regardless of the bounds value; the old builder only
         // ever constructs this node with a literal zero bound (empty untyped/typed lists), so
-        // it never had to print anything else. Found via the HEDIS 2025 corpus (many libraries
+        // it never had to print anything else. (Many measure libraries
         // build an empty typed array this way, e.g. "Immunization[] k_ = [];").
         var newArrayBounds = new CodeNewArrayBounds(typeof(string), new CodeConstant(0, typeof(int)));
         Assert.AreEqual(
@@ -1662,8 +1656,8 @@ public class CSharpEmitterTests
         // ("a (not null) ?? x => a") had already reduced Coalesce(Constant(true), false) to
         // Constant(true) — the shape the builder's If() produces for CQL's
         // "if true then ... else null" idiom (test coalesced via .Coalesce()). Mirrored by
-        // TryFoldTestToBoolConstant in CSharpEmitter.Print.cs; found via the HEDIS 2025
-        // corpus (CQL_Common's Error/Warning function bodies).
+        // TryFoldTestToBoolConstant in CSharpEmitter.Print.cs; measure libraries use it
+        // in helper function bodies.
         var discarded = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int)));
         var coalescedTest = new CodeBinary(CodeBinaryOp.Coalesce,
             new CodeConstant(true, typeof(bool?)), new CodeConstant(false, typeof(bool)));
@@ -1714,14 +1708,10 @@ public class CSharpEmitterTests
     [TestMethod]
     public void NameHints_HonoredVerbatim_KeywordsFallBackToGeneratedNames()
     {
-        // Hints print VERBATIM, duplicates included — the old pipeline never renamed lambda
-        // parameters (RenameVariablesVisitor only named unnamed block variables; the writer
-        // printed p.Name as-is), so a repeated alias prints repeated (the pre-existing #1343
-        // shape) and a nested lambda's alias shadows an ancestor's verbatim (HEDIS
-        // PCR_Details' "stay"). Test updated when an earlier, stricter lineage-reservation
-        // rule was removed for byte parity — see AllocateName in CSharpEmitter.Scope.cs.
-        // The keyword fallback is a deliberate deviation from old (old printed an @-escaped
-        // declaration but unescaped references, i.e. non-compiling; ledger note).
+        // Hints print VERBATIM, duplicates included: lambda parameters are never renamed, so a
+        // repeated alias prints repeated and a nested lambda's alias shadows an ancestor's
+        // verbatim (see AllocateName in CSharpEmitter.Scope.cs). A hint that is a C# keyword
+        // falls back to a generated name.
         var keyword = new CodeLocal(typeof(int), "class");
         var x1 = new CodeLocal(typeof(int), "x");
         var x2 = new CodeLocal(typeof(int), "x");
@@ -1741,9 +1731,9 @@ public class CSharpEmitterTests
     public void NameHints_NestedLambdaReusesAncestorHintVerbatim()
     {
         // A nested lambda whose parameter carries the SAME CQL alias as an enclosing lambda's
-        // parameter prints it verbatim, shadowing the ancestor — the old pipeline never
-        // renamed parameters, so HEDIS PCR_Details' Select over "stay" tuples inside a
-        // "stay" lambda prints both as "stay". (See AllocateName in CSharpEmitter.Scope.cs.)
+        // parameter prints it verbatim, shadowing the ancestor, so a Select over "stay" tuples
+        // inside a "stay" lambda prints both as "stay". (See AllocateName in
+        // CSharpEmitter.Scope.cs.)
         var applyFunc = ReflectionUtility.MethodOf(() => CSharpEmitterTestHelpers.ApplyFunc(default!, default));
         var outer = new CodeLocal(typeof(int), "stay");
         var inner = new CodeLocal(typeof(int), "stay");
@@ -1764,7 +1754,7 @@ public class CSharpEmitterTests
     public void Constant_BoxedDefaultStructValue_PrintsDefault()
     {
         // default(DateTime) has no C# literal; boxed default struct values print as
-        // "default", exactly like the previous pipeline's IsObjectNullOrDefault handling.
+        // "default".
         var constant = new CodeConstant(default(DateTime), typeof(object));
 
         Assert.AreEqual(

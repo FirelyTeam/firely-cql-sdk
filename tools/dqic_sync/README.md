@@ -4,11 +4,6 @@ Compares the vendored CQL conformance test suite (`Cql/CqlToElmTests/Input/DQIC/
 current official suite published at https://cql.hl7.org/tests.zip, and produces a markdown report
 for manual review.
 
-**Created in:** [#1389](https://github.com/FirelyTeam/firely-cql-sdk/issues/1389), after finding the
-vendored suite (first imported 2023-06-09) had already drifted from upstream — a file (`CqlAggregateTest.xml`)
-and two individual tests missing entirely, plus several hundred tests with locally-modified
-expectations.
-
 ## Usage
 
 ```bash
@@ -43,7 +38,6 @@ new expectation against the specification before adopting it.
 
 ## Known upstream data quality issue
 
-While building this tool, `CqlArithmeticFunctionsTest.xml` in the *official* zip was found to have a
-malformed stray `</group>` closing tag that breaks strict XML parsing — not a local issue. The tool
-catches this per-file and reports it separately rather than crashing; that file needs a manual diff
-until/unless HL7 fixes their zip.
+`CqlArithmeticFunctionsTest.xml` in the *official* zip has a malformed stray `</group>` closing tag
+that breaks strict XML parsing. The tool catches this per file and reports it separately rather than
+crashing; that file needs a manual diff until HL7 fixes their zip.

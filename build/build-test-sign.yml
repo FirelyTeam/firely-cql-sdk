@@ -9,7 +9,6 @@
 # Optimizations:
 # - Build once, sign and pack on same agent (no artifact download overhead)
 # - Tests run in parallel after build
-# - Java dependencies are cached across builds
 # - Signing only happens on v* tag releases (controlled via shouldSign parameter)
 # - .NET SDKs are only installed where needed (test jobs only install what they need)
 #
@@ -20,9 +19,6 @@ parameters:
     type: string
     default: "10.0.x"
   - name: unitTestProjects
-    type: string
-    default: ""
-  - name: net10IntegrationTestProjects
     type: string
     default: ""
   - name: hedisIntegrationTestProjects
@@ -88,8 +84,6 @@ stages:
         displayName: "Build, Sign & Package"
         pool:
           vmImage: "windows-latest"
-        variables:
-          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | tools/CqlTooling/pom.xml'
         steps:
           - checkout: self
             submodules: ${{ parameters.checkoutSubmodules }}
@@ -118,21 +112,6 @@ stages:
             displayName: "NuGet Authenticate"
             inputs:
               nuGetServiceConnections: "${{ parameters.nuGetServiceConnections }}"
-
-          # Ensure the cache path exists even when CqlToolingEnabled is false (the default)
-          # and the Java dependency download never runs -- Cache@2's post-job tar step
-          # fails outright if the directory it's asked to cache doesn't exist at all.
-          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/tools/CqlTooling/target/dependency" | Out-Null
-            displayName: "Ensure Java dependency cache path exists"
-
-          # Cache Java dependencies to avoid re-downloading on each build
-          - task: Cache@2
-            displayName: "Cache Java Dependencies"
-            inputs:
-              key: $(JAVA_CACHE_KEY)
-              path: $(Build.SourcesDirectory)/tools/CqlTooling/target/dependency
-              restoreKeys: |
-                java-deps | "$(Agent.OS)"
 
           - task: DotNetCoreCLI@2
             displayName: "Restore solution"
@@ -223,9 +202,9 @@ stages:
               artifact: "TestPublishOutput"
               publishLocation: "pipeline"
 
-          # Stage bin/obj directories for integration tests (they need source tree + --no-build on csproj)
+          # Stage bin/obj directories for the HEDIS tests (they need the source tree + --no-build on csproj)
           - task: PowerShell@2
-            displayName: "Stage build outputs for integration test artifact"
+            displayName: "Stage build outputs for the HEDIS test artifact"
             inputs:
               targetType: "inline"
               script: |
@@ -244,7 +223,7 @@ stages:
                 Write-Host "Total artifact size: $([math]::Round($size, 2)) MB"
 
           - task: PublishPipelineArtifact@1
-            displayName: "Publish Build Output (for integration tests)"
+            displayName: "Publish Build Output (for the HEDIS tests)"
             inputs:
               targetPath: "$(Build.ArtifactStagingDirectory)/BuildOutput"
               artifact: "BuildOutput"
@@ -301,56 +280,6 @@ stages:
             inputs:
               summaryFileLocation: "$(Agent.TempDirectory)/**/coverage.cobertura.xml"
 
-      - job: TestIntegrationNet10
-        displayName: "Integration Tests on .NET 10"
-        pool:
-          vmImage: "windows-latest"
-        steps:
-          # Integration tests need source tree (FindParentDirectoryContaining for CMS Resources)
-          - checkout: self
-            submodules: ${{ parameters.checkoutSubmodules }}
-
-          - task: UseDotNet@2
-            displayName: "Install .NET 10 SDK"
-            inputs:
-              packageType: "sdk"
-              version: "${{ parameters.dotNetCoreVersion }}"
-              installationPath: $(Agent.ToolsDirectory)/dotnet
-
-          # Download bin/obj from build stage
-          - task: DownloadPipelineArtifact@2
-            displayName: "Download Build Artifacts"
-            inputs:
-              buildType: "current"
-              artifactName: "BuildOutput"
-              targetPath: "$(Build.SourcesDirectory)"
-
-          - pwsh: |
-              $projects = "${{ parameters.net10IntegrationTestProjects }}".Trim().Split([char[]]@("`r", "`n"), [System.StringSplitOptions]::RemoveEmptyEntries)
-              foreach ($proj in $projects) {
-                $proj = $proj.Trim()
-                if (-not $proj) { continue }
-                if ($proj -match 'Benchmark') {
-                  Write-Error "Benchmark project '$proj' is not allowed in net10IntegrationTestProjects."
-                  exit 1
-                }
-              }
-            displayName: "Guard: prevent benchmark projects in integration test list"
-
-          - task: DotNetCoreCLI@2
-            displayName: "Run integration tests on .NET 10"
-            inputs:
-              command: test
-              projects: "${{ parameters.net10IntegrationTestProjects }}"
-              arguments: '--configuration ${{ parameters.buildConfiguration }} --no-build --framework net10.0 --logger:console;verbosity=${{ parameters.testConsoleLoggerVerbosity }} --collect:"XPlat Code Coverage"'
-              testRunTitle: "Integration Tests on .NET 10"
-
-          - task: PublishCodeCoverageResults@2
-            displayName: "Publish integration test code coverage"
-            condition: succeededOrFailed()
-            inputs:
-              summaryFileLocation: "$(Agent.TempDirectory)/**/coverage.cobertura.xml"
-
       - job: TestHedisNet10
         displayName: "HEDIS Golden Tests on .NET 10"
         pool:
@@ -395,7 +324,7 @@ stages:
               arguments: '--configuration ${{ parameters.buildConfiguration }} --no-build --framework net10.0 --logger:console;verbosity=${{ parameters.testConsoleLoggerVerbosity }} --collect:"XPlat Code Coverage"'
               testRunTitle: "HEDIS Golden Tests on .NET 10"
 
-          # The multi-target test jobs check out no submodules, so the census row over the HEDIS corpus only runs here
+          # The other test jobs check out no submodules, so the census row over the HEDIS corpus only runs here
           - task: DotNetCoreCLI@2
             displayName: "Run the translator census with the HEDIS corpus on .NET 10"
             inputs:
@@ -445,14 +374,12 @@ stages:
         displayName: "Compare Test Results Across Frameworks"
         dependsOn:
           - TestNet10
-          - TestIntegrationNet10
           - TestHedisNet10
         condition: succeededOrFailed()
         pool:
           vmImage: "windows-latest"
         variables:
           net10Status: $[ dependencies.TestNet10.result ]
-          integrationStatus: $[ dependencies.TestIntegrationNet10.result ]
           hedisStatus: $[ dependencies.TestHedisNet10.result ]
         steps:
           - powershell: |
@@ -462,25 +389,19 @@ stages:
               Write-Host ""
 
               $net10Status = "$(net10Status)"
-              $integrationStatus = "$(integrationStatus)"
               $hedisStatus = "$(hedisStatus)"
 
               Write-Host "Test Results:"
               Write-Host "  .NET 10: $net10Status"
               Write-Host ""
-              Write-Host "Integration Test Results:"
-              Write-Host "  .NET 10: $integrationStatus"
-              Write-Host ""
               Write-Host "HEDIS Golden Test Results:"
               Write-Host "  .NET 10: $hedisStatus"
               Write-Host ""
 
-              if ($net10Status -eq "Succeeded" -and $integrationStatus -eq "Succeeded" -and $hedisStatus -eq "Succeeded") {
-                  Write-Host "##[section]✅ SUCCESS: All tests pass on .NET 10, including integration and HEDIS tests"
+              if ($net10Status -eq "Succeeded" -and $hedisStatus -eq "Succeeded") {
+                  Write-Host "##[section]✅ SUCCESS: All tests pass on .NET 10, including the HEDIS tests"
               } elseif ($net10Status -ne "Succeeded") {
                   Write-Host "##[warning]⚠️ WARNING: Tests failed on .NET 10"
-              } elseif ($integrationStatus -ne "Succeeded") {
-                  Write-Host "##[warning]⚠️ WARNING: Integration tests failed on .NET 10"
               } elseif ($hedisStatus -ne "Succeeded") {
                   Write-Host "##[warning]⚠️ WARNING: HEDIS golden tests failed on .NET 10"
               } else {
