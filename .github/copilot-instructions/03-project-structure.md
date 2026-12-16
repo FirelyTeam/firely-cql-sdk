@@ -59,10 +59,12 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 3.4.2 `submodules/Firely.Cql.Sdk.Integration.Runner` is the private MADiE integration suite.
 
-3.4.3 `spec/` is the CQL and FHIR specification mirror, see [08-cql-specification-conformance.md](08-cql-specification-conformance.md).
+3.4.3 `submodules/firely-cql-sdk-test-corpus` is the private test corpus: the HEDIS CQL and Java ELM, the HEDIS census baselines and the `Hedis.GoldenTests` project that CI runs.
 
-3.4.4 `tools/` holds the spec condenser, the XSD-to-C# converter and the Mermaid renderer; `build/` holds the Azure pipeline.
+3.4.4 `spec/` is the CQL and FHIR specification mirror, see [08-cql-specification-conformance.md](08-cql-specification-conformance.md).
 
-3.4.5 `docs/` holds the design documents, starting with [docs/cql-engine-architecture.md](../../docs/cql-engine-architecture.md).
+3.4.5 `tools/` holds the spec condenser, the XSD-to-C# converter and the Mermaid renderer; `build/` holds the Azure pipeline.
 
-3.4.6 `Examples/CqlSdkExamples/` holds public examples using stable APIs, with the CQL and ELM they read under its own `input/` folders.
+3.4.6 `docs/` holds the design documents, starting with [docs/cql-engine-architecture.md](../../docs/cql-engine-architecture.md).
+
+3.4.7 `Examples/CqlSdkExamples/` holds public examples using stable APIs, with the CQL and ELM they read under its own `input/` folders.
