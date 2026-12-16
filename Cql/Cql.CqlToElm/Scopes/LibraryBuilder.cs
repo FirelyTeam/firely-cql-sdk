@@ -160,7 +160,8 @@ namespace Hl7.Cql.CqlToElm
         internal string NextId() => LocalIdentifierProvider.Next();
 
         /// <summary>
-        /// Writes the types of the models this library uses as the types they map to.
+        /// Writes the types this library holds, those of its own models and those it reaches through its includes, as the
+        /// types they map to.
         /// </summary>
         public TargetTypeMapper TargetTypes { get; }
 
