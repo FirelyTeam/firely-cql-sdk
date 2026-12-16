@@ -244,7 +244,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("123456789012345678901234567890.0", 33, 64)]  // above decimal.MaxValue
-        [DataRow("-123456789012345678901234567890.0", 34, 65)] // below decimal.MinValue; the error is on the number, after the sign
+        [DataRow("-123456789012345678901234567890.0", 34, 65)] // below decimal.MinValue
         [DataRow("0.12345678901234567890123456789", 33, 63)]   // 29 digits after the decimal point
         public void Without_ValidateLiterals_A_Decimal_That_A_Net_Decimal_Cannot_Hold_Is_Still_A_Located_Error(string value, int startChar, int endChar)
         {

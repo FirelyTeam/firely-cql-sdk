@@ -112,7 +112,7 @@ namespace Hl7.Cql.CqlToElm.Toolkit;
 ///
 /// <param name="ValidateLiterals">
 /// When <see langword="true"/>, illegal literals that would fall outside the range of their minimum and maximum values will raise errors: an Integer or Long literal that does not fit its type is an error.
-/// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead. When this is <see langword="false"/>, none of these is reported. A Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point or above 79228162514264337593543950335 when the decimal point is left out, is an error whatever this says, since the value cannot be stored.
+/// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, not counting trailing zeros, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead. When this is <see langword="false"/>, none of these is reported. A Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point, not counting trailing zeros, or above 79228162514264337593543950335 when the decimal point is left out, is an error whatever this says, since the C# generated from the ELM could not hold the value.
 /// The default value is <see langword="true"/>.
 /// </param>
 public record CqlToolkitConfig(
@@ -195,7 +195,7 @@ public record CqlToolkitConfig(
 
     /// <summary>
     /// When <see langword="true"/>, illegal literals that would fall outside the range of their minimum and maximum values will raise errors: an Integer or Long literal that does not fit its type is an error.
-    /// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead. When this is <see langword="false"/>, none of these is reported. A Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point or above 79228162514264337593543950335 when the decimal point is left out, is an error whatever this says, since the value cannot be stored.
+    /// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, not counting trailing zeros, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead. When this is <see langword="false"/>, none of these is reported. A Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point, not counting trailing zeros, or above 79228162514264337593543950335 when the decimal point is left out, is an error whatever this says, since the C# generated from the ELM could not hold the value.
     /// The default value is <see langword="true"/>.
     /// </summary>
     /// <remarks>
