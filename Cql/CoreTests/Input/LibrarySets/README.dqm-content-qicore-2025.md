@@ -17,9 +17,8 @@ The library set lives in [dqm-content-qicore-2025/](dqm-content-qicore-2025/):
 | `Replaced/` | The packaged `CMS56FHIRFuncStatHipReplacement` FHIR Library resource that the packager's `extract-library-attachments` and [`replace-library-attachments`](../../../../docs/cql-packager.md#replace-library-attachments--update-a-fhir-library) launch profiles in [launchSettings.json](../../../PackagerCLI/Properties/launchSettings.json) read. `.json.original` is the same resource with its original `contained` parameters. |
 | `Extracted/` | The CQL, ELM and C# attachments of that resource, unpacked by the packager's [`extract-library-attachments`](../../../../docs/cql-packager.md#extract-library-attachments--unpack-a-fhir-library) command. `Extracted/CSharp/` is the golden file for `CSharpGenerationGoldenTests` in `Cql/CoreTests`. |
 
-Consumers read `Cql/` and `Elm/`:
-[Demo/Measures.dqm-content-qicore-2025](../../../../Demo/Measures.dqm-content-qicore-2025/Measures.dqm-content-qicore-2025.csproj)
-includes `Cql/*` and `Elm/*`, and the `Cql/CoreTests` tests load libraries from `Elm/` by name.
+Consumers read `Cql/` and `Elm/`: the `Cql/CoreTests` tests load libraries from `Elm/` by name,
+and the translator census in `Cql/CqlToElmTests` translates `Cql/` and compares the result with `Elm/`.
 
 `sync-dqm-2025.ps1` deletes and recreates the whole `dqm-content-qicore-2025/` folder, so it
 regenerates `Cql/` and `Elm/` but not `Extracted/` or `Replaced/`; restore those two from git

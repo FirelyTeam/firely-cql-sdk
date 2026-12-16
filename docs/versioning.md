@@ -84,7 +84,7 @@ fragment decide.
 
 | Scale | Scheme | Where |
 | --- | --- | --- |
-| SDK package version | EffVer | `VersionPrefix` in `cql-sdk.props`, `Demo/cql-demo.props` |
+| SDK package version | EffVer | `VersionPrefix` in `cql-sdk.props` |
 | Code generator version | SemVer (`major.minor.patch.build`) | `GeneratorToolVersion` in [`_CODE GENERATOR VERSION_.cs`](../Cql/CodeGeneration.NET/_CODE%20GENERATOR%20VERSION_.cs) |
 
 Both are stated in every release note. Do not conflate them: a SemVer-minor generator bump is a
@@ -129,8 +129,7 @@ EffVer describes the three digits only; it says nothing about pre-release identi
 pre-release sorts below the corresponding final release, and is not installed unless the consumer
 explicitly asks for it (`--prerelease`, or an explicit version).
 
-The full version is assembled by MSBuild from two properties in `cql-sdk.props` and
-`Demo/cql-demo.props`:
+The full version is assembled by MSBuild from two properties in `cql-sdk.props`:
 
 ```xml
 <VersionPrefix>2.15.0</VersionPrefix>
