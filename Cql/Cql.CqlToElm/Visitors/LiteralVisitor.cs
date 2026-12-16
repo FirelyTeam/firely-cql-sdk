@@ -266,7 +266,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (DecimalExpression.IsMatch(value))
             {
                 // The ELM keeps a Decimal literal as text, so without ValidateLiterals it goes unchecked. A quantity
-                // keeps its value as a decimal, so ParseQuantity and VisitQuantity check it either way.
+                // keeps its value as a decimal, so SetQuantityValue checks it either way.
                 if (CqlToElmOptions.ValidateLiterals ?? true)
                     CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
                 typeSpecifier = SystemTypes.DecimalType;
@@ -348,12 +348,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             .WithLocator(context.Locator())
             .WithResultType(SystemTypes.QuantityType);
+            SetQuantityValue(quantity, valueText);
+            return quantity;
+        }
+
+        /// <summary>
+        /// Sets the value of <paramref name="quantity"/> to the unsigned number <paramref name="valueText"/>, parsed
+        /// independently of culture, or leaves it without a value and adds the error when a .NET decimal cannot hold
+        /// it exactly (see <see cref="CheckDecimalLimits"/>).
+        /// </summary>
+        private void SetQuantityValue(Quantity quantity, string valueText)
+        {
             if (CheckDecimalLimits(quantity, valueText, "Quantity values"))
             {
                 quantity.value = decimal.Parse(valueText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
                 quantity.valueSpecified = true;
             }
-            return quantity;
         }
 
         public override Expression VisitParenthesizedTerm([Antlr4.Runtime.Misc.NotNull] cqlParser.ParenthesizedTermContext context) =>
@@ -437,12 +447,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 quantity.unit = unit ?? "1";
             }
-            var valueText = context.NUMBER().GetText();
-            if (CheckDecimalLimits(quantity, valueText, "Quantity values"))
-            {
-                quantity.value = decimal.Parse(valueText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-                quantity.valueSpecified = true;
-            }
+            SetQuantityValue(quantity, context.NUMBER().GetText());
             return quantity
                 .WithLocator(context.Locator())
                 .WithResultType(SystemTypes.QuantityType);

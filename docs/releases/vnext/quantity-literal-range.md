@@ -10,7 +10,8 @@
   This holds wherever a quantity is written: a quantity literal, either side of a ratio, the quantity in a `within`
   phrase, the quantity offset in a `before` or `after` phrase, and the `starting` value of an `aggregate` clause. A
   quantity offset used to get a different error, and its value was parsed with the current culture; it is now parsed
-  independently of culture. The error is reported whatever `ValidateLiterals` says,
+  independently of culture. The quantity of a `within` phrase now carries a `localId` and a `locator` in the ELM, as
+  every other quantity does. The error is reported whatever `ValidateLiterals` says,
   since the value cannot be stored in the ELM. With `ValidateLiterals` on, the default, a quantity's value also gets the
   two warnings a Decimal literal gets: for more than 8 digits after the decimal point, and for a magnitude above the
   specification's maximum `99999999999999999999.99999999`, so CQL that translated cleanly can now carry warnings.
