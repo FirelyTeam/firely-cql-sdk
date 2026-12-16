@@ -75,7 +75,7 @@ internal partial class CSharpEmitter
         /// lambda parameters: the old writer printed a parameter's <c>p.Name</c> (the CQL
         /// alias) verbatim wherever it occurred (BuildLambdaExpressionParameters /
         /// GetOrCreateName). In particular a nested lambda's alias reuses the ancestor's name
-        /// verbatim, shadowing it — HEDIS 2025's PCR_Details maps over "stay" tuples inside a
+        /// verbatim, shadowing it — a measure that maps over "stay" tuples inside a
         /// lambda whose own parameter is already named "stay", and the old output prints both
         /// as <c>stay</c>. (An earlier lineage-reservation rule here renamed the inner one to
         /// a generated name; that was stricter than old and broke byte parity.)
@@ -532,7 +532,7 @@ internal partial class CSharpEmitter
                 // in the old pipeline — an extension node, NOT a MemberExpression — so
                 // SimplifyExpressionsVisitor.DoVisit fell through to "_ => MakeLet(...)": exactly
                 // one assignment for itself plus its receiver's. That keeps a when-condition like
-                // "info?.snfStay ?? false" (HEDIS PCR_Elements) or "period?.StartElement is null"
+                // "info?.flag ?? false" or "period?.StartElement is null"
                 // (FHIRHelpers ToInterval) within isSimpleWhen's "<= 1" budget, printing inline.
                 CodeProperty { NullConditional: true } p => 1 + (p.Receiver is null ? 0 : CountSpineNodes(p.Receiver)),
                 CodeCast c => CountSpineNodes(c.Operand),
@@ -548,14 +548,13 @@ internal partial class CSharpEmitter
                 // NESTED visitors — only "MakeLet(caseStatementLambda)" landed on the trial
                 // visitor itself. isSimpleWhen's "<= 1" therefore held and the when printed
                 // inline as the raw ternary, branches and all (BuildExpression of the
-                // unvisited ConditionalExpression). Found via the HEDIS 2025 corpus
-                // (TRC_Elements/IET_Elements/AISE_Reporting/HEDIS's
-                // "if (((X) ?? false ? A : B)"-shaped when-conditions).
+                // unvisited ConditionalExpression), as in measure libraries'
+                // "if (((X) ?? false ? A : B)"-shaped when-conditions.
                 CodeConditional => 1,
                 CodeInvoke i => 1 + (i.Receiver is null ? 0 : CountSpineNodes(i.Receiver)) + i.Arguments.Sum(CountSpineNodes),
                 // A type test (old: TypeBinaryExpression) also had no special case in the old
                 // DoVisit — "_ => MakeLet(...)", one assignment plus its operand's. Keeps
-                // "proc is CodeableConcept" (HEDIS Claims/Encounters) inline as a when.
+                // "proc is CodeableConcept" inline as a when.
                 CodeTypeIs t => 1 + CountSpineNodes(t.Operand),
                 // A definition/function call is DoVisit's default case in the old visitor too
                 // (DefinitionCallExpression/FunctionCallExpression aren't in its pass-through
@@ -566,7 +565,7 @@ internal partial class CSharpEmitter
                 // "Coalesce(DefinitionCall, false)" always hoisted into a zero-arg bool
                 // function instead of printing inline like old's
                 // "(this.Foo(context)) ?? false" (isSimpleWhen's threshold is "<= 1") —
-                // ~131 HEDIS 2025 libraries hit this (e.g. AAB_Details' data-source guards).
+                // many measure libraries hit this, in their data-source guards.
                 CodeDefinitionCall d => 1 + d.Arguments.Sum(CountSpineNodes),
                 _ => 2, // any other spine node: treat as "complex enough" to defer
             };

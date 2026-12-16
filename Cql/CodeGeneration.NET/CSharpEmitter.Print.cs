@@ -141,8 +141,7 @@ internal partial class CSharpEmitter
     /// <c>if true then … else null</c> idiom folds in the old pipeline: the builder's If()
     /// wraps the test via <c>.Coalesce()</c> into <c>Coalesce(Constant(true), Constant(false))</c>,
     /// VisitBinary's "a (not null) ?? x => a" reduces it to <c>Constant(true)</c>, and only
-    /// then does the conditional fold fire (seen in the HEDIS 2025 corpus: CQL_Common's
-    /// Error/Warning bodies). The folds mirrored here are exactly the transformer's coalesce
+    /// then does the conditional fold fire (as in measure libraries' helper function bodies). The folds mirrored here are exactly the transformer's coalesce
     /// rules over foldable operands; anything else leaves the test unresolved (null).
     /// </summary>
     private static bool? TryFoldTestToBoolConstant(CodeExpression test)
