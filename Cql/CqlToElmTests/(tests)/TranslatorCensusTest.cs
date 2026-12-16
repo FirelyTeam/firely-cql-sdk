@@ -1046,7 +1046,8 @@ public class TranslatorCensusTest
     {
         var problems = new List<string>();
         var declared = new List<(string Id, FileInfo File)>();
-        var files = directory.Exists ? directory.EnumerateFiles("*.json", SearchOption.AllDirectories) : [];
+        // The extension is matched case-insensitively on every platform, as Windows matches it.
+        var files = directory.Exists ? directory.EnumerateFiles("*.json", new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive }) : [];
         foreach (var file in files.OrderBy(f => RelativePath(directory, f), StringComparer.Ordinal))
         {
             try
