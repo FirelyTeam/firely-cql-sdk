@@ -9,7 +9,7 @@
 
 flowchart TB
 
-CodeExpression["<b>CodeExpression</b><br/><div style='text-align:left; max-width:300px; overflow-wrap:anywhere;'>Abstract base for every code-model IR node below (all 19 inherit from it directly). Carries the .NET Type the printed C# expression will have. Every child-expression slot named below is typed as this base, so any node type can nest inside any other.</div>"]
+CodeExpression["<b>CodeExpression</b><br/><div style='text-align:left; max-width:300px; overflow-wrap:anywhere;'>Abstract base for every code-model IR node below (all 20 inherit from it directly). Carries the .NET Type the printed C# expression will have. Every child-expression slot named below is typed as this base, so any node type can nest inside any other.</div>"]
 
 subgraph "Literals & Variables"
 direction TB
@@ -30,6 +30,7 @@ subgraph "Control Flow"
 direction TB
 CodeConditional["<b>CodeConditional</b><br/><div style='text-align:left; max-width:280px; overflow-wrap:anywhere;'>A two-way conditional over a Test, IfTrue and IfFalse expression, printed as a ternary a ? b : c when simple.</div>"]
 CodeIfChain["<b>CodeIfChain</b><br/><div style='text-align:left; max-width:280px; overflow-wrap:anywhere;'>A multi-way conditional over a list of (When, Then) case expressions plus an Else expression, printed as an if / else if / else statement chain.</div>"]
+CodeTypeSwitch["<b>CodeTypeSwitch</b><br/><div style='text-align:left; max-width:280px; overflow-wrap:anywhere;'>A dispatch on the runtime type of an Operand expression: the first arm whose type the operand has produces its Body, with the operand narrowed to that type, and an Otherwise expression produces the result when no arm matches. Printed as a switch expression, a conditional, or an if chain.</div>"]
 end
 
 subgraph Calls
