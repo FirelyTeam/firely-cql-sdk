@@ -63,7 +63,7 @@ Build the core SDK using the `Cql-Sdk.slnf` solution filter (recommended):
 dotnet build Cql-Sdk.slnf
 ```
 
-To also build the examples and the benchmarks, use `Cql-Sdk-Demos-Examples.slnf`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
+To build the examples or the benchmarks, build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
 
 ## Invoking CQL — The Recommended Approach
 

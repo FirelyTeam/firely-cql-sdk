@@ -8,7 +8,6 @@ The repository contains the following solution files:
 
 1. **Cql-Sdk-All.slnx** - Complete solution including all projects (requires submodule access)
 2. **Cql-Sdk.slnf** - Solution filter for core SDK projects (recommended for building)
-3. **Cql-Sdk-Demos-Examples.slnf** - Solution filter including SDK, benchmarks, and examples
 
 ## All Projects by Solution
 
@@ -30,10 +29,9 @@ The repository contains the following solution files:
 | | Elm | Cql/Elm/Elm.csproj | net10.0 | Library |
 | | Iso8601 | Cql/Iso8601/Iso8601.csproj | net10.0 | Library |
 | | PackagerCLI | Cql/PackagerCLI/PackagerCLI.csproj | net10.0 | Executable |
-| **Cql-Sdk-Demos-Examples.slnf** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
+| **Cql-Sdk-All.slnx** | *(includes all Cql-Sdk.slnf projects above, plus:)* | | | |
 | | Benchmarks | Cql/Benchmarks/Benchmarks.csproj | net10.0 | Executable |
 | | CqlSdkExamples | Examples/CqlSdkExamples/CqlSdkExamples.csproj | net10.0 | Executable |
-| **Cql-Sdk-All.slnx** | *(includes all above projects, plus:)* | | | |
 | | Hedis.GoldenTests | submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj | net10.0 | Test |
 | **Tools** (not in solution filters) | XsdToCSharpConverter | tools/XsdToCSharpConverter/XsdToCSharpConverter.csproj | net10.0 | Executable |
 | | XsdToCSharpConverterTests | tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj | net10.0 | Test |
@@ -56,7 +54,7 @@ The following projects target .NET 10 only:
 ## Build Recommendations
 
 1. **For SDK development**: Use `Cql-Sdk.slnf` - includes core SDK projects only
-2. **For the examples and benchmarks**: Use `Cql-Sdk-Demos-Examples.slnf` - includes SDK + benchmarks + examples
+2. **For the examples or the benchmarks**: build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`; it builds the SDK projects it references
 3. **Complete build**: Use `Cql-Sdk-All.slnx` (requires submodule access)
 
 ## Notes
