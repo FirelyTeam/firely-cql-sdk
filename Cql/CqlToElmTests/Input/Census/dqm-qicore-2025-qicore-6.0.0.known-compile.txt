@@ -2,5 +2,6 @@
 # with models QICore600, USCore610.
 # Checked by TranslatorCensusTest: a listed library that no longer compiles fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+AlaraCommonFunctions-1.10.000
 FHIRHelpers-4.4.000
 NHSNHelpers-0.1.000

@@ -6,6 +6,5 @@ DocumentationofCurrentMedicationsFHIR-0.2.000
 FHIRHelpers-4.3.000
 MultipleResourcesExample-0.0.1
 ParametersExample-0.0.1
-QICoreCommon-2.0.000
 Status-1.6.000
 SupplementalDataElements-3.4.000

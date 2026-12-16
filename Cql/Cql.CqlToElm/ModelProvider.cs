@@ -400,23 +400,22 @@ namespace Hl7.Cql.CqlToElm
 
 
         /// <summary>
-        /// Return the default profile URI for the type specified by <paramref name="type"/>, if any.
+        /// The profile a retrieve of <paramref name="type"/> names as its template: the <c>identifier</c> the model gives the
+        /// type, or null when it gives none.
         /// </summary>
-        /// <remarks>Not all models will have a "default" / unconstrained profile, so this function
-        /// may return null.</remarks>
-        internal static string? GetDefaultProfileUriForType(this IModelProvider provider, Elm.NamedTypeSpecifier type)
+        internal static string? GetTemplateId(this IModelProvider provider, Elm.NamedTypeSpecifier type)
         {
-            var (model, typeInfo) = provider.FindTypeInfoByNamedType(type);
-
-            // this lookup isn't even necessary, but it's what we would do in a "real" implementation, if it ever exists.
-            if (model!.url == "http://hl7.org/fhir")
-            {
-                var name = typeInfo!.GetNameFromTypeInfo();
-                return $"http://hl7.org/fhir/StructureDefinition/{name}";
-            }
-            else
-                return null;
+            var (_, typeInfo) = provider.FindTypeInfoByNamedType(type);
+            return typeInfo is ClassInfo { identifier: { Length: > 0 } identifier } ? identifier : null;
         }
+
+        /// <summary>
+        /// Whether <paramref name="type"/> is a class the model declares not retrievable, so that a retrieve cannot name
+        /// it. A type that is not a class, such as the <c>Any</c> a type that could not be resolved falls back to, is
+        /// reported where it is resolved.
+        /// </summary>
+        internal static bool IsUnretrievableClass(this IModelProvider provider, Elm.NamedTypeSpecifier type) =>
+            provider.FindTypeInfoByNamedType(type).Type is ClassInfo { retrievable: false };
 
         /// <summary>
         /// The primary code path the model declares for <paramref name="type"/>, or null when it
