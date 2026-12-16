@@ -66,11 +66,12 @@ end
 %% Only the relationships that name a SPECIFIC concrete type are drawn as edges -- every
 %% child-expression slot named in the descriptions above is generically typed CodeExpression
 %% (any node type may appear there), so drawing all of those would just be ~30 identical edges
-%% converging on one box. These three are the exceptions: a real constructor-level constraint
+%% converging on one box. These four are the exceptions: a real constructor-level constraint
 %% on which concrete type may appear.
 CodeLambda -.->|Parameters| CodeLocal
 CodeMemberInit -.->|New| CodeNew
 CodeDefinitionCall -.->|"Arguments[0]"| CodeContextParameter
+CodeTypeSwitch -.->|"Arms[].Narrowed"| CodeLocal
 
 %% Invisible layout-only links: with almost no real edges between categories, ELK has nothing
 %% to infer a top-to-bottom order from and packs the subgraphs into a wide row instead. These

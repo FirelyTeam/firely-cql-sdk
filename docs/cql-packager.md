@@ -45,7 +45,7 @@ Install globally from NuGet:
 dotnet tool install Hl7.Cql.Packager --global
 ```
 
-Add `--prerelease` to install the newest pre-release build instead of the newest stable release.
+Add `--prerelease` to also consider pre-release versions.
 
 Verify the installation:
 

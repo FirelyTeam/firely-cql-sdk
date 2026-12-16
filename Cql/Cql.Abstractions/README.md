@@ -45,9 +45,9 @@ Place the struct in the `Errors/` folder of the area that throws it, with namesp
 using Hl7.Cql.Exceptions;
 
 // ✅ Correct — struct holds metadata; GetMessage() constructs the string lazily
-public readonly record struct CqlUnsupportedTemporalUnitError : ICqlArithmeticError
+public readonly record struct CqlExampleUnitError : ICqlArithmeticError
 {
-    internal CqlUnsupportedTemporalUnitError(string unit, string type)
+    internal CqlExampleUnitError(string unit, string type)
     {
         Unit = unit;
         Type = type;
@@ -71,22 +71,23 @@ public readonly record struct CqlPrebuiltMessageError : ICqlEvaluationError
 }
 ```
 
-The SDK's own [`CqlUnsupportedTemporalUnitError`](Primitives/Errors/Errors.cs) follows the correct pattern.
+The SDK's own [`CqlUnsupportedTemporalUnitError`](Primitives/Errors/Errors.cs) is an example of the same pattern.
 
 > **Note:** When all metadata is fully encoded in the type name (e.g. `CqlUcumYearArithmeticError` always refers to unit `"a"`), a parameterless struct is acceptable. The rule is: never pass a pre-formatted message string — all variable information must be in typed properties.
 
 ### Throwing and catching
 
 ```csharp
+using System;
 using Hl7.Cql.Exceptions;
 
 try
 {
     // Throwing:
-    throw new CqlUnsupportedTemporalUnitError("a", "Date").ToException();
+    throw new CqlExampleUnitError("a", "Date").ToException();
 }
 // Catching a specific error type:
-catch (CqlException<CqlUnsupportedTemporalUnitError> ex)
+catch (CqlException<CqlExampleUnitError> ex)
 {
     string unit = ex.Error.Unit;              // structured metadata
     string msg  = ex.Error.GetMessage();      // human-readable string, built on demand
@@ -100,6 +101,21 @@ catch (CqlException ex) when (ex.Error is ICqlEvaluationError)
 catch (Exception ex)
 {
     var frames = ex.GetCqlEvaluationFrames();
+}
+
+public readonly record struct CqlExampleUnitError : ICqlArithmeticError
+{
+    internal CqlExampleUnitError(string unit, string type)
+    {
+        Unit = unit;
+        Type = type;
+    }
+
+    public string Unit { get; }
+    public string Type { get; }
+
+    public string GetMessage() =>
+        $"The quantity unit '{Unit}' is not supported in {Type} arithmetic.";
 }
 ```
 

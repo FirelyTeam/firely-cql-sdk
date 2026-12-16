@@ -149,11 +149,9 @@ internal partial class CSharpEmitter
                     return LinearizeTypeSwitch(typeSwitch, tailPosition);
 
                 // Pass-through composites: printed inline over their (spine-linearized)
-                // children instead of being hoisted into a local. This mirrors the old
-                // SimplifyExpressionsVisitor's dispatch exactly — Constant/Parameter/New/
-                // Member/ElmAs/Default passed straight through, Convert/TypeAs/Throw unaries
-                // and Equal/NotEqual/Coalesce binaries were not simplified — balancing
-                // unnecessary hoisting against per-line readability.
+                // children instead of being hoisted into a local. Constants, parameters, New,
+                // member access, casts, Throw, and Equal/NotEqual/Coalesce binaries stay inline,
+                // balancing unnecessary hoisting against per-line readability.
                 case CodeProperty { NullConditional: false }
                     or CodeCast
                     or CodeNew
@@ -175,10 +173,11 @@ internal partial class CSharpEmitter
             }
         }
 
-        /// <summary>Prints <paramref name="node"/> shallowly twice over the same linearized
-        /// children: once with replacement codes (the real output) and once with
-        /// pre-replacement key codes (for dedup decisions). Children are linearized exactly
-        /// once via the memo.</summary>
+        /// <summary>Prints <paramref name="node"/> shallowly over its linearized children,
+        /// once with each child's <see cref="Atom.Code"/> (the real output) and once with its
+        /// <see cref="Atom.KeyCode"/> (for dedup decisions); every atom's key code equals its
+        /// code, so the two strings are identical. Children are linearized exactly once via
+        /// the memo.</summary>
         private (string printed, string keyPrinted) PrintBoth(CodeExpression node)
         {
             Dictionary<CodeExpression, Atom> memo = new(ReferenceEqualityComparer.Instance);

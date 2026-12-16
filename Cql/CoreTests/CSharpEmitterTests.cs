@@ -144,9 +144,8 @@ public class CSharpEmitterTests
     {
         // Two separately-constructed, but structurally identical, CodeInvoke nodes: the emitter
         // dedups on printed code + type, so only one "Math.Abs(-5)" local is introduced even
-        // though it is referenced twice, and the naming sequence stays contiguous (the old
-        // pipeline burned a letter per removed duplicate, a deduper artifact dropped in the
-        // post-migration cleanup); arrays also print as multi-line collection expressions
+        // though it is referenced twice, and the naming sequence stays contiguous (a removed
+        // duplicate consumes no name); arrays also print as multi-line collection expressions
         // (see ObjectCreation_NewArrayAndNewArrayBounds).
         var call1 = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int)));
         var call2 = new CodeInvoke(null, MathAbsInt, new CodeConstant(-5, typeof(int)));
@@ -166,9 +165,8 @@ public class CSharpEmitterTests
         // Casts are pass-through, so the function body returns the cast inline; the
         // function's own generated name comes first in the a_, b_, ... sequence. The body
         // linearizes without hoisting any statement, so the local function prints expression-
-        // bodied ("=> expr;", no surrounding blank lines) — the old writer's
-        // BuildLambdaOperator/BuildBlockExpression rule, keyed on the body actually being a
-        // multi-statement block (see HoistLocalFunction in CSharpEmitter.Scope.cs).
+        // bodied ("=> expr;", no surrounding blank lines); only a multi-statement body prints
+        // as a block (see HoistLocalFunction in CSharpEmitter.Scope.cs).
         var innerLambda = new CodeLambda([p], new CodeCast(p, typeof(int?), CodeCastKind.Cast));
         var call = new CodeInvoke(null, applyFunc, innerLambda, new CodeConstant(5, typeof(int)));
         var lambda = new CodeLambda([], call);
@@ -962,9 +960,7 @@ public class CSharpEmitterTests
     {
         // Casts to object never print: the conversion is always implicit in C# (an implicit
         // reference conversion for reference types, boxing for value types), so the cast token
-        // is pure noise. (The old pipeline let a subset survive — ELM "as"-operator casts over
-        // reference-typed operands — purely because of a visitor-ordering accident; that quirk
-        // was dropped in the post-migration cleanup.)
+        // is pure noise, including ELM "as"-operator casts over reference-typed operands.
         var s = new CodeLocal(typeof(string), "s");
         Assert.AreEqual(
             "{\n    return s;\n}",
@@ -1574,7 +1570,7 @@ public class CSharpEmitterTests
     public void ObjectCreation_NewArrayAndNewArrayBounds()
     {
         // Arrays print as multi-line collection expressions with trailing commas, matching
-        // the old writer's array format (see CSharpEmitter.Print.cs PrintNewArray).
+        // the array format of PrintNewArray (see CSharpEmitter.Print.cs).
         var newArray = new CodeNewArray(typeof(int), new CodeConstant(1, typeof(int)), new CodeConstant(2, typeof(int)));
         Assert.AreEqual(
             "{\n    int[] a_ = [\n        1,\n        2,\n    ];\n    return a_;\n}",
@@ -1714,14 +1710,10 @@ public class CSharpEmitterTests
     [TestMethod]
     public void NameHints_HonoredVerbatim_KeywordsFallBackToGeneratedNames()
     {
-        // Hints print VERBATIM, duplicates included — the old pipeline never renamed lambda
-        // parameters (RenameVariablesVisitor only named unnamed block variables; the writer
-        // printed p.Name as-is), so a repeated alias prints repeated (the pre-existing #1343
-        // shape) and a nested lambda's alias shadows an ancestor's verbatim (HEDIS
-        // PCR_Details' "stay"). Test updated when an earlier, stricter lineage-reservation
-        // rule was removed for byte parity — see AllocateName in CSharpEmitter.Scope.cs.
-        // The keyword fallback is a deliberate deviation from old (old printed an @-escaped
-        // declaration but unescaped references, i.e. non-compiling; ledger note).
+        // Hints print VERBATIM, duplicates included: lambda parameters are never renamed, so a
+        // repeated alias prints repeated and a nested lambda's alias shadows an ancestor's
+        // verbatim (see AllocateName in CSharpEmitter.Scope.cs). A hint that is a C# keyword
+        // falls back to a generated name.
         var keyword = new CodeLocal(typeof(int), "class");
         var x1 = new CodeLocal(typeof(int), "x");
         var x2 = new CodeLocal(typeof(int), "x");
@@ -1741,9 +1733,9 @@ public class CSharpEmitterTests
     public void NameHints_NestedLambdaReusesAncestorHintVerbatim()
     {
         // A nested lambda whose parameter carries the SAME CQL alias as an enclosing lambda's
-        // parameter prints it verbatim, shadowing the ancestor — the old pipeline never
-        // renamed parameters, so HEDIS PCR_Details' Select over "stay" tuples inside a
-        // "stay" lambda prints both as "stay". (See AllocateName in CSharpEmitter.Scope.cs.)
+        // parameter prints it verbatim, shadowing the ancestor, so a Select over "stay" tuples
+        // inside a "stay" lambda prints both as "stay". (See AllocateName in
+        // CSharpEmitter.Scope.cs.)
         var applyFunc = ReflectionUtility.MethodOf(() => CSharpEmitterTestHelpers.ApplyFunc(default!, default));
         var outer = new CodeLocal(typeof(int), "stay");
         var inner = new CodeLocal(typeof(int), "stay");
@@ -1764,7 +1756,7 @@ public class CSharpEmitterTests
     public void Constant_BoxedDefaultStructValue_PrintsDefault()
     {
         // default(DateTime) has no C# literal; boxed default struct values print as
-        // "default", exactly like the previous pipeline's IsObjectNullOrDefault handling.
+        // "default".
         var constant = new CodeConstant(default(DateTime), typeof(object));
 
         Assert.AreEqual(

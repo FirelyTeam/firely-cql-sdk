@@ -23,6 +23,7 @@ This package is primarily used by `Hl7.Cql.CodeGeneration.NET` and the tools bui
 - **Hl7.Cql.Runtime**: Runtime execution components
 - **Hl7.Cql.Elm**: ELM model definitions
 - **Microsoft.Extensions.Logging.Abstractions**: Logging framework support
+- **Microsoft.Extensions.Logging.Debug**: Debug-output logging provider
 
 ## Further Reading
 

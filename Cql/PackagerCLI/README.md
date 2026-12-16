@@ -26,7 +26,7 @@ Install the packager tool globally using the following command:
 dotnet tool install Hl7.Cql.Packager --global
 ```
 
-Add `--prerelease` to install the newest pre-release build instead of the newest stable release.
+Add `--prerelease` to also consider pre-release versions.
 
 ## Usage
 
@@ -225,8 +225,7 @@ to generate ELM files, and then use the `elm` command from this packager to proc
 If you do use the `cql` command and encounter issues with the CQL to ELM conversion, 
 please log them in the [Firely CQL SDK issue tracker](https://github.com/FirelyTeam/firely-cql-sdk/issues).
 
-The version of the Java Tooling that is used to generate the ELM files must be compatible with the version of the CQL Packager you are using.
-The Java tooling version is configured in `tools/CqlTooling/Java-Dependencies-Vars.ps1` and should be kept in sync with the version referenced in this file's source code.
+The version of the Java Tooling that is used to generate the ELM files is configured in `tools/CqlTooling/pom.xml` (the `cql.version` property), and mirrored in `tools/CqlTooling/Java-Dependencies-Vars.ps1` and `Java-Dependencies-Vars.sh`.
 For more information, see the Disclaimer section in the help documentation when running `cql-package --help`.
 
 

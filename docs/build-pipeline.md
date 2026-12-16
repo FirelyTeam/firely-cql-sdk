@@ -57,7 +57,7 @@ The scripts prompt for what the command line leaves out: for the configuration u
 # The script asks which code generation stages to run; answer 1 (None).
 ./build.sh --framework net10.0 --configuration Debug
 
-# The same without a prompt
+# Build the core SDK only (Cql-Sdk.slnf), without the script's prompt
 dotnet build Cql-Sdk.slnf
 
 # Regenerate ELM from CQL (requires Java + Maven), then build

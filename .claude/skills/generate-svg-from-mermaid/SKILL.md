@@ -6,9 +6,8 @@ description: Add, edit, or regenerate a Mermaid diagram embedded in a markdown d
 # Generate SVG from Mermaid
 
 GitHub's inline Mermaid renderer does not reliably support every feature used in this repo's
-diagrams — `classDiagram` `namespace` blocks, multi-target `style` directives, custom
-`<<stereotype>>` annotations, and (for `flowchart`) HTML node labels (`<b>`/`<br/>`/`<div>`, used
-for the title+description card style below) can silently fail to render, since GitHub's renderer
+diagrams — `subgraph` grouping, per-node `style` directives, and HTML node labels (`<b>`/`<br/>`/`<div>`, used
+for the title+description card style below) — can silently fail to render, since GitHub's renderer
 runs with a stricter security policy than a local `mermaid-cli` render does. Diagrams are therefore
 authored as standalone `.mmd` source files and rendered ahead of time to `.svg` via
 [tools/mermaid/export-mermaid-svg.ps1](../../../tools/mermaid/export-mermaid-svg.ps1) /

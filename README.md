@@ -37,8 +37,6 @@ Pre-release packages keep standard SemVer 2.0 suffixes — `2.15.0-alpha.1`, `-b
 
 Full rules, including where this deviates from EffVer as published: [docs/versioning.md](docs/versioning.md).
 
-The `1.x` line only ever had release candidates and never a final release; new work targets `2.x`.
-
 ## Getting Started
 
 - Read the [Getting Started guide](docs/getting-started.md) included in the repository.

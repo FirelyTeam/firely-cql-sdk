@@ -105,9 +105,6 @@ All test project specifications are centralized in `variables.yml`:
 **HEDIS Golden Tests** (own parallel job):
 - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj` - compiles the Java ELM of the HEDIS corpus to C# and assemblies
 
-**Excluded Tests** (not run in pipeline):
-- `tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj` - Internal tool tests
-
 ### Pipeline Integration
 
 The `Build` and `Test` stages in `azure-pipelines.yml` use the template with parameters from `variables.yml`:
