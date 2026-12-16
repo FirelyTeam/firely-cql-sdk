@@ -411,7 +411,6 @@ VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/results/*.json
 *.bak
 *.dat
 
-
 #remove global.json files made for testing dotnet sdk updates; the root one pins the SDK and is tracked
 global.json
 !/global.json
