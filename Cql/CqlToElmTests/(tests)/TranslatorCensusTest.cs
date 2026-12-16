@@ -161,7 +161,7 @@ public class TranslatorCensusTest
         var repositoryRoot = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining(RepositoryRootMarker)
                              ?? throw new InvalidOperationException($"Could not find a parent directory of '{AppContext.BaseDirectory}' containing '{RepositoryRootMarker}'.");
         var corpusDirectory = new DirectoryInfo(Path.Combine(repositoryRoot.FullName, corpus.RelativeDirectory));
-        var cqlFileCount = corpusDirectory.Exists ? CqlFiles(corpusDirectory).Count() : 0;
+        var cqlFileCount = CqlFiles(corpusDirectory).Count;
 
         if (cqlFileCount == 0)
         {
@@ -385,13 +385,61 @@ public class TranslatorCensusTest
 
             var results = Translate(directory, []);
 
-            Assert.AreEqual(CqlFiles(directory).Count(), results.Count);
+            Assert.AreEqual(CqlFiles(directory).Count, results.Count);
             var byId = results.ToDictionary(r => r.Id, StringComparer.Ordinal);
             Assert.AreEqual(Outcome.Clean, byId["Valid-1.0.0"].Outcome);
             Assert.AreEqual(Outcome.Crash, byId["b-duplicate.cql"].Outcome);
             StringAssert.Contains(byId["b-duplicate.cql"].Details.Single(), "duplicate library identifier");
             Assert.AreEqual(Outcome.Crash, byId["c-malformed.cql"].Outcome);
             StringAssert.StartsWith(byId["c-malformed.cql"].Details.Single(), "load failed:");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// A CQL file is found whatever the case of its extension, and in a hidden directory, on every platform.
+    /// </summary>
+    [TestMethod]
+    public void TranslatorCensusFindsCqlFilesWhateverTheCaseOfTheirExtension()
+    {
+        var directory = Directory.CreateTempSubdirectory("TranslatorCensus-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "Upper.CQL"), "library Upper version '1.0.0'\n\ndefine X: 1\n");
+            Directory.CreateDirectory(Path.Combine(directory.FullName, ".hidden"));
+            File.WriteAllText(Path.Combine(directory.FullName, ".hidden", "Hidden.cql"), "library Hidden version '1.0.0'\n\ndefine X: 1\n");
+
+            Translate(directory, []).Select(r => r.Id).Should().Equal("Hidden-1.0.0", "Upper-1.0.0");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Of two CQL files that declare one library, the first by its path with <c>/</c> is translated and the other is
+    /// the duplicate. <c>a/b.cql</c> comes before <c>a1.cql</c> because <c>/</c> sorts before <c>1</c>; by the full
+    /// path with <c>\</c> it would come after, so this fails on Windows if the order depends on the separator.
+    /// </summary>
+    [TestMethod]
+    public void TranslatorCensusResolvesDuplicateLibrariesByTheirPathWithSlashes()
+    {
+        var directory = Directory.CreateTempSubdirectory("TranslatorCensus-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory.FullName, "a"));
+            File.WriteAllText(Path.Combine(directory.FullName, "a", "b.cql"), "library Same version '1.0.0'\n\ndefine X: 1\n");
+            File.WriteAllText(Path.Combine(directory.FullName, "a1.cql"), "library Same version '1.0.0'\n\ndefine Y: 2\n");
+
+            var byId = Translate(directory, []).ToDictionary(r => r.Id, StringComparer.Ordinal);
+
+            byId.Keys.Should().BeEquivalentTo("Same-1.0.0", "a1.cql");
+            byId["Same-1.0.0"].Outcome.Should().Be(Outcome.Clean);
+            byId["a1.cql"].Details.Should().ContainSingle().Which.Should().Contain("already declared in 'a/b.cql'");
         }
         finally
         {
@@ -606,10 +654,26 @@ public class TranslatorCensusTest
     }
 
     /// <summary>
-    /// The CQL files of a corpus directory, including its subdirectories.
+    /// The CQL files of a corpus directory (see <see cref="FilesWithExtension"/>).
     /// </summary>
-    private static IEnumerable<FileInfo> CqlFiles(DirectoryInfo directory) =>
-        directory.EnumerateFiles("*.cql", SearchOption.AllDirectories);
+    private static IReadOnlyList<FileInfo> CqlFiles(DirectoryInfo directory) => FilesWithExtension(directory, "cql");
+
+    /// <summary>
+    /// The files of a directory and its subdirectories with the given extension, the same on every platform: the
+    /// extension is matched case-insensitively, as Windows matches it; hidden files are included; a directory that
+    /// cannot be read throws, so that no file is left out unseen. They are ordered by <see cref="RelativePath"/>, which
+    /// does not depend on the path separator. A missing directory has none.
+    /// </summary>
+    private static IReadOnlyList<FileInfo> FilesWithExtension(DirectoryInfo directory, string extension)
+    {
+        if (!directory.Exists)
+            return [];
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = 0, IgnoreInaccessible = false,
+        };
+        return directory.EnumerateFiles($"*.{extension}", options).OrderBy(f => RelativePath(directory, f), StringComparer.Ordinal).ToList();
+    }
 
     /// <summary>
     /// Translates each library in the directory individually, so one exception cannot hide the others.
@@ -667,7 +731,8 @@ public class TranslatorCensusTest
     /// <summary>
     /// Parses the library declaration of every CQL file in the directory. A file that cannot be parsed, or that
     /// declares an identifier an earlier file already declared, becomes a <see cref="Outcome.Crash"/> result keyed
-    /// by its path relative to the directory, so it is counted instead of being dropped.
+    /// by its path relative to the directory, so it is counted instead of being dropped. Files are taken in the order
+    /// of <see cref="CqlFiles"/>, so the same file is translated, and the same one is the duplicate, on every platform.
     /// </summary>
     private static (List<CqlLibraryString> Libraries, List<LibraryResult> LoadFailures) LoadLibraries(DirectoryInfo directory)
     {
@@ -675,7 +740,7 @@ public class TranslatorCensusTest
         var loadFailures = new List<LibraryResult>();
         var loadedFrom = new Dictionary<CqlVersionedLibraryIdentifier, string>();
 
-        foreach (var file in CqlFiles(directory).OrderBy(f => f.FullName, StringComparer.Ordinal))
+        foreach (var file in CqlFiles(directory))
         {
             var relativePath = RelativePath(directory, file);
             CqlLibraryString library;
@@ -1046,14 +1111,7 @@ public class TranslatorCensusTest
     {
         var problems = new List<string>();
         var declared = new List<(string Id, FileInfo File)>();
-        // The extension is matched case-insensitively on every platform, as Windows matches it. Hidden files are
-        // included, and a directory that cannot be read throws, so that no file is left out without a problem.
-        var options = new EnumerationOptions
-        {
-            RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = 0, IgnoreInaccessible = false,
-        };
-        var files = directory.Exists ? directory.EnumerateFiles("*.json", options) : [];
-        foreach (var file in files.OrderBy(f => RelativePath(directory, f), StringComparer.Ordinal))
+        foreach (var file in FilesWithExtension(directory, "json"))
         {
             try
             {
