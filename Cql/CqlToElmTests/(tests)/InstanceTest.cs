@@ -63,5 +63,66 @@ namespace Hl7.Cql.CqlToElm.Test
             instance.element[0].value.resultTypeSpecifier.Should().Be(
                 new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}ClaimResponse.Item.Adjudication").ToNamedType().ToListType());
         }
+
+        [TestMethod]
+        public void Instance_Element_Set_To_A_List_Of_A_Type_Declared_Through_A_Nested_Specifier()
+        {
+            // Parameters.Parameter.part is a list whose element type is a nested NamedTypeSpecifier.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NestedPart version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define "P": FHIR.Parameters.Parameter { name: FHIR.string { value: 'x' }, part: { FHIR.Parameters.Parameter { name: FHIR.string { value: 'y' } } } }
+                """);
+
+            var instance = library.ShouldDefine<ExpressionDef>("P").expression.Should().BeOfType<Instance>().Subject;
+            instance.element.Single(e => e.name == "part").value.resultTypeSpecifier.Should().Be(
+                new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Parameters.Parameter").ToNamedType().ToListType());
+        }
+
+        [TestMethod]
+        public void Instance_Element_Declared_As_A_List_Without_An_Element_Type_Is_An_Error()
+        {
+            // A list element type specifier that names no element type and has no nested one cannot be resolved.
+            const string modelInfoXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           name="Widgets" version="1.0.0" url="urn:example:widgets" targetQualifier="widgets">
+                  <typeInfo xsi:type="ClassInfo" namespace="Widgets" name="Widget" retrievable="true" baseType="System.Any">
+                    <element name="parts">
+                      <elementTypeSpecifier xsi:type="ListTypeSpecifier"/>
+                    </element>
+                  </typeInfo>
+                </modelInfo>
+                """;
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(modelInfoXml));
+            var modelInfo = Hl7.Cql.Model.ModelInfo.LoadFromStream(stream);
+
+            var library = CreateCqlToolkit(ModelInfos: [modelInfo]).MakeLibrary("""
+                library NoElementType version '1.0.0'
+                using Widgets version '1.0.0'
+
+                define "W": Widget { parts: { 1 } }
+                """,
+                "Element parts does not have any declared type.");
+
+            library.ShouldDefine<ExpressionDef>("W").expression.Should().BeOfType<Instance>();
+        }
+
+        [TestMethod]
+        public void Instance_Element_Set_To_A_List_Of_A_Type_Declared_By_Name()
+        {
+            // Account.identifier is a list whose element type is given by the elementType attribute.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NamedListElement version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define "A": FHIR.Account { identifier: { FHIR.Identifier { value: FHIR.string { value: 'x' } } } }
+                """);
+
+            var instance = library.ShouldDefine<ExpressionDef>("A").expression.Should().BeOfType<Instance>().Subject;
+            instance.element.Single(e => e.name == "identifier").value.resultTypeSpecifier.Should().Be(
+                new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Identifier").ToNamedType().ToListType());
+        }
     }
 }

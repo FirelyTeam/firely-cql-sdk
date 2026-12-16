@@ -19,15 +19,15 @@ This is the primary package of the Firely CQL SDK that provides a comprehensive 
 
 This package includes all core CQL functionality by referencing:
 
-- **Hl7.Cql.Abstractions**: Core interfaces and abstractions
-- **Hl7.Cql.Compiler**: ELM to .NET compilation
+- **HL7.Cql.Abstractions**: Core interfaces and abstractions
+- **Hl7.Cql.Compiler**: ELM to a typed intermediate representation (IR)
 - **Hl7.Cql.Runtime**: Runtime execution engine
 - **Hl7.Cql.Model**: Model definitions and metadata
-- **Hl7.Cql.Firely**: FHIR integration layer
+- **Hl7.Cql.Fhir**: FHIR integration layer
 - **Hl7.Cql.Invocation**: High-level invocation APIs
 - **Hl7.Cql.Elm**: ELM abstractions and utilities
-- **CodeGeneration.NET**: C# code generation
-- **Iso8601**: ISO 8601 date/time support
+- **Hl7.Cql.CodeGeneration.NET**: C# code generation
+- **Hl7.Cql.Iso8601**: ISO 8601 date/time support
 
 ## Usage
 
@@ -38,6 +38,7 @@ This package provides everything needed to execute CQL in .NET applications. How
 The Invocation Toolkit provides a simplified, high-level API for working with CQL:
 
 ```csharp
+using Hl7.Cql.CqlToElm;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
@@ -66,7 +67,7 @@ var result = invoker.InvokeLibraryDefinition(
 - Automatic handling of the CQL→ELM→C#→DLL pipeline
 - Proper resource management with IDisposable pattern
 - Built-in error handling and logging support
-- Production-ready with dependency injection support
+- Dependency injection support
 
 For more examples, see the [Examples/CqlSdkExamples](../../Examples/CqlSdkExamples) directory.
 

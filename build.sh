@@ -153,7 +153,7 @@ SLN="Cql-Sdk-All.slnx"
 if [ "$ENABLE_ELM_TO_CSHARP" = "true" ]; then
     # Phase 1: build the core SDK solution (Cql-Sdk.slnf) without ElmToCSharp.
     # This ensures PackagerCLI and all its dependencies are fully compiled and
-    # at rest before any Demo/Measures project launches the packager.
+    # at rest before any project that runs the ELM tooling launches the packager.
     PHASE1_PROPERTIES=("${BASE_PROPERTIES[@]}")
     for prop in "${CODEGEN_PROPERTIES[@]}"; do
         [[ "$prop" != *"ElmToolingEnabled"* ]] && PHASE1_PROPERTIES+=("$prop")

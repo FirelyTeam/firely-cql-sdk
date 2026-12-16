@@ -308,7 +308,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 var table = LibraryBuilder.SymbolTable;
 
-
+                // The functions defined so far, as their names and operand types are written.
+                var writtenSignatures = new HashSet<string>();
 
                 // Go over the statements in order, since they can be interleaved
                 // with context statements, which become active immediately.
@@ -328,7 +329,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             {
                                 var ed = (ExpressionDef)Visit(edCtx);
                                 ed.context = activeContext?.name;
-                                return ed;
+                                return LibraryBuilder.ClaimErrors(ed);
                             });
                         if (!table.TryAdd(dd))
                             LibraryBuilder.AddError(MessagingProvider.IdentifierAlreadyInUse(dd.Name), ErrorType.semantic, edCtx.Locator());
@@ -341,21 +342,39 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var signature = fdCtx.operandDefinition()
                             .Select(Visit)
                             .Cast<OperandDef>()
+                            .Select(LibraryBuilder.ClaimErrors)
                             .ToArray();
                         var dd = new DeferredFunctionDef(access, fluent, name, signature,
                             () =>
                             {
                                 var fd = createFunctionDef(access, fluent, name, signature, fdCtx);
                                 fd.context = activeContext?.name;
-                                return fd;
+                                return LibraryBuilder.ClaimErrors(fd);
                             });
+                        var writtenSignature = $"{name}({string.Join(",", fdCtx.operandDefinition().Select(op => op.typeSpecifier().GetText()))})";
+                        var isWrittenTheSame = !writtenSignatures.Add(writtenSignature);
                         if (!table.TryAdd(dd))
                         {
                             // The name is taken either by a function with the same operand types or by a non-function.
-                            var message = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement
-                                ? MessagingProvider.FunctionRedefined(dd.Name)
-                                : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
-                            LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            var isFunction = table.TryResolveSymbol(dd.Name, out var existing) && existing is IFunctionElement;
+                            var operandErrors = signature.SelectMany(op => op.GetErrors()).ToArray();
+
+                            // The function is left out, so the errors of its operands are reported here, as the
+                            // definition carrying them is not in the library.
+                            foreach (var error in operandErrors)
+                                LibraryBuilder.AddError(error);
+
+                            // An operand type that could not be resolved falls back to Any, so a clash of a function with
+                            // such an operand says nothing about a redefinition, unless its operand types are written
+                            // the same as those of a function defined before it.
+                            var clashesOnlyThroughUnresolvedTypes = isFunction && operandErrors.Length > 0 && !isWrittenTheSame;
+                            if (!clashesOnlyThroughUnresolvedTypes)
+                            {
+                                var message = isFunction
+                                    ? MessagingProvider.FunctionRedefined(dd.Name)
+                                    : MessagingProvider.IdentifierAlreadyInUse(dd.Name);
+                                LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            }
                         }
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)
@@ -449,6 +468,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             private void add(IDefinitionElement s)
             {
+                if (s is Element element)
+                    LibraryBuilder.ClaimErrors(element);
                 if (!LibraryBuilder.CurrentScope.TryAdd(s))
                     LibraryBuilder.AddError($"Duplicate identifier {s.Name} in scope.", ErrorType.semantic, (s as Element)?.locator);
             }

@@ -1,6 +1,6 @@
 # 1. Copilot Instructions for Firely CQL SDK
 
-**Version:** 3.18.0
+**Version:** 3.19.0
 
 This file is the decision-tree entry point. Route tasks here first, then open the focused sub-document before choosing tools.
 
@@ -8,18 +8,18 @@ This file is the decision-tree entry point. Route tasks here first, then open th
 
 - [1. Copilot Instructions for Firely CQL SDK](#1-copilot-instructions-for-firely-cql-sdk)
 - [1.0. Table of Contents](#10-table-of-contents)
-- [2.0. Decision Tree / Task Taxonomy](#20-decision-tree--task-taxonomy)
-- [3.0. Quick Navigation Index](#30-quick-navigation-index)
-- [4.0. Project Context (Brief)](#40-project-context-brief)
-- [5.0. Critical Files to Keep Updated (High-Level)](#50-critical-files-to-keep-updated-high-level)
+- [1.1. Decision Tree / Task Taxonomy](#11-decision-tree--task-taxonomy)
+- [1.2. Quick Navigation Index](#12-quick-navigation-index)
+- [1.3. Project Context (Brief)](#13-project-context-brief)
+- [1.4. Critical Files to Keep Updated (High-Level)](#14-critical-files-to-keep-updated-high-level)
 
-## 2.0. Decision Tree / Task Taxonomy
+## 1.1. Decision Tree / Task Taxonomy
 
 - Start here for every task: classify request first, open matching sub-document, then execute.
 - If multiple categories apply: read all relevant sub-docs before implementation.
 
 - Task-style preferences or GitHub workflow task?
-  - Discuss-before-implementing, PR description expectations, GitHub CLI usage, issue formatting, ticket pickup, instruction maintenance, terminal behavior
+  - Discuss-before-implementing, PR description expectations, GitHub CLI usage, issue formatting, ticket pickup, branch review, instruction maintenance, terminal behavior
   - Read [01-user-workflow-preferences.md](copilot-instructions/01-user-workflow-preferences.md)
 
 - InternalsVisibleTo task?
@@ -62,7 +62,7 @@ This file is the decision-tree entry point. Route tasks here first, then open th
   - Choosing MACRO/MESO/MICRO, what forces a bump, EffVer vs the separate SemVer generator scale
   - Read [docs/versioning.md](../docs/versioning.md) — canonical, no sub-document restates it
 
-## 3.0. Quick Navigation Index
+## 1.2. Quick Navigation Index
 
 - [01-user-workflow-preferences.md](copilot-instructions/01-user-workflow-preferences.md)
 - [02-internalsvisibleto-configuration.md](copilot-instructions/02-internalsvisibleto-configuration.md)
@@ -75,7 +75,7 @@ This file is the decision-tree entry point. Route tasks here first, then open th
 - [09-nullological-operators-design-pattern.md](copilot-instructions/09-nullological-operators-design-pattern.md)
 - [10-cql-evaluation-exceptions.md](copilot-instructions/10-cql-evaluation-exceptions.md)
 
-## 4.0. Project Context (Brief)
+## 1.3. Project Context (Brief)
 
 - Firely CQL SDK provides CQL parsing, compilation, runtime evaluation, invocation, and packaging support.
 - Primary technologies:
@@ -84,11 +84,11 @@ This file is the decision-tree entry point. Route tasks here first, then open th
   - Cross-platform PowerShell and Bash build workflows
 - Core folders:
   - Cql for core SDK projects and tests
-  - Examples for public and preview samples
+  - Examples for the public samples
   - docs for product and development documentation
   - spec for authoritative condensed CQL specification and conformance materials
 
-## 5.0. Critical Files to Keep Updated (High-Level)
+## 1.4. Critical Files to Keep Updated (High-Level)
 
 - Always keep these areas synchronized with behavior changes:
   - Root and project README files

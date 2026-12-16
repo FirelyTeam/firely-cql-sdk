@@ -72,6 +72,293 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Errors_Name_The_Library_They_Are_Found_In()
+        {
+            var included = CqlLibraryString.Parse("""
+                library Inc version '1.0.0'
+
+                define function F(x Integer): x + 'a'
+                """);
+            var including = CqlLibraryString.Parse("""
+                library Lib1 version '2.0.0'
+
+                include Inc version '1.0.0'
+                include Missing version '1.0.0'
+
+                define X: Inc.F('a')
+                define Y: 1 + 'a'
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([included, including]).TranslateToElm().ArtifactsById;
+
+            var includedErrors = artifacts[included].ResultElmLibrary!.GetErrors();
+            includedErrors.Should().NotBeEmpty().And.AllSatisfy(e =>
+            {
+                e.libraryId.Should().Be("Inc");
+                e.libraryVersion.Should().Be("1.0.0");
+                e.librarySystem.Should().BeNull();
+            });
+
+            // The errors about the include that cannot be found and the call into the other library belong here too.
+            var includingErrors = artifacts[including].ResultElmLibrary!.GetErrors();
+            includingErrors.Should().HaveCountGreaterThanOrEqualTo(3).And.AllSatisfy(e =>
+            {
+                e.libraryId.Should().Be("Lib1");
+                e.libraryVersion.Should().Be("2.0.0");
+                e.errorSeveritySpecified.Should().BeTrue();
+            });
+        }
+
+        [TestMethod]
+        public void An_Error_Reached_Through_Two_Includes_Names_The_Library_It_Is_In()
+        {
+            // A is translated first, and reaches C's error through B's definition.
+            var a = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include B version '1.0.0'
+                define X: B.Q
+                """);
+            var b = CqlLibraryString.Parse("""
+                library B version '1.0.0'
+                include C version '1.0.0'
+                define Q: C.P
+                """);
+            var c = CqlLibraryString.Parse("""
+                library C version '1.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([a, b, c]).TranslateToElm().ArtifactsById;
+
+            var typeError = artifacts[c].ResultElmLibrary!.GetErrors().Single(e => e.message == "A named type is required in this context.");
+            typeError.libraryId.Should().Be("C");
+            artifacts[a].ResultElmLibrary!.GetErrors().Should().Contain(typeError);
+            artifacts[b].ResultElmLibrary!.GetErrors().Should().Contain(typeError);
+        }
+
+        [TestMethod]
+        public void Errors_Of_An_Elm_Reference_Library_Name_That_Library_And_Keep_Their_Positions()
+        {
+            // The ELM of a reference library is the caller's; its errors are named after it, but not positioned here.
+            var type = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Integer") }
+                .AddError("An error in the reference library.");
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", system = "Ns", version = "1.0.0" },
+                statements = [new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = type }],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Ns.Z version '1.0.0'
+                define X: Z.P
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            error.message.Should().Be("An error in the reference library.");
+            (error.libraryId, error.librarySystem, error.libraryVersion).Should().Be(("Z", "Ns", "1.0.0"));
+            error.HasPosition().Should().BeFalse();
+        }
+
+        [TestMethod]
+        public void Errors_Of_An_Elm_Reference_Library_That_Cannot_Be_Referenced_Are_Left_As_They_Are()
+        {
+            // Two definitions named P make the library impossible to reference, so its ELM is not changed.
+            var type = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Integer") }
+                .AddError("An error in the reference library.");
+            var error = type.annotation.OfType<CqlToElmError>().Single();
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                statements =
+                [
+                    new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = type },
+                    new ExpressionDef { name = "P", accessLevel = AccessModifier.Public, resultTypeSpecifier = SystemTypes.IntegerType },
+                ],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '1.0.0'
+                define X: Z.P
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            library.GetErrors().Should().NotContain(error)
+                   .And.ContainSingle(e => e.message.Contains("Z") && e.message.Contains("'P'"));
+            error.libraryId.Should().BeNull();
+        }
+
+        [TestMethod]
+        public void An_Error_On_A_Choice_Alternative_Of_Another_Library_Does_Not_Hide_Its_Members()
+        {
+            // The error on the Quantity alternative is the reference library's: navigating into the choice still
+            // finds Quantity.value, and the error keeps the position the ELM gives it, which is none.
+            var quantity = new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName($"{{{SystemUri}}}Quantity") }
+                .AddError("An error in the reference library.");
+            var error = quantity.annotation.OfType<CqlToElmError>().Single();
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                statements = [new ExpressionDef
+                {
+                    name = "P",
+                    accessLevel = AccessModifier.Public,
+                    resultTypeSpecifier = new ChoiceTypeSpecifier(quantity, SystemTypes.IntegerType),
+                }],
+            };
+            var source = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '1.0.0'
+                define X: Z.P.value
+                """);
+
+            var library = CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                                            .TranslateToElm().ArtifactsById[source].ResultElmLibrary!;
+
+            library.statements.Single(s => s.name == "X").resultTypeSpecifier.Should().Be(SystemTypes.DecimalType);
+            error.libraryId.Should().Be("Z");
+            error.HasPosition().Should().BeFalse();
+        }
+
+        [DataTestMethod]
+        [DataRow("A")]  // translated before Ns.Z
+        [DataRow("Zz")] // translated after Ns.Z
+        public void Errors_Of_An_Included_Library_With_A_Namespace_Name_That_Library_Whichever_Is_Built_First(string includer)
+        {
+            var including = CqlLibraryString.Parse($"""
+                library {includer} version '1.0.0'
+                include Ns.Z version '2.0.0'
+                define X: Z.P
+                """);
+            var included = CqlLibraryString.Parse("""
+                library Ns.Z version '2.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                define Q: 1 + 'a'
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([including, included]).TranslateToElm().ArtifactsById;
+
+            var includedLibrary = artifacts[included].ResultElmLibrary!;
+            var includedErrors = includedLibrary.GetErrors();
+            includedErrors.Should().HaveCount(3).And.AllSatisfy(e =>
+            {
+                (e.libraryId, e.librarySystem, e.libraryVersion).Should().Be(("Z", "Ns", "2.0.0"));
+                e.HasPosition().Should().BeTrue();
+            });
+
+            // The including library reaches Z's type error, which still names Z.
+            var typeError = includedErrors.Single(e => e.message == "A named type is required in this context.");
+            artifacts[including].ResultElmLibrary!.GetErrors().Should().ContainSingle().Which.Should().BeSameAs(typeError);
+        }
+
+        [TestMethod]
+        public void An_Error_Reached_Through_A_Diamond_Of_Includes_Names_The_Library_It_Is_In()
+        {
+            var a = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include B version '1.0.0'
+                include C version '1.0.0'
+                define X: B.Q
+                define Y: C.R
+                """);
+            var b = CqlLibraryString.Parse("""
+                library B version '1.0.0'
+                include D version '1.0.0'
+                define Q: D.P
+                """);
+            var c = CqlLibraryString.Parse("""
+                library C version '1.0.0'
+                include D version '1.0.0'
+                define R: D.P
+                """);
+            var d = CqlLibraryString.Parse("""
+                library D version '1.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([a, b, c, d]).TranslateToElm().ArtifactsById;
+
+            var typeError = artifacts[d].ResultElmLibrary!.GetErrors().Single(e => e.message == "A named type is required in this context.");
+            (typeError.libraryId, typeError.startLine, typeError.startChar).Should().Be(("D", 3, 19));
+            foreach (var library in new[] { a, b, c })
+                artifacts[library].ResultElmLibrary!.GetErrors().Should().ContainSingle().Which.Should().BeSameAs(typeError);
+        }
+
+        [TestMethod]
+        public void Errors_Of_An_Included_Library_That_Is_Never_Built_Keep_That_Library_And_Its_Positions()
+        {
+            // Only the including library is converted, so the included library is visited but never built.
+            var toolkit = CreateCqlToolkit().AddCqlLibraries([CqlLibraryString.Parse("""
+                library Z version '2.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                """)]);
+
+            var library = toolkit.GetCqlToElmConverter().ConvertLibrary("""
+                library A version '1.0.0'
+                include Z version '2.0.0'
+                define X: Z.P
+                """);
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            (error.libraryId, error.libraryVersion, error.startLine, error.startChar).Should().Be(("Z", "2.0.0", 3, 19));
+        }
+
+        [TestMethod]
+        public void Errors_Of_An_Included_Library_Reached_Through_A_Reference_Keep_That_Library()
+        {
+            // A is translated before Z, and its references share the result types of Z's definitions, which carry Z's
+            // errors; those errors still name Z and keep Z's positions.
+            var including = CqlLibraryString.Parse("""
+                library A version '1.0.0'
+                include Z version '2.0.0'
+                define X: Z.P
+                define Y: Z.F(1)
+                """);
+            var included = CqlLibraryString.Parse("""
+                library Z version '2.0.0'
+                using Unknown version '1.0.0'
+                define P: null as Procedure
+                define function F(x Integer): null as Encounter
+                """);
+            var artifacts = CreateCqlToolkit().AddCqlLibraries([including, included]).TranslateToElm().ArtifactsById;
+
+            var includedErrors = artifacts[included].ResultElmLibrary!.GetErrors();
+            includedErrors.Should().HaveCount(3).And.AllSatisfy(e =>
+            {
+                e.libraryId.Should().Be("Z");
+                e.libraryVersion.Should().Be("2.0.0");
+            });
+            var typeErrors = includedErrors.Where(e => e.message == "A named type is required in this context.").ToArray();
+            typeErrors.Select(e => (e.startLine, e.startChar)).Should().BeEquivalentTo([(3, 19), (4, 39)]);
+
+            // The including library reaches the same error objects; they still belong to Z.
+            artifacts[including].ResultElmLibrary!.GetErrors().Should().OnlyContain(e => typeErrors.Contains(e));
+        }
+
+        [TestMethod]
+        public void Errors_In_A_Library_With_A_Namespace_Name_Its_System()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library Ns.Lib2 version '3.0.0'
+
+                define Y: 1 + 'a'
+                """,
+                "Could not resolve call to operator Add with signature (Integer, String).");
+
+            library.identifier.system.Should().NotBeNullOrEmpty();
+            library.GetErrors().Should().AllSatisfy(e =>
+            {
+                e.librarySystem.Should().Be(library.identifier.system);
+                e.libraryId.Should().Be("Lib2");
+                e.libraryVersion.Should().Be("3.0.0");
+            });
+        }
+
+        [TestMethod]
         public void Expression_Locators_Span_From_The_First_Through_The_Last_Character()
         {
             var library = CreateCqlToolkit().MakeLibrary("""

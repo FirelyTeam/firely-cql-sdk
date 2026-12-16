@@ -63,7 +63,7 @@ This approach has a number of key advantages over engines which simultaneously i
 #### ICqlOperators Interface
 - Declares every CQL operator method (arithmetic, comparison, interval, clinical, etc.)
 - The generated C# calls these methods at runtime
-- `CqlOperators` is the standard implementation; custom implementations can wrap or replace it
+- `CqlOperators` is the standard implementation. It is `internal`, so a host obtains it through a context factory such as `FhirCqlContext` rather than by constructing it
 
 #### IDataSource Interface
 - Abstraction for providing FHIR resources to the engine during evaluation
@@ -72,12 +72,12 @@ This approach has a number of key advantages over engines which simultaneously i
 
 #### TypeConverter Class
 - Translates domain objects to and from CQL primitives used in `ICqlOperators` methods
-- Extended by `FhirTypeConverter` in `Hl7.Cql.Firely` for FHIR model types
+- `FhirTypeConverter` in `Hl7.Cql.Fhir` creates a `TypeConverter` configured for FHIR model types
 
-#### TypeResolver Class (in Hl7.Cql.Abstractions)
+#### TypeResolver Class (in HL7.Cql.Abstractions)
 - Abstract class mapping CQL type names to .NET `Type` objects
 - Used by `CodeBuilder`, `CqlOperatorsBinder`, and `CSharpEmitter`
-- `BaseTypeResolver` (in `Hl7.Cql.Runtime`) provides mappings for CQL system types; `FhirTypeResolver` (in `Hl7.Cql.Firely`) extends it for FHIR R4 model types
+- `BaseTypeResolver` (in `Hl7.Cql.Runtime`) provides mappings for CQL system types; `FhirTypeResolver` (in `Hl7.Cql.Fhir`) extends it for FHIR R4 model types
 
 #### IValueSetDictionary Interface
 - Tests membership of a code, or of a string with or without a code system, in a value set (`IsCodeInValueSet`), and gives a value set's codes (`TryGetCodesInValueSet`)
@@ -85,7 +85,7 @@ This approach has a number of key advantages over engines which simultaneously i
 - Value set URIs, code system URIs, and codes are case-insensitive
 - The default implementation uses hashing for O(1) membership checks
 
-### Hl7.Cql.Firely Project
+### Hl7.Cql.Fhir Project
 
 #### FhirCqlContext Class
 - Static factory that constructs a `CqlContext` wired for use with Firely's FHIR POCO model
@@ -93,7 +93,7 @@ This approach has a number of key advantages over engines which simultaneously i
 - Returns a ready-to-use `CqlContext` instance
 
 #### FhirTypeConverter Class
-- Extends `TypeConverter` with mappings between Firely FHIR R4 model types and CQL primitives
+- Static factory: `FhirTypeConverter.Default` and `FhirTypeConverter.Create(...)` return a `TypeConverter` with mappings between Firely FHIR R4 model types and CQL primitives
 
 #### FhirTypeResolver Class
 - Extends `BaseTypeResolver` to map FHIR-prefixed type names to Firely model types using reflection attributes on the generated types
@@ -102,18 +102,22 @@ This approach has a number of key advantages over engines which simultaneously i
 
 ### How do I load FHIR data from a different source?
 
-Implement `IDataSource` and pass it to `FhirCqlContext.ForBundle(...)` or construct a `CqlContext` directly:
+Implement `IDataSource` and pass it to `FhirCqlContext.WithDataSource(...)`:
 
 ```csharp
-public class MyDataSource : IDataSource
-{
-    public IEnumerable<T> Retrieve<T>(...)
-    {
-        // load T from your store
-    }
-}
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Operators;
 
 var ctx = FhirCqlContext.WithDataSource(new MyDataSource());
+
+public class MyDataSource : IDataSource
+{
+    public IEnumerable<T> Retrieve<T>(RetrieveParameters? parameters) where T : class
+    {
+        // load T from your store
+        return [];
+    }
+}
 ```
 
 ### How do I evaluate the same bundle many times?
@@ -124,6 +128,13 @@ source once with `FhirCqlContext.DataSourceForBundle(...)` and pass it to `FhirC
 evaluation:
 
 ```csharp
+using Hl7.Cql.Fhir;
+using Hl7.Cql.ValueSets;
+using Hl7.Fhir.Model;
+
+var bundle = new Bundle();
+IValueSetDictionary scopedValueSets = new HashValueSetDictionary();
+
 // once per bundle
 var dataSource = FhirCqlContext.DataSourceForBundle(bundle);
 
@@ -137,37 +148,76 @@ data source. The index is read-only once built and supports any number of concur
 
 ### How do I change the way a CQL operator behaves?
 
-Implement `ICqlOperators` (or wrap an existing `CqlOperators` instance) and supply it to the `CqlContext` constructor:
+The SDK has no hook for replacing a single operator. `ICqlOperators` is public, but its standard implementation `CqlOperators` is `internal` and the `CqlContext` constructor is `protected internal`, so a host cannot wrap the standard operators or hand its own to a context.
+
+The behavior that is configurable is set through `FhirCqlContextOptions`, for example how a code is looked up in a list of codes and how FHIR resources compare:
 
 ```csharp
-public class MyCqlOperators : ICqlOperators
-{
-    private readonly CqlOperators _inner;
-    // delegate everything except the methods you want to override
-}
+using Hl7.Cql.Fhir;
 
-var ctx = new CqlContext(new MyCqlOperators(...), parameters);
+var ctx = FhirCqlContext.WithDataSource(options: new FhirCqlContextOptions
+{
+    CodeInOperatorType = FhirCqlContextOptions.CodeInOperatorSemantics.Equals,
+    ResourceIdComparer = null,
+});
 ```
+
+A change to an operator itself is a change to the SDK.
 
 ### How do I use a different value set store?
 
-Implement `IValueSetDictionary` and pass it to the `CqlContext` factory:
+Implement `IValueSetDictionary` and pass it to the `FhirCqlContext` factory:
 
 ```csharp
+using Hl7.Cql.Exceptions;
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Primitives;
+using Hl7.Cql.ValueSets;
+using Hl7.Fhir.Model;
+
+var ctx = FhirCqlContext.ForBundle(new Bundle(), valueSets: new MyValueSetDictionary());
+
 public class MyValueSetDictionary : IValueSetDictionary
 {
-    public bool IsCodeInValueSet(string valueSetUri, CqlCode code) => ...;
-    public bool IsCodeInValueSet(string valueSetUri, string code) => ...;
-    public bool IsCodeInValueSet(string valueSetUri, string code, string? system) => ...;
-    public bool TryGetCodesInValueSet(string valueSetUri, out IEnumerable<CqlCode>? codes) => ...;
+    private readonly Dictionary<string, IReadOnlyList<CqlCode>> _valueSets = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsCodeInValueSet(string valueSetUri, CqlCode code) =>
+        IsCodeInValueSet(valueSetUri, code.code!, code.system);
+
+    public bool IsCodeInValueSet(string valueSetUri, string code) =>
+        IsCodeInValueSet(valueSetUri, code, null);
+
+    public bool IsCodeInValueSet(string valueSetUri, string code, string? system) =>
+        GetCodes(valueSetUri).Any(c =>
+            string.Equals(c.code, code, StringComparison.OrdinalIgnoreCase)
+            && (system is null || string.Equals(c.system, system, StringComparison.OrdinalIgnoreCase)));
+
+    public bool TryGetCodesInValueSet(string valueSetUri, out IEnumerable<CqlCode>? codes)
+    {
+        var found = _valueSets.TryGetValue(valueSetUri, out var list);
+        codes = list;
+        return found;
+    }
+
+    private IReadOnlyList<CqlCode> GetCodes(string valueSetUri) =>
+        _valueSets.TryGetValue(valueSetUri, out var codes)
+            ? codes
+            : throw new MyUnresolvedValueSetError(valueSetUri).ToException();
 }
 
-var ctx = FhirCqlContext.ForBundle(bundle, valueSets: new MyValueSetDictionary());
+public readonly record struct MyUnresolvedValueSetError : ICqlEvaluationError
+{
+    internal MyUnresolvedValueSetError(string valueSetUri) => ValueSetUri = valueSetUri;
+
+    public string ValueSetUri { get; }
+
+    public string GetMessage() => $"The value set '{ValueSetUri}' is not known.";
+}
 ```
 
-For a value set it does not hold, `IsCodeInValueSet` should signal an error rather than answer `false`: the SDK's own dictionaries throw `CqlException<CqlUnresolvedValueSetError>`. `TryGetCodesInValueSet` returns `false` for such a value set.
+For a value set it does not hold, `IsCodeInValueSet` should signal an error rather than answer `false`, as the sample does with its own error type; the SDK's own dictionaries throw `CqlException<CqlUnresolvedValueSetError>`, whose constructor is `internal`. `TryGetCodesInValueSet` returns `false` for such a value set.
 
-> **Performance Note**: `IsCodeInValueSet` is called millions of times in a typical CQL evaluation. Pre-load all codes before evaluation begins, and make membership checks O(1).
+> **Performance Note**: `IsCodeInValueSet` is called millions of times in a typical CQL evaluation. Pre-load all codes before evaluation begins, and make membership checks O(1); the sample above scans a list for brevity.
 
 ### How do I call this engine from a non-.NET runtime?
 

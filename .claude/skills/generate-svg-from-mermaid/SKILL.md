@@ -6,9 +6,8 @@ description: Add, edit, or regenerate a Mermaid diagram embedded in a markdown d
 # Generate SVG from Mermaid
 
 GitHub's inline Mermaid renderer does not reliably support every feature used in this repo's
-diagrams — `classDiagram` `namespace` blocks, multi-target `style` directives, custom
-`<<stereotype>>` annotations, and (for `flowchart`) HTML node labels (`<b>`/`<br/>`/`<div>`, used
-for the title+description card style below) can silently fail to render, since GitHub's renderer
+diagrams — `subgraph` grouping, per-node `style` directives, and HTML node labels (`<b>`/`<br/>`/`<div>`, used
+for the title+description card style below) — can silently fail to render, since GitHub's renderer
 runs with a stricter security policy than a local `mermaid-cli` render does. Diagrams are therefore
 authored as standalone `.mmd` source files and rendered ahead of time to `.svg` via
 [tools/mermaid/export-mermaid-svg.ps1](../../../tools/mermaid/export-mermaid-svg.ps1) /
@@ -40,7 +39,7 @@ NodeId["<b>NodeId</b><br/><div style='text-align:left; max-width:280px; overflow
   `Interval&lt;T&gt;`) — the label is parsed as HTML, so unescaped angle brackets are read as
   (invalid) tags, not text.
 - Group nodes with `subgraph Name ... end` (optionally `direction TB` inside), not
-  `namespace X { class Y {} }` — that was the `classDiagram` grouping syntax and no longer applies.
+  `namespace X { class Y {} }`, which is `classDiagram` syntax.
 - Edges: `A -->|inherits| B` for solid/structural relationships (inherits, implements), `A -.->|injected| B`
   for dashed/dependency relationships (injected, created, configured) — `classDiagram`'s `-->`/`..>`
   arrow syntax doesn't apply to `flowchart`.
@@ -68,8 +67,7 @@ inheriting a fill. Use this exact `%%{init: {...}}%%` block:
 Notes if you need to tweak this further:
 - `lineColor` controls the connector lines/arrows only, not node fill/border — don't add
   `mainBkg`/`classText`/`nodeBorder` unless you actually intend to recolor the nodes themselves
-  (a past iteration of this recipe did that by mistake; it was reverted — the ask was specifically
-  for the lines to be dark, not the nodes).
+  (only the lines are meant to be dark, not the nodes).
 - Mermaid's `edgeLabelBackground` theme variable does *not* control edge-label backgrounds in the
   ELK-rendered "neo" look Mermaid currently uses, and the actual selector differs by diagram type —
   `classDiagram` renders labels via a plain `<div class="labelBkg">`, while `flowchart` renders them
@@ -106,10 +104,12 @@ Mermaid source: [<name>.mmd](diagrams/<name>.mmd)
 2. Regenerate its `.svg`:
    - PowerShell: `pwsh tools/mermaid/export-mermaid-svg.ps1 -MarkdownPath <doc.md> -SourcePath <diagrams/name.mmd> -OutputDir <diagrams-dir>`
    - Bash: `tools/mermaid/export-mermaid-svg.sh --markdown-path <doc.md> --source-path <diagrams/name.mmd> --output-dir <diagrams-dir>`
-   - `-MarkdownPath`/`--markdown-path` only needs to point at *a* markdown file in the repo (used
-     to resolve the repo root) — when `-SourcePath`/`--source-path` is given explicitly, the
-     output `.svg` is named after the *source* file, not the markdown file, so this is safe to
-     reuse across multiple diagrams sharing one doc.
+   - `-MarkdownPath`/`--markdown-path` is required and must name an existing markdown file. Its
+     folder is the output folder when `-OutputDir`/`--output-dir` is left out, and without
+     `-SourcePath`/`--source-path` the script renders `<doc>.mmd` beside it.
+   - The script renders the `.mmd` source only when the markdown file has no fenced `mermaid`
+     block left; otherwise it renders those blocks. The `.svg` is named after the source file,
+     so several diagrams can share one doc.
 3. Confirm the script reports success and the `.svg` file's mtime/size changed.
 4. Diff the rendered `.svg` mentions the classes/edges you expect (open it, or `grep` the SVG
    text for a class/edge name you added) before committing — a syntax mistake in the `.mmd` can

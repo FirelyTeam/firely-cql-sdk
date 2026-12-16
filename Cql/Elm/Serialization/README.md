@@ -214,7 +214,7 @@ Library
 - **Root options.** The `JsonNode` root is parsed with explicit `JsonNodeOptions`, which stops a lookup on a deeply
   nested node from walking the whole parent chain.
 - **Tuple elements.** The `"type"` of a `TupleElementDefinition` in a `TupleTypeSpecifier` is validated like any
-  other discriminator, so a wrong name now fails where it used to be ignored.
+  other discriminator, so a wrong name fails.
 
 ## 1.6. Writing
 
@@ -306,6 +306,7 @@ Cql/Elm/Serialization/
 ├─ LibraryJsonSerializer.cs               # Option sets, legacy corrections, modifiers
 ├─ PolymorphicTypeResolver.cs             # Native polymorphism from [XmlInclude]
 ├─ PolymorphicArrayJsonConverter.cs       # { "def": [...] } wrapper
+├─ PooledByteBufferWriter.cs              # Pooled buffer the writers write into
 ├─ TopLevelDefinitionConverterFactory.cs  # Creates the array converter
 └─ XmlQualifiedNameConverter.cs           # XmlQualifiedName
 
