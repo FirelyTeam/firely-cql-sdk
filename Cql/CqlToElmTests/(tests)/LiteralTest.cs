@@ -372,6 +372,7 @@ namespace Hl7.Cql.CqlToElm.Test
         private static void ShouldReportOneLocatedRangeError(string value, int startChar, int endChar)
         {
             var isLong = value.EndsWith('L');
+            var expectedType = isLong ? SystemTypes.LongType : SystemTypes.IntegerType;
             var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
                 library NumberUncheckedError version '1.0.0'
 
@@ -382,8 +383,8 @@ namespace Hl7.Cql.CqlToElm.Test
             var error = library.GetErrors().Should().ContainSingle().Subject;
             (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, startChar, 3, endChar));
             var literal = library.ShouldDefine<ExpressionDef>("Number_Literal").expression.Should().BeOfType<Literal>().Subject;
-            literal.Should().HaveType(isLong ? SystemTypes.LongType : SystemTypes.IntegerType);
-            literal.valueType.Should().Be((isLong ? SystemTypes.LongType : SystemTypes.IntegerType).name);
+            literal.Should().HaveType(expectedType);
+            literal.valueType.Should().Be(expectedType.name);
             literal.value.Should().Be(value.TrimEnd('L'));
             library.ShouldDefine<ExpressionDef>("Other").expression.Should().BeOfType<Literal>()
                    .Which.Should().HaveType(SystemTypes.IntegerType);

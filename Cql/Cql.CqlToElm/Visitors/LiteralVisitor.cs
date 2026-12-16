@@ -273,17 +273,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 typeSpecifier = SystemTypes.IntegerType;
-            else if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) && !(CqlToElmOptions.LongsRequireSuffix ?? true))
-            {
-                typeSpecifier = SystemTypes.LongType;
-            }
             else
             {
-                // A number that does not fit its type cannot be held by any execution environment, so this is an error
-                // whatever ValidateLiterals says. The literal keeps the type it would have had, as a Decimal or Long
-                // literal out of range does, so that the expressions around it resolve without errors of their own.
-                literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
-                typeSpecifier = CqlToElmOptions.LongsRequireSuffix ?? true ? SystemTypes.IntegerType : SystemTypes.LongType;
+                // A whole number that does not fit an Integer is a Long only when Longs do not require the L suffix.
+                var longsRequireSuffix = CqlToElmOptions.LongsRequireSuffix ?? true;
+                typeSpecifier = longsRequireSuffix ? SystemTypes.IntegerType : SystemTypes.LongType;
+                // A number that does not fit that type cannot be held by any execution environment, so this is an error
+                // whatever ValidateLiterals says. The literal keeps the type, as a Decimal or Long literal out of range
+                // does, so that the expressions around it resolve without errors of their own.
+                if (longsRequireSuffix || !long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                    literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
             }
             literal.valueType = typeSpecifier.name;
             return literal
