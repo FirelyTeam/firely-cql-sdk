@@ -334,17 +334,19 @@ namespace Hl7.Cql.CqlToElm
         }
 
         /// <summary>
-        /// The element type that both operands of a list <c>union</c>, <c>intersect</c> or <c>except</c> are cast to,
-        /// as the reference translator does: when the element types of <paramref name="left"/> and <paramref name="right"/>
-        /// differ, the choice of the alternatives of both, flattened and without duplicates. It is <see langword="null"/>
-        /// when an operand is not a list, or when the operands need no common choice: one element type is <c>Any</c> or a
-        /// subtype of the other, or one converts implicitly to the other, or the choice is left with a single alternative.
+        /// The element type that both operands of a list <c>union</c>, <c>intersect</c> or <c>except</c> are cast to
+        /// when the element types of <paramref name="left"/> and <paramref name="right"/> differ: the choice of the
+        /// alternatives of both, flattened and without duplicates, as the reference translator casts them. It is
+        /// <see langword="null"/> when an operand is not a list, or when the operands need no common choice: one element
+        /// type is <c>Any</c> or a subtype of the other, or one converts implicitly to the other, or the choice is left
+        /// with a single alternative. Where one converts implicitly to the other, the reference translator forms the
+        /// choice instead.
         /// </summary>
         /// <remarks>
         /// As in <see cref="FindCompatibleType(TypeSpecifier, TypeSpecifier)"/>, no conversion is considered when either
         /// element type is a choice, or between two tuple types. A choice is not a subtype of another choice, nor a type a
         /// subtype of a choice that includes it, so a list of a choice and a list of one of its alternatives are both cast
-        /// too, as the reference translator does.
+        /// too, as the reference translator casts them.
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
         internal ChoiceTypeSpecifier? FindSetOperandChoice(TypeSpecifier left, TypeSpecifier right)
@@ -359,6 +361,32 @@ namespace Hl7.Cql.CqlToElm
                 return null;
             var choice = ElmFactory.ChoiceOf(first, second);
             return choice.choice.Length > 1 ? choice : null;
+        }
+
+        /// <summary>
+        /// The element type of the result of an <c>intersect</c> of lists of <paramref name="left"/> and
+        /// <paramref name="right"/>: the alternatives both have, as one type; or <see langword="null"/> when the result
+        /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
+        /// alternative of one may hold a value of a different alternative of the other: one is a subtype of the other, or
+        /// both are written as the same type, such as two profiles of one FHIR resource.
+        /// </summary>
+        /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
+        internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right)
+        {
+            var leftAlternatives = ElmFactory.FlattenChoice(left).Distinct().ToArray();
+            var rightAlternatives = ElmFactory.FlattenChoice(right).Distinct().ToArray();
+            var mapper = new TargetTypeMapper(ModelProvider);
+            if (leftAlternatives.Any(l => rightAlternatives.Any(r => mayShareValues(l, r))))
+                return null;
+            return leftAlternatives.Intersect(rightAlternatives).ToArray() switch
+            {
+                [] => null,
+                [var single] => single,
+                var common => new ChoiceTypeSpecifier(common),
+            };
+
+            bool mayShareValues(TypeSpecifier l, TypeSpecifier r) =>
+                l != r && (IsSubtype(l, r) || IsSubtype(r, l) || mapper.MapCopy(l) == mapper.MapCopy(r));
         }
 
         /// <summary>

@@ -341,11 +341,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // element, as any list conversion does.
             var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
             var resultElementType = function == SystemLibrary.Except ? leftElementType
-                : function == SystemLibrary.Intersect ? commonAlternatives()
+                : function == SystemLibrary.Intersect
+                    ? CoercionProvider.FindIntersectElementType(leftElementType, ((ListTypeSpecifier)right.resultTypeSpecifier).elementType)
                 : null;
             return resultElementType is null || resultElementType == choice
                 ? result
-                : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result;
+                : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result
+                    .WithId()
+                    .WithLocator(context.Locator());
 
             static Expression castTo(Expression operand, ChoiceTypeSpecifier choice)
             {
@@ -357,18 +360,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     locator = operand.locator,
                 }.WithResultType(listType);
             }
-
-            // The alternatives both operands of an intersect have, as one type. Without any in common the result keeps
-            // the choice: it is always empty, and there is no empty choice.
-            TypeSpecifier? commonAlternatives() =>
-                ElmFactory.FlattenChoice(leftElementType)
-                    .Intersect(ElmFactory.FlattenChoice(((ListTypeSpecifier)right.resultTypeSpecifier).elementType))
-                    .ToArray() switch
-                {
-                    [] => null,
-                    [var single] => single,
-                    var common => new ChoiceTypeSpecifier(common),
-                };
         }
 
         //  ('expand' | 'collapse') expression ('per' (dateTimePrecision | expression))?

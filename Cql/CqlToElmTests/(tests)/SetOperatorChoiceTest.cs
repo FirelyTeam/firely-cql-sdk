@@ -6,9 +6,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using System.Collections;
+using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -29,6 +28,19 @@ namespace Hl7.Cql.CqlToElm.Test
             result.GetErrors().Should().BeEmpty();
             return result;
         }
+
+        private static Library FhirLibrary(string body) =>
+            CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
+                .AddFHIRHelpers()
+                .MakeLibrary($"""
+                    library SetOperatorChoice version '1.0.0'
+                    using FHIR version '4.0.1'
+                    include FHIRHelpers version '4.0.1'
+                    context Patient
+                    {body}
+                    """);
+
+        private static NamedTypeSpecifier Fhir(string name) => new System.Xml.XmlQualifiedName($"{{http://hl7.org/fhir}}{name}").ToNamedType();
 
         private static ChoiceTypeSpecifier Choice(params TypeSpecifier[] alternatives) => new(alternatives);
 
@@ -130,23 +142,13 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Union_Of_Retrieves_Of_Different_Types_Is_A_List_Of_The_Choice()
         {
-            var library = CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
-                .AddFHIRHelpers()
-                .MakeLibrary("""
-                    library SetOperatorChoice version '1.0.0'
-                    using FHIR version '4.0.1'
-                    include FHIRHelpers version '4.0.1'
-                    context Patient
-                    define "X": [Condition] union [Procedure]
-                    """);
+            var library = FhirLibrary("""define "X": [Condition] union [Procedure]""");
             var union = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Union>().Subject;
 
             union.GetErrors().Should().BeEmpty();
             var expected = Choice(Fhir("Condition"), Fhir("Procedure")).ToListType();
             union.resultTypeSpecifier.Should().Be(expected);
             ShouldCastBothOperandsTo(union, expected);
-
-            static NamedTypeSpecifier Fhir(string name) => new System.Xml.XmlQualifiedName($"{{http://hl7.org/fhir}}{name}").ToNamedType();
         }
 
         [TestMethod]
@@ -180,6 +182,55 @@ namespace Hl7.Cql.CqlToElm.Test
 
             result.resultTypeSpecifier.Should().Be(Choice(SystemTypes.StringType, SystemTypes.BooleanType).ToListType());
             Narrowed(result).Should().BeOfType<Intersect>();
+            Evaluate(result).Should().BeEquivalentTo(new object?[] { "a", true });
+        }
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_An_Alternative_Is_A_Subtype_Of_The_Other_Side()
+        {
+            var library = FhirLibrary("""
+                define "X": ([Condition] union {'x'}) intersect ({ First([Encounter]) as FHIR.DomainResource } union {'x'})
+                """);
+            var intersect = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Intersect>().Subject;
+
+            intersect.GetErrors().Should().BeEmpty();
+            intersect.resultTypeSpecifier.Should().Be(Choice(Fhir("Condition"), SystemTypes.StringType, Fhir("DomainResource")).ToListType(),
+                "a Condition may be among the DomainResources the right operand holds");
+        }
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_Alternatives_Are_Profiles_Of_One_Resource()
+        {
+            var library = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600])
+                .MakeLibrary("""
+                    library SetOperatorChoice version '1.0.0'
+                    using QICore version '6.0.0'
+                    context Patient
+                    define "X": ([ConditionEncounterDiagnosis] union {'x'}) intersect ([ConditionProblemsHealthConcerns] union {'x'})
+                    """);
+            var intersect = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Intersect>().Subject;
+
+            intersect.GetErrors().Should().BeEmpty();
+            // Both profiles are written as their FHIR resource; a Condition may be on both sides.
+            intersect.resultTypeSpecifier.Should().Be(Choice(Fhir("Condition"), SystemTypes.StringType, Fhir("Condition")).ToListType());
+        }
+
+        [TestMethod]
+        public void Union_Of_Two_Profiles_Of_One_Resource_Is_A_List_Of_The_Choice_Of_Both()
+        {
+            var library = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600])
+                .MakeLibrary("""
+                    library SetOperatorChoice version '1.0.0'
+                    using QICore version '6.0.0'
+                    context Patient
+                    define "X": [ConditionEncounterDiagnosis] union [ConditionProblemsHealthConcerns]
+                    """);
+            var union = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Union>().Subject;
+
+            union.GetErrors().Should().BeEmpty();
+            var expected = Choice(Fhir("Condition"), Fhir("Condition")).ToListType();
+            union.resultTypeSpecifier.Should().Be(expected);
+            ShouldCastBothOperandsTo(union, expected);
         }
 
         [TestMethod]
@@ -200,8 +251,20 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var except = Translate("({1} union {'a'}) except {'a'}").Should().BeOfType<Except>().Subject;
 
-            except.resultTypeSpecifier.Should().Be(Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType());
+            var choice = Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType();
+            except.resultTypeSpecifier.Should().Be(choice);
+            ShouldCastBothOperandsTo(except, choice);
             Evaluate(except).Should().BeEquivalentTo(new object?[] { 1 });
+        }
+
+        [TestMethod]
+        public void Except_Of_A_Choice_And_Another_Type_Is_Narrowed_To_The_Choice()
+        {
+            var result = Translate("({1} union {'a'}) except {true}");
+
+            result.resultTypeSpecifier.Should().Be(Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType());
+            Narrowed(result).Should().BeOfType<Except>();
+            Evaluate(result).Should().BeEquivalentTo(new object?[] { 1, "a" });
         }
     }
 }
