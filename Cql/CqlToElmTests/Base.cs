@@ -220,7 +220,8 @@ namespace Hl7.Cql.CqlToElm.Test
             bool DisableListDemotion = false,
             bool EnableIntervalPromotion = false,
             bool EnableIntervalDemotion = false,
-            bool AllowNullIntervals = true)
+            bool AllowNullIntervals = true,
+            bool ValidateLiterals = true)
         {
             Debug.Assert(CqlToolkitConfig.DefaultCqlModels.SetEquals([CqlModel.ElmR1, CqlModel.Fhir401]));
             return new CqlToolkit(LoggerFactory,
@@ -232,7 +233,8 @@ namespace Hl7.Cql.CqlToElm.Test
                                       DisableListPromotion: DisableListPromotion,
                                       EnableIntervalDemotion: EnableIntervalDemotion,
                                       EnableIntervalPromotion: EnableIntervalPromotion,
-                                      AllowNullIntervals: AllowNullIntervals
+                                      AllowNullIntervals: AllowNullIntervals,
+                                      ValidateLiterals: ValidateLiterals
                                   ));
         }
 

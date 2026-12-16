@@ -70,11 +70,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // quantity: NUMBER unit?;
-        public static (decimal value, string unit) Parse(this cqlParser.QuantityContext context)
+        // The value is the unsigned NUMBER as written; ParseQuantity in LiteralVisitor.cs checks that a decimal holds it.
+        public static (string valueText, string unit) Parse(this cqlParser.QuantityContext context)
         {
-            var value = context.NUMBER().GetText();
-            if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var decimalValue))
-                throw new InvalidOperationException($"Value {value} is not a valid decimal.");
+            var valueText = context.NUMBER().GetText();
 
             // This is either a unit, or a datetimeprecision (which we parse as text here).
             // A quantity in a ratio literal may omit its unit (1:128). CQL 1.5.3, Appendix B - CQL Reference,
@@ -85,7 +84,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 : UCUMUnits.Default;
 
             // We should actually validate the range of units here, but for now we just return it as-is.
-            return (decimalValue, unitText!);
+            return (valueText, unitText!);
         }
 
 

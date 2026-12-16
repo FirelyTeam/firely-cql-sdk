@@ -222,7 +222,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("0.00000000000000000000000000001")]  // 29 digits after the decimal point
         [DataRow("0.12345678901234567890123456789")]  // 29 digits after the decimal point
         [DataRow("123456789012345678901234567890.0")] // above decimal.MaxValue
-        public void Decimal_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
+        public void Decimal_Or_Quantity_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
         {
             // decimal.Parse would round or overflow on these; the reference translator accepts them.
             var parses = decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed);
@@ -233,6 +233,13 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define private Decimal_Literal: {value}
                 """, "Decimal literals must be representable exactly: *");
+
+            // The value of a quantity has the same limit.
+            CreateCqlToolkit().MakeLibrary($"""
+                library QuantityDigits version '1.0.0'
+
+                define private Quantity_Literal: {value} 'mg'
+                """, "Quantity values must be representable exactly: *");
         }
 
         #endregion
@@ -1764,6 +1771,142 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.AreEqual(2000000m, quantity.value);
                 Assert.AreEqual("milliseconds", quantity.unit);
             }
+        }
+
+        [TestMethod]
+        public void Quantity_That_A_Net_Decimal_Cannot_Hold_Is_A_Located_Error_And_The_Library_Translates()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library Q version '1.0.0'
+
+                define Q: 123456789012345678901234567890.0 'mg'
+                define R: 1 'mg'
+                """, "Quantity values must be representable exactly: *");
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, 11, 3, 47));
+
+            var quantity = library.ShouldDefine<ExpressionDef>("Q").expression.Should().BeOfType<Quantity>().Subject;
+            quantity.valueSpecified.Should().BeFalse();
+            quantity.resultTypeName.Name.Should().Be($"{{{SystemUri}}}Quantity");
+            library.ShouldDefine<ExpressionDef>("R").expression.Should().BeOfType<Quantity>()
+                   .Which.value.Should().Be(1m);
+        }
+
+        [DataTestMethod]
+        [DataRow("79228162514264337593543950335")]       // decimal.MaxValue
+        [DataRow("0.0000000000000000000000000001")]      // 28 digits after the decimal point
+        [DataRow("1.0000000000000000000000000000000")]   // trailing zeros do not count
+        [DataRow("000000000012345678901234567890.12345678")] // leading zeros do not count
+        public void Quantity_That_A_Net_Decimal_Holds_Exactly_Translates(string value)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityDigits version '1.0.0'
+
+                define private Quantity_Literal: {value} 'mg'
+                """);
+            var quantity = library.statements.Single().expression.Should().BeOfType<Quantity>().Subject;
+            quantity.valueSpecified.Should().BeTrue();
+            quantity.value.Should().Be(decimal.Parse(value, CultureInfo.InvariantCulture));
+            quantity.unit.Should().Be("mg");
+        }
+
+        [DataTestMethod]
+        [DataRow("-123456789012345678901234567890 'mg'")]
+        [DataRow("123456789012345678901234567890 'mg' : 1 'mg'")]
+        [DataRow("1 'mg' : 123456789012345678901234567890 'mg'")]
+        [DataRow("@2020-01-01 within 123456789012345678901234567890 days of @2020-01-02")]
+        [DataRow("(@2020-01-01 - 123456789012345678901234567890 days) before @2020-01-02")]
+        [DataRow("@2020-01-01 123456789012345678901234567890 days before @2020-01-02")] // a quantity offset
+        [DataRow("({ 1 'mg' }) X aggregate A starting 123456789012345678901234567890 'mg': A + X")]
+        public void Quantity_That_A_Net_Decimal_Cannot_Hold_Is_An_Error_Wherever_It_Appears(string expression)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityDigits version '1.0.0'
+
+                define private Quantity_Expression: {expression}
+                """, "Quantity values must be representable exactly: *");
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            var column = $"define private Quantity_Expression: {expression}".IndexOf("123456789012345678901234567890", StringComparison.Ordinal) + 1;
+            (error.startLine, error.startChar).Should().Be((3, column));
+        }
+
+        [DataTestMethod]
+        [DataRow("0.123456789", "Quantity values with more than 8 digits after the decimal point*")]
+        [DataRow("100000000000000000000", "Quantity values greater than 99999999999999999999.99999999 in magnitude*")]
+        [DataRow("10000000000000000000000000000.00000000", "Quantity values greater than 99999999999999999999.99999999 in magnitude*")]
+        public void Quantity_Beyond_The_Specification_Translates_With_A_Warning(string value, string warning)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityRange version '1.0.0'
+
+                define private Quantity_Literal: {value} 'mg'
+                """);
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            error.errorSeverity.Should().Be(ErrorSeverity.warning);
+            error.message.Should().Match(warning);
+            library.statements.Single().expression.Should().BeOfType<Quantity>()
+                   .Which.value.Should().Be(decimal.Parse(value, CultureInfo.InvariantCulture));
+        }
+
+        [DataTestMethod]
+        [DataRow("0.12345678")]
+        [DataRow("1.000000000")] // trailing zeros do not change the value
+        [DataRow("99999999999999999999.99999999")] // the specification maximum
+        public void Quantity_Within_The_Specification_Has_No_Warning(string value)
+        {
+            CreateCqlToolkit().MakeLibrary($"""
+                library QuantityRange version '1.0.0'
+
+                define private Quantity_Literal: {value} 'mg'
+                """).GetErrors().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void A_Quantity_Offset_Is_Parsed_Independently_Of_The_Current_Culture()
+        {
+            // In nl-NL the '.' is the group separator, so a culture-dependent parse reads 1.5 as 15.
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
+                var library = CreateCqlToolkit().MakeLibrary("""
+                    library QuantityOffset version '1.0.0'
+
+                    define private Offset: @2020-01-01 1.5 days before @2020-01-02
+                    """);
+
+                var quantities = new List<Quantity>();
+                new ElmTreeWalker(node =>
+                {
+                    if (node is Quantity q)
+                        quantities.Add(q);
+                    return false;
+                }).Start(library);
+                quantities.Should().ContainSingle().Which.value.Should().Be(1.5m);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
+        }
+
+        [TestMethod]
+        public void Without_ValidateLiterals_A_Quantity_Gets_No_Warning_But_Still_The_Error()
+        {
+            CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""
+                library QuantityUnchecked version '1.0.0'
+
+                define private Scale: 0.123456789 'mg'
+                define private Range: 100000000000000000000 'mg'
+                """).GetErrors().Should().BeEmpty();
+
+            CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""
+                library QuantityUncheckedError version '1.0.0'
+
+                define private Quantity_Literal: 123456789012345678901234567890 'mg'
+                """, "Quantity values must be representable exactly: *");
         }
 
         #endregion
