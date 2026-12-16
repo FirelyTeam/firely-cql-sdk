@@ -168,6 +168,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Function {0} with signature ({1}) is a fluent function and can only be invoked with fluent syntax..
+        /// </summary>
+        internal static string FluentFunctionCalledWithoutFluentSyntax {
+            get {
+                return ResourceManager.GetString("FluentFunctionCalledWithoutFluentSyntax", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Found multiple libraries with name &apos;{0}&apos;..
         /// </summary>
         internal static string FoundMultipleLibraries {

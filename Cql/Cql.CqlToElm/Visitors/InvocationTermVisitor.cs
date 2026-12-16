@@ -522,6 +522,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     fr.libraryName = libraryName;
                 if (fluent && !funcDef.fluent)
                     funcRef.AddError($"Function '{funcDef.name}' is called fluently, but its definition is not marked as fluent.");
+                else if (!fluent && funcDef.fluent)
+                    funcRef.AddError(MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(funcDef.name, arguments));
                 if (funcRef.resultTypeSpecifier is null)
                     throw new InvalidOperationException($"Missing result type specifier");
                 return funcRef.WithLocator(locator);
@@ -534,6 +536,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     var expression = InvocationBuilder.Invoke(result.Function, libraryName, arguments);
                     if (fluent && !result.Function.Fluent)
                         expression.AddError($"Function '{result.Function.Name}' is called fluently, but its definition is not marked as fluent.");
+                    else if (!fluent && result.Function.Fluent)
+                        expression.AddError(MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(result.Function.Name, arguments));
                     return expression.WithLocator(locator);
                 }
                 else

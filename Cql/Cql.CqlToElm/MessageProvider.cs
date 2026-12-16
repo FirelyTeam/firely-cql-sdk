@@ -67,6 +67,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.FoundMultipleLibraries, name);        
         public string DataTypeNotRetrievable(object type) =>
             string.Format(Culture, Messages.DataTypeNotRetrievable, type);
+        public string FluentFunctionCalledWithoutFluentSyntax(string functionName, params Expression[] arguments) =>
+            string.Format(Culture, Messages.FluentFunctionCalledWithoutFluentSyntax, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
         public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
             string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
         public string FunctionRedefined(string name) =>
