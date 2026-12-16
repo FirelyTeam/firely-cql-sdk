@@ -23,6 +23,10 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.4 Check that new projects are included in solution files (`*.sln`)
 
+5.1.5 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
+
+5.1.6 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
+
 ## 5.2. Cross-Platform Compatibility
 
 5.2.1 **CRITICAL**: Any changes to build scripts or project files MUST work on both Windows and non-Windows operating systems (Linux, macOS, WSL)
