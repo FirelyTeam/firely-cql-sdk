@@ -9,7 +9,6 @@
 # Optimizations:
 # - Build once, sign and pack on same agent (no artifact download overhead)
 # - Tests run in parallel after build
-# - Java dependencies are cached across builds
 # - Signing only happens on v* tag releases (controlled via shouldSign parameter)
 # - .NET SDKs are only installed where needed (test jobs only install what they need)
 #
@@ -85,8 +84,6 @@ stages:
         displayName: "Build, Sign & Package"
         pool:
           vmImage: "windows-latest"
-        variables:
-          JAVA_CACHE_KEY: 'java-deps | "$(Agent.OS)" | tools/CqlTooling/pom.xml'
         steps:
           - checkout: self
             submodules: ${{ parameters.checkoutSubmodules }}
@@ -115,21 +112,6 @@ stages:
             displayName: "NuGet Authenticate"
             inputs:
               nuGetServiceConnections: "${{ parameters.nuGetServiceConnections }}"
-
-          # Ensure the cache path exists even when CqlToolingEnabled is false (the default)
-          # and the Java dependency download never runs -- Cache@2's post-job tar step
-          # fails outright if the directory it's asked to cache doesn't exist at all.
-          - pwsh: New-Item -ItemType Directory -Force -Path "$(Build.SourcesDirectory)/tools/CqlTooling/target/dependency" | Out-Null
-            displayName: "Ensure Java dependency cache path exists"
-
-          # Cache Java dependencies to avoid re-downloading on each build
-          - task: Cache@2
-            displayName: "Cache Java Dependencies"
-            inputs:
-              key: $(JAVA_CACHE_KEY)
-              path: $(Build.SourcesDirectory)/tools/CqlTooling/target/dependency
-              restoreKeys: |
-                java-deps | "$(Agent.OS)"
 
           - task: DotNetCoreCLI@2
             displayName: "Restore solution"
