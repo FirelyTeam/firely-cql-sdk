@@ -328,47 +328,47 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
             var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
-            if (choice is null)
-                return InvocationBuilder.Invoke(function, left, right)
-                    .WithId()
-                    .WithLocator(context.Locator());
-
-            var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
-            var rightElementType = ((ListTypeSpecifier)right.resultTypeSpecifier).elementType;
-            var listType = choice.ToListType();
-            var result = InvocationBuilder.Invoke(function, castTo(left, listType), castTo(right, listType))
+            var result = InvocationBuilder.Invoke(function,
+                    choice is null ? left : castTo(left, choice),
+                    choice is null ? right : castTo(right, choice))
                 .WithId()
                 .WithLocator(context.Locator());
+            if (choice is null)
+                return result;
+
             // The spec narrows the result of intersect to the alternatives both operands have, and the result of except
-            // to the element type of its left operand; union keeps the choice of all of them.
+            // to the element type of its left operand; union keeps the choice of all of them. The narrowing casts each
+            // element, as any list conversion does.
+            var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
             var resultElementType = function == SystemLibrary.Except ? leftElementType
                 : function == SystemLibrary.Intersect ? commonAlternatives()
                 : null;
-            // The narrowing casts each element, as any list conversion does.
             return resultElementType is null || resultElementType == choice
                 ? result
                 : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result;
 
-            Expression castTo(Expression operand, TypeSpecifier type) =>
-                new As
+            static Expression castTo(Expression operand, ChoiceTypeSpecifier choice)
+            {
+                var listType = choice.ToListType();
+                return new As
                 {
                     operand = operand,
-                    asTypeSpecifier = type,
+                    asTypeSpecifier = listType,
                     locator = operand.locator,
-                }.WithResultType(type);
+                }.WithResultType(listType);
+            }
 
             // The alternatives both operands of an intersect have, as one type. Without any in common the result keeps
             // the choice: it is always empty, and there is no empty choice.
-            TypeSpecifier? commonAlternatives()
-            {
-                var rightAlternatives = ElmFactory.FlattenChoice(rightElementType).ToArray();
-                return ElmFactory.FlattenChoice(leftElementType).Where(rightAlternatives.Contains).Distinct().ToArray() switch
+            TypeSpecifier? commonAlternatives() =>
+                ElmFactory.FlattenChoice(leftElementType)
+                    .Intersect(ElmFactory.FlattenChoice(((ListTypeSpecifier)right.resultTypeSpecifier).elementType))
+                    .ToArray() switch
                 {
                     [] => null,
                     [var single] => single,
                     var common => new ChoiceTypeSpecifier(common),
                 };
-            }
         }
 
         //  ('expand' | 'collapse') expression ('per' (dateTimePrecision | expression))?
