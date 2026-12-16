@@ -142,7 +142,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 4.5.7.2 Include working command examples
 
-4.5.7.3 Keep version numbers and dates current
+4.5.7.3 Never state a package version (see 4.5.2.2); keep dates current
 
 4.5.7.4 Mark completed items with ✅ where applicable
 
@@ -194,7 +194,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 4.6. Release Notes
 
-4.6.1 **Any breaking change** (public API, generated C# output, Packager CLI behavior, build/tooling behavior) must be recorded in the same PR that introduces it — not deferred to release time. Add a new fragment file under [docs/releases/vnext/](../../docs/releases/vnext/README.md#format) (one file per PR — see that folder's README for the naming/format convention) rather than editing `vnext-release-notes.md` (now a static pointer doc — not directly editable), which causes merge conflicts between parallel PRs ([#1432](https://github.com/FirelyTeam/firely-cql-sdk/issues/1432)).
+4.6.1 **Any breaking change** (public API, generated C# output, Packager CLI behavior, build/tooling behavior) must be recorded in the same PR that introduces it — not deferred to release time. Add a new fragment file under [docs/releases/vnext/](../../docs/releases/vnext/README.md#format) (one file per PR — see that folder's README for the naming/format convention) rather than editing `vnext-release-notes.md`, a static pointer doc that is not directly editable.
 
 4.6.2 For the full procedure to turn that accumulated content into a versioned release note (template, README version sync, consolidating and clearing the `docs/releases/vnext/` fragment files), follow [cut-release-notes](../../.claude/skills/cut-release-notes/SKILL.md).
 

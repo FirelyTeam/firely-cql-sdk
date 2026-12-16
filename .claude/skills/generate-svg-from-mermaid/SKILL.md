@@ -40,7 +40,7 @@ NodeId["<b>NodeId</b><br/><div style='text-align:left; max-width:280px; overflow
   `Interval&lt;T&gt;`) — the label is parsed as HTML, so unescaped angle brackets are read as
   (invalid) tags, not text.
 - Group nodes with `subgraph Name ... end` (optionally `direction TB` inside), not
-  `namespace X { class Y {} }` — that was the `classDiagram` grouping syntax and no longer applies.
+  `namespace X { class Y {} }`, which is `classDiagram` syntax.
 - Edges: `A -->|inherits| B` for solid/structural relationships (inherits, implements), `A -.->|injected| B`
   for dashed/dependency relationships (injected, created, configured) — `classDiagram`'s `-->`/`..>`
   arrow syntax doesn't apply to `flowchart`.
@@ -68,8 +68,7 @@ inheriting a fill. Use this exact `%%{init: {...}}%%` block:
 Notes if you need to tweak this further:
 - `lineColor` controls the connector lines/arrows only, not node fill/border — don't add
   `mainBkg`/`classText`/`nodeBorder` unless you actually intend to recolor the nodes themselves
-  (a past iteration of this recipe did that by mistake; it was reverted — the ask was specifically
-  for the lines to be dark, not the nodes).
+  (only the lines are meant to be dark, not the nodes).
 - Mermaid's `edgeLabelBackground` theme variable does *not* control edge-label backgrounds in the
   ELK-rendered "neo" look Mermaid currently uses, and the actual selector differs by diagram type —
   `classDiagram` renders labels via a plain `<div class="labelBkg">`, while `flowchart` renders them
