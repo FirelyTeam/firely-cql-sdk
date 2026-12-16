@@ -242,6 +242,38 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, "Quantity values must be representable exactly: *");
         }
 
+        [DataTestMethod]
+        [DataRow("123456789012345678901234567890.0")]  // above decimal.MaxValue
+        [DataRow("-123456789012345678901234567890.0")] // below decimal.MinValue
+        [DataRow("0.12345678901234567890123456789")]   // 29 digits after the decimal point
+        public void Without_ValidateLiterals_A_Decimal_That_A_Net_Decimal_Cannot_Hold_Is_Still_A_Located_Error(string value)
+        {
+            var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
+                library DecimalUncheckedError version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                define private Other: 1.5
+                """, "Decimal literals must be representable exactly: *");
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            var unsigned = value.TrimStart('-');
+            var column = "define private Decimal_Literal: ".Length + value.Length - unsigned.Length + 1;
+            (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, column, 3, column + unsigned.Length - 1));
+            library.ShouldDefine<ExpressionDef>("Other").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.DecimalType);
+        }
+
+        [TestMethod]
+        public void Without_ValidateLiterals_A_Decimal_Gets_No_Warning()
+        {
+            CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""
+                library DecimalUnchecked version '1.0.0'
+
+                define private Scale: 0.123456789
+                define private Range: 100000000000000000000.0
+                """).GetErrors().Should().BeEmpty();
+        }
+
         #endregion
 
         #region Integer
@@ -316,6 +348,39 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define private Overflow_Literal: 9223372036854775808
                 """, "Unparseable numeric literal*.");
+        }
+
+        [TestMethod]
+        public void Integer_And_Long_Literals_Are_Parsed_Independently_Of_The_Current_Culture()
+        {
+            // Only digits reach these parses, and no real culture changes how digits parse, so the culture here is
+            // nl-NL with its positive sign set to "1": a culture-dependent parse reads "1" as a sign without digits,
+            // and "12" as +2.
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                var digitSign = (CultureInfo)CultureInfo.GetCultureInfo("nl-NL").Clone();
+                digitSign.NumberFormat.PositiveSign = "1";
+                CultureInfo.CurrentCulture = digitSign;
+
+                var library = CreateCqlToolkit().MakeLibrary("""
+                    library NumberCulture version '1.0.0'
+
+                    define private Integer_Literal: 1
+                    define private Long_Literal: 12L
+                    """);
+                library.GetErrors().Should().BeEmpty();
+                var integer = library.ShouldDefine<ExpressionDef>("Integer_Literal").expression.Should().BeOfType<Literal>().Subject;
+                integer.Should().HaveType(SystemTypes.IntegerType);
+                integer.value.Should().Be("1");
+                var @long = library.ShouldDefine<ExpressionDef>("Long_Literal").expression.Should().BeOfType<Literal>().Subject;
+                @long.Should().HaveType(SystemTypes.LongType);
+                @long.value.Should().Be("12");
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
         }
 
         #endregion

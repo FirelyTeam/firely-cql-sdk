@@ -222,7 +222,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var valueText = context.GetText()[..^1];
 
             Literal literal;
-            if (long.TryParse(valueText, out long longValue))
+            if (long.TryParse(valueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long longValue))
                 literal = ElmFactory.Literal(longValue);
             else
             {
@@ -265,15 +265,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
             NamedTypeSpecifier typeSpecifier;
             if (DecimalExpression.IsMatch(value))
             {
-                // The ELM keeps a Decimal literal as text, so without ValidateLiterals it goes unchecked. A quantity
-                // keeps its value as a decimal, so SetQuantityValue checks it either way.
-                if (CqlToElmOptions.ValidateLiterals ?? true)
-                    CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
+                // C# generation reads the text of a Decimal literal into a .NET decimal, so a value it cannot hold is
+                // an error whatever ValidateLiterals says; CheckDecimalLimits leaves only its warnings to that option.
+                CheckDecimalLimits(literal, value.TrimStart('-'), "Decimal literals");
                 typeSpecifier = SystemTypes.DecimalType;
             }
-            else if (int.TryParse(value, out var i))
+            else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 typeSpecifier = SystemTypes.IntegerType;
-            else if (long.TryParse(value, out var l) && !(CqlToElmOptions.LongsRequireSuffix ?? true))
+            else if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) && !(CqlToElmOptions.LongsRequireSuffix ?? true))
             {
                 typeSpecifier = SystemTypes.LongType;
             }
