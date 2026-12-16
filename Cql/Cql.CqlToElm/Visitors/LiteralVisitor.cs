@@ -229,8 +229,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 literal = ElmFactory.Literal(valueText)
                                     .WithResultType(SystemTypes.LongType);
                 literal.valueType = SystemTypes.LongType.name;
-                if (CqlToElmOptions.ValidateLiterals ?? true)
-                    literal.AddError($"Unparseable long literal {valueText}.", ErrorType.syntax);
+                // No execution environment can hold a Long outside the range of a long, so this is an error whatever
+                // ValidateLiterals says.
+                literal.AddError($"Unparseable long literal {valueText}.", ErrorType.syntax);
             }
             return literal
                 .WithLocator(context.Locator());
@@ -276,11 +277,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 typeSpecifier = SystemTypes.LongType;
             }
-            else if (CqlToElmOptions.ValidateLiterals ?? true)
-                return literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
             else
             {
-                typeSpecifier = SystemTypes.AnyType;
+                // A number that does not fit its type cannot be held by any execution environment, so this is an error
+                // whatever ValidateLiterals says. The literal keeps the type it would have had, as a Decimal or Long
+                // literal out of range does, so that the expressions around it resolve without errors of their own.
+                literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
+                typeSpecifier = CqlToElmOptions.LongsRequireSuffix ?? true ? SystemTypes.IntegerType : SystemTypes.LongType;
             }
             literal.valueType = typeSpecifier.name;
             return literal

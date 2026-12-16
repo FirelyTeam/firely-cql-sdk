@@ -348,6 +348,92 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, "Unparseable numeric literal*.");
         }
 
+        [DataTestMethod]
+        [DataRow("9223372036854775808", 32, 50)]    // above long.MaxValue
+        [DataRow("3000000000", 32, 41)]             // above int.MaxValue, and Longs require the L suffix
+        [DataRow("2147483648", 32, 41)]             // int.MaxValue + 1
+        [DataRow("99999999999999999999L", 32, 52)]  // above long.MaxValue
+        [DataRow("9223372036854775808L", 32, 51)]   // long.MaxValue + 1
+        public void Without_ValidateLiterals_An_Integer_Or_Long_That_Does_Not_Fit_Its_Type_Is_Still_A_Located_Error(string value, int startChar, int endChar) =>
+            ShouldReportOneLocatedRangeError(value, startChar, endChar);
+
+        [DataTestMethod]
+        [DataRow("-9223372036854775809", 33, 51)]   // below long.MinValue
+        [DataRow("-2147483649", 33, 42)]            // int.MinValue - 1, and Longs require the L suffix
+        [DataRow("-99999999999999999999L", 33, 53)] // below long.MinValue
+        [DataRow("-9223372036854775809L", 33, 52)]  // long.MinValue - 1
+        public void Without_ValidateLiterals_A_Negative_Integer_Or_Long_That_Does_Not_Fit_Its_Type_Is_Still_A_Located_Error(string value, int startChar, int endChar) =>
+            ShouldReportOneLocatedRangeError(value, startChar, endChar);
+
+        /// <summary>
+        /// Translates <paramref name="value"/> with <see cref="CqlToolkitConfig.ValidateLiterals"/> off, and checks that
+        /// it gets exactly one error, on the unsigned number, and keeps the type its suffix gives it.
+        /// </summary>
+        private static void ShouldReportOneLocatedRangeError(string value, int startChar, int endChar)
+        {
+            var isLong = value.EndsWith('L');
+            var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
+                library NumberUncheckedError version '1.0.0'
+
+                define private Number_Literal: {value}
+                define private Other: 1
+                """, isLong ? "Unparseable long literal *." : "Unparseable numeric literal *.");
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, startChar, 3, endChar));
+            var literal = library.ShouldDefine<ExpressionDef>("Number_Literal").expression.Should().BeOfType<Literal>().Subject;
+            literal.Should().HaveType(isLong ? SystemTypes.LongType : SystemTypes.IntegerType);
+            literal.valueType.Should().Be((isLong ? SystemTypes.LongType : SystemTypes.IntegerType).name);
+            literal.value.Should().Be(value.TrimEnd('L'));
+            library.ShouldDefine<ExpressionDef>("Other").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.IntegerType);
+        }
+
+        [TestMethod]
+        public void Without_LongsRequireSuffix_A_Number_Above_Long_Is_A_Long_Typed_Error()
+        {
+            var library = CreateCqlToolkit(ValidateLiterals: false, LongsRequireSuffix: false).MakeLibrary("""
+                library NumberWithoutSuffix version '1.0.0'
+
+                define private Long_Literal: 3000000000
+                define private Overflow_Literal: 9223372036854775808
+                """, "Unparseable numeric literal '9223372036854775808'.");
+
+            library.ShouldDefine<ExpressionDef>("Long_Literal").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.LongType);
+            library.ShouldDefine<ExpressionDef>("Overflow_Literal").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.LongType);
+        }
+
+        [TestMethod]
+        public void An_Integer_That_Does_Not_Fit_Its_Type_Gives_No_Further_Error_In_The_Expression_Around_It()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NumberInExpression version '1.0.0'
+
+                define private Sum: 3000000000 + 1
+                define private Product: Sum * 2
+                """, "Unparseable numeric literal '3000000000'.");
+
+            library.ShouldDefine<ExpressionDef>("Product").expression.Should().HaveType(SystemTypes.IntegerType);
+        }
+
+        [TestMethod]
+        public void Without_ValidateLiterals_The_Minimum_Integer_And_Long_Translate_Without_Errors()
+        {
+            var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary("""
+                library NumberMinimum version '1.0.0'
+
+                define private Integer_Minimum: -2147483648
+                define private Long_Minimum: -9223372036854775808L
+                """);
+
+            library.ShouldDefine<ExpressionDef>("Integer_Minimum").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.IntegerType);
+            library.ShouldDefine<ExpressionDef>("Long_Minimum").expression.Should().BeOfType<Literal>()
+                   .Which.Should().HaveType(SystemTypes.LongType);
+        }
+
         [TestMethod]
         public void Integer_And_Long_Literals_Are_Parsed_Independently_Of_The_Current_Culture()
         {
