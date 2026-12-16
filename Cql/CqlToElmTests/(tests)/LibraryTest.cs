@@ -35,6 +35,77 @@ namespace Hl7.Cql.CqlToElm.Test
             Assert.AreEqual("4.0.1", library.identifier.version);
         }
 
+        [TestMethod]
+        public void Identifier_WithoutNamespace_HasNoSystem()
+        {
+            // As in the Java translator: an empty system would read as a namespace with an empty name.
+            var library = CreateCqlToolkit().MakeLibrary("library String version '4.0.1'");
+            Assert.IsNull(library.identifier.system);
+        }
+
+        [TestMethod]
+        public void Statements_WithoutContext_AreUnfiltered()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library ContextTest version '1.0.0'
+
+                define "One": 1
+                define function "Two"(): 2
+                """);
+            Assert.AreEqual(2, library.statements.Length);
+            Assert.IsTrue(library.statements.All(statement => statement.context == "Unfiltered"),
+                string.Join(", ", library.statements.Select(statement => $"{statement.name}: {statement.context ?? "absent"}")));
+        }
+
+        [TestMethod]
+        public void Statements_TakeTheContextInForceWhereTheyAreWritten()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library ContextTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                define "Before": 1
+                define function "BeforeF"(): 2
+
+                context Patient
+
+                define "After": 3
+                define function "AfterF"(): 4
+                """);
+            var contexts = library.statements
+                .Where(statement => statement.name != "Patient")
+                .ToDictionary(statement => statement.name, statement => statement.context);
+            Assert.AreEqual("Unfiltered", contexts["Before"]);
+            Assert.AreEqual("Unfiltered", contexts["BeforeF"]);
+            Assert.AreEqual("Patient", contexts["After"]);
+            Assert.AreEqual("Patient", contexts["AfterF"]);
+        }
+
+        [TestMethod]
+        public void Using_ImplicitSystem_HasNoVersion()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("library UsingTest version '1.0.0'");
+            var system = library.usings.Single(@using => @using.localIdentifier == "System");
+            Assert.AreEqual("urn:hl7-org:elm-types:r1", system.uri);
+            Assert.IsNull(system.version);
+        }
+
+        [TestMethod]
+        public void ValueSetRef_IsPreserved()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library ValueSetTest version '1.0.0'
+
+                valueset "vs": 'http://xyz.com'
+
+                define "Reference": "vs"
+                """);
+            var @ref = (ValueSetRef)library.statements.Single().expression;
+            Assert.IsTrue(@ref.preserve);
+            Assert.IsTrue(@ref.preserveSpecified);
+        }
+
 
         [TestMethod]
         public void Identifier_AllTerms_Namespace()
@@ -217,7 +288,8 @@ namespace Hl7.Cql.CqlToElm.Test
             Assert.AreEqual(1, library.usings.Length);
             Assert.AreEqual("System", library.usings[0].localIdentifier);
             Assert.AreEqual("urn:hl7-org:elm-types:r1", library.usings[0].uri);
-            Assert.AreEqual("1.0.0", library.usings[0].version);
+            // The using left is the implicit one, which the Java translator writes without a version.
+            Assert.IsNull(library.usings[0].version);
         }
 
         #endregion

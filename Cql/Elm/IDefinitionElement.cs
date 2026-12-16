@@ -73,6 +73,9 @@ namespace Hl7.Cql.Elm
         {
             libraryName = libraryName,
             name = name,
+            // A reference to a value set is a ValueSet, not the list of its codes.
+            preserve = true,
+            preserveSpecified = true,
         }.WithId().WithResultType(SystemTypes.ValueSetType);
 
         IDefinitionElement IDefinitionElement.AddError(CqlToElmError error) => this.AddError(error);

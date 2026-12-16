@@ -6,11 +6,13 @@
 # Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a
 # matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+AdultOutpatientEncounters-4.19.000|(library)
 AdultOutpatientEncounters-4.19.000|context:Patient
 AdultOutpatientEncounters-4.19.000|include:FHIRHelpers
 AdultOutpatientEncounters-4.19.000|include:QICoreCommon
 AdultOutpatientEncounters-4.19.000|include:Status
 AdultOutpatientEncounters-4.19.000|parameter:Measurement Period
+AdultOutpatientEncounters-4.19.000|using:System
 AdultOutpatientEncounters-4.19.000|valueset:Annual Wellness Visit
 AdultOutpatientEncounters-4.19.000|valueset:Home Healthcare Services
 AdultOutpatientEncounters-4.19.000|valueset:Office Visit
@@ -18,6 +20,7 @@ AdultOutpatientEncounters-4.19.000|valueset:Preventive Care Services Established
 AdultOutpatientEncounters-4.19.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 AdultOutpatientEncounters-4.19.000|valueset:Telephone Visits
 AdultOutpatientEncounters-4.19.000|valueset:Virtual Encounter
+AlaraCommonFunctions-1.10.000|(library)
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis High Dose
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis Low Dose
 AlaraCommonFunctions-1.10.000|code:Abdomen and Pelvis Routine Dose
@@ -41,11 +44,15 @@ AlaraCommonFunctions-1.10.000|code:Thoracic or Lumbar Spine
 AlaraCommonFunctions-1.10.000|codesystem:LOINC
 AlaraCommonFunctions-1.10.000|context:Patient
 AlaraCommonFunctions-1.10.000|include:FHIRHelpers
+AlaraCommonFunctions-1.10.000|using:System
+Antibiotic-1.11.000|(library)
 Antibiotic-1.11.000|context:Patient
 Antibiotic-1.11.000|include:CMD
 Antibiotic-1.11.000|include:FHIRHelpers
 Antibiotic-1.11.000|include:QICoreCommon
 Antibiotic-1.11.000|parameter:Measurement Period
+Antibiotic-1.11.000|using:System
+CMS1056FHIRCTClinical-1.0.000|(library)
 CMS1056FHIRCTClinical-1.0.000|SDE Ethnicity
 CMS1056FHIRCTClinical-1.0.000|SDE Payer
 CMS1056FHIRCTClinical-1.0.000|SDE Race
@@ -59,6 +66,8 @@ CMS1056FHIRCTClinical-1.0.000|include:CQMCommon
 CMS1056FHIRCTClinical-1.0.000|include:FHIRHelpers
 CMS1056FHIRCTClinical-1.0.000|include:QICoreCommon
 CMS1056FHIRCTClinical-1.0.000|include:SDE
+CMS1056FHIRCTClinical-1.0.000|using:System
+CMS1074FHIRCTIQR-1.0.000|(library)
 CMS1074FHIRCTIQR-1.0.000|SDE Ethnicity
 CMS1074FHIRCTIQR-1.0.000|SDE Payer
 CMS1074FHIRCTIQR-1.0.000|SDE Race
@@ -72,7 +81,9 @@ CMS1074FHIRCTIQR-1.0.000|include:CQMCommon
 CMS1074FHIRCTIQR-1.0.000|include:FHIRHelpers
 CMS1074FHIRCTIQR-1.0.000|include:QICoreCommon
 CMS1074FHIRCTIQR-1.0.000|include:SDE
+CMS1074FHIRCTIQR-1.0.000|using:System
 CMS1074FHIRCTIQR-1.0.000|valueset:Encounter Inpatient
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|(library)
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Ethnicity
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Payer
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Race
@@ -89,6 +100,7 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:CQMCommon
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:FHIRHelpers
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:QICoreCommon
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|include:SDE
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|using:System
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Anticoagulant Medications
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Encounter Inpatient
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Ethnicity
@@ -103,6 +115,7 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Encounter
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Intervention
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
+CMS1206FHIRCTOQR-1.0.000|(library)
 CMS1206FHIRCTOQR-1.0.000|SDE Ethnicity
 CMS1206FHIRCTOQR-1.0.000|SDE Payer
 CMS1206FHIRCTOQR-1.0.000|SDE Race
@@ -116,7 +129,9 @@ CMS1206FHIRCTOQR-1.0.000|include:CQMCommon
 CMS1206FHIRCTOQR-1.0.000|include:FHIRHelpers
 CMS1206FHIRCTOQR-1.0.000|include:QICoreCommon
 CMS1206FHIRCTOQR-1.0.000|include:SDE
+CMS1206FHIRCTOQR-1.0.000|using:System
 CMS1206FHIRCTOQR-1.0.000|valueset:Encounter Inpatient
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|(library)
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator Exclusions
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Numerator
@@ -141,6 +156,7 @@ CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:PalliativeCare
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:QICoreCommon
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:SDE
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|include:Status
+CMS122FHIRDiabetesAssessGT9Pct-1.0.000|using:System
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Annual Wellness Visit
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Diabetes
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:HbA1c Laboratory Test
@@ -150,6 +166,7 @@ CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Office Visit
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Telephone Visits
+CMS1264FHIRECATREHQR-1.0.000|(library)
 CMS1264FHIRECATREHQR-1.0.000|SDE Ethnicity
 CMS1264FHIRECATREHQR-1.0.000|SDE Payer
 CMS1264FHIRECATREHQR-1.0.000|SDE Race
@@ -164,6 +181,7 @@ CMS1264FHIRECATREHQR-1.0.000|include:CQMCommon
 CMS1264FHIRECATREHQR-1.0.000|include:FHIRHelpers
 CMS1264FHIRECATREHQR-1.0.000|include:QICoreCommon
 CMS1264FHIRECATREHQR-1.0.000|include:SDE
+CMS1264FHIRECATREHQR-1.0.000|using:System
 CMS1264FHIRECATREHQR-1.0.000|valueset:Decision to Transfer
 CMS1264FHIRECATREHQR-1.0.000|valueset:Emergency Department Evaluation and Management Visit
 CMS1264FHIRECATREHQR-1.0.000|valueset:Emergency Department Location
@@ -171,6 +189,7 @@ CMS1264FHIRECATREHQR-1.0.000|valueset:Emergency Department Treatment Location
 CMS1264FHIRECATREHQR-1.0.000|valueset:Mental Health Diagnosis without Substance Use Disorders
 CMS1264FHIRECATREHQR-1.0.000|valueset:Observation Services
 CMS1264FHIRECATREHQR-1.0.000|valueset:Triage
+CMS139FHIRFallRiskScreening-1.0.000|(library)
 CMS139FHIRFallRiskScreening-1.0.000|Denominator
 CMS139FHIRFallRiskScreening-1.0.000|Denominator Exclusions
 CMS139FHIRFallRiskScreening-1.0.000|SDE Ethnicity
@@ -183,6 +202,7 @@ CMS139FHIRFallRiskScreening-1.0.000|include:Hospice
 CMS139FHIRFallRiskScreening-1.0.000|include:QICoreCommon
 CMS139FHIRFallRiskScreening-1.0.000|include:SDE
 CMS139FHIRFallRiskScreening-1.0.000|include:Status
+CMS139FHIRFallRiskScreening-1.0.000|using:System
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Annual Wellness Visit
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Audiology Visit
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Care Services in Long Term Residential Facility
@@ -199,6 +219,7 @@ CMS139FHIRFallRiskScreening-1.0.000|valueset:Preventive Care Services Individual
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Telephone Visits
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Virtual Encounter
+CMS146FHIRApproTestPharyngitis-1.0.000|(library)
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Ethnicity
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Payer
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Race
@@ -212,6 +233,7 @@ CMS146FHIRApproTestPharyngitis-1.0.000|include:Hospice
 CMS146FHIRApproTestPharyngitis-1.0.000|include:QICoreCommon
 CMS146FHIRApproTestPharyngitis-1.0.000|include:SDE
 CMS146FHIRApproTestPharyngitis-1.0.000|include:Status
+CMS146FHIRApproTestPharyngitis-1.0.000|using:System
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Acute Pharyngitis
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Acute Tonsillitis
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Antibiotic Medications for Pharyngitis
@@ -231,6 +253,7 @@ CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Preventive Care Services, Initia
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Telephone Visits
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Virtual Encounter
+CMS154FHIRAppropriateTxforURI-1.0.000|(library)
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Ethnicity
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Payer
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Race
@@ -244,6 +267,7 @@ CMS154FHIRAppropriateTxforURI-1.0.000|include:Hospice
 CMS154FHIRAppropriateTxforURI-1.0.000|include:QICoreCommon
 CMS154FHIRAppropriateTxforURI-1.0.000|include:SDE
 CMS154FHIRAppropriateTxforURI-1.0.000|include:Status
+CMS154FHIRAppropriateTxforURI-1.0.000|using:System
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Acute Pharyngitis
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Acute Tonsillitis
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Antibiotic Medications for Upper Respiratory Infection
@@ -263,6 +287,7 @@ CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Preventive Care, Established Offi
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Telephone Visits
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Upper Respiratory Infection
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Virtual Encounter
+CMS50FHIRReceiptofSpecialistReport-1.0.000|(library)
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Denominator
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Numerator
 CMS50FHIRReceiptofSpecialistReport-1.0.000|SDE Ethnicity
@@ -280,6 +305,7 @@ CMS50FHIRReceiptofSpecialistReport-1.0.000|include:FHIRHelpers
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:QICoreCommon
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:SDE
 CMS50FHIRReceiptofSpecialistReport-1.0.000|include:Status
+CMS50FHIRReceiptofSpecialistReport-1.0.000|using:System
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Behavioral/Neuropsych Assessment
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Consultant Report
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Office Visit
@@ -290,6 +316,7 @@ CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Preventive Care Services, In
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Psych Visit Diagnostic Evaluation
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Referral
+CMS68FHIRDocumentationCurrentMeds-1.0.000|(library)
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Ethnicity
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Payer
 CMS68FHIRDocumentationCurrentMeds-1.0.000|SDE Race
@@ -301,7 +328,9 @@ CMS68FHIRDocumentationCurrentMeds-1.0.000|context:Patient
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:FHIRHelpers
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:QICoreCommon
 CMS68FHIRDocumentationCurrentMeds-1.0.000|include:SDE
+CMS68FHIRDocumentationCurrentMeds-1.0.000|using:System
 CMS68FHIRDocumentationCurrentMeds-1.0.000|valueset:Encounter to Document Medications
+CMS74FHIRDentalCariesPrevention-1.0.000|(library)
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator Exclusions
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Ethnicity
@@ -314,11 +343,13 @@ CMS74FHIRDentalCariesPrevention-1.0.000|include:Hospice
 CMS74FHIRDentalCariesPrevention-1.0.000|include:QICoreCommon
 CMS74FHIRDentalCariesPrevention-1.0.000|include:SDE
 CMS74FHIRDentalCariesPrevention-1.0.000|include:Status
+CMS74FHIRDentalCariesPrevention-1.0.000|using:System
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Clinical Oral Evaluation
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Health Care Facility for Hospice Care
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Home for Hosice Care
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Encounter Inpatient
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Fluoride Varnish Application for Children
+CMS816FHIRHHHypo-1.0.000|(library)
 CMS816FHIRHHHypo-1.0.000|SDE Ethnicity
 CMS816FHIRHHHypo-1.0.000|SDE Payer
 CMS816FHIRHHHypo-1.0.000|SDE Race
@@ -328,10 +359,12 @@ CMS816FHIRHHHypo-1.0.000|include:CQMCommon
 CMS816FHIRHHHypo-1.0.000|include:FHIRHelpers
 CMS816FHIRHHHypo-1.0.000|include:QICoreCommon
 CMS816FHIRHHHypo-1.0.000|include:SDE
+CMS816FHIRHHHypo-1.0.000|using:System
 CMS816FHIRHHHypo-1.0.000|valueset:Encounter Inpatient
 CMS816FHIRHHHypo-1.0.000|valueset:Glucose Lab Test Mass Per Volume
 CMS816FHIRHHHypo-1.0.000|valueset:Hypoglycemics Severe Hypoglycemia
 CMS816FHIRHHHypo-1.0.000|valueset:Positive Pregnancy Status
+CMS819FHIRHHORAE-1.0.000|(library)
 CMS819FHIRHHORAE-1.0.000|SDE Ethnicity
 CMS819FHIRHHORAE-1.0.000|SDE Payer
 CMS819FHIRHHORAE-1.0.000|SDE Race
@@ -342,11 +375,13 @@ CMS819FHIRHHORAE-1.0.000|include:CQMCommon
 CMS819FHIRHHORAE-1.0.000|include:FHIRHelpers
 CMS819FHIRHHORAE-1.0.000|include:QICoreCommon
 CMS819FHIRHHORAE-1.0.000|include:SDE
+CMS819FHIRHHORAE-1.0.000|using:System
 CMS819FHIRHHORAE-1.0.000|valueset:Encounter Inpatient
 CMS819FHIRHHORAE-1.0.000|valueset:Operating Room Suite
 CMS819FHIRHHORAE-1.0.000|valueset:Opioid Antagonist
 CMS819FHIRHHORAE-1.0.000|valueset:Opioids, All
 CMS819FHIRHHORAE-1.0.000|valueset:Routes of Administration for Opioid Antagonists
+CMS986FHIRMalnutritionScore-1.0.000|(library)
 CMS986FHIRMalnutritionScore-1.0.000|SDE Ethnicity
 CMS986FHIRMalnutritionScore-1.0.000|SDE Payer Type
 CMS986FHIRMalnutritionScore-1.0.000|SDE Race
@@ -357,6 +392,7 @@ CMS986FHIRMalnutritionScore-1.0.000|include:FHIRHelpers
 CMS986FHIRMalnutritionScore-1.0.000|include:QICoreCommon
 CMS986FHIRMalnutritionScore-1.0.000|include:SDE
 CMS986FHIRMalnutritionScore-1.0.000|include:Status
+CMS986FHIRMalnutritionScore-1.0.000|using:System
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Dietitian Referral
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Encounter Inpatient
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Hospice Care Referral or Admission
@@ -370,6 +406,7 @@ CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding of Severely Malnourished
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding of Well Nourished or Not Malnourished or Mildly Malnourished
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Care Plan
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|(library)
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Ethnicity
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Payer
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|SDE Race
@@ -381,6 +418,7 @@ CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:CQMCommon
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:FHIRHelpers
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:QICoreCommon
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|include:SDE
+CMSFHIR529HybridHospitalWideReadmission-0.5.001|using:System
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Bicarbonate lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Creatinine lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Encounter Inpatient
@@ -394,6 +432,7 @@ CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Oxygen Saturation by Pu
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Potassium lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:Sodium lab test
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|valueset:White blood cells count lab test
+CMSFHIR844HybridHospitalWideMortality-0.5.001|(library)
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Ethnicity
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Payer
 CMSFHIR844HybridHospitalWideMortality-0.5.001|SDE Race
@@ -405,6 +444,7 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|include:CQMCommon
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:FHIRHelpers
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:QICoreCommon
 CMSFHIR844HybridHospitalWideMortality-0.5.001|include:SDE
+CMSFHIR844HybridHospitalWideMortality-0.5.001|using:System
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Bicarbonate lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Creatinine lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Emergency Department Visit
@@ -418,12 +458,303 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Oxygen Saturation by Puls
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Platelet count lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Sodium lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:White blood cells count lab test
+FHIRHelpers-4.4.000|(library)
+FHIRHelpers-4.4.000|ToBoolean(boolean)
+FHIRHelpers-4.4.000|ToCalendarUnit(String)
+FHIRHelpers-4.4.000|ToDate(date)
+FHIRHelpers-4.4.000|ToDateTime(dateTime)
+FHIRHelpers-4.4.000|ToDateTime(instant)
+FHIRHelpers-4.4.000|ToDecimal(decimal)
+FHIRHelpers-4.4.000|ToInteger(integer)
+FHIRHelpers-4.4.000|ToString(AccountStatus)
+FHIRHelpers-4.4.000|ToString(ActionCardinalityBehavior)
+FHIRHelpers-4.4.000|ToString(ActionConditionKind)
+FHIRHelpers-4.4.000|ToString(ActionGroupingBehavior)
+FHIRHelpers-4.4.000|ToString(ActionParticipantType)
+FHIRHelpers-4.4.000|ToString(ActionPrecheckBehavior)
+FHIRHelpers-4.4.000|ToString(ActionRelationshipType)
+FHIRHelpers-4.4.000|ToString(ActionRequiredBehavior)
+FHIRHelpers-4.4.000|ToString(ActionSelectionBehavior)
+FHIRHelpers-4.4.000|ToString(ActivityDefinitionKind)
+FHIRHelpers-4.4.000|ToString(ActivityParticipantType)
+FHIRHelpers-4.4.000|ToString(AddressType)
+FHIRHelpers-4.4.000|ToString(AddressUse)
+FHIRHelpers-4.4.000|ToString(AdministrativeGender)
+FHIRHelpers-4.4.000|ToString(AdverseEventActuality)
+FHIRHelpers-4.4.000|ToString(AggregationMode)
+FHIRHelpers-4.4.000|ToString(AllergyIntoleranceCategory)
+FHIRHelpers-4.4.000|ToString(AllergyIntoleranceCriticality)
+FHIRHelpers-4.4.000|ToString(AllergyIntoleranceSeverity)
+FHIRHelpers-4.4.000|ToString(AllergyIntoleranceType)
+FHIRHelpers-4.4.000|ToString(AppointmentStatus)
+FHIRHelpers-4.4.000|ToString(AssertionDirectionType)
+FHIRHelpers-4.4.000|ToString(AssertionOperatorType)
+FHIRHelpers-4.4.000|ToString(AssertionResponseTypes)
+FHIRHelpers-4.4.000|ToString(AuditEventAction)
+FHIRHelpers-4.4.000|ToString(AuditEventAgentNetworkType)
+FHIRHelpers-4.4.000|ToString(AuditEventOutcome)
+FHIRHelpers-4.4.000|ToString(BindingStrength)
+FHIRHelpers-4.4.000|ToString(BiologicallyDerivedProductCategory)
+FHIRHelpers-4.4.000|ToString(BiologicallyDerivedProductStatus)
+FHIRHelpers-4.4.000|ToString(BiologicallyDerivedProductStorageScale)
+FHIRHelpers-4.4.000|ToString(BundleType)
+FHIRHelpers-4.4.000|ToString(CapabilityStatementKind)
+FHIRHelpers-4.4.000|ToString(CarePlanActivityKind)
+FHIRHelpers-4.4.000|ToString(CarePlanActivityStatus)
+FHIRHelpers-4.4.000|ToString(CarePlanIntent)
+FHIRHelpers-4.4.000|ToString(CarePlanStatus)
+FHIRHelpers-4.4.000|ToString(CareTeamStatus)
+FHIRHelpers-4.4.000|ToString(CatalogEntryRelationType)
+FHIRHelpers-4.4.000|ToString(ChargeItemDefinitionPriceComponentType)
+FHIRHelpers-4.4.000|ToString(ChargeItemStatus)
+FHIRHelpers-4.4.000|ToString(ClaimResponseStatus)
+FHIRHelpers-4.4.000|ToString(ClaimStatus)
+FHIRHelpers-4.4.000|ToString(ClinicalImpressionStatus)
+FHIRHelpers-4.4.000|ToString(CodeSearchSupport)
+FHIRHelpers-4.4.000|ToString(CodeSystemContentMode)
+FHIRHelpers-4.4.000|ToString(CodeSystemHierarchyMeaning)
+FHIRHelpers-4.4.000|ToString(CommunicationPriority)
+FHIRHelpers-4.4.000|ToString(CommunicationRequestStatus)
+FHIRHelpers-4.4.000|ToString(CommunicationStatus)
+FHIRHelpers-4.4.000|ToString(CompartmentCode)
+FHIRHelpers-4.4.000|ToString(CompartmentType)
+FHIRHelpers-4.4.000|ToString(CompositionAttestationMode)
+FHIRHelpers-4.4.000|ToString(CompositionStatus)
+FHIRHelpers-4.4.000|ToString(ConceptMapEquivalence)
+FHIRHelpers-4.4.000|ToString(ConceptMapGroupUnmappedMode)
+FHIRHelpers-4.4.000|ToString(ConditionalDeleteStatus)
+FHIRHelpers-4.4.000|ToString(ConditionalReadStatus)
+FHIRHelpers-4.4.000|ToString(ConsentDataMeaning)
+FHIRHelpers-4.4.000|ToString(ConsentProvisionType)
+FHIRHelpers-4.4.000|ToString(ConsentState)
+FHIRHelpers-4.4.000|ToString(ConstraintSeverity)
+FHIRHelpers-4.4.000|ToString(ContactPointSystem)
+FHIRHelpers-4.4.000|ToString(ContactPointUse)
+FHIRHelpers-4.4.000|ToString(ContractPublicationStatus)
+FHIRHelpers-4.4.000|ToString(ContractStatus)
+FHIRHelpers-4.4.000|ToString(ContributorType)
+FHIRHelpers-4.4.000|ToString(CoverageStatus)
+FHIRHelpers-4.4.000|ToString(CurrencyCode)
+FHIRHelpers-4.4.000|ToString(DayOfWeek)
+FHIRHelpers-4.4.000|ToString(DaysOfWeek)
+FHIRHelpers-4.4.000|ToString(DetectedIssueSeverity)
+FHIRHelpers-4.4.000|ToString(DetectedIssueStatus)
+FHIRHelpers-4.4.000|ToString(DeviceMetricCalibrationState)
+FHIRHelpers-4.4.000|ToString(DeviceMetricCalibrationType)
+FHIRHelpers-4.4.000|ToString(DeviceMetricCategory)
+FHIRHelpers-4.4.000|ToString(DeviceMetricColor)
+FHIRHelpers-4.4.000|ToString(DeviceMetricOperationalStatus)
+FHIRHelpers-4.4.000|ToString(DeviceNameType)
+FHIRHelpers-4.4.000|ToString(DeviceRequestStatus)
+FHIRHelpers-4.4.000|ToString(DeviceUseStatementStatus)
+FHIRHelpers-4.4.000|ToString(DiagnosticReportStatus)
+FHIRHelpers-4.4.000|ToString(DiscriminatorType)
+FHIRHelpers-4.4.000|ToString(DocumentConfidentiality)
+FHIRHelpers-4.4.000|ToString(DocumentMode)
+FHIRHelpers-4.4.000|ToString(DocumentReferenceStatus)
+FHIRHelpers-4.4.000|ToString(DocumentRelationshipType)
+FHIRHelpers-4.4.000|ToString(EligibilityRequestPurpose)
+FHIRHelpers-4.4.000|ToString(EligibilityRequestStatus)
+FHIRHelpers-4.4.000|ToString(EligibilityResponsePurpose)
+FHIRHelpers-4.4.000|ToString(EligibilityResponseStatus)
+FHIRHelpers-4.4.000|ToString(EnableWhenBehavior)
+FHIRHelpers-4.4.000|ToString(EncounterLocationStatus)
+FHIRHelpers-4.4.000|ToString(EncounterStatus)
+FHIRHelpers-4.4.000|ToString(EndpointStatus)
+FHIRHelpers-4.4.000|ToString(EnrollmentRequestStatus)
+FHIRHelpers-4.4.000|ToString(EnrollmentResponseStatus)
+FHIRHelpers-4.4.000|ToString(EpisodeOfCareStatus)
+FHIRHelpers-4.4.000|ToString(EventCapabilityMode)
+FHIRHelpers-4.4.000|ToString(EventTiming)
+FHIRHelpers-4.4.000|ToString(EvidenceVariableType)
+FHIRHelpers-4.4.000|ToString(ExampleScenarioActorType)
+FHIRHelpers-4.4.000|ToString(ExplanationOfBenefitStatus)
+FHIRHelpers-4.4.000|ToString(ExposureState)
+FHIRHelpers-4.4.000|ToString(ExtensionContextType)
+FHIRHelpers-4.4.000|ToString(FHIRAllTypes)
+FHIRHelpers-4.4.000|ToString(FHIRDefinedType)
+FHIRHelpers-4.4.000|ToString(FHIRDeviceStatus)
+FHIRHelpers-4.4.000|ToString(FHIRResourceType)
+FHIRHelpers-4.4.000|ToString(FHIRSubstanceStatus)
+FHIRHelpers-4.4.000|ToString(FHIRVersion)
+FHIRHelpers-4.4.000|ToString(FamilyHistoryStatus)
+FHIRHelpers-4.4.000|ToString(FilterOperator)
+FHIRHelpers-4.4.000|ToString(FlagStatus)
+FHIRHelpers-4.4.000|ToString(GoalLifecycleStatus)
+FHIRHelpers-4.4.000|ToString(GraphCompartmentRule)
+FHIRHelpers-4.4.000|ToString(GraphCompartmentUse)
+FHIRHelpers-4.4.000|ToString(GroupMeasure)
+FHIRHelpers-4.4.000|ToString(GroupType)
+FHIRHelpers-4.4.000|ToString(GuidanceResponseStatus)
+FHIRHelpers-4.4.000|ToString(GuidePageGeneration)
+FHIRHelpers-4.4.000|ToString(GuideParameterCode)
+FHIRHelpers-4.4.000|ToString(HTTPVerb)
+FHIRHelpers-4.4.000|ToString(IdentifierUse)
+FHIRHelpers-4.4.000|ToString(IdentityAssuranceLevel)
+FHIRHelpers-4.4.000|ToString(ImagingStudyStatus)
+FHIRHelpers-4.4.000|ToString(ImmunizationEvaluationStatus)
+FHIRHelpers-4.4.000|ToString(ImmunizationStatus)
+FHIRHelpers-4.4.000|ToString(InvoicePriceComponentType)
+FHIRHelpers-4.4.000|ToString(InvoiceStatus)
+FHIRHelpers-4.4.000|ToString(IssueSeverity)
+FHIRHelpers-4.4.000|ToString(IssueType)
+FHIRHelpers-4.4.000|ToString(LinkType)
+FHIRHelpers-4.4.000|ToString(LinkageType)
+FHIRHelpers-4.4.000|ToString(ListMode)
+FHIRHelpers-4.4.000|ToString(ListStatus)
+FHIRHelpers-4.4.000|ToString(LocationMode)
+FHIRHelpers-4.4.000|ToString(LocationStatus)
+FHIRHelpers-4.4.000|ToString(MeasureReportStatus)
+FHIRHelpers-4.4.000|ToString(MeasureReportType)
+FHIRHelpers-4.4.000|ToString(MediaStatus)
+FHIRHelpers-4.4.000|ToString(MedicationAdministrationStatus)
+FHIRHelpers-4.4.000|ToString(MedicationDispenseStatus)
+FHIRHelpers-4.4.000|ToString(MedicationKnowledgeStatus)
+FHIRHelpers-4.4.000|ToString(MedicationRequestIntent)
+FHIRHelpers-4.4.000|ToString(MedicationRequestPriority)
+FHIRHelpers-4.4.000|ToString(MedicationRequestStatus)
+FHIRHelpers-4.4.000|ToString(MedicationStatementStatus)
+FHIRHelpers-4.4.000|ToString(MedicationStatus)
+FHIRHelpers-4.4.000|ToString(MessageSignificanceCategory)
+FHIRHelpers-4.4.000|ToString(Messageheader_Response_Request)
+FHIRHelpers-4.4.000|ToString(MimeType)
+FHIRHelpers-4.4.000|ToString(NameUse)
+FHIRHelpers-4.4.000|ToString(NamingSystemIdentifierType)
+FHIRHelpers-4.4.000|ToString(NamingSystemType)
+FHIRHelpers-4.4.000|ToString(NarrativeStatus)
+FHIRHelpers-4.4.000|ToString(NoteType)
+FHIRHelpers-4.4.000|ToString(NutritiionOrderIntent)
+FHIRHelpers-4.4.000|ToString(NutritionOrderStatus)
+FHIRHelpers-4.4.000|ToString(ObservationDataType)
+FHIRHelpers-4.4.000|ToString(ObservationRangeCategory)
+FHIRHelpers-4.4.000|ToString(ObservationStatus)
+FHIRHelpers-4.4.000|ToString(OperationKind)
+FHIRHelpers-4.4.000|ToString(OperationParameterUse)
+FHIRHelpers-4.4.000|ToString(OrientationType)
+FHIRHelpers-4.4.000|ToString(ParameterUse)
+FHIRHelpers-4.4.000|ToString(ParticipantRequired)
+FHIRHelpers-4.4.000|ToString(ParticipantStatus)
+FHIRHelpers-4.4.000|ToString(ParticipationStatus)
+FHIRHelpers-4.4.000|ToString(PaymentNoticeStatus)
+FHIRHelpers-4.4.000|ToString(PaymentReconciliationStatus)
+FHIRHelpers-4.4.000|ToString(ProcedureStatus)
+FHIRHelpers-4.4.000|ToString(PropertyRepresentation)
+FHIRHelpers-4.4.000|ToString(PropertyType)
+FHIRHelpers-4.4.000|ToString(ProvenanceEntityRole)
+FHIRHelpers-4.4.000|ToString(PublicationStatus)
+FHIRHelpers-4.4.000|ToString(QualityType)
+FHIRHelpers-4.4.000|ToString(QuantityComparator)
+FHIRHelpers-4.4.000|ToString(QuestionnaireItemOperator)
+FHIRHelpers-4.4.000|ToString(QuestionnaireItemType)
+FHIRHelpers-4.4.000|ToString(QuestionnaireResponseStatus)
+FHIRHelpers-4.4.000|ToString(ReferenceHandlingPolicy)
+FHIRHelpers-4.4.000|ToString(ReferenceVersionRules)
+FHIRHelpers-4.4.000|ToString(ReferredDocumentStatus)
+FHIRHelpers-4.4.000|ToString(RelatedArtifactType)
+FHIRHelpers-4.4.000|ToString(RemittanceOutcome)
+FHIRHelpers-4.4.000|ToString(RepositoryType)
+FHIRHelpers-4.4.000|ToString(RequestIntent)
+FHIRHelpers-4.4.000|ToString(RequestPriority)
+FHIRHelpers-4.4.000|ToString(RequestStatus)
+FHIRHelpers-4.4.000|ToString(ResearchElementType)
+FHIRHelpers-4.4.000|ToString(ResearchStudyStatus)
+FHIRHelpers-4.4.000|ToString(ResearchSubjectStatus)
+FHIRHelpers-4.4.000|ToString(ResourceType)
+FHIRHelpers-4.4.000|ToString(ResourceVersionPolicy)
+FHIRHelpers-4.4.000|ToString(ResponseType)
+FHIRHelpers-4.4.000|ToString(RestfulCapabilityMode)
+FHIRHelpers-4.4.000|ToString(RiskAssessmentStatus)
+FHIRHelpers-4.4.000|ToString(SPDXLicense)
+FHIRHelpers-4.4.000|ToString(SearchComparator)
+FHIRHelpers-4.4.000|ToString(SearchEntryMode)
+FHIRHelpers-4.4.000|ToString(SearchModifierCode)
+FHIRHelpers-4.4.000|ToString(SearchParamType)
+FHIRHelpers-4.4.000|ToString(SectionMode)
+FHIRHelpers-4.4.000|ToString(SequenceType)
+FHIRHelpers-4.4.000|ToString(ServiceRequestIntent)
+FHIRHelpers-4.4.000|ToString(ServiceRequestPriority)
+FHIRHelpers-4.4.000|ToString(ServiceRequestStatus)
+FHIRHelpers-4.4.000|ToString(SlicingRules)
+FHIRHelpers-4.4.000|ToString(SlotStatus)
+FHIRHelpers-4.4.000|ToString(SortDirection)
+FHIRHelpers-4.4.000|ToString(SpecimenContainedPreference)
+FHIRHelpers-4.4.000|ToString(SpecimenStatus)
+FHIRHelpers-4.4.000|ToString(Status)
+FHIRHelpers-4.4.000|ToString(StrandType)
+FHIRHelpers-4.4.000|ToString(StructureDefinitionKind)
+FHIRHelpers-4.4.000|ToString(StructureMapContextType)
+FHIRHelpers-4.4.000|ToString(StructureMapGroupTypeMode)
+FHIRHelpers-4.4.000|ToString(StructureMapInputMode)
+FHIRHelpers-4.4.000|ToString(StructureMapModelMode)
+FHIRHelpers-4.4.000|ToString(StructureMapSourceListMode)
+FHIRHelpers-4.4.000|ToString(StructureMapTargetListMode)
+FHIRHelpers-4.4.000|ToString(StructureMapTransform)
+FHIRHelpers-4.4.000|ToString(SubscriptionChannelType)
+FHIRHelpers-4.4.000|ToString(SubscriptionStatus)
+FHIRHelpers-4.4.000|ToString(SupplyDeliveryStatus)
+FHIRHelpers-4.4.000|ToString(SupplyRequestStatus)
+FHIRHelpers-4.4.000|ToString(SystemRestfulInteraction)
+FHIRHelpers-4.4.000|ToString(TaskIntent)
+FHIRHelpers-4.4.000|ToString(TaskPriority)
+FHIRHelpers-4.4.000|ToString(TaskStatus)
+FHIRHelpers-4.4.000|ToString(TestReportActionResult)
+FHIRHelpers-4.4.000|ToString(TestReportParticipantType)
+FHIRHelpers-4.4.000|ToString(TestReportResult)
+FHIRHelpers-4.4.000|ToString(TestReportStatus)
+FHIRHelpers-4.4.000|ToString(TestScriptRequestMethodCode)
+FHIRHelpers-4.4.000|ToString(TriggerType)
+FHIRHelpers-4.4.000|ToString(TypeDerivationRule)
+FHIRHelpers-4.4.000|ToString(TypeRestfulInteraction)
+FHIRHelpers-4.4.000|ToString(UDIEntryType)
+FHIRHelpers-4.4.000|ToString(UnitsOfTime)
+FHIRHelpers-4.4.000|ToString(Use)
+FHIRHelpers-4.4.000|ToString(VariableType)
+FHIRHelpers-4.4.000|ToString(VisionBase)
+FHIRHelpers-4.4.000|ToString(VisionEyes)
+FHIRHelpers-4.4.000|ToString(VisionStatus)
+FHIRHelpers-4.4.000|ToString(XPathUsageType)
+FHIRHelpers-4.4.000|ToString(base64Binary)
+FHIRHelpers-4.4.000|ToString(string)
+FHIRHelpers-4.4.000|ToString(uri)
+FHIRHelpers-4.4.000|ToString(xhtml)
+FHIRHelpers-4.4.000|ToTime(time)
+FHIRHelpers-4.4.000|as(String)
+FHIRHelpers-4.4.000|checkModifiers(Element)
+FHIRHelpers-4.4.000|checkModifiers(Element, String)
+FHIRHelpers-4.4.000|checkModifiers(Resource)
+FHIRHelpers-4.4.000|checkModifiers(Resource, String)
+FHIRHelpers-4.4.000|conformsTo(Resource, String)
+FHIRHelpers-4.4.000|elementDefinition(Element)
+FHIRHelpers-4.4.000|extension(DomainResource, String)
+FHIRHelpers-4.4.000|extension(Element, String)
+FHIRHelpers-4.4.000|getValue(Element)
+FHIRHelpers-4.4.000|hasValue(Element)
+FHIRHelpers-4.4.000|htmlChecks(Element)
+FHIRHelpers-4.4.000|is(String)
+FHIRHelpers-4.4.000|memberOf(CodeableConcept, String)
+FHIRHelpers-4.4.000|memberOf(Coding, String)
+FHIRHelpers-4.4.000|memberOf(code, String)
+FHIRHelpers-4.4.000|modifierExtension(BackboneElement, String)
+FHIRHelpers-4.4.000|modifierExtension(DomainResource, String)
+FHIRHelpers-4.4.000|ofType(String)
+FHIRHelpers-4.4.000|reference(Resource)
+FHIRHelpers-4.4.000|resolve(Reference)
+FHIRHelpers-4.4.000|resolve(String)
+FHIRHelpers-4.4.000|slice(Element, String, String)
+FHIRHelpers-4.4.000|subsumedBy(CodeableConcept, CodeableConcept)
+FHIRHelpers-4.4.000|subsumedBy(Coding, Coding)
+FHIRHelpers-4.4.000|subsumes(CodeableConcept, CodeableConcept)
+FHIRHelpers-4.4.000|subsumes(Coding, Coding)
 FHIRHelpers-4.4.000|using:FHIR
+FHIRHelpers-4.4.000|using:System
+NHSNHelpers-0.1.000|(library)
 NHSNHelpers-0.1.000|GetId(String)
 NHSNHelpers-0.1.000|Patient
 NHSNHelpers-0.1.000|context:Patient
 NHSNHelpers-0.1.000|include:FHIRHelpers
 NHSNHelpers-0.1.000|using:FHIR
+NHSNHelpers-0.1.000|using:System
+PCMaternal-5.25.000|(library)
 PCMaternal-5.25.000|code:Date and time of obstetric delivery
 PCMaternal-5.25.000|code:Delivery date Estimated
 PCMaternal-5.25.000|codesystem:LOINC
@@ -432,11 +763,13 @@ PCMaternal-5.25.000|include:CQMCommon
 PCMaternal-5.25.000|include:FHIRHelpers
 PCMaternal-5.25.000|include:QICoreCommon
 PCMaternal-5.25.000|parameter:Measurement Period
+PCMaternal-5.25.000|using:System
 PCMaternal-5.25.000|valueset:Delivery Procedures
 PCMaternal-5.25.000|valueset:ED Visit and OB Triage
 PCMaternal-5.25.000|valueset:Encounter Inpatient
 PCMaternal-5.25.000|valueset:Estimated Gestational Age at Delivery
 PCMaternal-5.25.000|valueset:Observation Services
+QICoreCommon-4.0.000|(library)
 QICoreCommon-4.0.000|Days In Period(Interval<DateTime>)
 QICoreCommon-4.0.000|GetId(String)
 QICoreCommon-4.0.000|HasEnd(Interval<DateTime>)
@@ -524,6 +857,8 @@ QICoreCommon-4.0.000|hasStart(Interval<DateTime>)
 QICoreCommon-4.0.000|include:FHIRHelpers
 QICoreCommon-4.0.000|includesCode(List<Concept>, Code)
 QICoreCommon-4.0.000|toDayNumbers(Interval<DateTime>)
+QICoreCommon-4.0.000|using:System
+Status-1.15.000|(library)
 Status-1.15.000|code:confirmed
 Status-1.15.000|code:differential
 Status-1.15.000|code:exam
@@ -534,11 +869,14 @@ Status-1.15.000|codesystem:ConditionVerificationStatusCodes
 Status-1.15.000|codesystem:ObservationCategoryCodes
 Status-1.15.000|context:Patient
 Status-1.15.000|include:FHIRHelpers
+Status-1.15.000|using:System
+SupplementalDataElements-5.1.000|(library)
 SupplementalDataElements-5.1.000|code:Female (finding)
 SupplementalDataElements-5.1.000|code:Male (finding)
 SupplementalDataElements-5.1.000|codesystem:SNOMEDCT
 SupplementalDataElements-5.1.000|context:Patient
 SupplementalDataElements-5.1.000|include:FHIRHelpers
+SupplementalDataElements-5.1.000|using:System
 SupplementalDataElements-5.1.000|valueset:Ethnicity
 SupplementalDataElements-5.1.000|valueset:Federal Administrative Sex
 SupplementalDataElements-5.1.000|valueset:Payer Type

@@ -26,6 +26,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private SystemLibrary SystemLibrary => systemLibrary;
         private CqlToElmOptions CqlToElmOptions { get; } = cqlToElmOptions.Value;
 
+        /// <summary>
+        /// The context of a statement that comes before any <c>context</c> declaration.
+        /// </summary>
+        private const string UnfilteredContext = "Unfiltered";
+
         private UsingDefSymbol? GetDefaultSystemModel()
         {
             var systemUri = CqlToElmOptions.SystemElmModelUri;
@@ -34,8 +39,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (string.IsNullOrWhiteSpace(systemUri))
                 return null;
 
+            // The implicit System using carries no version in the ELM: the model is
+            // resolved with the configured version, but the library never declared one.
             return ModelProvider.TryGetModelFromUri(systemUri, out var model, systemVersion) ?
-                new UsingDefSymbol("System", systemVersion, model)
+                new UsingDefSymbol("System", null, model)
                 : null;
         }
 
@@ -318,6 +325,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 #if DEBUG
                     var statementText = statementContext.GetText();
 #endif
+                    // A statement is built lazily, after the loop has moved on: it takes the context in force here.
+                    var statementContextName = activeContext?.name ?? UnfilteredContext;
                     if (statementContext.expressionDefinition() is { } edCtx)
                     {
                         var access = edCtx.accessModifier().Parse();
@@ -328,7 +337,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             () =>
                             {
                                 var ed = (ExpressionDef)Visit(edCtx);
-                                ed.context = activeContext?.name;
+                                ed.context = statementContextName;
                                 return LibraryBuilder.ClaimErrors(ed);
                             });
                         if (!table.TryAdd(dd))
@@ -348,7 +357,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             () =>
                             {
                                 var fd = createFunctionDef(access, fluent, name, signature, fdCtx);
-                                fd.context = activeContext?.name;
+                                fd.context = statementContextName;
                                 return LibraryBuilder.ClaimErrors(fd);
                             });
                         var writtenSignature = $"{name}({string.Join(",", fdCtx.operandDefinition().Select(op => op.typeSpecifier().GetText()))})";
