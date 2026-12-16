@@ -115,12 +115,11 @@ internal partial class CSharpEmitter
 
     /// <summary>A linearized subexpression: the C# code of a simple (non-compound)
     /// expression, plus the IR node it denotes (for type-driven peepholes).
-    /// <para><see cref="KeyCode"/> is the code as it would print WITHOUT duplicate
-    /// elimination — a deduplicated local contributes its own (burned) name here, not its
-    /// replacement. Dedup decisions key on it, reproducing the old LocalVariableDeduper's
-    /// single-pass behavior: duplicates whose operands only become identical AFTER
-    /// replacement are NOT collapsed (no fixpoint), and every duplicate still consumed a
-    /// name from the sequence before being removed (the letter gaps in the old output).</para></summary>
+    /// <para><see cref="KeyCode"/> is the code that identifies the expression for duplicate
+    /// elimination. A duplicate reuses the local an earlier hoist of the same code and type
+    /// assigned, so a local's key is its own name, and parent expressions that differ only in
+    /// which duplicate they name collapse in turn. A duplicate consumes no name from the
+    /// naming sequence.</para></summary>
     private sealed record Atom(string Code, string KeyCode, CodeExpression Node)
     {
         public Atom(string code, CodeExpression node) : this(code, code, node) { }

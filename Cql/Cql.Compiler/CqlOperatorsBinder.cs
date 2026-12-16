@@ -18,10 +18,6 @@ using TypeConverter = Hl7.Cql.Conversion.TypeConverter;
 /// <summary>
 /// Facilitates binding to <see cref="ICqlOperators"/> methods, by converting the method name
 /// and <see cref="CodeExpression"/> arguments to the appropriate overload of the method.
-///
-/// <para>The overload-resolution algorithm is preserved bug-for-bug from the deleted
-/// Linq.Expressions-based pipeline (see <c>docs/linq-expression-removal-plan.md</c>; its
-/// sources remain readable at that pipeline's final commit, <c>85207efd5</c>).</para>
 /// </summary>
 /// <param name="logger">
 /// The logger used.

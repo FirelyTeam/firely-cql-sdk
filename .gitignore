@@ -411,9 +411,6 @@ VSCodeExtension/ncqa-cql-engine-workspace/test/*/*/results/*.json
 *.bak
 *.dat
 
-#remove results generated from vs-code CQL extension
-/Demo/**/input/tests/results/*.*
-
 #remove global.json files made for testing dotnet sdk updates; the root one pins the SDK and is tracked
 global.json
 !/global.json
@@ -432,4 +429,3 @@ Examples/**/output/
 
 # Spec source files (original HTML with CSS/JS/images, ~40MB) — see spec/cql/README.md
 spec/cql/source/
-submodules/Firely.Cql.Sdk.Integration.Runner

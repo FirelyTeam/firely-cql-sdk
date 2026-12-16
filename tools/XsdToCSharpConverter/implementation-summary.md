@@ -8,7 +8,7 @@ This document summarizes the implementation of the custom XSD to C# converter to
 
 ### 1. Core Tool Project (`tools/XsdToCSharpConverter`)
 
-Created a .NET 8.0 console application that implements XSD to C# code generation from scratch:
+A .NET (`net10.0`) console application that implements XSD to C# code generation from scratch:
 
 **Architecture:**
 - **Native XSD parsing** using `System.Xml.Schema.XmlSchemaSet`
@@ -21,7 +21,7 @@ Created a .NET 8.0 console application that implements XSD to C# code generation
 **Key Files:**
 - `XsdToCSharpConverter.csproj` - Project file with assembly version 1.0.0
 - `Program.cs` - Command-line interface and argument parsing
-- `XsdCodeGenerator.cs` - Core code generation logic (2000+ lines)
+- `XsdCodeGenerator.cs` - Core code generation logic
 - `CommandLineOptions.cs` - Command-line options parsing
 - [README.md](README.md) - Comprehensive documentation
 - `Properties/launchSettings.json` - VS launch profiles for development
@@ -108,31 +108,32 @@ Updated scripts in `Cql/Elm` directory:
 
 Unit tests validating generated ELM types:
 - Round-trip JSON serialization/deserialization
-- Loads 37+ libraries from Cql/CoreTests/Input/LibrarySets/Demo/Elm
+- Loads every library in Cql/CoreTests/Input/LibrarySets/Demo/Elm
 - Tests without ElmToolkit dependency
 - Robust directory discovery (searches for .sln/.slnx files)
 
 #### ElmSerializerTests (`Cql/CoreTests`)
 
-13 comprehensive tests covering all quirks encountered during development:
+Fourteen comprehensive tests covering the quirks of the generated code:
 
 1. **Elm_Deserialize_TupleTypeSpecifier** - Basic deserialization
 2. **Elm_Deserialize_FhirHelpers** - Full library round-trip
-3. **DeserializeFieldSpecifiedElement** - *Specified pattern validation
-4. **Elm_Deserialize_MixedXmlAnnotations** - XML mixed content (annotations)
-5. **DefaultValueAttribute_ReturnClauseDistinct_InitializesToTrue** - Bool defaults
-6. **DefaultValueAttribute_IncludeDefMediaType_InitializesToApplicationElmXml** - String defaults with DataType
-7. **DefaultValueAttribute_EnumAccessLevel_InitializesToPublic** - Enum defaults
-8. **XmlElementAttribute_AnnotationArray_GeneratesCorrectly** - Array elements
-9. **SpecifiedPattern_FluentAttribute_OnlySerializedWhenSpecified** - *Specified behavior
-10. **XmlIncludeAttribute_ExpressionBaseClass_DeclaresAllDerivedTypes** - Polymorphic types
-11. **AbstractTypes_Element_IsAbstractClass** - Abstract type generation
-12. **TypeOrdering_LibraryClass_IsFirstType** - Type ordering with XmlRootAttribute
-13. **GeneratedCodeAttribute_HasCorrectToolNameAndVersion** - Tool identification
+3. **Elm_Deserialize_Deep** - Round-trip of a large library, compared node by node
+4. **DeserializeFieldSpecifiedElement** - *Specified pattern validation
+5. **Elm_Deserialize_MixedXmlAnnotations** - XML mixed content (annotations)
+6. **DefaultValueAttribute_ReturnClauseDistinct_InitializesToTrue** - Bool defaults
+7. **DefaultValueAttribute_IncludeDefMediaType_InitializesToApplicationElmXml** - String defaults with DataType
+8. **DefaultValueAttribute_EnumAccessLevel_InitializesToPublic** - Enum defaults
+9. **XmlElementAttribute_AnnotationArray_GeneratesCorrectly** - Array elements
+10. **SpecifiedPattern_FluentAttribute_OnlySerializedWhenSpecified** - *Specified behavior
+11. **XmlIncludeAttribute_ExpressionBaseClass_DeclaresAllDerivedTypes** - Polymorphic types
+12. **AbstractTypes_Element_IsAbstractClass** - Abstract type generation
+13. **TypeOrdering_LibraryClass_IsFirstType** - Type ordering with XmlRootAttribute
+14. **GeneratedCodeAttribute_HasCorrectToolNameAndVersion** - Tool identification
 
 ### 5. Solution Integration
 
-- Added to `Cql-Sdk-All.slnx` under "tools" solution folder
+- Added to `Cql-Sdk-All.slnx` under the "(Internal Tools)" solution folder
 - **Not** included in `Cql-Sdk.slnf` (intentionally - it's a dev tool)
 - Launch profile "Generate Elm.g.cs" for development testing
 
@@ -179,25 +180,17 @@ Uses three passes to ensure proper attribute generation:
 
 ### Generated Output
 
-**File metrics:**
-- Our tool: 7076 lines
-- xsd.exe: 7898 lines
-- Difference: 822 lines (due to XmlInclude strategy)
-
-**Attribute counts:**
+**Attribute counts in `Elm.g.cs`:**
 - DefaultValueAttribute: 12 (matches xsd.exe exactly)
-- Constructors: 11 (matches xsd.exe exactly)
 - *Specified patterns: 148 (matches xsd.exe exactly)
 - XmlIncludeAttribute: 246 (direct) vs 756 (transitive) - both work correctly
-- DataType attributes: 5 (matches xsd.exe exactly)
 
 **Build results:**
 - Compilation: 0 errors ✅
-- Warnings: 184 (pre-existing, not related to generation)
 
 ### Runtime Validation
 
-✅ All 13 ElmSerializerTests pass
+✅ All ElmSerializerTests pass
 ✅ JSON serialization/deserialization works correctly
 ✅ XML serialization/deserialization works correctly
 ✅ PolymorphicTypeResolver discovers type hierarchies properly
@@ -206,67 +199,12 @@ Uses three passes to ensure proper attribute generation:
 
 ## Future Enhancement Path
 
-The tool is designed with extensibility in mind:
-
-```
-✅ Phase 1 (Current): XSD features for ELM schemas
-   - All XSD features required for ELM schema generation
-   - Functionally identical output for ELM use case
-   - Comprehensive test coverage
-
-🎯 Phase 2 (Planned): .NET 10 serialization support
-   - Update for .NET 10's enhanced serialization features
-   - Optimize for new serialization APIs
-   - Maintain backward compatibility
-
-🎯 Phase 3 (Planned): Nullable reference type annotations
-   - Add nullable annotations to reference types
-   - Non-nullable annotations for required properties
-   - Improve compile-time safety
-
-🎯 Phase 4 (Future): Modern C# features
-   - Record types for immutable data
-   - Init-only properties
-   - Collection expressions for arrays
-   - Required members attribute
-
-🎯 Phase 5 (Future): Advanced customization
-   - Configuration file support
-   - Custom templates
-   - Plugin system for extensibility
-```
+See [Future Enhancements](README.md#future-enhancements) in the README, which holds the one roadmap for the tool.
 
 ## Documentation
 
-All documentation has been created and updated:
-- ✅ [README.md](README.md) - Usage guide and feature documentation
-- ✅ [reference-source-comparison.md](reference-source-comparison.md) - Detailed comparison with xsd.exe
-- ✅ [implementation-summary.md](implementation-summary.md) - This document
-- ✅ [testing-guide.md](testing-guide.md) - Testing procedures and validation
-
-## Success Criteria - All Met ✅
-
-- ✅ Tool builds successfully on all platforms
-- ✅ Generates C# code functionally identical to xsd.exe
-- ✅ All attributes match xsd.exe output exactly
-- ✅ Compilation succeeds with 0 errors
-- ✅ All 13 unit tests pass
-- ✅ Runtime usage works correctly
-- ✅ JSON deserialization works properly
-- ✅ XML deserialization works properly
-- ✅ Cross-platform compatibility (Windows, Linux, macOS)
-- ✅ Comprehensive documentation
-- ✅ Solution integration complete
-- ✅ Build scripts updated and functional
-
-## Conclusion
-
-The xsd2cs tool successfully replaces Microsoft's legacy xsd.exe tool with a modern, cross-platform, maintainable solution. The implementation provides all XSD features required for ELM schema generation while laying the foundation for future enhancements like nullable annotations and modern C# features.
-
-The tool has been thoroughly validated with:
-- 13 comprehensive unit tests covering all quirks and features
-- Runtime testing with CqlSdkExamples
-- Comparison with xsd.exe output
-- Build validation (0 errors)
-
-All project requirements have been met, and the tool is ready for production use.
+The documents of the tool:
+- [README.md](README.md) - Usage guide and feature documentation
+- [reference-source-comparison.md](reference-source-comparison.md) - Detailed comparison with xsd.exe
+- [implementation-summary.md](implementation-summary.md) - This document
+- [testing-guide.md](testing-guide.md) - Testing procedures and validation

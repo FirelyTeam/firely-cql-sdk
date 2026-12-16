@@ -28,7 +28,9 @@ This package provides the foundational ELM types and utilities used by the CQL c
 
 ## Dependencies
 
-- **Hl7.Cql.Runtime**: CQL runtime type definitions
+- **Hl7.Cql.Fhir**: FHIR bindings
+- **Hl7.Cql.Model**: Model definitions and metadata
+- **Microsoft.CodeAnalysis.CSharp**: Roslyn C# compiler services
 
 ## Further Reading
 

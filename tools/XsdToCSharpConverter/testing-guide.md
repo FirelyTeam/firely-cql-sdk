@@ -4,7 +4,7 @@ This guide provides comprehensive testing procedures for the xsd2cs tool, coveri
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later
+- The .NET 10 SDK
 - Git (to clone the repository)
 - Optional: Microsoft xsd.exe tool for comparison testing (Windows only)
 
@@ -36,7 +36,7 @@ dotnet test --filter "FullyQualifiedName~ElmSerializer"
 ```
 
 **Expected output:**
-- All 13+ tests pass
+- All tests pass
 - 0 failures
 
 ### 3. Generate Elm.g.cs and Validate
@@ -50,7 +50,7 @@ Elm.g.cs-Generate-xsd2cs.cmd
 **Expected output:**
 - Tool builds automatically if needed
 - Generation completes successfully
-- Elm.g.cs created with ~7076 lines
+- Elm.g.cs created
 
 ## Comprehensive Testing Procedures
 
@@ -90,7 +90,7 @@ dotnet ../../../tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll /c /o:..
 **Success criteria:**
 - ✅ No errors or exceptions
 - ✅ TestElm.g.cs created in Cql/Elm directory
-- ✅ File size ~7076 lines
+- ✅ File is non-empty
 
 ### Test 3: Generated Code Validation
 
@@ -110,13 +110,12 @@ dotnet build Cql-Sdk.slnf
 **Success criteria:**
 - ✅ Generation succeeds
 - ✅ Build completes with 0 errors
-- ✅ 184 pre-existing warnings (unrelated to generation)
 
 ### Test 4: Unit Test Suite
 
 **Purpose**: Validate all features with comprehensive tests
 
-**ElmSerializerTests (13 tests):**
+**ElmSerializerTests (14 tests):**
 
 1. **Basic deserialization:**
    - Test: `Elm_Deserialize_TupleTypeSpecifier`
@@ -126,47 +125,51 @@ dotnet build Cql-Sdk.slnf
    - Test: `Elm_Deserialize_FhirHelpers`
    - Validates: Complete library serialization/deserialization
 
-3. ***Specified pattern:**
+3. **Large library round-trip:**
+   - Test: `Elm_Deserialize_Deep`
+   - Validates: A large library survives parse and serialize, compared node by node
+
+4. ***Specified pattern:**
    - Test: `DeserializeFieldSpecifiedElement`
    - Validates: Optional value type boolean flags
 
-4. **Mixed content:**
+5. **Mixed content:**
    - Test: `Elm_Deserialize_MixedXmlAnnotations`
    - Validates: XML mixed content with annotations
 
-5. **DefaultValueAttribute (bool):**
+6. **DefaultValueAttribute (bool):**
    - Test: `DefaultValueAttribute_ReturnClauseDistinct_InitializesToTrue`
    - Validates: Bool default value and constructor initialization
 
-6. **DefaultValueAttribute (string):**
+7. **DefaultValueAttribute (string):**
    - Test: `DefaultValueAttribute_IncludeDefMediaType_InitializesToApplicationElmXml`
    - Validates: String default with DataType attribute
 
-7. **DefaultValueAttribute (enum):**
+8. **DefaultValueAttribute (enum):**
    - Test: `DefaultValueAttribute_EnumAccessLevel_InitializesToPublic`
    - Validates: Enum default value with proper type casting
 
-8. **XmlElementAttribute:**
+9. **XmlElementAttribute:**
    - Test: `XmlElementAttribute_AnnotationArray_GeneratesCorrectly`
    - Validates: Direct array element attributes
 
-9. ***Specified serialization:**
+10. ***Specified serialization:**
    - Test: `SpecifiedPattern_FluentAttribute_OnlySerializedWhenSpecified`
    - Validates: Conditional serialization based on Specified flag
 
-10. **XmlIncludeAttribute:**
+11. **XmlIncludeAttribute:**
     - Test: `XmlIncludeAttribute_ExpressionBaseClass_DeclaresAllDerivedTypes`
     - Validates: Polymorphic type hierarchy declaration
 
-11. **Abstract types:**
+12. **Abstract types:**
     - Test: `AbstractTypes_Element_IsAbstractClass`
     - Validates: Abstract modifier on classes
 
-12. **Type ordering:**
+13. **Type ordering:**
     - Test: `TypeOrdering_LibraryClass_IsFirstType`
     - Validates: Root element types first, XmlRootAttribute present
 
-13. **Tool identification:**
+14. **Tool identification:**
     - Test: `GeneratedCodeAttribute_HasCorrectToolNameAndVersion`
     - Validates: GeneratedCodeAttribute with "xsd2cs" and version
 
@@ -177,7 +180,7 @@ dotnet test --filter "FullyQualifiedName~ElmSerializer"
 ```
 
 **Success criteria:**
-- ✅ All 13 tests pass
+- ✅ All 14 tests pass
 - ✅ 0 failures
 - ✅ All validations successful
 
@@ -198,7 +201,7 @@ dotnet test
 
 **Success criteria:**
 - ✅ All tests pass
-- ✅ 37+ libraries load successfully
+- ✅ Every library in `Cql/CoreTests/Input/LibrarySets/Demo/Elm` loads successfully
 - ✅ JSON serialization produces identical output
 - ✅ Round-trip preserves structure
 
@@ -233,7 +236,7 @@ fc Elm.g.cs.old Elm.g.cs
 - GeneratedCodeAttribute tool name: "xsd" vs "xsd2cs"
 - GeneratedCodeAttribute version: xsd.exe version vs "1.0.0.0"
 - XmlIncludeAttribute count: 756 (xsd.exe transitive) vs 246 (xsd2cs direct)
-- Line count: 7898 vs 7076 (due to XmlInclude difference)
+- Line count: xsd2cs writes fewer lines (due to XmlInclude difference)
 
 **Functional equivalence:**
 - ✅ Same class structures
@@ -277,10 +280,8 @@ dotnet run
 cd Cql\Elm
 Elm.g.cs-Generate-xsd2cs.cmd
 ```
-```cmd
-cd Cql\Elm
-Elm.g.cs-Generate-xsd2cs.cmd
-```
+
+**Linux and macOS:** `Cql/Elm` has the generation script for Windows only. Build the tool and run it as shown in Test 2.
 
 **Success criteria:**
 - ✅ Tool builds and runs on all platforms
@@ -294,7 +295,7 @@ Elm.g.cs-Generate-xsd2cs.cmd
 **Symptom:** `dotnet build` fails with errors
 
 **Solutions:**
-1. Verify .NET 8.0 SDK installed: `dotnet --version`
+1. Verify the .NET 10 SDK is installed: `dotnet --version`
 2. Clean and rebuild: `dotnet clean && dotnet build`
 3. Check for corrupted packages: `rm -rf bin obj && dotnet restore`
 
@@ -335,7 +336,7 @@ Use this checklist to ensure complete validation:
 - [ ] Tool builds successfully (0 errors)
 - [ ] Command-line interface works correctly
 - [ ] Generated Elm.g.cs compiles (0 errors)
-- [ ] All 13 ElmSerializerTests pass
+- [ ] All ElmSerializerTests pass
 - [ ] All XsdToCSharpConverterTests pass
 - [ ] CqlSdkExamples runs successfully
 - [ ] Cross-platform: Works on Linux
@@ -348,7 +349,7 @@ Use this checklist to ensure complete validation:
 
 ✅ **Tool builds** with 0 errors on all platforms
 ✅ **Generated code compiles** with 0 errors
-✅ **All unit tests pass** (13+ tests)
+✅ **All unit tests pass**
 ✅ **Runtime usage works** (CqlSdkExamples)
 ✅ **JSON serialization/deserialization** functions correctly
 ✅ **XML serialization/deserialization** functions correctly
@@ -363,7 +364,7 @@ When reporting test results, please include:
 2. **.NET SDK version**: `dotnet --version`
 3. **Build result**: Success/Failure, error count
 4. **Unit test results**: Pass/Fail count
-5. **Generated file size**: Line count of Elm.g.cs
+5. **Generated file**: Whether `Elm.g.cs` was generated and compiles
 6. **Any differences** from expected results
 7. **Error messages** if any failures occurred
 
