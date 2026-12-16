@@ -4,7 +4,7 @@
 
 ## 1.1. What the test measures
 
-The CQL files of a corpus are the `.cql` files in its directory and its subdirectories, found the same way on every platform: the extension in any case, hidden files included, and a directory that cannot be read failing the test. They are taken in the order of their path relative to the corpus directory, written with `/`, so when two files declare the same library, the same one is translated and the other reported as the duplicate on Windows and Linux. The reference ELM files (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-definition)) are found the same way.
+The CQL files of a corpus are the `.cql` files in its directory and its subdirectories, found the same way on Windows and Linux: the extension in any case, hidden files included, and a directory that cannot be read failing the test. A symbolic link to a directory is the exception: Linux follows it and Windows does not, so a corpus should not contain one. They are taken in the order of their path relative to the corpus directory, written with `/`, so when two files declare the same library, the same one is translated and the other reported as the duplicate on Windows and Linux. The reference ELM files (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-definition)) are found the same way.
 
 Each library in a corpus is resolved through the toolkit's library provider and built on its own, so an exception in one library cannot hide the result of another. Every CQL file ends up in exactly one of three outcomes:
 

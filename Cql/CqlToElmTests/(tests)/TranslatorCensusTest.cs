@@ -659,10 +659,11 @@ public class TranslatorCensusTest
     private static IReadOnlyList<FileInfo> CqlFiles(DirectoryInfo directory) => FilesWithExtension(directory, "cql");
 
     /// <summary>
-    /// The files of a directory and its subdirectories with the given extension, the same on every platform: the
-    /// extension is matched case-insensitively, as Windows matches it; hidden files are included; a directory that
-    /// cannot be read throws, so that no file is left out unseen. They are ordered by <see cref="RelativePath"/>, which
-    /// does not depend on the path separator. A missing directory has none.
+    /// The files of a directory and its subdirectories with the given extension: the extension is matched
+    /// case-insensitively on every platform, as Windows matches it; hidden files are included; a directory that cannot
+    /// be read throws, so that no file is left out unseen. They are ordered by <see cref="RelativePath"/>, which does
+    /// not depend on the path separator. A missing directory has none. A symbolic link to a directory is followed on
+    /// Linux and not on Windows; no corpus has one.
     /// </summary>
     private static IReadOnlyList<FileInfo> FilesWithExtension(DirectoryInfo directory, string extension)
     {
