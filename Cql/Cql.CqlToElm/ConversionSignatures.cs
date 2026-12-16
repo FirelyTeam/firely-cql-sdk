@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Runtime.CompilerServices;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm
@@ -18,6 +19,21 @@ namespace Hl7.Cql.CqlToElm
     internal static class ConversionSignatures
     {
         /// <summary>
+        /// The conversion calls created by <see cref="CoercionProvider"/>. A call is only marked, so it is forgotten
+        /// together with the ELM it is part of.
+        /// </summary>
+        private static readonly ConditionalWeakTable<FunctionRef, object> Conversions = new();
+
+        /// <summary>
+        /// Marks <paramref name="call"/> as the call of a model's conversion function, whose signature <see cref="Fill"/> sets.
+        /// </summary>
+        public static FunctionRef MarkAsConversion(FunctionRef call)
+        {
+            Conversions.AddOrUpdate(call, Conversions);
+            return call;
+        }
+
+        /// <summary>
         /// Sets the signature of every conversion call in <paramref name="root"/> that resolves to exactly one overload
         /// in the library it names. A call whose overload cannot be determined keeps no signature.
         /// </summary>
@@ -25,8 +41,8 @@ namespace Hl7.Cql.CqlToElm
         {
             var walker = new ElmTreeWalker(node =>
             {
-                // A call written in CQL always has a signature, if only an empty one: one without is a conversion.
                 if (node is FunctionRef { signature: null, libraryName: { } libraryName, operand: [{ resultTypeSpecifier: { } argumentType }] } call
+                    && Conversions.TryGetValue(call, out _)
                     && scope.TryResolveSymbol(libraryName, call.name, out var definition)
                     && MostSpecificOverload(definition, argumentType, coercionProvider) is { } overload)
                 {
@@ -52,7 +68,9 @@ namespace Hl7.Cql.CqlToElm
                 _ => [],
             };
 
+            // A library calling another sees only its public functions.
             var applicable = functions
+                .Where(function => function.Access == AccessModifier.Public)
                 .Select(function => function.Operands.ToArray())
                 .Where(operands => operands.Length == 1 && operands[0].operandTypeSpecifier is not null)
                 .Select(operands => operands[0].operandTypeSpecifier)
