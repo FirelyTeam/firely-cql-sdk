@@ -6,6 +6,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Text.Json.Nodes;
+using Hl7.Cql.CqlToElm.Test.ElmComparison;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -49,13 +51,15 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Conversion_OfAnExpressionThatAppearsMoreThanOnce_IsReportedOnce()
         {
             // The timing phrase compares the converted birth date with both ends of the interval it builds.
-            CreateCqlToolkit().MakeLibrary("""
+            var library = CreateCqlToolkit().MakeLibrary("""
                 library Test version '1.0.0'
                 using FHIR version '4.0.1'
                 context Patient
                 define X: Today() within 3 days of (Patient.birthDate + 1 year)
                 """,
                 NotIncluded);
+
+            ReferencesToLibrariesNotIncluded(library).Should().BeEmpty();
         }
 
         [TestMethod]
@@ -70,7 +74,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
             library.GetErrors().Should().ContainSingle()
                 .Which.message.Should().StartWith("The implicit conversion from").And.Contain("no library is included as FHIRHelpers");
+            // No alternative's conversion names the library, not only the one reported.
+            ReferencesToLibrariesNotIncluded(library).Should().BeEmpty();
         }
+
+        private static IReadOnlyList<string> ReferencesToLibrariesNotIncluded(Library library) =>
+            ElmOutputCheckers.ReferencesToLibrariesNotIncluded(JsonNode.Parse(library.SerializeToJson(writeIndented: false)));
 
         [TestMethod]
         public void Conversion_InAFunctionWithoutTheLibraryIncluded_IsAnError()
