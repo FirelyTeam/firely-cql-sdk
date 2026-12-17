@@ -245,6 +245,46 @@ ColorectalCancerScreeningsFHIR-0.0.003|valueset:Preventive Care Services-Initial
 ColorectalCancerScreeningsFHIR-0.0.003|valueset:Telephone Visits
 ColorectalCancerScreeningsFHIR-0.0.003|valueset:Total Colectomy
 ColorectalCancerScreeningsFHIR-0.0.003|valueset:Total Colectomy ICD9
+CumulativeMedicationDurationFHIR4-1.0.000|(library)
+CumulativeMedicationDurationFHIR4-1.0.000|CumulativeDuration(List<Interval<DateTime>>)
+CumulativeMedicationDurationFHIR4-1.0.000|CumulativeMedicationDuration(List<Choice<MedicationAdministration, MedicationDispense, MedicationRequest>>)
+CumulativeMedicationDurationFHIR4-1.0.000|MedicationDispensePeriod(MedicationDispense)
+CumulativeMedicationDurationFHIR4-1.0.000|MedicationRequestPeriod(MedicationRequest)
+CumulativeMedicationDurationFHIR4-1.0.000|Patient
+CumulativeMedicationDurationFHIR4-1.0.000|TherapeuticDuration(Concept)
+CumulativeMedicationDurationFHIR4-1.0.000|code:AC
+CumulativeMedicationDurationFHIR4-1.0.000|code:ACD
+CumulativeMedicationDurationFHIR4-1.0.000|code:ACM
+CumulativeMedicationDurationFHIR4-1.0.000|code:ACV
+CumulativeMedicationDurationFHIR4-1.0.000|code:AFT
+CumulativeMedicationDurationFHIR4-1.0.000|code:AFT.early
+CumulativeMedicationDurationFHIR4-1.0.000|code:AFT.late
+CumulativeMedicationDurationFHIR4-1.0.000|code:C
+CumulativeMedicationDurationFHIR4-1.0.000|code:CD
+CumulativeMedicationDurationFHIR4-1.0.000|code:CM
+CumulativeMedicationDurationFHIR4-1.0.000|code:CV
+CumulativeMedicationDurationFHIR4-1.0.000|code:EVE
+CumulativeMedicationDurationFHIR4-1.0.000|code:EVE.early
+CumulativeMedicationDurationFHIR4-1.0.000|code:EVE.late
+CumulativeMedicationDurationFHIR4-1.0.000|code:HS
+CumulativeMedicationDurationFHIR4-1.0.000|code:MORN
+CumulativeMedicationDurationFHIR4-1.0.000|code:MORN.early
+CumulativeMedicationDurationFHIR4-1.0.000|code:MORN.late
+CumulativeMedicationDurationFHIR4-1.0.000|code:NIGHT
+CumulativeMedicationDurationFHIR4-1.0.000|code:NOON
+CumulativeMedicationDurationFHIR4-1.0.000|code:PC
+CumulativeMedicationDurationFHIR4-1.0.000|code:PCD
+CumulativeMedicationDurationFHIR4-1.0.000|code:PCM
+CumulativeMedicationDurationFHIR4-1.0.000|code:PCV
+CumulativeMedicationDurationFHIR4-1.0.000|code:PHS
+CumulativeMedicationDurationFHIR4-1.0.000|code:WAKE
+CumulativeMedicationDurationFHIR4-1.0.000|codesystem:EventTiming
+CumulativeMedicationDurationFHIR4-1.0.000|codesystem:V3TimingEvent
+CumulativeMedicationDurationFHIR4-1.0.000|context:Patient
+CumulativeMedicationDurationFHIR4-1.0.000|include:FHIRHelpers
+CumulativeMedicationDurationFHIR4-1.0.000|parameter:ErrorLevel
+CumulativeMedicationDurationFHIR4-1.0.000|using:FHIR
+CumulativeMedicationDurationFHIR4-1.0.000|using:System
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|(library)
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions

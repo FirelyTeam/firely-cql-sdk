@@ -1,20 +1,10 @@
 # Libraries in Cql/CoreTests/Input/LibrarySets/Demo/Cql whose .NET-translated ELM compiles to an assembly
 # Checked by TranslatorCensusTest: a listed library that no longer compiles fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
-AdultOutpatientEncountersFHIR4-2.2.000
 BCSEHEDISMY2022-1.0.0
-CervicalCancerScreeningFHIR-0.0.005
-DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004
+CumulativeMedicationDurationFHIR4-1.0.000
 DevDays-2023.0.0
-DischargedonAntithromboticTherapyFHIR-0.0.010
-FHIR347-0.1.021
 FHIRHelpers-4.0.001
-HospiceFHIR4-2.3.000
-HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006
-HospitalHarmSevereHypoglycemiaFHIR-0.0.012
-HybridHWMFHIR-0.102.005
-HybridHWRFHIR-1.3.005
-MATGlobalCommonFunctionsFHIR4-6.1.000
 MeasureExample-0.0.1
 NCQAAdvancedIllnessandFrailty-1.0.0
 NCQACQLBase-1.0.0
@@ -26,9 +16,4 @@ NCQAHospice-1.0.0
 NCQAPalliativeCare-1.0.0
 NCQAStatus-1.0.0
 NCQATerminology-1.0.0
-PalliativeCareFHIR-0.6.000
-PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008
-SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012
 SupplementalDataElementsFHIR4-2.0.000
-TJCOverallFHIR-1.8.000
-VTEFHIR4-4.8.000
