@@ -131,6 +131,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var warning = library.GetErrors().Should().ContainSingle().Subject;
             warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
             warning.message.Should().Be(message);
             $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be(method.locator);
         }

@@ -42,20 +42,24 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = CreateCqlToolkit().MakeLibraryFromExpression(expression);
             var result = library.statements.Single(s => s.name != "Patient").expression;
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.errorType.Should().Be(ErrorType.semantic);
-            warning.message.Should().Be(message);
+            SingleWarning(library, message);
             return result;
         }
 
-        // The set operator carries one warning, located at the operator, and the library has no error.
-        private static void ShouldWarnAt(Library library, Expression setOperator, string message)
+        // The library's only diagnostic: a semantic warning with this message.
+        private static CqlToElmError SingleWarning(Library library, string message)
         {
             var warning = library.GetErrors().Should().ContainSingle().Subject;
             warning.errorSeverity.Should().Be(ErrorSeverity.warning);
             warning.errorType.Should().Be(ErrorType.semantic);
             warning.message.Should().Be(message);
+            return warning;
+        }
+
+        // The set operator carries one warning, located at the operator, and the library has no error.
+        private static void ShouldWarnAt(Library library, Expression setOperator, string message)
+        {
+            var warning = SingleWarning(library, message);
             setOperator.GetErrors().Should().ContainSingle().Which.Should().BeSameAs(warning);
             $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be(setOperator.locator);
         }
@@ -249,15 +253,21 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Set_Operators_Over_Lists_Of_Lists_Of_Different_Element_Types_Warn()
         {
-            // List equality requires elements of the same type (Equal, in the logical specification), so a list of
-            // Integer never equals a list of String. The result is not evaluated here: the runtime finds two empty
-            // lists of different element types equal, against that rule.
+            // List equality requires the same element type (Equal, in the reference), so a list of Integer never
+            // equals a list of String, nor a list of a choice. The result is not evaluated for the empty lists: the
+            // runtime finds two empty lists of different element types equal, against that rule.
             TranslateWithWarning("{List<Integer>{}} intersect {List<String>{}}", IntersectWarning("List<Integer>", "List<String>"));
             TranslateWithWarning("{List<Integer>{}} except {List<String>{}}", ExceptWarning("List<Integer>", "List<String>"));
+            var intersect = TranslateWithWarning("{ {1} } intersect { {1} union {'a'} }", IntersectWarning("List<Integer>", "List<Choice<Integer, String>>"));
+            Evaluate(intersect).Should().BeEmpty();
         }
 
         [TestMethod]
-        public void Intersect_Is_Narrowed_When_Alternatives_Are_Lists_Of_Different_Element_Types()
+        public void Set_Operators_Over_Lists_Of_Lists_With_Convertible_Element_Types_Do_Not_Warn() =>
+            Translate("{ {1} } intersect { {1.0} }");
+
+        [TestMethod]
+        public void Intersect_Is_Narrowed_When_Alternatives_Are_Lists_Whose_Elements_Cannot_Be_Equal()
         {
             var result = Translate("({List<Integer>{}} union {true}) intersect ({List<String>{}} union {true})");
 

@@ -444,13 +444,14 @@ namespace Hl7.Cql.CqlToElm
         /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
         /// alternative of one may hold a value equal to one of a different alternative of the other: one is a subtype of
         /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
-        /// same type, such as two profiles of one FHIR resource.
+        /// same type, such as two profiles of one FHIR resource. Lists of different element types are never equal, as
+        /// list equality requires the same element type.
         /// </summary>
         /// <param name="left">The element type of the left operand.</param>
         /// <param name="right">The element type of the right operand.</param>
         /// <param name="noValuesInCommon">Set to <see langword="true"/> when the two have no alternative in common and
-        /// none may hold a value equal to one of the other: an <c>intersect</c> of such lists is always empty, and an
-        /// <c>except</c> removes nothing.</param>
+        /// none may hold a value equal to one of the other: an <c>intersect</c> of such lists holds at most a null
+        /// element, and an <c>except</c> removes nothing but null elements.</param>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
         internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right, out bool noValuesInCommon)
         {

@@ -353,8 +353,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 var intersectElementType = CoercionProvider.FindIntersectElementType(leftElementType, rightElementType, out var noValuesInCommon);
                 resultElementType = function == SystemLibrary.Intersect ? intersectElementType : leftElementType;
-                // When no value of one operand can equal one of the other, the intersect is always empty and the except
-                // removes nothing, which the author is unlikely to have meant. The ELM stays as it is.
+                // When no value of one operand can equal one of the other, the intersect holds at most a null element and
+                // the except removes nothing but null elements, which the author is unlikely to have meant. The ELM stays
+                // as it is.
                 if (noValuesInCommon)
                     result.AddError(function == SystemLibrary.Intersect
                             ? MessagingProvider.IntersectIsAlwaysEmpty(leftElementType, rightElementType)
