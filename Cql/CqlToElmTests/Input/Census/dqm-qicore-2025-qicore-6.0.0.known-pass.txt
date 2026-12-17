@@ -39,6 +39,7 @@ CMS149FHIRDementiaCognitiveAssess-1.0.000
 CMS153FHIRChlamydiaScreening-1.0.000
 CMS154FHIRAppropriateTxforURI-1.0.000
 CMS155FHIRWgtAssessCounseling-1.0.000
+CMS156FHIRHighRiskMedsElderly-1.0.000
 CMS157FHIRPainIntensityQuantified-1.0.000
 CMS159FHIRDepRemissionat12Months-1.0.000
 CMS165FHIRControllingHighBP-1.0.000
@@ -70,6 +71,7 @@ CMS986FHIRMalnutritionScore-1.0.000
 CMSFHIR529HybridHospitalWideReadmission-0.5.001
 CMSFHIR844HybridHospitalWideMortality-0.5.001
 CQMCommon-4.1.000
+CumulativeMedicationDuration-6.0.000
 FHIRHelpers-4.4.000
 Hospice-6.18.000
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003
