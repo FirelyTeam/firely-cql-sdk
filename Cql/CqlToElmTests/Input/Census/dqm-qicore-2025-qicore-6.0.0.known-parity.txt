@@ -22,6 +22,28 @@ AdultOutpatientEncounters-4.19.000|valueset:Preventive Care Services Established
 AdultOutpatientEncounters-4.19.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 AdultOutpatientEncounters-4.19.000|valueset:Telephone Visits
 AdultOutpatientEncounters-4.19.000|valueset:Virtual Encounter
+AdvancedIllnessandFrailty-1.27.000|(library)
+AdvancedIllnessandFrailty-1.27.000|Has Advanced Illness in Year Before or During Measurement Period
+AdvancedIllnessandFrailty-1.27.000|Patient
+AdvancedIllnessandFrailty-1.27.000|code:Housing status
+AdvancedIllnessandFrailty-1.27.000|code:Lives in nursing home (finding)
+AdvancedIllnessandFrailty-1.27.000|code:Medical equipment used
+AdvancedIllnessandFrailty-1.27.000|codesystem:LOINC
+AdvancedIllnessandFrailty-1.27.000|codesystem:SNOMEDCT
+AdvancedIllnessandFrailty-1.27.000|context:Patient
+AdvancedIllnessandFrailty-1.27.000|include:CMD
+AdvancedIllnessandFrailty-1.27.000|include:FHIRHelpers
+AdvancedIllnessandFrailty-1.27.000|include:QICoreCommon
+AdvancedIllnessandFrailty-1.27.000|include:Status
+AdvancedIllnessandFrailty-1.27.000|parameter:Measurement Period
+AdvancedIllnessandFrailty-1.27.000|using:QICore
+AdvancedIllnessandFrailty-1.27.000|using:System
+AdvancedIllnessandFrailty-1.27.000|valueset:Advanced Illness
+AdvancedIllnessandFrailty-1.27.000|valueset:Dementia Medications
+AdvancedIllnessandFrailty-1.27.000|valueset:Frailty Device
+AdvancedIllnessandFrailty-1.27.000|valueset:Frailty Diagnosis
+AdvancedIllnessandFrailty-1.27.000|valueset:Frailty Encounter
+AdvancedIllnessandFrailty-1.27.000|valueset:Frailty Symptom
 AlaraCommonFunctions-1.10.000|(library)
 AlaraCommonFunctions-1.10.000|CT Scan Qualifies(Observation)
 AlaraCommonFunctions-1.10.000|Patient
@@ -60,6 +82,253 @@ Antibiotic-1.11.000|include:QICoreCommon
 Antibiotic-1.11.000|parameter:Measurement Period
 Antibiotic-1.11.000|using:QICore
 Antibiotic-1.11.000|using:System
+CMS0334FHIRPCCesareanBirth-1.0.000|(library)
+CMS0334FHIRPCCesareanBirth-1.0.000|Delivery Encounter With Abnormal Presentation, Genital Herpes, Placenta Previa, Vasa Previa Or Placenta Accreta Spectrum
+CMS0334FHIRPCCesareanBirth-1.0.000|Delivery Encounter With Calculated Gestational Age Greater Than Or Equal To 37 Weeks
+CMS0334FHIRPCCesareanBirth-1.0.000|Delivery Encounter With Estimated Gestational Age Greater Than Or Equal To 37 Weeks
+CMS0334FHIRPCCesareanBirth-1.0.000|Delivery Encounter With Gestational Age Greater Than Or Equal To 37 Weeks
+CMS0334FHIRPCCesareanBirth-1.0.000|Denominator
+CMS0334FHIRPCCesareanBirth-1.0.000|Denominator Exclusions
+CMS0334FHIRPCCesareanBirth-1.0.000|Initial Population
+CMS0334FHIRPCCesareanBirth-1.0.000|Numerator
+CMS0334FHIRPCCesareanBirth-1.0.000|Patient
+CMS0334FHIRPCCesareanBirth-1.0.000|SDE Ethnicity
+CMS0334FHIRPCCesareanBirth-1.0.000|SDE Payer
+CMS0334FHIRPCCesareanBirth-1.0.000|SDE Race
+CMS0334FHIRPCCesareanBirth-1.0.000|SDE Sex
+CMS0334FHIRPCCesareanBirth-1.0.000|SDE Variable Calculated Gestational Age
+CMS0334FHIRPCCesareanBirth-1.0.000|Singleton Delivery Encounters At 37 Plus Weeks Gravida 1 Parity 0, No Previous Births
+CMS0334FHIRPCCesareanBirth-1.0.000|code:[#] Births.preterm
+CMS0334FHIRPCCesareanBirth-1.0.000|code:[#] Births.term
+CMS0334FHIRPCCesareanBirth-1.0.000|code:[#] Parity
+CMS0334FHIRPCCesareanBirth-1.0.000|code:[#] Pregnancies
+CMS0334FHIRPCCesareanBirth-1.0.000|codesystem:LOINC
+CMS0334FHIRPCCesareanBirth-1.0.000|context:Patient
+CMS0334FHIRPCCesareanBirth-1.0.000|include:CQMCommon
+CMS0334FHIRPCCesareanBirth-1.0.000|include:FHIRHelpers
+CMS0334FHIRPCCesareanBirth-1.0.000|include:PCMaternal
+CMS0334FHIRPCCesareanBirth-1.0.000|include:QICoreCommon
+CMS0334FHIRPCCesareanBirth-1.0.000|include:SDE
+CMS0334FHIRPCCesareanBirth-1.0.000|using:QICore
+CMS0334FHIRPCCesareanBirth-1.0.000|using:System
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:37 to 42 Plus Weeks Gestation
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:Abnormal Presentation
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:Cesarean Birth
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:Delivery of Singleton
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:Genital Herpes
+CMS0334FHIRPCCesareanBirth-1.0.000|valueset:Placenta Accreta Spectrum Previa or Vasa Previa
+CMS1017FHIRHHFI-1.0.000|(library)
+CMS1017FHIRHHFI-1.0.000|Denominator
+CMS1017FHIRHHFI-1.0.000|Denominator Exclusions
+CMS1017FHIRHHFI-1.0.000|Denominator Observation(Encounter)
+CMS1017FHIRHHFI-1.0.000|Encounter Where A Fall Occurred
+CMS1017FHIRHHFI-1.0.000|Encounter With A Fall Not Present On Admission
+CMS1017FHIRHHFI-1.0.000|Encounter With A Fall Present On Admission
+CMS1017FHIRHHFI-1.0.000|Initial Population
+CMS1017FHIRHHFI-1.0.000|Numerator
+CMS1017FHIRHHFI-1.0.000|Numerator Exclusions
+CMS1017FHIRHHFI-1.0.000|Patient
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Abnormal Weight Loss or Malnutrition Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Coagulation Disorder Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Delirium or Dementia or Other Psychosis Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Depression Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Epilepsy Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Leukemia or Lymphoma Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Liver Disease Moderate to Severe Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Malignant Bone Disease Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Neurologic Disorder Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Obesity Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Osteoporosis Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Peripheral Neuropathy Present on Admission
+CMS1017FHIRHHFI-1.0.000|Risk Variable Encounter with Stroke Present on Admission
+CMS1017FHIRHHFI-1.0.000|SDE Ethnicity
+CMS1017FHIRHHFI-1.0.000|SDE Payer
+CMS1017FHIRHHFI-1.0.000|SDE Race
+CMS1017FHIRHHFI-1.0.000|SDE Sex
+CMS1017FHIRHHFI-1.0.000|codesystem:LOINC
+CMS1017FHIRHHFI-1.0.000|context:Patient
+CMS1017FHIRHHFI-1.0.000|include:CMD
+CMS1017FHIRHHFI-1.0.000|include:CQMCommon
+CMS1017FHIRHHFI-1.0.000|include:FHIRHelpers
+CMS1017FHIRHHFI-1.0.000|include:QICoreCommon
+CMS1017FHIRHHFI-1.0.000|include:SDE
+CMS1017FHIRHHFI-1.0.000|using:QICore
+CMS1017FHIRHHFI-1.0.000|using:System
+CMS1017FHIRHHFI-1.0.000|valueset:Abnormal Weight Loss
+CMS1017FHIRHHFI-1.0.000|valueset:Anticoagulants for All Indications
+CMS1017FHIRHHFI-1.0.000|valueset:Antidepressants
+CMS1017FHIRHHFI-1.0.000|valueset:Antihypertensives
+CMS1017FHIRHHFI-1.0.000|valueset:Central Nervous System Depressants
+CMS1017FHIRHHFI-1.0.000|valueset:Coagulation Disorders
+CMS1017FHIRHHFI-1.0.000|valueset:Delirium, Dementia, and Other Psychoses
+CMS1017FHIRHHFI-1.0.000|valueset:Depression
+CMS1017FHIRHHFI-1.0.000|valueset:Diuretics
+CMS1017FHIRHHFI-1.0.000|valueset:Emergency Department Visit
+CMS1017FHIRHHFI-1.0.000|valueset:Encounter Inpatient
+CMS1017FHIRHHFI-1.0.000|valueset:Epilepsy
+CMS1017FHIRHHFI-1.0.000|valueset:Inpatient Falls
+CMS1017FHIRHHFI-1.0.000|valueset:Leukemia or Lymphoma
+CMS1017FHIRHHFI-1.0.000|valueset:Liver Disease Moderate to Severe
+CMS1017FHIRHHFI-1.0.000|valueset:Major Injuries
+CMS1017FHIRHHFI-1.0.000|valueset:Malignant Bone Disease
+CMS1017FHIRHHFI-1.0.000|valueset:Malnutrition
+CMS1017FHIRHHFI-1.0.000|valueset:Moderate Injuries
+CMS1017FHIRHHFI-1.0.000|valueset:Neurologic Movement and Related Disorders
+CMS1017FHIRHHFI-1.0.000|valueset:Not Present On Admission or Documentation Insufficient to Determine
+CMS1017FHIRHHFI-1.0.000|valueset:Obesity
+CMS1017FHIRHHFI-1.0.000|valueset:Opioids
+CMS1017FHIRHHFI-1.0.000|valueset:Osteoporosis
+CMS1017FHIRHHFI-1.0.000|valueset:Peripheral Neuropathy
+CMS1017FHIRHHFI-1.0.000|valueset:Present on Admission or Clinically Undetermined
+CMS1017FHIRHHFI-1.0.000|valueset:Stroke
+CMS1017FHIRHHFI-1.0.000|valueset:Suicide Attempt
+CMS1028FHIRPCSevereOBComps-1.0.000|(library)
+CMS1028FHIRPCSevereOBComps-1.0.000|Cardiac Conversion, Tracheostomy Or Ventilation Procedures
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters At Greater Than Or Equal To 20 Weeks Gestation
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters With Calculated Gestational Age Greater Than Or Equal To 20 Weeks
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters With Estimated Gestational Age Assessment Greater Than Or Equal To 20 Weeks
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters With Severe Obstetric Complications
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters With Severe Obstetric Complications Excluding Blood Transfusions
+CMS1028FHIRPCSevereOBComps-1.0.000|Delivery Encounters With Severe Obstetric Complications Excluding Blood Transfusions Only
+CMS1028FHIRPCSevereOBComps-1.0.000|Denominator
+CMS1028FHIRPCSevereOBComps-1.0.000|Initial Population
+CMS1028FHIRPCSevereOBComps-1.0.000|Numerator 1
+CMS1028FHIRPCSevereOBComps-1.0.000|Numerator 2
+CMS1028FHIRPCSevereOBComps-1.0.000|Numerator Exclusions 1
+CMS1028FHIRPCSevereOBComps-1.0.000|Numerator Exclusions 2
+CMS1028FHIRPCSevereOBComps-1.0.000|Patient
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Anemia
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Asthma
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Autoimmune Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Bariatric Surgery
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Bleeding Disorder
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Cardiac Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Economic Housing Instability
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Gastrointestinal Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Gestational Diabetes
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable HIV
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Hypertension
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Long Term Anticoagulant Use
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Mental Health Disorder
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Morbid Obesity
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Multiple Pregnancy
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Neuromuscular Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Obstetrical VTE
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Other Preeclampsia
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Placenta Previa
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Placental Abruption
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Placental Accreta Spectrum
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Preexisting Diabetes
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Previous Cesarean
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Pulmonary Hypertension
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Renal Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Severe Preeclampsia
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Substance Abuse
+CMS1028FHIRPCSevereOBComps-1.0.000|Risk Variable Thyrotoxicosis
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Delivery Encounters With Severe Obstetric Complication Diagnosis
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Ethnicity
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Payer
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Race
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Sex
+CMS1028FHIRPCSevereOBComps-1.0.000|SDE Variable Calculated Gestational Age
+CMS1028FHIRPCSevereOBComps-1.0.000|code:Heart rate
+CMS1028FHIRPCSevereOBComps-1.0.000|code:POA-1
+CMS1028FHIRPCSevereOBComps-1.0.000|code:POA-Y
+CMS1028FHIRPCSevereOBComps-1.0.000|code:Systolic blood pressure
+CMS1028FHIRPCSevereOBComps-1.0.000|codesystem:LOINC
+CMS1028FHIRPCSevereOBComps-1.0.000|codesystem:Present On Admission Indicators
+CMS1028FHIRPCSevereOBComps-1.0.000|codesystem:SNOMEDCT
+CMS1028FHIRPCSevereOBComps-1.0.000|context:Patient
+CMS1028FHIRPCSevereOBComps-1.0.000|include:CQMCommon
+CMS1028FHIRPCSevereOBComps-1.0.000|include:FHIRHelpers
+CMS1028FHIRPCSevereOBComps-1.0.000|include:PCMaternal
+CMS1028FHIRPCSevereOBComps-1.0.000|include:QICoreCommon
+CMS1028FHIRPCSevereOBComps-1.0.000|include:SDE
+CMS1028FHIRPCSevereOBComps-1.0.000|using:QICore
+CMS1028FHIRPCSevereOBComps-1.0.000|using:System
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:20 to 42 Plus Weeks Gestation
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Acute Heart Failure
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Acute Myocardial Infarction
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Acute Renal Failure
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Acute Respiratory Distress Syndrome
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Acute or Persistent Asthma
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Air and Thrombotic Embolism
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Amniotic Fluid Embolism
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Anemia
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Aortic Aneurysm
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Autoimmune Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Bariatric Surgery
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Bleeding Disorder
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Blood Transfusion
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Cardiac Arrest Ventricular Fibrillation
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Cardiac Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Conversion of Cardiac Rhythm
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Disseminated Intravascular Coagulation
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Eclampsia
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Economic Housing Instability
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Federal Administrative Sex
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Gastrointestinal Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Gestational Diabetes
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:HIV in Pregnancy Childbirth and Puerperium
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Heart Failure Cardiac Arrest Related to Procedure or Surgery
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Hematocrit Lab Test
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Hypertension
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Hysterectomy
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Long Term Anticoagulant Use
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Mental Health Disorder
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Mild or Moderate Preeclampsia
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Morbid or Severe Obesity
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Multiple Pregnancy
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Neuromuscular Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Patient Expired
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Placenta Accreta
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Placenta Increta or Percreta
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Placenta Previa
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Placental Abruption
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Preexisting Diabetes
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Present On Admission is Yes or Exempt
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Present on Admission is No or Unable To Determine
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Preterm Birth
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Previous Cesarean
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Puerperal Cerebrovascular Disorder
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Pulmonary Edema
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Pulmonary Hypertension
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Renal Disease
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Sepsis
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Severe Anesthesia Complications
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Severe Maternal Morbidity Diagnoses
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Severe Maternal Morbidity Procedures
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Severe Preeclampsia
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Shock
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Sickle Cell Disease with Crisis
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Substance Abuse
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Thyrotoxicosis
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Tracheostomy
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Venous Thromboembolism in Pregnancy
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:Ventilation
+CMS1028FHIRPCSevereOBComps-1.0.000|valueset:White Blood Cells Count Lab Test
+CMS104FHIRSTKDCAntithrombotic-1.0.000|(library)
+CMS104FHIRSTKDCAntithrombotic-1.0.000|Denominator
+CMS104FHIRSTKDCAntithrombotic-1.0.000|Denominator Exceptions
+CMS104FHIRSTKDCAntithrombotic-1.0.000|Denominator Exclusions
+CMS104FHIRSTKDCAntithrombotic-1.0.000|Initial Population
+CMS104FHIRSTKDCAntithrombotic-1.0.000|Patient
+CMS104FHIRSTKDCAntithrombotic-1.0.000|SDE Ethnicity
+CMS104FHIRSTKDCAntithrombotic-1.0.000|SDE Payer
+CMS104FHIRSTKDCAntithrombotic-1.0.000|SDE Race
+CMS104FHIRSTKDCAntithrombotic-1.0.000|SDE Sex
+CMS104FHIRSTKDCAntithrombotic-1.0.000|context:Patient
+CMS104FHIRSTKDCAntithrombotic-1.0.000|include:CQMCommon
+CMS104FHIRSTKDCAntithrombotic-1.0.000|include:FHIRHelpers
+CMS104FHIRSTKDCAntithrombotic-1.0.000|include:QICoreCommon
+CMS104FHIRSTKDCAntithrombotic-1.0.000|include:SDE
+CMS104FHIRSTKDCAntithrombotic-1.0.000|include:TJC
+CMS104FHIRSTKDCAntithrombotic-1.0.000|using:QICore
+CMS104FHIRSTKDCAntithrombotic-1.0.000|using:System
+CMS104FHIRSTKDCAntithrombotic-1.0.000|valueset:Antithrombotic Therapy for Ischemic Stroke
+CMS104FHIRSTKDCAntithrombotic-1.0.000|valueset:Medical Reason For Not Providing Treatment
+CMS104FHIRSTKDCAntithrombotic-1.0.000|valueset:Patient Refusal
+CMS104FHIRSTKDCAntithrombotic-1.0.000|valueset:Pharmacological Contraindications For Antithrombotic Therapy
 CMS1056FHIRCTClinical-1.0.000|(library)
 CMS1056FHIRCTClinical-1.0.000|Denominator
 CMS1056FHIRCTClinical-1.0.000|Initial Population
@@ -101,6 +370,96 @@ CMS1074FHIRCTIQR-1.0.000|include:SDE
 CMS1074FHIRCTIQR-1.0.000|using:QICore
 CMS1074FHIRCTIQR-1.0.000|using:System
 CMS1074FHIRCTIQR-1.0.000|valueset:Encounter Inpatient
+CMS108FHIRVTEProphylaxis-1.0.000|(library)
+CMS108FHIRVTEProphylaxis-1.0.000|Denominator
+CMS108FHIRVTEProphylaxis-1.0.000|Encounter With Low Risk For VTE Or Anticoagulant Administered
+CMS108FHIRVTEProphylaxis-1.0.000|Encounter With No VTE Prophylaxis Due To Medical Reason
+CMS108FHIRVTEProphylaxis-1.0.000|Encounter With No VTE Prophylaxis Due To Patient Refusal
+CMS108FHIRVTEProphylaxis-1.0.000|Encounter With Principal Diagnosis Of Mental Disorder Or Stroke
+CMS108FHIRVTEProphylaxis-1.0.000|Encounter With Principal Procedure Of Selected Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|Initial Population
+CMS108FHIRVTEProphylaxis-1.0.000|No Mechanical Or Pharmacological VTE Prophylaxis Due To Patient Refusal
+CMS108FHIRVTEProphylaxis-1.0.000|Patient
+CMS108FHIRVTEProphylaxis-1.0.000|SDE Ethnicity
+CMS108FHIRVTEProphylaxis-1.0.000|SDE Payer
+CMS108FHIRVTEProphylaxis-1.0.000|SDE Race
+CMS108FHIRVTEProphylaxis-1.0.000|SDE Sex
+CMS108FHIRVTEProphylaxis-1.0.000|code:Risk for venous thromboembolism
+CMS108FHIRVTEProphylaxis-1.0.000|codesystem:LOINC
+CMS108FHIRVTEProphylaxis-1.0.000|context:Patient
+CMS108FHIRVTEProphylaxis-1.0.000|include:CQMCommon
+CMS108FHIRVTEProphylaxis-1.0.000|include:FHIRHelpers
+CMS108FHIRVTEProphylaxis-1.0.000|include:QICoreCommon
+CMS108FHIRVTEProphylaxis-1.0.000|include:SDE
+CMS108FHIRVTEProphylaxis-1.0.000|include:TJC
+CMS108FHIRVTEProphylaxis-1.0.000|include:VTE
+CMS108FHIRVTEProphylaxis-1.0.000|using:QICore
+CMS108FHIRVTEProphylaxis-1.0.000|using:System
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Application of Graduated Compression Stockings
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Application of Intermittent Pneumatic Compression Devices
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Application of Venous Foot Pumps
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Atrial Fibrillation or Flutter
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Comfort Measures
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Direct Thrombin Inhibitor
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:General Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:General or Neuraxial Anesthesia
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Glycoprotein IIb IIIa Inhibitors
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Graduated compression stockings
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Gynecological Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Hemorrhagic Stroke
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Hip Fracture Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Hip Replacement Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:INR
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Injectable Factor Xa Inhibitor for VTE Prophylaxis
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Intensive Care Unit
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Intermittent pneumatic compression devices
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Intracranial Neurosurgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Intravenous route
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Ischemic Stroke
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Knee Replacement Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Low Dose Unfractionated Heparin for VTE Prophylaxis
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Low Molecular Weight Heparin for VTE Prophylaxis
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Low Risk
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Medical Reason For Not Providing Treatment
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Mental Health Diagnoses
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Oral Factor Xa Inhibitor for VTE Prophylaxis or VTE Treatment
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Patient Refusal
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Rivaroxaban for VTE Prophylaxis
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Subcutaneous route
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Unfractionated Heparin
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Urological Surgery
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous Thromboembolism
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous foot pumps
+CMS108FHIRVTEProphylaxis-1.0.000|valueset:Warfarin
+CMS1157FHIRHIVRetention-1.0.000|(library)
+CMS1157FHIRHIVRetention-1.0.000|Denominator
+CMS1157FHIRHIVRetention-1.0.000|Has Active HIV Diagnosis Starts On or Before First 240 Days of Measurement Period
+CMS1157FHIRHIVRetention-1.0.000|Initial Population
+CMS1157FHIRHIVRetention-1.0.000|Numerator
+CMS1157FHIRHIVRetention-1.0.000|Patient
+CMS1157FHIRHIVRetention-1.0.000|SDE Ethnicity
+CMS1157FHIRHIVRetention-1.0.000|SDE Payer
+CMS1157FHIRHIVRetention-1.0.000|SDE Race
+CMS1157FHIRHIVRetention-1.0.000|SDE Sex
+CMS1157FHIRHIVRetention-1.0.000|context:Patient
+CMS1157FHIRHIVRetention-1.0.000|include:FHIRHelpers
+CMS1157FHIRHIVRetention-1.0.000|include:QICoreCommon
+CMS1157FHIRHIVRetention-1.0.000|include:SDE
+CMS1157FHIRHIVRetention-1.0.000|using:QICore
+CMS1157FHIRHIVRetention-1.0.000|using:System
+CMS1157FHIRHIVRetention-1.0.000|valueset:Annual Wellness Visit
+CMS1157FHIRHIVRetention-1.0.000|valueset:Face-to-Face Interaction
+CMS1157FHIRHIVRetention-1.0.000|valueset:HIV
+CMS1157FHIRHIVRetention-1.0.000|valueset:HIV Viral Load Tests
+CMS1157FHIRHIVRetention-1.0.000|valueset:Home Healthcare Services
+CMS1157FHIRHIVRetention-1.0.000|valueset:Office Visit
+CMS1157FHIRHIVRetention-1.0.000|valueset:Outpatient Consultation
+CMS1157FHIRHIVRetention-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS1157FHIRHIVRetention-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS1157FHIRHIVRetention-1.0.000|valueset:Preventive Care Services Other
+CMS1157FHIRHIVRetention-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS1157FHIRHIVRetention-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS1157FHIRHIVRetention-1.0.000|valueset:Telephone Visits
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|(library)
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator Exclusions
@@ -138,6 +497,36 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Encounter
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Intervention
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
+CMS1188FHIRHIVSTITesting-1.0.000|(library)
+CMS1188FHIRHIVSTITesting-1.0.000|Denominator
+CMS1188FHIRHIVSTITesting-1.0.000|Has HIV Diagnosis Before End of Measurement Period
+CMS1188FHIRHIVSTITesting-1.0.000|Numerator
+CMS1188FHIRHIVSTITesting-1.0.000|Patient
+CMS1188FHIRHIVSTITesting-1.0.000|SDE Ethnicity
+CMS1188FHIRHIVSTITesting-1.0.000|SDE Payer
+CMS1188FHIRHIVSTITesting-1.0.000|SDE Race
+CMS1188FHIRHIVSTITesting-1.0.000|SDE Sex
+CMS1188FHIRHIVSTITesting-1.0.000|context:Patient
+CMS1188FHIRHIVSTITesting-1.0.000|include:FHIRHelpers
+CMS1188FHIRHIVSTITesting-1.0.000|include:QICoreCommon
+CMS1188FHIRHIVSTITesting-1.0.000|include:SDE
+CMS1188FHIRHIVSTITesting-1.0.000|using:QICore
+CMS1188FHIRHIVSTITesting-1.0.000|using:System
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Annual Wellness Visit
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Chlamydia Screening
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Face-to-Face Interaction
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Gonorrhea Screening
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:HIV
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Home Healthcare Services
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Office Visit
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Outpatient Consultation
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Preventive Care Services Other
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Syphilis Tests
+CMS1188FHIRHIVSTITesting-1.0.000|valueset:Telephone Visits
 CMS1206FHIRCTOQR-1.0.000|(library)
 CMS1206FHIRCTOQR-1.0.000|Denominator
 CMS1206FHIRCTOQR-1.0.000|Initial Population
@@ -159,6 +548,72 @@ CMS1206FHIRCTOQR-1.0.000|include:SDE
 CMS1206FHIRCTOQR-1.0.000|using:QICore
 CMS1206FHIRCTOQR-1.0.000|using:System
 CMS1206FHIRCTOQR-1.0.000|valueset:Encounter Inpatient
+CMS1218FHIRHHRF-1.0.000|(library)
+CMS1218FHIRHHRF-1.0.000|Denominator
+CMS1218FHIRHHRF-1.0.000|Encounter With Diagnosis Of Acute Respiratory Failure Present On Admission
+CMS1218FHIRHHRF-1.0.000|Encounter With Principal Diagnosis Of Acute Respiratory Failure
+CMS1218FHIRHHRF-1.0.000|Encounter With Tracheostomy Present On Admission
+CMS1218FHIRHHRF-1.0.000|Encounter With Tracheostomy Prior To Or On The Same Day Of First OR Procedure
+CMS1218FHIRHHRF-1.0.000|General Anesthesia And MAC
+CMS1218FHIRHHRF-1.0.000|Initial Population
+CMS1218FHIRHHRF-1.0.000|Patient
+CMS1218FHIRHHRF-1.0.000|SDE Ethnicity
+CMS1218FHIRHHRF-1.0.000|SDE Payer
+CMS1218FHIRHHRF-1.0.000|SDE Race
+CMS1218FHIRHHRF-1.0.000|SDE Sex
+CMS1218FHIRHHRF-1.0.000|code:American society of anesthesiologists morbidity state
+CMS1218FHIRHHRF-1.0.000|code:Body temperature
+CMS1218FHIRHHRF-1.0.000|code:ER
+CMS1218FHIRHHRF-1.0.000|code:Elective (qualifier value)
+CMS1218FHIRHHRF-1.0.000|code:Heart rate
+CMS1218FHIRHHRF-1.0.000|code:Removal of endotracheal tube (procedure)
+CMS1218FHIRHHRF-1.0.000|code:Respiratory rate
+CMS1218FHIRHHRF-1.0.000|code:Systolic blood pressure
+CMS1218FHIRHHRF-1.0.000|codesystem:LOINC
+CMS1218FHIRHHRF-1.0.000|codesystem:LocationRoles
+CMS1218FHIRHHRF-1.0.000|codesystem:SNOMEDCT
+CMS1218FHIRHHRF-1.0.000|context:Patient
+CMS1218FHIRHHRF-1.0.000|include:CQMCommon
+CMS1218FHIRHHRF-1.0.000|include:FHIRHelpers
+CMS1218FHIRHHRF-1.0.000|include:QICoreCommon
+CMS1218FHIRHHRF-1.0.000|include:SDE
+CMS1218FHIRHHRF-1.0.000|isEarliestDuringHospitalization(Choice<Observation, Procedure>, Encounter)
+CMS1218FHIRHHRF-1.0.000|using:QICore
+CMS1218FHIRHHRF-1.0.000|using:System
+CMS1218FHIRHHRF-1.0.000|valueset:ASA Physical Status Class
+CMS1218FHIRHHRF-1.0.000|valueset:Acute Respiratory Failure
+CMS1218FHIRHHRF-1.0.000|valueset:Albumin Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Anesthesia Requiring Monitored Care
+CMS1218FHIRHHRF-1.0.000|valueset:Arterial Blood pH
+CMS1218FHIRHHRF-1.0.000|valueset:Aspartate transaminase Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Bicarbonate Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Bilirubin Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Blood Urea Nitrogen Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Carbon Dioxide Partial Pressure In Arterial Blood
+CMS1218FHIRHHRF-1.0.000|valueset:Creatinine Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Degenerative Neurological Disorder
+CMS1218FHIRHHRF-1.0.000|valueset:Elective Inpatient Encounter
+CMS1218FHIRHHRF-1.0.000|valueset:Emergency Department Visit
+CMS1218FHIRHHRF-1.0.000|valueset:General And Neuraxial Anesthesia
+CMS1218FHIRHHRF-1.0.000|valueset:Head, Neck, And Thoracic Surgeries With High Risk Airway Compromise
+CMS1218FHIRHHRF-1.0.000|valueset:Hematocrit Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Hemoglobin Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Intubation
+CMS1218FHIRHHRF-1.0.000|valueset:Leukocyte Count Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Mechanical Ventilation
+CMS1218FHIRHHRF-1.0.000|valueset:Neuromuscular Disorder
+CMS1218FHIRHHRF-1.0.000|valueset:Non Invasive Oxygen Therapy
+CMS1218FHIRHHRF-1.0.000|valueset:Non Invasive Oxygen Therapy By Nasal Cannula Or Mask
+CMS1218FHIRHHRF-1.0.000|valueset:Obstetrical Or Pregnancy Related Conditions
+CMS1218FHIRHHRF-1.0.000|valueset:Oxygen Partial Pressure In Arterial Blood
+CMS1218FHIRHHRF-1.0.000|valueset:Platelet Count Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Present On Admission Or Clinically Undetermined
+CMS1218FHIRHHRF-1.0.000|valueset:Procedural Hospital Locations
+CMS1218FHIRHHRF-1.0.000|valueset:Smoking Status
+CMS1218FHIRHHRF-1.0.000|valueset:Sodium Lab Test
+CMS1218FHIRHHRF-1.0.000|valueset:Tracheostomy Diagnoses
+CMS1218FHIRHHRF-1.0.000|valueset:Tracheostomy Procedures
+CMS1218FHIRHHRF-1.0.000|valueset:White Blood Cells Count Lab Test
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|(library)
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|Denominator Exclusions
@@ -197,6 +652,114 @@ CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Office Visit
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 CMS122FHIRDiabetesAssessGT9Pct-1.0.000|valueset:Telephone Visits
+CMS1244FHIRECATHOQR-1.0.000|(library)
+CMS1244FHIRECATHOQR-1.0.000|Admitted to Inpatient 241 Minutes or More Before Departure
+CMS1244FHIRECATHOQR-1.0.000|Adult With Mental Health Diagnosis
+CMS1244FHIRECATHOQR-1.0.000|Adult With No Mental Health Diagnosis
+CMS1244FHIRECATHOQR-1.0.000|Decision to Admit Encounter Order
+CMS1244FHIRECATHOQR-1.0.000|Decision to Admit Using Assessment
+CMS1244FHIRECATHOQR-1.0.000|Denominator
+CMS1244FHIRECATHOQR-1.0.000|ED Length of Stay Greater Than 480 Minutes
+CMS1244FHIRECATHOQR-1.0.000|ED Triage and Evaluation Management
+CMS1244FHIRECATHOQR-1.0.000|Initial Population
+CMS1244FHIRECATHOQR-1.0.000|Patient
+CMS1244FHIRECATHOQR-1.0.000|Pediatric With Mental Health Diagnosis
+CMS1244FHIRECATHOQR-1.0.000|Pediatric With No Mental Health Diagnosis
+CMS1244FHIRECATHOQR-1.0.000|SDE Ethnicity
+CMS1244FHIRECATHOQR-1.0.000|SDE Payer
+CMS1244FHIRECATHOQR-1.0.000|SDE Race
+CMS1244FHIRECATHOQR-1.0.000|SDE Sex
+CMS1244FHIRECATHOQR-1.0.000|Stratification 1
+CMS1244FHIRECATHOQR-1.0.000|Stratification 2
+CMS1244FHIRECATHOQR-1.0.000|Stratification 3
+CMS1244FHIRECATHOQR-1.0.000|Stratification 4
+CMS1244FHIRECATHOQR-1.0.000|Time of Admit Order Or Bed Assignment to Departure Greater Than 241 Minutes
+CMS1244FHIRECATHOQR-1.0.000|Time to Treatment Room Greater Than 60 Minutes
+CMS1244FHIRECATHOQR-1.0.000|code:Emergency room
+CMS1244FHIRECATHOQR-1.0.000|code:Emergency trauma unit
+CMS1244FHIRECATHOQR-1.0.000|code:Patient bed assigned (finding)
+CMS1244FHIRECATHOQR-1.0.000|code:Patient left without being seen (finding)
+CMS1244FHIRECATHOQR-1.0.000|codesystem:RoleCode
+CMS1244FHIRECATHOQR-1.0.000|codesystem:SNOMEDCT
+CMS1244FHIRECATHOQR-1.0.000|context:Patient
+CMS1244FHIRECATHOQR-1.0.000|include:CQMCommon
+CMS1244FHIRECATHOQR-1.0.000|include:FHIRHelpers
+CMS1244FHIRECATHOQR-1.0.000|include:QICoreCommon
+CMS1244FHIRECATHOQR-1.0.000|include:SDE
+CMS1244FHIRECATHOQR-1.0.000|using:QICore
+CMS1244FHIRECATHOQR-1.0.000|using:System
+CMS1244FHIRECATHOQR-1.0.000|valueset:Admit Inpatient
+CMS1244FHIRECATHOQR-1.0.000|valueset:Decision to Admit to Hospital Inpatient
+CMS1244FHIRECATHOQR-1.0.000|valueset:Emergency Department Evaluation
+CMS1244FHIRECATHOQR-1.0.000|valueset:Emergency Department Evaluation and Management Visit
+CMS1244FHIRECATHOQR-1.0.000|valueset:Emergency Department Location
+CMS1244FHIRECATHOQR-1.0.000|valueset:Emergency Department Treatment Location
+CMS1244FHIRECATHOQR-1.0.000|valueset:Encounter Inpatient
+CMS1244FHIRECATHOQR-1.0.000|valueset:Mental Health Diagnosis without Substance Use Disorders
+CMS1244FHIRECATHOQR-1.0.000|valueset:Observation Services
+CMS1244FHIRECATHOQR-1.0.000|valueset:Triage
+CMS124FHIRCervicalCancerScreen-1.0.000|(library)
+CMS124FHIRCervicalCancerScreen-1.0.000|Denominator
+CMS124FHIRCervicalCancerScreen-1.0.000|Denominator Exclusions
+CMS124FHIRCervicalCancerScreen-1.0.000|Numerator
+CMS124FHIRCervicalCancerScreen-1.0.000|Patient
+CMS124FHIRCervicalCancerScreen-1.0.000|SDE Ethnicity
+CMS124FHIRCervicalCancerScreen-1.0.000|SDE Payer
+CMS124FHIRCervicalCancerScreen-1.0.000|SDE Race
+CMS124FHIRCervicalCancerScreen-1.0.000|SDE Sex
+CMS124FHIRCervicalCancerScreen-1.0.000|code:Female (finding)
+CMS124FHIRCervicalCancerScreen-1.0.000|codesystem:SNOMEDCT
+CMS124FHIRCervicalCancerScreen-1.0.000|context:Patient
+CMS124FHIRCervicalCancerScreen-1.0.000|include:FHIRHelpers
+CMS124FHIRCervicalCancerScreen-1.0.000|include:Hospice
+CMS124FHIRCervicalCancerScreen-1.0.000|include:PalliativeCare
+CMS124FHIRCervicalCancerScreen-1.0.000|include:QICoreCommon
+CMS124FHIRCervicalCancerScreen-1.0.000|include:SDE
+CMS124FHIRCervicalCancerScreen-1.0.000|include:Status
+CMS124FHIRCervicalCancerScreen-1.0.000|using:QICore
+CMS124FHIRCervicalCancerScreen-1.0.000|using:System
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Congenital or Acquired Absence of Cervix
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:HPV Test
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Home Healthcare Services
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Hysterectomy with No Residual Cervix
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Office Visit
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Pap Test
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Telephone Visits
+CMS124FHIRCervicalCancerScreen-1.0.000|valueset:Virtual Encounter
+CMS125FHIRBreastCancerScreen-1.0.000|(library)
+CMS125FHIRBreastCancerScreen-1.0.000|Bilateral Mastectomy Diagnosis
+CMS125FHIRBreastCancerScreen-1.0.000|Denominator
+CMS125FHIRBreastCancerScreen-1.0.000|Denominator Exclusions
+CMS125FHIRBreastCancerScreen-1.0.000|October 1 Two Years Prior to the Measurement Period
+CMS125FHIRBreastCancerScreen-1.0.000|Patient
+CMS125FHIRBreastCancerScreen-1.0.000|SDE Ethnicity
+CMS125FHIRBreastCancerScreen-1.0.000|SDE Payer
+CMS125FHIRBreastCancerScreen-1.0.000|SDE Race
+CMS125FHIRBreastCancerScreen-1.0.000|SDE Sex
+CMS125FHIRBreastCancerScreen-1.0.000|code:Left (qualifier value)
+CMS125FHIRBreastCancerScreen-1.0.000|code:Right (qualifier value)
+CMS125FHIRBreastCancerScreen-1.0.000|codesystem:SNOMEDCT
+CMS125FHIRBreastCancerScreen-1.0.000|context:Patient
+CMS125FHIRBreastCancerScreen-1.0.000|include:AIFrailLTCF
+CMS125FHIRBreastCancerScreen-1.0.000|include:AdultOutpatientEncounters
+CMS125FHIRBreastCancerScreen-1.0.000|include:FHIRHelpers
+CMS125FHIRBreastCancerScreen-1.0.000|include:Hospice
+CMS125FHIRBreastCancerScreen-1.0.000|include:PalliativeCare
+CMS125FHIRBreastCancerScreen-1.0.000|include:QICoreCommon
+CMS125FHIRBreastCancerScreen-1.0.000|include:SDE
+CMS125FHIRBreastCancerScreen-1.0.000|include:Status
+CMS125FHIRBreastCancerScreen-1.0.000|using:QICore
+CMS125FHIRBreastCancerScreen-1.0.000|using:System
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Bilateral Mastectomy
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:History of bilateral mastectomy
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Mammography
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Status Post Left Mastectomy
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Status Post Right Mastectomy
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Unilateral Mastectomy Left
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Unilateral Mastectomy Right
+CMS125FHIRBreastCancerScreen-1.0.000|valueset:Unilateral Mastectomy, Unspecified Laterality
 CMS1264FHIRECATREHQR-1.0.000|(library)
 CMS1264FHIRECATREHQR-1.0.000|Adult With Mental Health Diagnosis
 CMS1264FHIRECATREHQR-1.0.000|Adult With No Mental Health Diagnosis
@@ -236,6 +799,369 @@ CMS1264FHIRECATREHQR-1.0.000|valueset:Emergency Department Treatment Location
 CMS1264FHIRECATREHQR-1.0.000|valueset:Mental Health Diagnosis without Substance Use Disorders
 CMS1264FHIRECATREHQR-1.0.000|valueset:Observation Services
 CMS1264FHIRECATREHQR-1.0.000|valueset:Triage
+CMS128FHIRAntidepressantMgmt-1.0.000|(library)
+CMS128FHIRAntidepressantMgmt-1.0.000|April 30 of the Measurement Period
+CMS128FHIRAntidepressantMgmt-1.0.000|Cumulative Medication Duration Greater Than or Equal to 180 Days
+CMS128FHIRAntidepressantMgmt-1.0.000|Cumulative Medication Duration Greater Than or Equal to 84 Days
+CMS128FHIRAntidepressantMgmt-1.0.000|Denominator
+CMS128FHIRAntidepressantMgmt-1.0.000|Has IPSD and Major Depression Diagnosis
+CMS128FHIRAntidepressantMgmt-1.0.000|Intake Period
+CMS128FHIRAntidepressantMgmt-1.0.000|May 1 of the Year Prior to the Measurement Period
+CMS128FHIRAntidepressantMgmt-1.0.000|Numerator 1
+CMS128FHIRAntidepressantMgmt-1.0.000|Numerator 2
+CMS128FHIRAntidepressantMgmt-1.0.000|Patient
+CMS128FHIRAntidepressantMgmt-1.0.000|SDE Ethnicity
+CMS128FHIRAntidepressantMgmt-1.0.000|SDE Payer
+CMS128FHIRAntidepressantMgmt-1.0.000|SDE Race
+CMS128FHIRAntidepressantMgmt-1.0.000|SDE Sex
+CMS128FHIRAntidepressantMgmt-1.0.000|context:Patient
+CMS128FHIRAntidepressantMgmt-1.0.000|include:CMD
+CMS128FHIRAntidepressantMgmt-1.0.000|include:CQMCommon
+CMS128FHIRAntidepressantMgmt-1.0.000|include:FHIRHelpers
+CMS128FHIRAntidepressantMgmt-1.0.000|include:Hospice
+CMS128FHIRAntidepressantMgmt-1.0.000|include:QICoreCommon
+CMS128FHIRAntidepressantMgmt-1.0.000|include:SDE
+CMS128FHIRAntidepressantMgmt-1.0.000|include:Status
+CMS128FHIRAntidepressantMgmt-1.0.000|using:QICore
+CMS128FHIRAntidepressantMgmt-1.0.000|using:System
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Annual Wellness Visit
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Antidepressant Medication
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Home Healthcare Services
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Major Depression
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Nursing Facility Visit
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Office Visit
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Psych Visit Diagnostic Evaluation
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Psych Visit Psychotherapy
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Telephone Visits
+CMS128FHIRAntidepressantMgmt-1.0.000|valueset:Virtual Encounter
+CMS129FHIRProstCaBoneScanUse-1.0.000|(library)
+CMS129FHIRProstCaBoneScanUse-1.0.000|Denominator
+CMS129FHIRProstCaBoneScanUse-1.0.000|Denominator Exceptions
+CMS129FHIRProstCaBoneScanUse-1.0.000|Has Diagnosis of Pain related to Prostate Cancer
+CMS129FHIRProstCaBoneScanUse-1.0.000|Initial Population
+CMS129FHIRProstCaBoneScanUse-1.0.000|Numerator
+CMS129FHIRProstCaBoneScanUse-1.0.000|Patient
+CMS129FHIRProstCaBoneScanUse-1.0.000|Prostate Cancer Diagnosis
+CMS129FHIRProstCaBoneScanUse-1.0.000|SDE Ethnicity
+CMS129FHIRProstCaBoneScanUse-1.0.000|SDE Payer
+CMS129FHIRProstCaBoneScanUse-1.0.000|SDE Race
+CMS129FHIRProstCaBoneScanUse-1.0.000|SDE Sex
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:American Joint Committee on Cancer cT1a (qualifier value)
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:American Joint Committee on Cancer cT1b (qualifier value)
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:American Joint Committee on Cancer cT1c (qualifier value)
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:American Joint Committee on Cancer cT2a (qualifier value)
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:Gleason score in Specimen Qualitative
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:Procedure reason record (record artifact)
+CMS129FHIRProstCaBoneScanUse-1.0.000|code:Tumor staging (tumor staging)
+CMS129FHIRProstCaBoneScanUse-1.0.000|codesystem:LOINC
+CMS129FHIRProstCaBoneScanUse-1.0.000|codesystem:SNOMEDCT
+CMS129FHIRProstCaBoneScanUse-1.0.000|codesystem:UCUM
+CMS129FHIRProstCaBoneScanUse-1.0.000|context:Patient
+CMS129FHIRProstCaBoneScanUse-1.0.000|include:FHIRHelpers
+CMS129FHIRProstCaBoneScanUse-1.0.000|include:QICoreCommon
+CMS129FHIRProstCaBoneScanUse-1.0.000|include:SDE
+CMS129FHIRProstCaBoneScanUse-1.0.000|using:QICore
+CMS129FHIRProstCaBoneScanUse-1.0.000|using:System
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Bone Scan
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Pain Warranting Further Investigation for Prostate Cancer
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Prostate Cancer
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Prostate Cancer Treatment
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Prostate Specific Antigen Test
+CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Salvage Therapy
+CMS130FHIRColorectalCancerScrn-1.0.000|(library)
+CMS130FHIRColorectalCancerScrn-1.0.000|Denominator
+CMS130FHIRColorectalCancerScrn-1.0.000|Denominator Exclusions
+CMS130FHIRColorectalCancerScrn-1.0.000|Malignant Neoplasm
+CMS130FHIRColorectalCancerScrn-1.0.000|Numerator
+CMS130FHIRColorectalCancerScrn-1.0.000|Patient
+CMS130FHIRColorectalCancerScrn-1.0.000|SDE Ethnicity
+CMS130FHIRColorectalCancerScrn-1.0.000|SDE Payer
+CMS130FHIRColorectalCancerScrn-1.0.000|SDE Race
+CMS130FHIRColorectalCancerScrn-1.0.000|SDE Sex
+CMS130FHIRColorectalCancerScrn-1.0.000|context:Patient
+CMS130FHIRColorectalCancerScrn-1.0.000|include:AIFrailLTCF
+CMS130FHIRColorectalCancerScrn-1.0.000|include:AdultOutpatientEncounters
+CMS130FHIRColorectalCancerScrn-1.0.000|include:FHIRHelpers
+CMS130FHIRColorectalCancerScrn-1.0.000|include:Hospice
+CMS130FHIRColorectalCancerScrn-1.0.000|include:PalliativeCare
+CMS130FHIRColorectalCancerScrn-1.0.000|include:QICoreCommon
+CMS130FHIRColorectalCancerScrn-1.0.000|include:SDE
+CMS130FHIRColorectalCancerScrn-1.0.000|include:Status
+CMS130FHIRColorectalCancerScrn-1.0.000|using:QICore
+CMS130FHIRColorectalCancerScrn-1.0.000|using:System
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:CT Colonography
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:Colonoscopy
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:Fecal Occult Blood Test (FOBT)
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:Flexible Sigmoidoscopy
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:Malignant Neoplasm of Colon
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:Total Colectomy
+CMS130FHIRColorectalCancerScrn-1.0.000|valueset:sDNA FIT Test
+CMS131FHIRDiabetesEyeExam-1.0.000|(library)
+CMS131FHIRDiabetesEyeExam-1.0.000|Bilateral Absence of Eyes
+CMS131FHIRDiabetesEyeExam-1.0.000|Denominator
+CMS131FHIRDiabetesEyeExam-1.0.000|Denominator Exclusions
+CMS131FHIRDiabetesEyeExam-1.0.000|Diabetic Retinopathy Overlapping Measurement Period
+CMS131FHIRDiabetesEyeExam-1.0.000|Numerator
+CMS131FHIRDiabetesEyeExam-1.0.000|Patient
+CMS131FHIRDiabetesEyeExam-1.0.000|Retinal Exam Finding with No Retinopathy Severity Level in Year Prior
+CMS131FHIRDiabetesEyeExam-1.0.000|Retinal Exam Finding with Retinopathy Severity Level in Measurement Period
+CMS131FHIRDiabetesEyeExam-1.0.000|SDE Ethnicity
+CMS131FHIRDiabetesEyeExam-1.0.000|SDE Payer
+CMS131FHIRDiabetesEyeExam-1.0.000|SDE Race
+CMS131FHIRDiabetesEyeExam-1.0.000|SDE Sex
+CMS131FHIRDiabetesEyeExam-1.0.000|code:Anophthalmos of bilateral eyes (disorder)
+CMS131FHIRDiabetesEyeExam-1.0.000|code:Eye Diabetic retinopathy screening Autonomous artificial intelligence
+CMS131FHIRDiabetesEyeExam-1.0.000|code:Left eye Diabetic retinopathy severity level by Ophthalmoscopy
+CMS131FHIRDiabetesEyeExam-1.0.000|code:No apparent retinopathy
+CMS131FHIRDiabetesEyeExam-1.0.000|code:Right eye Diabetic retinopathy severity level by Ophthalmoscopy
+CMS131FHIRDiabetesEyeExam-1.0.000|codesystem:LOINC
+CMS131FHIRDiabetesEyeExam-1.0.000|codesystem:SNOMEDCT
+CMS131FHIRDiabetesEyeExam-1.0.000|context:Patient
+CMS131FHIRDiabetesEyeExam-1.0.000|include:AIFrailLTCF
+CMS131FHIRDiabetesEyeExam-1.0.000|include:FHIRHelpers
+CMS131FHIRDiabetesEyeExam-1.0.000|include:Hospice
+CMS131FHIRDiabetesEyeExam-1.0.000|include:PalliativeCare
+CMS131FHIRDiabetesEyeExam-1.0.000|include:QICoreCommon
+CMS131FHIRDiabetesEyeExam-1.0.000|include:SDE
+CMS131FHIRDiabetesEyeExam-1.0.000|include:Status
+CMS131FHIRDiabetesEyeExam-1.0.000|using:QICore
+CMS131FHIRDiabetesEyeExam-1.0.000|using:System
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Annual Wellness Visit
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Autonomous Eye Exam Result or Finding
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Diabetes
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Diabetic Retinopathy
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Diabetic Retinopathy Severity Level
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Home Healthcare Services
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Office Visit
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Ophthalmological Services
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Retinal or Dilated Eye Exam
+CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Telephone Visits
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|(library)
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|Denominator
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|Denominator Exclusions
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|Patient
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Ethnicity
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Payer
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Race
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Sex
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|code:Best corrected visual acuity (observable entity)
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|codesystem:SNOMEDCT
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|context:Patient
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|include:FHIRHelpers
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|include:QICoreCommon
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|include:SDE
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|using:QICore
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|using:System
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Acute and Subacute Iridocyclitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Amblyopia
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Best Corrected Visual Acuity Exam Using Snellen Chart
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Burn Confined to Eye and Adnexa
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cataract Congenital
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cataract Mature or Hypermature
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cataract Posterior Polar
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cataract Secondary to Ocular Disorders
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cataract Surgery
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Central Corneal Ulcer
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Certain Types of Iridocyclitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Choroidal Degenerations
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Choroidal Detachment
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Choroidal Hemorrhage and Rupture
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Chronic Iridocyclitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Cloudy Cornea
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Corneal Edema
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Degeneration of Macula and Posterior Pole
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Degenerative Disorders of Globe
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Diabetic Macular Edema
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Diabetic Retinopathy
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Disorders of Cornea Including Corneal Opacity
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Disorders of Optic Chiasm
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Disorders of Visual Cortex
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Disseminated Chorioretinitis and Disseminated Retinochoroiditis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Focal Chorioretinitis and Focal Retinochoroiditis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Glaucoma
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Glaucoma Associated with Congenital Anomalies and Dystrophies and Systemic Syndromes
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Hereditary Choroidal Dystrophies
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Hereditary Corneal Dystrophies
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Hereditary Retinal Dystrophies
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Hypotony of Eye
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Injury to Optic Nerve and Pathways
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Macular Scar of Posterior Polar
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Morgagnian Cataract
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Nystagmus and Other Irregular Eye Movements
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Open Wound of Eyeball
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Optic Atrophy
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Optic Neuritis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Other Background Retinopathy and Retinal Vascular Changes
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Other Disorders of Optic Nerve
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Other Endophthalmitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Other Proliferative Retinopathy
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Other and Unspecified Forms of Chorioretinitis and Retinochoroiditis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Pathologic Myopia
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Posterior Lenticonus
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Prior Penetrating Keratoplasty
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Purulent Endophthalmitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Retinal Detachment with Retinal Defect
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Retinal Vascular Occlusion
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Retrolental Fibroplasias
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Scleritis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Separation of Retinal Layers
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Traumatic Cataract
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Uveitis
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Vascular Disorders of Iris and Ciliary Body
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Visual Acuity 20/40 or Better
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Visual Field Defects
+CMS136FHIRChildADHDMedFollowUp-1.0.000|(library)
+CMS136FHIRChildADHDMedFollowUp-1.0.000|ADHD Cumulative Medication Duration
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Denominator 1
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Denominator 2
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Denominator Exclusions
+CMS136FHIRChildADHDMedFollowUp-1.0.000|First ADHD Medication Prescribed During Intake Period
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Has ADHD Cumulative Medication Duration Greater Than or Equal to 210 Days
+CMS136FHIRChildADHDMedFollowUp-1.0.000|IPSD
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Inpatient Stay with Qualifying Diagnosis
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Intake Period
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Last Calendar Day of February of Measurement Period
+CMS136FHIRChildADHDMedFollowUp-1.0.000|March 1 of Year Prior to Measurement Period
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Narcolepsy Exclusion
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Numerator 1
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Numerator 2
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Patient
+CMS136FHIRChildADHDMedFollowUp-1.0.000|SDE Ethnicity
+CMS136FHIRChildADHDMedFollowUp-1.0.000|SDE Payer
+CMS136FHIRChildADHDMedFollowUp-1.0.000|SDE Race
+CMS136FHIRChildADHDMedFollowUp-1.0.000|SDE Sex
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Two or More Encounters 31 to 300 Days into Continuation and Maintenance Phase
+CMS136FHIRChildADHDMedFollowUp-1.0.000|code:methamphetamine hydrochloride 5 MG Oral Tablet
+CMS136FHIRChildADHDMedFollowUp-1.0.000|codesystem:RXNORM
+CMS136FHIRChildADHDMedFollowUp-1.0.000|context:Patient
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:CMD
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:CQMCommon
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:FHIRHelpers
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:Hospice
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:QICoreCommon
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:SDE
+CMS136FHIRChildADHDMedFollowUp-1.0.000|include:Status
+CMS136FHIRChildADHDMedFollowUp-1.0.000|using:QICore
+CMS136FHIRChildADHDMedFollowUp-1.0.000|using:System
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Ambulatory
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Atomoxetine
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Behavioral Health Follow up Visit
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Clonidine
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Dexmethylphenidate
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Dextroamphetamine
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Encounter Inpatient
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Guanfacine Medications
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Home Healthcare Services
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Lisdexamfetamine
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Mental Behavioral and Neurodevelopmental Disorders
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Methylphenidate
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Narcolepsy
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Office Visit
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Outpatient Consultation
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Preventive Care Services Group Counseling
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Preventive Care Services Individual Counseling
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Psych Visit Diagnostic Evaluation
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Psych Visit Psychotherapy
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Psychotherapy and Pharmacologic Management
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Telephone Visits
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Viloxazine
+CMS136FHIRChildADHDMedFollowUp-1.0.000|valueset:Virtual Encounter
+CMS137FHIRSUDTxInitEngagement-1.0.000|(library)
+CMS137FHIRSUDTxInitEngagement-1.0.000|Denominator
+CMS137FHIRSUDTxInitEngagement-1.0.000|Denominator Exclusions
+CMS137FHIRSUDTxInitEngagement-1.0.000|Emergency Department or Detoxification Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|Numerator 1
+CMS137FHIRSUDTxInitEngagement-1.0.000|Numerator 2
+CMS137FHIRSUDTxInitEngagement-1.0.000|Patient
+CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Ethnicity
+CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Payer
+CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Race
+CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Sex
+CMS137FHIRSUDTxInitEngagement-1.0.000|context:Patient
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:CQMCommon
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:FHIRHelpers
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:Hospice
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:QICoreCommon
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:SDE
+CMS137FHIRSUDTxInitEngagement-1.0.000|include:Status
+CMS137FHIRSUDTxInitEngagement-1.0.000|using:QICore
+CMS137FHIRSUDTxInitEngagement-1.0.000|using:System
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Detoxification Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Discharge Services Hospital Inpatient
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Discharge Services Hospital Inpatient Same Day Discharge
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Emergency Department Evaluation and Management Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Initial Hospital Inpatient Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Office Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Psych Visit Psychotherapy
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder Long Acting Medication
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder Long Acting Medication Administration
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder Short Acting Medication
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder Short Acting Medication Administration
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Substance Use Disorder Treatment
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Telephone Visits
+CMS137FHIRSUDTxInitEngagement-1.0.000|valueset:Virtual Encounter
+CMS138FHIRTobaccoScrnCessation-1.0.000|(library)
+CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 1
+CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 2
+CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 3
+CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator Exclusions
+CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 1
+CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 2
+CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 3
+CMS138FHIRTobaccoScrnCessation-1.0.000|Patient
+CMS138FHIRTobaccoScrnCessation-1.0.000|SDE Ethnicity
+CMS138FHIRTobaccoScrnCessation-1.0.000|SDE Payer
+CMS138FHIRTobaccoScrnCessation-1.0.000|SDE Race
+CMS138FHIRTobaccoScrnCessation-1.0.000|SDE Sex
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:Health behavior assessment, or re-assessment (ie, health-focused clinical interview, behavioral observations, clinical decision making)
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:Health behavior intervention, individual, face-to-face; initial 30 minutes
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:Postoperative follow-up visit, normally included in the surgical package, to indicate that an evaluation and management service was performed during a postoperative period for a reason(s) related to the original procedure
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:Tobacco abuse counseling
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:Unlisted preventive medicine service
+CMS138FHIRTobaccoScrnCessation-1.0.000|code:fulfill
+CMS138FHIRTobaccoScrnCessation-1.0.000|codesystem:CPT
+CMS138FHIRTobaccoScrnCessation-1.0.000|codesystem:ICD10CM
+CMS138FHIRTobaccoScrnCessation-1.0.000|codesystem:TaskCode
+CMS138FHIRTobaccoScrnCessation-1.0.000|context:Patient
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:CMD
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:FHIRHelpers
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:Hospice
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:QICoreCommon
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:SDE
+CMS138FHIRTobaccoScrnCessation-1.0.000|include:Status
+CMS138FHIRTobaccoScrnCessation-1.0.000|using:QICore
+CMS138FHIRTobaccoScrnCessation-1.0.000|using:System
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Annual Wellness Visit
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Home Healthcare Services
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Nutrition Services
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Occupational Therapy Evaluation
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Office Visit
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Ophthalmological Services
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Physical Therapy Evaluation
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care Services Group Counseling
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care Services Individual Counseling
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Psych Visit Diagnostic Evaluation
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Psych Visit Psychotherapy
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Psychoanalysis
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Speech and Hearing Evaluation
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Telephone Visits
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Tobacco Non User
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Tobacco Use Cessation Counseling
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Tobacco Use Cessation Pharmacotherapy
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Tobacco Use Screening
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Tobacco User
+CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Virtual Encounter
 CMS139FHIRFallRiskScreening-1.0.000|(library)
 CMS139FHIRFallRiskScreening-1.0.000|Denominator
 CMS139FHIRFallRiskScreening-1.0.000|Denominator Exclusions
@@ -268,6 +1194,64 @@ CMS139FHIRFallRiskScreening-1.0.000|valueset:Preventive Care Services Individual
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Telephone Visits
 CMS139FHIRFallRiskScreening-1.0.000|valueset:Virtual Encounter
+CMS142FHIRCommWithDrManagingDiab-1.0.000|(library)
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Denominator
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Denominator Exceptions
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Numerator
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Patient
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Results of Dilated Macular or Fundus Exam Communicated
+CMS142FHIRCommWithDrManagingDiab-1.0.000|SDE Ethnicity
+CMS142FHIRCommWithDrManagingDiab-1.0.000|SDE Payer
+CMS142FHIRCommWithDrManagingDiab-1.0.000|SDE Race
+CMS142FHIRCommWithDrManagingDiab-1.0.000|SDE Sex
+CMS142FHIRCommWithDrManagingDiab-1.0.000|code:AMB
+CMS142FHIRCommWithDrManagingDiab-1.0.000|code:virtual
+CMS142FHIRCommWithDrManagingDiab-1.0.000|codesystem:ActCode
+CMS142FHIRCommWithDrManagingDiab-1.0.000|codesystem:SNOMEDCT
+CMS142FHIRCommWithDrManagingDiab-1.0.000|context:Patient
+CMS142FHIRCommWithDrManagingDiab-1.0.000|include:FHIRHelpers
+CMS142FHIRCommWithDrManagingDiab-1.0.000|include:QICoreCommon
+CMS142FHIRCommWithDrManagingDiab-1.0.000|include:SDE
+CMS142FHIRCommWithDrManagingDiab-1.0.000|using:QICore
+CMS142FHIRCommWithDrManagingDiab-1.0.000|using:System
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Care Services in Long-Term Residential Facility
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Diabetic Retinopathy
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Level of Severity of Retinopathy Findings
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Macular Edema Findings Absent
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Macular Edema Findings Present
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Macular Exam
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Medical Reason
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Nursing Facility Visit
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Office Visit
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Ophthalmological Services
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Outpatient Consultation
+CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Patient Reason
+CMS143FHIRPOAGOpticNerveEval-1.0.000|(library)
+CMS143FHIRPOAGOpticNerveEval-1.0.000|Denominator
+CMS143FHIRPOAGOpticNerveEval-1.0.000|Denominator Exceptions
+CMS143FHIRPOAGOpticNerveEval-1.0.000|Numerator
+CMS143FHIRPOAGOpticNerveEval-1.0.000|Patient
+CMS143FHIRPOAGOpticNerveEval-1.0.000|SDE Ethnicity
+CMS143FHIRPOAGOpticNerveEval-1.0.000|SDE Payer
+CMS143FHIRPOAGOpticNerveEval-1.0.000|SDE Race
+CMS143FHIRPOAGOpticNerveEval-1.0.000|SDE Sex
+CMS143FHIRPOAGOpticNerveEval-1.0.000|code:virtual
+CMS143FHIRPOAGOpticNerveEval-1.0.000|codesystem:ActCode
+CMS143FHIRPOAGOpticNerveEval-1.0.000|context:Patient
+CMS143FHIRPOAGOpticNerveEval-1.0.000|include:FHIRHelpers
+CMS143FHIRPOAGOpticNerveEval-1.0.000|include:QICoreCommon
+CMS143FHIRPOAGOpticNerveEval-1.0.000|include:SDE
+CMS143FHIRPOAGOpticNerveEval-1.0.000|using:QICore
+CMS143FHIRPOAGOpticNerveEval-1.0.000|using:System
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Care Services in Long-Term Residential Facility
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Cup to Disc Ratio
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Medical Reason
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Nursing Facility Visit
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Office Visit
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Ophthalmological Services
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Optic Disc Exam for Structural Abnormalities
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Outpatient Consultation
+CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Primary Open-Angle Glaucoma
 CMS146FHIRApproTestPharyngitis-1.0.000|(library)
 CMS146FHIRApproTestPharyngitis-1.0.000|Denominator
 CMS146FHIRApproTestPharyngitis-1.0.000|Encounters and Assessments with Hospice Patient
@@ -306,6 +1290,81 @@ CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Preventive Care Services, Initia
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Telephone Visits
 CMS146FHIRApproTestPharyngitis-1.0.000|valueset:Virtual Encounter
+CMS149FHIRDementiaCognitiveAssess-1.0.000|(library)
+CMS149FHIRDementiaCognitiveAssess-1.0.000|Denominator
+CMS149FHIRDementiaCognitiveAssess-1.0.000|Denominator Exceptions
+CMS149FHIRDementiaCognitiveAssess-1.0.000|Initial Population
+CMS149FHIRDementiaCognitiveAssess-1.0.000|Numerator
+CMS149FHIRDementiaCognitiveAssess-1.0.000|Patient
+CMS149FHIRDementiaCognitiveAssess-1.0.000|SDE Ethnicity
+CMS149FHIRDementiaCognitiveAssess-1.0.000|SDE Payer
+CMS149FHIRDementiaCognitiveAssess-1.0.000|SDE Race
+CMS149FHIRDementiaCognitiveAssess-1.0.000|SDE Sex
+CMS149FHIRDementiaCognitiveAssess-1.0.000|context:Patient
+CMS149FHIRDementiaCognitiveAssess-1.0.000|include:FHIRHelpers
+CMS149FHIRDementiaCognitiveAssess-1.0.000|include:QICoreCommon
+CMS149FHIRDementiaCognitiveAssess-1.0.000|include:SDE
+CMS149FHIRDementiaCognitiveAssess-1.0.000|using:QICore
+CMS149FHIRDementiaCognitiveAssess-1.0.000|using:System
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Behavioral or Neuropsych Assessment
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Care Services in Long Term Residential Facility
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Cognitive Assessment
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Dementia & Mental Degenerations
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Face-to-Face Interaction
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Home Healthcare Services
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Nursing Facility Visit
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Occupational Therapy Evaluation
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Office Visit
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Outpatient Consultation
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Patient Provider Interaction
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Patient Reason
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Psych Visit Diagnostic Evaluation
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Psych Visit Psychotherapy
+CMS149FHIRDementiaCognitiveAssess-1.0.000|valueset:Standardized Tools for Assessment of Cognition
+CMS153FHIRChlamydiaScreening-1.0.000|(library)
+CMS153FHIRChlamydiaScreening-1.0.000|Denominator
+CMS153FHIRChlamydiaScreening-1.0.000|Denominator Exclusions
+CMS153FHIRChlamydiaScreening-1.0.000|Has Diagnoses Identifying Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|Patient
+CMS153FHIRChlamydiaScreening-1.0.000|SDE Ethnicity
+CMS153FHIRChlamydiaScreening-1.0.000|SDE Payer
+CMS153FHIRChlamydiaScreening-1.0.000|SDE Race
+CMS153FHIRChlamydiaScreening-1.0.000|SDE Sex
+CMS153FHIRChlamydiaScreening-1.0.000|code:Female (finding)
+CMS153FHIRChlamydiaScreening-1.0.000|code:Have you ever had vaginal intercourse [PhenX]
+CMS153FHIRChlamydiaScreening-1.0.000|code:Yes (qualifier value)
+CMS153FHIRChlamydiaScreening-1.0.000|codesystem:LOINC
+CMS153FHIRChlamydiaScreening-1.0.000|codesystem:SNOMEDCT
+CMS153FHIRChlamydiaScreening-1.0.000|context:Patient
+CMS153FHIRChlamydiaScreening-1.0.000|include:CMD
+CMS153FHIRChlamydiaScreening-1.0.000|include:FHIRHelpers
+CMS153FHIRChlamydiaScreening-1.0.000|include:Hospice
+CMS153FHIRChlamydiaScreening-1.0.000|include:QICoreCommon
+CMS153FHIRChlamydiaScreening-1.0.000|include:SDE
+CMS153FHIRChlamydiaScreening-1.0.000|include:Status
+CMS153FHIRChlamydiaScreening-1.0.000|using:QICore
+CMS153FHIRChlamydiaScreening-1.0.000|using:System
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Chlamydia Screening
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Complications of Pregnancy, Childbirth and the Puerperium
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Contraceptive Medications
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Diagnoses Used to Indicate Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Diagnostic Studies During Pregnancy
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:HIV
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Home Healthcare Services
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Isotretinoin
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Lab Tests During Pregnancy
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Lab Tests for Sexually Transmitted Infections
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Office Visit
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Pap Test
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Pregnancy Test
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Procedures Used to Indicate Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Telephone Visits
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:Virtual Encounter
+CMS153FHIRChlamydiaScreening-1.0.000|valueset:XRay Study
 CMS154FHIRAppropriateTxforURI-1.0.000|(library)
 CMS154FHIRAppropriateTxforURI-1.0.000|Denominator
 CMS154FHIRAppropriateTxforURI-1.0.000|Encounters and Assessments with Hospice Patient
@@ -344,6 +1403,377 @@ CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Preventive Care, Established Offi
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Telephone Visits
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Upper Respiratory Infection
 CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Virtual Encounter
+CMS155FHIRWgtAssessCounseling-1.0.000|(library)
+CMS155FHIRWgtAssessCounseling-1.0.000|Denominator
+CMS155FHIRWgtAssessCounseling-1.0.000|Denominator Exclusions
+CMS155FHIRWgtAssessCounseling-1.0.000|Numerator 1
+CMS155FHIRWgtAssessCounseling-1.0.000|Patient
+CMS155FHIRWgtAssessCounseling-1.0.000|Pregnancy Diagnosis Which Overlaps Measurement Period
+CMS155FHIRWgtAssessCounseling-1.0.000|SDE Ethnicity
+CMS155FHIRWgtAssessCounseling-1.0.000|SDE Payer
+CMS155FHIRWgtAssessCounseling-1.0.000|SDE Race
+CMS155FHIRWgtAssessCounseling-1.0.000|SDE Sex
+CMS155FHIRWgtAssessCounseling-1.0.000|context:Patient
+CMS155FHIRWgtAssessCounseling-1.0.000|include:FHIRHelpers
+CMS155FHIRWgtAssessCounseling-1.0.000|include:Hospice
+CMS155FHIRWgtAssessCounseling-1.0.000|include:QICoreCommon
+CMS155FHIRWgtAssessCounseling-1.0.000|include:SDE
+CMS155FHIRWgtAssessCounseling-1.0.000|include:Status
+CMS155FHIRWgtAssessCounseling-1.0.000|using:QICore
+CMS155FHIRWgtAssessCounseling-1.0.000|using:System
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Counseling for Nutrition
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Counseling for Physical Activity
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Home Healthcare Services
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Office Visit
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Pregnancy
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care Services Group Counseling
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care Services Individual Counseling
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Telephone Visits
+CMS157FHIRPainIntensityQuantified-1.0.000|(library)
+CMS157FHIRPainIntensityQuantified-1.0.000|Denominator 1
+CMS157FHIRPainIntensityQuantified-1.0.000|Denominator 2
+CMS157FHIRPainIntensityQuantified-1.0.000|Initial Population 1
+CMS157FHIRPainIntensityQuantified-1.0.000|Initial Population 2
+CMS157FHIRPainIntensityQuantified-1.0.000|Patient
+CMS157FHIRPainIntensityQuantified-1.0.000|SDE Ethnicity
+CMS157FHIRPainIntensityQuantified-1.0.000|SDE Payer
+CMS157FHIRPainIntensityQuantified-1.0.000|SDE Race
+CMS157FHIRPainIntensityQuantified-1.0.000|SDE Sex
+CMS157FHIRPainIntensityQuantified-1.0.000|code:Radiation treatment management, 5 treatments
+CMS157FHIRPainIntensityQuantified-1.0.000|codesystem:CPT
+CMS157FHIRPainIntensityQuantified-1.0.000|context:Patient
+CMS157FHIRPainIntensityQuantified-1.0.000|include:CQMCommon
+CMS157FHIRPainIntensityQuantified-1.0.000|include:FHIRHelpers
+CMS157FHIRPainIntensityQuantified-1.0.000|include:QICoreCommon
+CMS157FHIRPainIntensityQuantified-1.0.000|include:SDE
+CMS157FHIRPainIntensityQuantified-1.0.000|using:QICore
+CMS157FHIRPainIntensityQuantified-1.0.000|using:System
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Audio Visual Telehealth Encounter
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Cancer
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Chemotherapy Administration
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Office Visit
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Radiation Treatment Management
+CMS157FHIRPainIntensityQuantified-1.0.000|valueset:Standardized Pain Assessment Tool
+CMS159FHIRDepRemissionat12Months-1.0.000|(library)
+CMS159FHIRDepRemissionat12Months-1.0.000|Denominator
+CMS159FHIRDepRemissionat12Months-1.0.000|Denominator Exclusions
+CMS159FHIRDepRemissionat12Months-1.0.000|Denominator Identification Period
+CMS159FHIRDepRemissionat12Months-1.0.000|Depression Diagnoses
+CMS159FHIRDepRemissionat12Months-1.0.000|Has Mental Health Disorder Diagnoses
+CMS159FHIRDepRemissionat12Months-1.0.000|Patient
+CMS159FHIRDepRemissionat12Months-1.0.000|SDE Ethnicity
+CMS159FHIRDepRemissionat12Months-1.0.000|SDE Payer
+CMS159FHIRDepRemissionat12Months-1.0.000|SDE Race
+CMS159FHIRDepRemissionat12Months-1.0.000|SDE Sex
+CMS159FHIRDepRemissionat12Months-1.0.000|code:Discharge to healthcare facility for hospice care (procedure)
+CMS159FHIRDepRemissionat12Months-1.0.000|code:Discharge to home for hospice care (procedure)
+CMS159FHIRDepRemissionat12Months-1.0.000|code:Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)
+CMS159FHIRDepRemissionat12Months-1.0.000|code:Hospice care [Minimum Data Set]
+CMS159FHIRDepRemissionat12Months-1.0.000|code:Yes (qualifier value)
+CMS159FHIRDepRemissionat12Months-1.0.000|codesystem:ConditionVerificationStatusCodes
+CMS159FHIRDepRemissionat12Months-1.0.000|codesystem:LOINC
+CMS159FHIRDepRemissionat12Months-1.0.000|codesystem:SNOMEDCT
+CMS159FHIRDepRemissionat12Months-1.0.000|context:Patient
+CMS159FHIRDepRemissionat12Months-1.0.000|include:FHIRHelpers
+CMS159FHIRDepRemissionat12Months-1.0.000|include:QICoreCommon
+CMS159FHIRDepRemissionat12Months-1.0.000|include:SDE
+CMS159FHIRDepRemissionat12Months-1.0.000|using:QICore
+CMS159FHIRDepRemissionat12Months-1.0.000|using:System
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Bipolar Disorder
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Contact or Office Visit
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Dysthymia
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Encounter Inpatient
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Hospice Care Ambulatory
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Hospice Diagnosis
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Hospice Encounter
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Major Depression Including Remission
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:PHQ 9 and PHQ 9M Tools
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Palliative Care Diagnosis
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Palliative Care Encounter
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Palliative Care Intervention
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Palliative or Hospice Care
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Personality Disorder Emotionally Labile
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Pervasive Developmental Disorder
+CMS159FHIRDepRemissionat12Months-1.0.000|valueset:Schizophrenia or Psychotic Disorder
+CMS165FHIRControllingHighBP-1.0.000|(library)
+CMS165FHIRControllingHighBP-1.0.000|Denominator
+CMS165FHIRControllingHighBP-1.0.000|Denominator Exclusions
+CMS165FHIRControllingHighBP-1.0.000|Essential Hypertension Diagnosis
+CMS165FHIRControllingHighBP-1.0.000|Has Diastolic Blood Pressure Less Than 90
+CMS165FHIRControllingHighBP-1.0.000|Has Systolic Blood Pressure Less Than 140
+CMS165FHIRControllingHighBP-1.0.000|Most Recent Blood Pressure Day
+CMS165FHIRControllingHighBP-1.0.000|Numerator
+CMS165FHIRControllingHighBP-1.0.000|Patient
+CMS165FHIRControllingHighBP-1.0.000|Pregnancy or Renal Diagnosis
+CMS165FHIRControllingHighBP-1.0.000|SDE Ethnicity
+CMS165FHIRControllingHighBP-1.0.000|SDE Payer
+CMS165FHIRControllingHighBP-1.0.000|SDE Race
+CMS165FHIRControllingHighBP-1.0.000|SDE Sex
+CMS165FHIRControllingHighBP-1.0.000|code:Diastolic blood pressure
+CMS165FHIRControllingHighBP-1.0.000|code:Systolic blood pressure
+CMS165FHIRControllingHighBP-1.0.000|codesystem:LOINC
+CMS165FHIRControllingHighBP-1.0.000|context:Patient
+CMS165FHIRControllingHighBP-1.0.000|include:AIFrailLTCF
+CMS165FHIRControllingHighBP-1.0.000|include:AdultOutpatientEncounters
+CMS165FHIRControllingHighBP-1.0.000|include:FHIRHelpers
+CMS165FHIRControllingHighBP-1.0.000|include:Hospice
+CMS165FHIRControllingHighBP-1.0.000|include:PalliativeCare
+CMS165FHIRControllingHighBP-1.0.000|include:QICoreCommon
+CMS165FHIRControllingHighBP-1.0.000|include:SDE
+CMS165FHIRControllingHighBP-1.0.000|include:Status
+CMS165FHIRControllingHighBP-1.0.000|using:QICore
+CMS165FHIRControllingHighBP-1.0.000|using:System
+CMS165FHIRControllingHighBP-1.0.000|valueset:Chronic Kidney Disease, Stage 5
+CMS165FHIRControllingHighBP-1.0.000|valueset:Dialysis Services
+CMS165FHIRControllingHighBP-1.0.000|valueset:ESRD Monthly Outpatient Services
+CMS165FHIRControllingHighBP-1.0.000|valueset:Emergency Department Evaluation and Management Visit
+CMS165FHIRControllingHighBP-1.0.000|valueset:Encounter Inpatient
+CMS165FHIRControllingHighBP-1.0.000|valueset:End Stage Renal Disease
+CMS165FHIRControllingHighBP-1.0.000|valueset:Essential Hypertension
+CMS165FHIRControllingHighBP-1.0.000|valueset:Kidney Transplant
+CMS165FHIRControllingHighBP-1.0.000|valueset:Kidney Transplant Recipient
+CMS165FHIRControllingHighBP-1.0.000|valueset:Pregnancy
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|(library)
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|Denominator
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|Major Depressive Disorder Encounter
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|Numerator
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|Patient
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|SDE Ethnicity
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|SDE Payer
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|SDE Race
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|SDE Sex
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|code:Suicide risk assessment (procedure)
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|codesystem:SNOMEDCT
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|context:Patient
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|include:CQMCommon
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|include:FHIRHelpers
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|include:QICoreCommon
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|include:SDE
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|using:QICore
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|using:System
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Group Psychotherapy
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Major Depressive Disorder Active
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Office Visit
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Outpatient Consultation
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Psych Visit Diagnostic Evaluation
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Psych Visit Psychotherapy
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Psych Visit for Family Psychotherapy
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Psychoanalysis
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|valueset:Telephone Visits
+CMS190FHIRVTEProphylaxisICU-1.0.000|(library)
+CMS190FHIRVTEProphylaxisICU-1.0.000|Denominator
+CMS190FHIRVTEProphylaxisICU-1.0.000|Denominator Exceptions
+CMS190FHIRVTEProphylaxisICU-1.0.000|Encounter With First ICU Stay With Principal Procedure Of Selected Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|Encounter With Low Risk For VTE Or Anticoagulant Administered
+CMS190FHIRVTEProphylaxisICU-1.0.000|Encounter With No VTE Prophylaxis Due To Medical Reason
+CMS190FHIRVTEProphylaxisICU-1.0.000|Encounter With No VTE Prophylaxis Due To Patient Refusal
+CMS190FHIRVTEProphylaxisICU-1.0.000|Initial Population
+CMS190FHIRVTEProphylaxisICU-1.0.000|No Mechanical or Pharmacological VTE Prophylaxis Due To Patient Refusal
+CMS190FHIRVTEProphylaxisICU-1.0.000|Patient
+CMS190FHIRVTEProphylaxisICU-1.0.000|SDE Ethnicity
+CMS190FHIRVTEProphylaxisICU-1.0.000|SDE Payer
+CMS190FHIRVTEProphylaxisICU-1.0.000|SDE Race
+CMS190FHIRVTEProphylaxisICU-1.0.000|SDE Sex
+CMS190FHIRVTEProphylaxisICU-1.0.000|code:Risk for venous thromboembolism
+CMS190FHIRVTEProphylaxisICU-1.0.000|codesystem:LOINC
+CMS190FHIRVTEProphylaxisICU-1.0.000|context:Patient
+CMS190FHIRVTEProphylaxisICU-1.0.000|fromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:CQMCommon
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:FHIRHelpers
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:QICoreCommon
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:SDE
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:TJC
+CMS190FHIRVTEProphylaxisICU-1.0.000|include:VTE
+CMS190FHIRVTEProphylaxisICU-1.0.000|using:QICore
+CMS190FHIRVTEProphylaxisICU-1.0.000|using:System
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Application of Graduated Compression Stockings
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Application of Intermittent Pneumatic Compression Devices
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Application of Venous Foot Pumps
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Atrial Fibrillation or Flutter
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Comfort Measures
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Direct Thrombin Inhibitor
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:General Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:General or Neuraxial Anesthesia
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Glycoprotein IIb IIIa Inhibitors
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Graduated compression stockings
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Gynecological Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Hip Fracture Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Hip Replacement Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:INR
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Injectable Factor Xa Inhibitor for VTE Prophylaxis
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Intensive Care Unit
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Intermittent pneumatic compression devices
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Intracranial Neurosurgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Intravenous route
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Knee Replacement Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Low Dose Unfractionated Heparin for VTE Prophylaxis
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Low Molecular Weight Heparin for VTE Prophylaxis
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Low Risk
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Medical Reason For Not Providing Treatment
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Oral Factor Xa Inhibitor for VTE Prophylaxis or VTE Treatment
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Patient Refusal
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Rivaroxaban for VTE Prophylaxis
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Subcutaneous route
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Unfractionated Heparin
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Urological Surgery
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Venous Thromboembolism
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Venous foot pumps
+CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Warfarin
+CMS314FHIRHIVViralSuppression-1.0.000|(library)
+CMS314FHIRHIVViralSuppression-1.0.000|Denominator
+CMS314FHIRHIVViralSuppression-1.0.000|Has Active HIV Diagnosis Before or in First 90 Days of Measurement Period
+CMS314FHIRHIVViralSuppression-1.0.000|Initial Population
+CMS314FHIRHIVViralSuppression-1.0.000|Patient
+CMS314FHIRHIVViralSuppression-1.0.000|SDE Ethnicity
+CMS314FHIRHIVViralSuppression-1.0.000|SDE Payer
+CMS314FHIRHIVViralSuppression-1.0.000|SDE Race
+CMS314FHIRHIVViralSuppression-1.0.000|SDE Sex
+CMS314FHIRHIVViralSuppression-1.0.000|code:Below threshold level (qualifier value)
+CMS314FHIRHIVViralSuppression-1.0.000|code:Not detected (qualifier value)
+CMS314FHIRHIVViralSuppression-1.0.000|codesystem:SNOMEDCT
+CMS314FHIRHIVViralSuppression-1.0.000|context:Patient
+CMS314FHIRHIVViralSuppression-1.0.000|include:FHIRHelpers
+CMS314FHIRHIVViralSuppression-1.0.000|include:QICoreCommon
+CMS314FHIRHIVViralSuppression-1.0.000|include:SDE
+CMS314FHIRHIVViralSuppression-1.0.000|using:QICore
+CMS314FHIRHIVViralSuppression-1.0.000|using:System
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Annual Wellness Visit
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Face-to-Face Interaction
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:HIV
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:HIV Viral Load Tests
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Home Healthcare Services
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Office Visit
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Outpatient Consultation
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Preventive Care Services Other
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS314FHIRHIVViralSuppression-1.0.000|valueset:Telephone Visits
+CMS347FHIRStatinPreventionTxCVD-1.0.000|(library)
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 1
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 2
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 3
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 4
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator Exceptions
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator Exclusions
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Diabetes Diagnosis
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Has ESRD Diagnosis
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Hepatitis or Liver Disease Diagnosis
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Statin Associated Muscle Symptoms
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Hypercholesterolemia Diagnosis
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 1
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 2
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 3
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 4
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Numerator
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Patient
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Patients Aged 20 to 75 with LDL Cholesterol Result Greater than or Equal to 190 or Hypercholesterolemia without ASCVD
+CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Ethnicity
+CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Payer
+CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Race
+CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Sex
+CMS347FHIRStatinPreventionTxCVD-1.0.000|code:Cardiovascular disease 10Y risk [Likelihood]
+CMS347FHIRStatinPreventionTxCVD-1.0.000|code:Cardiovascular disease 10Y risk [Likelihood] ACC-AHA Pooled Cohort by Goff 2013
+CMS347FHIRStatinPreventionTxCVD-1.0.000|code:Subsequent non-ST elevation (NSTEMI) myocardial infarction
+CMS347FHIRStatinPreventionTxCVD-1.0.000|codesystem:ICD10CM
+CMS347FHIRStatinPreventionTxCVD-1.0.000|codesystem:LOINC
+CMS347FHIRStatinPreventionTxCVD-1.0.000|context:Patient
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:CMD
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:FHIRHelpers
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:Hospice
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:PalliativeCare
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:QICoreCommon
+CMS347FHIRStatinPreventionTxCVD-1.0.000|include:SDE
+CMS347FHIRStatinPreventionTxCVD-1.0.000|using:QICore
+CMS347FHIRStatinPreventionTxCVD-1.0.000|using:System
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Annual Wellness Visit
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Atherosclerosis and Peripheral Arterial Disease
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Breastfeeding
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:CABG Surgeries
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:CABG or PCI Procedure
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Carotid Intervention
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Cerebrovascular Disease Stroke or TIA
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Diabetes
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:End Stage Renal Disease
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Familial Hypercholesterolemia
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Hepatitis A
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Hepatitis B
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:High Intensity Statin Therapy
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Ischemic Heart Disease or Other Related Diagnoses
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:LDL Cholesterol
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Liver Disease
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Low Intensity Statin Therapy
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Medical Reason
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Moderate Intensity Statin Therapy
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Myocardial Infarction
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Office Visit
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Outpatient Consultation
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Outpatient Encounters for Preventive Care
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:PCI
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Preventive Care Services Individual Counseling
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Preventive Care Services Other
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Rhabdomyolysis
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Stable and Unstable Angina
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Statin Allergen
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Statin Associated Muscle Symptoms
+CMS347FHIRStatinPreventionTxCVD-1.0.000|valueset:Telemedicine Services
+CMS349FHIRHIVScreening-1.1.000|(library)
+CMS349FHIRHIVScreening-1.1.000|Denominator
+CMS349FHIRHIVScreening-1.1.000|Denominator Exceptions
+CMS349FHIRHIVScreening-1.1.000|Denominator Exclusions
+CMS349FHIRHIVScreening-1.1.000|Numerator
+CMS349FHIRHIVScreening-1.1.000|Patient
+CMS349FHIRHIVScreening-1.1.000|SDE Ethnicity
+CMS349FHIRHIVScreening-1.1.000|SDE Payer
+CMS349FHIRHIVScreening-1.1.000|SDE Race
+CMS349FHIRHIVScreening-1.1.000|SDE Sex
+CMS349FHIRHIVScreening-1.1.000|code:HIV 1 and 2 tests - Meaningful Use set
+CMS349FHIRHIVScreening-1.1.000|codesystem:LOINC
+CMS349FHIRHIVScreening-1.1.000|context:Patient
+CMS349FHIRHIVScreening-1.1.000|include:FHIRHelpers
+CMS349FHIRHIVScreening-1.1.000|include:QICoreCommon
+CMS349FHIRHIVScreening-1.1.000|include:SDE
+CMS349FHIRHIVScreening-1.1.000|using:QICore
+CMS349FHIRHIVScreening-1.1.000|using:System
+CMS349FHIRHIVScreening-1.1.000|valueset:HIV
+CMS349FHIRHIVScreening-1.1.000|valueset:Human Immunodeficiency Virus (HIV) Laboratory Test Codes (Ab and Ag)
+CMS349FHIRHIVScreening-1.1.000|valueset:Office Visit
+CMS349FHIRHIVScreening-1.1.000|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+CMS349FHIRHIVScreening-1.1.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS349FHIRHIVScreening-1.1.000|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+CMS349FHIRHIVScreening-1.1.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS506FHIRSafeUseofOpioids-1.0.000|(library)
+CMS506FHIRSafeUseofOpioids-1.0.000|Denominator
+CMS506FHIRSafeUseofOpioids-1.0.000|Initial Population
+CMS506FHIRSafeUseofOpioids-1.0.000|Patient
+CMS506FHIRSafeUseofOpioids-1.0.000|SDE Ethnicity
+CMS506FHIRSafeUseofOpioids-1.0.000|SDE Payer
+CMS506FHIRSafeUseofOpioids-1.0.000|SDE Race
+CMS506FHIRSafeUseofOpioids-1.0.000|SDE Sex
+CMS506FHIRSafeUseofOpioids-1.0.000|context:Patient
+CMS506FHIRSafeUseofOpioids-1.0.000|include:CQMCommon
+CMS506FHIRSafeUseofOpioids-1.0.000|include:FHIRHelpers
+CMS506FHIRSafeUseofOpioids-1.0.000|include:QICoreCommon
+CMS506FHIRSafeUseofOpioids-1.0.000|include:SDE
+CMS506FHIRSafeUseofOpioids-1.0.000|using:QICore
+CMS506FHIRSafeUseofOpioids-1.0.000|using:System
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Cancer Related Pain
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Discharge To Acute Care Facility
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Hospice Care Referral or Admission
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Left Against Medical Advice
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Medications for Opioid Use Disorder (MOUD)
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Opioid Medication Assisted Treatment (MAT)
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Opioid Use Disorder
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Palliative or Hospice Care
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Patient Expired
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Schedule II, III and IV Opioid Medications
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Schedule IV Benzodiazepines
+CMS506FHIRSafeUseofOpioids-1.0.000|valueset:Sickle Cell Disease with and without Crisis
 CMS50FHIRReceiptofSpecialistReport-1.0.000|(library)
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Denominator
 CMS50FHIRReceiptofSpecialistReport-1.0.000|Initial Population
@@ -376,6 +1806,120 @@ CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Preventive Care Services, In
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Psych Visit Diagnostic Evaluation
 CMS50FHIRReceiptofSpecialistReport-1.0.000|valueset:Referral
+CMS56FHIRFuncStatHipReplacement-1.0.000|(library)
+CMS56FHIRFuncStatHipReplacement-1.0.000|August 1 Year Prior to the Measurement Period
+CMS56FHIRFuncStatHipReplacement-1.0.000|Denominator
+CMS56FHIRFuncStatHipReplacement-1.0.000|Denominator Exclusions
+CMS56FHIRFuncStatHipReplacement-1.0.000|Has Severe Cognitive Impairment
+CMS56FHIRFuncStatHipReplacement-1.0.000|November 1 Two Years Prior to the Measurement Period
+CMS56FHIRFuncStatHipReplacement-1.0.000|Numerator
+CMS56FHIRFuncStatHipReplacement-1.0.000|October 31 Year Prior to the Measurement Period
+CMS56FHIRFuncStatHipReplacement-1.0.000|Patient
+CMS56FHIRFuncStatHipReplacement-1.0.000|SDE Ethnicity
+CMS56FHIRFuncStatHipReplacement-1.0.000|SDE Payer
+CMS56FHIRFuncStatHipReplacement-1.0.000|SDE Race
+CMS56FHIRFuncStatHipReplacement-1.0.000|SDE Sex
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Activities of daily living score [HOOS]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Dead (finding)
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:PROMIS-10 Global Mental Health (GMH) score T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:PROMIS-10 Global Physical Health (GPH) score T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Pain score [HOOS]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Postoperative follow-up visit, normally included in the surgical package, to indicate that an evaluation and management service was performed during a postoperative period for a reason(s) related to the original procedure
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Quality of life score [HOOS]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Severe cognitive impairment (finding)
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Sport-recreation score [HOOS]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Symptoms score [HOOS]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:Total interval score [HOOSJR]
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:VR-12 Mental component summary (MCS) score - oblique method T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:VR-12 Mental component summary (MCS) score - orthogonal method T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:VR-12 Physical component summary (PCS) score - oblique method T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|code:VR-12 Physical component summary (PCS) score - orthogonal method T-score
+CMS56FHIRFuncStatHipReplacement-1.0.000|codesystem:CPT
+CMS56FHIRFuncStatHipReplacement-1.0.000|codesystem:LOINC
+CMS56FHIRFuncStatHipReplacement-1.0.000|codesystem:SNOMEDCT
+CMS56FHIRFuncStatHipReplacement-1.0.000|context:Patient
+CMS56FHIRFuncStatHipReplacement-1.0.000|include:FHIRHelpers
+CMS56FHIRFuncStatHipReplacement-1.0.000|include:Hospice
+CMS56FHIRFuncStatHipReplacement-1.0.000|include:QICoreCommon
+CMS56FHIRFuncStatHipReplacement-1.0.000|include:SDE
+CMS56FHIRFuncStatHipReplacement-1.0.000|include:Status
+CMS56FHIRFuncStatHipReplacement-1.0.000|using:QICore
+CMS56FHIRFuncStatHipReplacement-1.0.000|using:System
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Lower Body Fractures Excluding Ankle and Foot
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Malignant Neoplasms of Lower and Unspecified Limbs
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Mechanical Complications Excluding Upper Body
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Office Visit
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Outpatient Consultation
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Partial Arthroplasty of Hip
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Primary THA Procedure
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Removal, Revision and Supplement Procedures of the Lower Body and Spine
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Telephone Visits
+CMS56FHIRFuncStatHipReplacement-1.0.000|valueset:Virtual Encounter
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|(library)
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Denominator
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Denominator Exception
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|First ADT in 3 Months Before to 9 Months After Start of Measurement Period
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Initial Population
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Numerator
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Patient
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|Prostate Cancer Diagnosis
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|SDE Ethnicity
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|SDE Payer
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|SDE Race
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|SDE Sex
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|code:Injection of leuprolide acetate for twelve month period (regime/therapy)
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|codesystem:SNOMEDCT
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|context:Patient
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|include:FHIRHelpers
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|include:QICoreCommon
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|include:SDE
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|using:QICore
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|using:System
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|valueset:Androgen Deprivation Therapy for Urology Care
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|valueset:DEXA Bone Density for Urology Care
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|valueset:Office Visit
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|valueset:Patient Declined
+CMS645FHIRBoneDensityPCADTherapy-1.0.000|valueset:Prostate Cancer
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|(library)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Denominator
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Denominator Exception
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Denominator Exclusion
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Initial Population
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|July 1 of Year Prior to the Measurement Period
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|June 30 of the Measurement Period
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Numerator
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|Patient
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|SDE Ethnicity
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|SDE Payer
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|SDE Race
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|SDE Sex
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:American Joint Committee on Cancer cT1 (qualifier value)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:American Joint Committee on Cancer cTa (qualifier value)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:American Joint Committee on Cancer cTis (qualifier value)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:Carcinoma in situ of bladder
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:Combined radiotherapy (procedure)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:Tumor staging (tumor staging)
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|code:virtual
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:ActCode
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:ICD10CM
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:SNOMEDCT
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|context:Patient
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:FHIRHelpers
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:QICoreCommon
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:SDE
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|using:QICore
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|using:System
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Bacillus Calmette Guerin for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Bladder Cancer for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Chemotherapy Agents for Advanced Cancer
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Cystectomy for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:HIV
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Immunocompromised Conditions
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Immunosuppressive Drugs for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Mixed Histology Urothelial Cell Carcinoma for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Office Visit
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Tuberculosis for Urology Care
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|valueset:Unavailability of Bacillus Calmette Guerin for Urology Care
 CMS68FHIRDocumentationCurrentMeds-1.0.000|(library)
 CMS68FHIRDocumentationCurrentMeds-1.0.000|Denominator
 CMS68FHIRDocumentationCurrentMeds-1.0.000|Initial Population
@@ -394,6 +1938,98 @@ CMS68FHIRDocumentationCurrentMeds-1.0.000|include:SDE
 CMS68FHIRDocumentationCurrentMeds-1.0.000|using:QICore
 CMS68FHIRDocumentationCurrentMeds-1.0.000|using:System
 CMS68FHIRDocumentationCurrentMeds-1.0.000|valueset:Encounter to Document Medications
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|(library)
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|Denominator
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|Denominator Exceptions
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|Denominator Exclusions
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|Numerator
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|Patient
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|SDE Ethnicity
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|SDE Payer
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|SDE Race
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|SDE Sex
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|code:Body mass index (BMI) [Ratio]
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|code:virtual
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|codesystem:ActCode
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|codesystem:ICD10CM
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|codesystem:LOINC
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|codesystem:ObservationCategoryCodes
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|context:Patient
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:FHIRHelpers
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:Hospice
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:PalliativeCare
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:QICoreCommon
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:SDE
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|include:Status
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|using:QICore
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|using:System
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Encounter to Evaluate BMI
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Follow Up for Above Normal BMI
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Follow Up for Below Normal BMI
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Medical Reason
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Medications for Above Normal BMI
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Medications for Below Normal BMI
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Overweight or Obese
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Patient Declined
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Pregnancy or Other Related Diagnoses
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Referrals Where Weight Assessment May Occur
+CMS69FHIRPCSBMIScreenAndFollowUp-1.0.000|valueset:Underweight
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|(library)
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|Denominator
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|Initial Population
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|Patient
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|SDE Ethnicity
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|SDE Payer
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|SDE Race
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|SDE Sex
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|context:Patient
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|include:CQMCommon
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|include:FHIRHelpers
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|include:QICoreCommon
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|include:SDE
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|include:TJC
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|using:QICore
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|using:System
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Anticoagulant Therapy
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Atrial Ablation
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Atrial Fibrillation or Flutter
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Discharge To Acute Care Facility
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Discharged to Health Care Facility for Hospice Care
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Discharged to Home for Hospice Care
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:History of Atrial Ablation
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Left Against Medical Advice
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Medical Reason For Not Providing Treatment
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Patient Expired
+CMS71FHIRSTKAnticoagAFFlutter-1.0.000|valueset:Patient Refusal
+CMS72FHIRSTKAntithromboticDay2-1.0.000|(library)
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Denominator
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Denominator Exceptions
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Denominator Exclusions
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Encounter Less Than Two Days
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Encounter With Thrombolytic Therapy Given Prior To Arrival Or During Hospitalization
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Initial Population
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Numerator
+CMS72FHIRSTKAntithromboticDay2-1.0.000|Patient
+CMS72FHIRSTKAntithromboticDay2-1.0.000|SDE Ethnicity
+CMS72FHIRSTKAntithromboticDay2-1.0.000|SDE Payer
+CMS72FHIRSTKAntithromboticDay2-1.0.000|SDE Race
+CMS72FHIRSTKAntithromboticDay2-1.0.000|SDE Sex
+CMS72FHIRSTKAntithromboticDay2-1.0.000|context:Patient
+CMS72FHIRSTKAntithromboticDay2-1.0.000|include:CQMCommon
+CMS72FHIRSTKAntithromboticDay2-1.0.000|include:FHIRHelpers
+CMS72FHIRSTKAntithromboticDay2-1.0.000|include:QICoreCommon
+CMS72FHIRSTKAntithromboticDay2-1.0.000|include:SDE
+CMS72FHIRSTKAntithromboticDay2-1.0.000|include:TJC
+CMS72FHIRSTKAntithromboticDay2-1.0.000|using:QICore
+CMS72FHIRSTKAntithromboticDay2-1.0.000|using:System
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Antithrombotic Therapy for Ischemic Stroke
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:INR
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Intravenous or Intraarterial Thrombolytic tPA Therapy
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Intravenous or Intraarterial Thrombolytic tPA Therapy Prior to Arrival
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Medical Reason for Not Providing Treatment
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Patient Refusal
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Pharmacological Contraindications For Antithrombotic Therapy
+CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Thrombolytic tPA Therapy
 CMS74FHIRDentalCariesPrevention-1.0.000|(library)
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator Exclusions
@@ -415,6 +2051,61 @@ CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Health Care Facil
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Discharged to Home for Hosice Care
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Encounter Inpatient
 CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Fluoride Varnish Application for Children
+CMS75FHIRChildrenDentalDecay-1.0.000|(library)
+CMS75FHIRChildrenDentalDecay-1.0.000|Denominator
+CMS75FHIRChildrenDentalDecay-1.0.000|Denominator Exclusions
+CMS75FHIRChildrenDentalDecay-1.0.000|Numerator
+CMS75FHIRChildrenDentalDecay-1.0.000|Patient
+CMS75FHIRChildrenDentalDecay-1.0.000|SDE Ethnicity
+CMS75FHIRChildrenDentalDecay-1.0.000|SDE Payer
+CMS75FHIRChildrenDentalDecay-1.0.000|SDE Race
+CMS75FHIRChildrenDentalDecay-1.0.000|SDE Sex
+CMS75FHIRChildrenDentalDecay-1.0.000|context:Patient
+CMS75FHIRChildrenDentalDecay-1.0.000|include:FHIRHelpers
+CMS75FHIRChildrenDentalDecay-1.0.000|include:Hospice
+CMS75FHIRChildrenDentalDecay-1.0.000|include:QICoreCommon
+CMS75FHIRChildrenDentalDecay-1.0.000|include:SDE
+CMS75FHIRChildrenDentalDecay-1.0.000|include:Status
+CMS75FHIRChildrenDentalDecay-1.0.000|using:QICore
+CMS75FHIRChildrenDentalDecay-1.0.000|using:System
+CMS75FHIRChildrenDentalDecay-1.0.000|valueset:Clinical Oral Evaluation
+CMS75FHIRChildrenDentalDecay-1.0.000|valueset:Dental Caries
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|(library)
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Denominator
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Denominator Exclusions
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Has Qualifying BPH Diagnosis
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Initial Population
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Morbid Obesity Diagnosis On or Before Follow Up USS Assessment
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Morbid Obesity Diagnosis or BMI Exam Result Greater Than or Equal to 40 Starts On or Before Follow Up USS Assessment
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Numerator
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Patient
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Patient is Male
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Ethnicity
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Payer
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Race
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Sex
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Retention Diagnosis Starts Within 1 Year After Initial BPH Diagnosis
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Assessment
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Change
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Improvement Greater Than or Equal To 3
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:American Urological Association Symptom Index [AUASI]
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:Benign prostatic hyperplasia with lower urinary tract symptoms
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:If you were to spend the rest of your life with your urinary condition just the way it is now, how would you feel about that [IPSS]
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:International Prostate Symptom Score [IPSS]
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:virtual
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|codesystem:ActCode
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|codesystem:ICD10CM
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|codesystem:LOINC
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|context:Patient
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|include:FHIRHelpers
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|include:QICoreCommon
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|include:SDE
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|using:QICore
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|using:System
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|valueset:Hospital Services for Urology Care
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|valueset:Morbid Obesity
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|valueset:Office Visit
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|valueset:Urinary Retention
 CMS816FHIRHHHypo-1.0.000|(library)
 CMS816FHIRHHHypo-1.0.000|Denominator
 CMS816FHIRHHHypo-1.0.000|Initial Population
@@ -457,6 +2148,199 @@ CMS819FHIRHHORAE-1.0.000|valueset:Operating Room Suite
 CMS819FHIRHHORAE-1.0.000|valueset:Opioid Antagonist
 CMS819FHIRHHORAE-1.0.000|valueset:Opioids, All
 CMS819FHIRHHORAE-1.0.000|valueset:Routes of Administration for Opioid Antagonists
+CMS826FHIRHHPI-1.0.000|(library)
+CMS826FHIRHHPI-1.0.000|Clinical Skin Exams With Pressure Injury
+CMS826FHIRHHPI-1.0.000|Denominator
+CMS826FHIRHHPI-1.0.000|Denominator Exclusions
+CMS826FHIRHHPI-1.0.000|Encounter With Deep Tissue Pressure Injury POA By Indicator
+CMS826FHIRHHPI-1.0.000|Encounter With Deep Tissue Pressure Injury POA By Indicator Or Skin Exam Within First 72 Hours
+CMS826FHIRHHPI-1.0.000|Encounter With New Deep Tissue Pressure Injury
+CMS826FHIRHHPI-1.0.000|Encounter With New Deep Tissue Pressure Injury Not POA By Indicator
+CMS826FHIRHHPI-1.0.000|Encounter With New Stage 2, 3, 4 Or Unstageable Pressure Injury
+CMS826FHIRHHPI-1.0.000|Encounter With New Stage 2, 3, 4 Or Unstageable Pressure Injury Not POA By Indicator
+CMS826FHIRHHPI-1.0.000|Encounter With Stage 2, 3, 4 Or Unstageable Pressure Injury POA
+CMS826FHIRHHPI-1.0.000|Encounter With Stage 2, 3, 4, Or Unstageable Pressure Injury Present On Admission By POA Indicator
+CMS826FHIRHHPI-1.0.000|Initial Population
+CMS826FHIRHHPI-1.0.000|Numerator
+CMS826FHIRHHPI-1.0.000|Patient
+CMS826FHIRHHPI-1.0.000|SDE Ethnicity
+CMS826FHIRHHPI-1.0.000|SDE Payer
+CMS826FHIRHHPI-1.0.000|SDE Race
+CMS826FHIRHHPI-1.0.000|SDE Sex
+CMS826FHIRHHPI-1.0.000|Simple Skin Exams With Pressure Injury
+CMS826FHIRHHPI-1.0.000|Skin Exams With Pressure Injury
+CMS826FHIRHHPI-1.0.000|code:Physical findings of Skin
+CMS826FHIRHHPI-1.0.000|codesystem:LOINC
+CMS826FHIRHHPI-1.0.000|context:Patient
+CMS826FHIRHHPI-1.0.000|include:CQMCommon
+CMS826FHIRHHPI-1.0.000|include:FHIRHelpers
+CMS826FHIRHHPI-1.0.000|include:QICoreCommon
+CMS826FHIRHHPI-1.0.000|include:SDE
+CMS826FHIRHHPI-1.0.000|using:QICore
+CMS826FHIRHHPI-1.0.000|using:System
+CMS826FHIRHHPI-1.0.000|valueset:Encounter Inpatient
+CMS826FHIRHHPI-1.0.000|valueset:Not Present On Admission or Documentation Insufficient to Determine
+CMS826FHIRHHPI-1.0.000|valueset:Present on Admission or Clinically Undetermined
+CMS826FHIRHHPI-1.0.000|valueset:Pressure Injury Deep Tissue
+CMS826FHIRHHPI-1.0.000|valueset:Pressure Injury Deep Tissue Diagnoses
+CMS826FHIRHHPI-1.0.000|valueset:Pressure Injury Stage 2, 3, 4 or Unstageable
+CMS826FHIRHHPI-1.0.000|valueset:Pressure Injury Stage 2, 3, 4, or Unstageable Diagnoses
+CMS832FHIRHHAKI-1.0.000|(library)
+CMS832FHIRHHAKI-1.0.000|Denominator
+CMS832FHIRHHAKI-1.0.000|Encounter With 0.3 mg dL Or More Increase In Creatinine
+CMS832FHIRHHAKI-1.0.000|Encounter With Index eGFR Less Than 60 Within First 48 Hours
+CMS832FHIRHHAKI-1.0.000|Encounter With Less Than 2 Creatinine Results Within 48 Hours Of Arrival
+CMS832FHIRHHAKI-1.0.000|Female Encounter With eGFR Less Than 60
+CMS832FHIRHHAKI-1.0.000|Initial Population
+CMS832FHIRHHAKI-1.0.000|Male Encounter With eGFR Less Than 60
+CMS832FHIRHHAKI-1.0.000|Numerator
+CMS832FHIRHHAKI-1.0.000|Patient
+CMS832FHIRHHAKI-1.0.000|SDE Ethnicity
+CMS832FHIRHHAKI-1.0.000|SDE Payer
+CMS832FHIRHHAKI-1.0.000|SDE Race
+CMS832FHIRHHAKI-1.0.000|SDE Sex
+CMS832FHIRHHAKI-1.0.000|code:Female (finding)
+CMS832FHIRHHAKI-1.0.000|code:Heart rate
+CMS832FHIRHHAKI-1.0.000|code:Male (finding)
+CMS832FHIRHHAKI-1.0.000|code:Respiratory rate
+CMS832FHIRHHAKI-1.0.000|code:Systolic blood pressure
+CMS832FHIRHHAKI-1.0.000|codesystem:LOINC
+CMS832FHIRHHAKI-1.0.000|codesystem:SNOMEDCT
+CMS832FHIRHHAKI-1.0.000|context:Patient
+CMS832FHIRHHAKI-1.0.000|earliestSerumCreatinineResult(Encounter)
+CMS832FHIRHHAKI-1.0.000|firstSerumCreatinineIn48Hours(Encounter)
+CMS832FHIRHHAKI-1.0.000|include:CQMCommon
+CMS832FHIRHHAKI-1.0.000|include:FHIRHelpers
+CMS832FHIRHHAKI-1.0.000|include:QICoreCommon
+CMS832FHIRHHAKI-1.0.000|include:SDE
+CMS832FHIRHHAKI-1.0.000|indexCreatinine(Encounter)
+CMS832FHIRHHAKI-1.0.000|oneAndAHalfIncreaseInCreatinine(Encounter)
+CMS832FHIRHHAKI-1.0.000|using:QICore
+CMS832FHIRHHAKI-1.0.000|using:System
+CMS832FHIRHHAKI-1.0.000|valueset:Body temperature
+CMS832FHIRHHAKI-1.0.000|valueset:Creatinine Mass Per Volume
+CMS832FHIRHHAKI-1.0.000|valueset:Encounter Inpatient
+CMS832FHIRHHAKI-1.0.000|valueset:Glomerular Filtration Rate
+CMS832FHIRHHAKI-1.0.000|valueset:High Risk Diagnosis for AKI
+CMS832FHIRHHAKI-1.0.000|valueset:High Risk Procedures for AKI
+CMS832FHIRHHAKI-1.0.000|valueset:Hospital Based Dialysis Services
+CMS832FHIRHHAKI-1.0.000|valueset:Obstetrics and VTE Obstetrics
+CMS832FHIRHHAKI-1.0.000|valueset:Present on Admission or Clinically Undetermined
+CMS871FHIRHHHyper-1.0.000|(library)
+CMS871FHIRHHHyper-1.0.000|Denominator
+CMS871FHIRHHHyper-1.0.000|Denominator Exclusions
+CMS871FHIRHHHyper-1.0.000|Encounter with Early Glucose Greater Than 600 or with Comfort or Hospice Care
+CMS871FHIRHHHyper-1.0.000|Encounter with Hospitalization Period
+CMS871FHIRHHHyper-1.0.000|Encounter with Hyperglycemic Events
+CMS871FHIRHHHyper-1.0.000|Initial Population
+CMS871FHIRHHHyper-1.0.000|Measurement Population
+CMS871FHIRHHHyper-1.0.000|Numerator
+CMS871FHIRHHHyper-1.0.000|Numerator Exclusions
+CMS871FHIRHHHyper-1.0.000|Patient
+CMS871FHIRHHHyper-1.0.000|SDE Ethnicity
+CMS871FHIRHHHyper-1.0.000|SDE Payer
+CMS871FHIRHHHyper-1.0.000|SDE Race
+CMS871FHIRHHHyper-1.0.000|SDE Sex
+CMS871FHIRHHHyper-1.0.000|context:Patient
+CMS871FHIRHHHyper-1.0.000|hospitalDaysMax10(Interval<DateTime>)
+CMS871FHIRHHHyper-1.0.000|include:CQMCommon
+CMS871FHIRHHHyper-1.0.000|include:FHIRHelpers
+CMS871FHIRHHHyper-1.0.000|include:QICoreCommon
+CMS871FHIRHHHyper-1.0.000|include:SDE
+CMS871FHIRHHHyper-1.0.000|using:QICore
+CMS871FHIRHHHyper-1.0.000|using:System
+CMS871FHIRHHHyper-1.0.000|valueset:Comfort Measures
+CMS871FHIRHHHyper-1.0.000|valueset:Diabetes
+CMS871FHIRHHHyper-1.0.000|valueset:Discharged to Health Care Facility for Hospice Care
+CMS871FHIRHHHyper-1.0.000|valueset:Discharged to Home for Hospice Care
+CMS871FHIRHHHyper-1.0.000|valueset:Encounter Inpatient
+CMS871FHIRHHHyper-1.0.000|valueset:Glucose Lab Test Mass Per Volume
+CMS871FHIRHHHyper-1.0.000|valueset:Hypoglycemics Treatment Medications
+CMS90FHIRFSAforHeartFailure-1.0.000|(library)
+CMS90FHIRFSAforHeartFailure-1.0.000|Denominator
+CMS90FHIRFSAforHeartFailure-1.0.000|Denominator Exclusions
+CMS90FHIRFSAforHeartFailure-1.0.000|Numerator
+CMS90FHIRFSAforHeartFailure-1.0.000|Patient
+CMS90FHIRFSAforHeartFailure-1.0.000|SDE Ethnicity
+CMS90FHIRFSAforHeartFailure-1.0.000|SDE Payer
+CMS90FHIRFSAforHeartFailure-1.0.000|SDE Race
+CMS90FHIRFSAforHeartFailure-1.0.000|SDE Sex
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Emotional score [MLHFQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Kansas City Cardiomyopathy Questionnaire - 12 item [KCCQ-12]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Overall summary score [KCCQ-12]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Overall summary score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-10 Global Mental Health (GMH) score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-10 Global Physical Health (GPH) score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Anxiety score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Depression score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Fatigue score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Pain interference score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Physical function score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Satisfaction with participation in social roles score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:PROMIS-29 Sleep disturbance score T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Physical limitation score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Physical score [MLHFQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Quality of life score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Self-efficacy score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Severe cognitive impairment (finding)
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Social limitation score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Symptom stability score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:Total symptom score [KCCQ]
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-12 Mental component summary (MCS) score - oblique method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-12 Mental component summary (MCS) score - orthogonal method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-12 Physical component summary (PCS) score - oblique method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-12 Physical component summary (PCS) score - orthogonal method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-36 Mental component summary (MCS) score - oblique method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-36 Mental component summary (MCS) score - orthogonal method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-36 Physical component summary (PCS) score - oblique method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|code:VR-36 Physical component summary (PCS) score - orthogonal method T-score
+CMS90FHIRFSAforHeartFailure-1.0.000|codesystem:LOINC
+CMS90FHIRFSAforHeartFailure-1.0.000|codesystem:SNOMEDCT
+CMS90FHIRFSAforHeartFailure-1.0.000|context:Patient
+CMS90FHIRFSAforHeartFailure-1.0.000|include:FHIRHelpers
+CMS90FHIRFSAforHeartFailure-1.0.000|include:Hospice
+CMS90FHIRFSAforHeartFailure-1.0.000|include:QICoreCommon
+CMS90FHIRFSAforHeartFailure-1.0.000|include:SDE
+CMS90FHIRFSAforHeartFailure-1.0.000|include:Status
+CMS90FHIRFSAforHeartFailure-1.0.000|using:QICore
+CMS90FHIRFSAforHeartFailure-1.0.000|using:System
+CMS90FHIRFSAforHeartFailure-1.0.000|valueset:Heart Failure
+CMS90FHIRFSAforHeartFailure-1.0.000|valueset:Office Visit
+CMS90FHIRFSAforHeartFailure-1.0.000|valueset:Telephone Visits
+CMS90FHIRFSAforHeartFailure-1.0.000|valueset:Virtual Encounter
+CMS951FHIRKidneyHealthEval-1.0.000|(library)
+CMS951FHIRKidneyHealthEval-1.0.000|Denominator
+CMS951FHIRKidneyHealthEval-1.0.000|Denominator Exclusions
+CMS951FHIRKidneyHealthEval-1.0.000|Kidney Panel Performed During Measurement Period
+CMS951FHIRKidneyHealthEval-1.0.000|Numerator
+CMS951FHIRKidneyHealthEval-1.0.000|Patient
+CMS951FHIRKidneyHealthEval-1.0.000|SDE Ethnicity
+CMS951FHIRKidneyHealthEval-1.0.000|SDE Payer
+CMS951FHIRKidneyHealthEval-1.0.000|SDE Race
+CMS951FHIRKidneyHealthEval-1.0.000|SDE Sex
+CMS951FHIRKidneyHealthEval-1.0.000|context:Patient
+CMS951FHIRKidneyHealthEval-1.0.000|include:FHIRHelpers
+CMS951FHIRKidneyHealthEval-1.0.000|include:Hospice
+CMS951FHIRKidneyHealthEval-1.0.000|include:PalliativeCare
+CMS951FHIRKidneyHealthEval-1.0.000|include:QICoreCommon
+CMS951FHIRKidneyHealthEval-1.0.000|include:SDE
+CMS951FHIRKidneyHealthEval-1.0.000|using:QICore
+CMS951FHIRKidneyHealthEval-1.0.000|using:System
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Annual Wellness Visit
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Chronic Kidney Disease, Stage 5
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Diabetes
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:End Stage Renal Disease
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Estimated Glomerular Filtration Rate
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Home Healthcare Services
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Office Visit
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Outpatient Consultation
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Telephone Visits
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Undetectable Lab Result Value
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Urine Albumin
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Urine Albumin Creatinine Ratio
+CMS951FHIRKidneyHealthEval-1.0.000|valueset:Urine Creatinine
 CMS986FHIRMalnutritionScore-1.0.000|(library)
 CMS986FHIRMalnutritionScore-1.0.000|Encounters with Dietitian Referral
 CMS986FHIRMalnutritionScore-1.0.000|Encounters with Hospice during Eligible Encounter
@@ -559,6 +2443,54 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Oxygen Saturation by Puls
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Platelet count lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Sodium lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:White blood cells count lab test
+CQMCommon-4.1.000|(library)
+CQMCommon-4.1.000|Hospital Admission Time(Encounter)
+CQMCommon-4.1.000|Hospitalization Length of Stay(Encounter)
+CQMCommon-4.1.000|Hospitalization Locations(Encounter)
+CQMCommon-4.1.000|HospitalizationWithObservationLengthofStay(Encounter)
+CQMCommon-4.1.000|LengthInDays(Interval<DateTime>)
+CQMCommon-4.1.000|Patient
+CQMCommon-4.1.000|ToDateInterval(Interval<DateTime>)
+CQMCommon-4.1.000|code:Admitting Diagnosis
+CQMCommon-4.1.000|code:Billing
+CQMCommon-4.1.000|code:Clinical Diagnosis
+CQMCommon-4.1.000|code:Differential Diagnosis
+CQMCommon-4.1.000|code:Discharge Diagnosis
+CQMCommon-4.1.000|code:Laboratory Diagnosis
+CQMCommon-4.1.000|code:Nursing Diagnosis
+CQMCommon-4.1.000|code:POA-1
+CQMCommon-4.1.000|code:POA-N
+CQMCommon-4.1.000|code:POA-U
+CQMCommon-4.1.000|code:POA-W
+CQMCommon-4.1.000|code:POA-Y
+CQMCommon-4.1.000|code:Prenatal Diagnosis
+CQMCommon-4.1.000|code:Primary procedure
+CQMCommon-4.1.000|code:Principal Diagnosis
+CQMCommon-4.1.000|code:Radiology Diagnosis
+CQMCommon-4.1.000|code:Remote Diagnosis
+CQMCommon-4.1.000|code:Retrospective Diagnosis
+CQMCommon-4.1.000|code:Self Diagnosis
+CQMCommon-4.1.000|codesystem:Diagnosis Type
+CQMCommon-4.1.000|codesystem:DiagnosisRole
+CQMCommon-4.1.000|codesystem:Present On Admission Indicators
+CQMCommon-4.1.000|codesystem:Procedure Type
+CQMCommon-4.1.000|context:Patient
+CQMCommon-4.1.000|hospitalAdmissionTime(Encounter)
+CQMCommon-4.1.000|hospitalizationLengthOfStay(Encounter)
+CQMCommon-4.1.000|hospitalizationLocations(Encounter)
+CQMCommon-4.1.000|hospitalizationWithObservationLengthofStay(Encounter)
+CQMCommon-4.1.000|include:FHIRHelpers
+CQMCommon-4.1.000|include:QICoreCommon
+CQMCommon-4.1.000|lengthInDays(Interval<DateTime>)
+CQMCommon-4.1.000|parameter:Measurement Period
+CQMCommon-4.1.000|using:QICore
+CQMCommon-4.1.000|using:System
+CQMCommon-4.1.000|valueset:Emergency Department Visit
+CQMCommon-4.1.000|valueset:Encounter Inpatient
+CQMCommon-4.1.000|valueset:Intensive Care Unit
+CQMCommon-4.1.000|valueset:Observation Services
+CQMCommon-4.1.000|valueset:Outpatient Surgery Service
+CQMCommon-4.1.000|valueset:Present on Admission or Clinically Undetermined
 FHIRHelpers-4.4.000|(library)
 FHIRHelpers-4.4.000|ToBoolean(boolean)
 FHIRHelpers-4.4.000|ToCalendarUnit(String)
@@ -848,6 +2780,56 @@ FHIRHelpers-4.4.000|subsumes(CodeableConcept, CodeableConcept)
 FHIRHelpers-4.4.000|subsumes(Coding, Coding)
 FHIRHelpers-4.4.000|using:FHIR
 FHIRHelpers-4.4.000|using:System
+Hospice-6.18.000|(library)
+Hospice-6.18.000|Patient
+Hospice-6.18.000|code:Discharge to healthcare facility for hospice care (procedure)
+Hospice-6.18.000|code:Discharge to home for hospice care (procedure)
+Hospice-6.18.000|code:Hospice care [Minimum Data Set]
+Hospice-6.18.000|code:Yes (qualifier value)
+Hospice-6.18.000|codesystem:LOINC
+Hospice-6.18.000|codesystem:SNOMEDCT
+Hospice-6.18.000|context:Patient
+Hospice-6.18.000|include:FHIRHelpers
+Hospice-6.18.000|include:QICoreCommon
+Hospice-6.18.000|include:Status
+Hospice-6.18.000|parameter:Measurement Period
+Hospice-6.18.000|using:QICore
+Hospice-6.18.000|using:System
+Hospice-6.18.000|valueset:Encounter Inpatient
+Hospice-6.18.000|valueset:Hospice Care Ambulatory
+Hospice-6.18.000|valueset:Hospice Diagnosis
+Hospice-6.18.000|valueset:Hospice Encounter
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|(library)
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Antidiabetic Drugs Administered or Ordered
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Conditions
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Encounters
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Get Locations from Initial Population
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|MedicationAdministrations
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|MedicationRequests
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Patient
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|SDE Ethnicity
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|SDE Payer
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|SDE Race
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|SDE Sex
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|codesystem:ActCode
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|codesystem:HSLOC
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|codesystem:LOINC
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|codesystem:RxNorm
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|codesystem:SNOMEDCT
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|context:Patient
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|include:CQMCommon
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|include:FHIRHelpers
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|include:NHSNHelpers
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|include:QICoreCommon
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|include:SDE
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|parameter:Measurement Period
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|using:QICore
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|using:System
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|valueset:Blood Glucose Laboratory and Point of Care Tests
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|valueset:Diabetes Medications
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|valueset:Encounter Inpatient
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|valueset:Inpatient, Emergency, and Observation Locations
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|valueset:NHSN Inpatient Encounter Class Codes
 NHSNHelpers-0.1.000|(library)
 NHSNHelpers-0.1.000|GetId(String)
 NHSNHelpers-0.1.000|GetLocation(Reference)
@@ -875,6 +2857,20 @@ PCMaternal-5.25.000|valueset:ED Visit and OB Triage
 PCMaternal-5.25.000|valueset:Encounter Inpatient
 PCMaternal-5.25.000|valueset:Estimated Gestational Age at Delivery
 PCMaternal-5.25.000|valueset:Observation Services
+PalliativeCare-1.18.000|(library)
+PalliativeCare-1.18.000|Patient
+PalliativeCare-1.18.000|code:Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)
+PalliativeCare-1.18.000|codesystem:LOINC
+PalliativeCare-1.18.000|context:Patient
+PalliativeCare-1.18.000|include:FHIRHelpers
+PalliativeCare-1.18.000|include:QICoreCommon
+PalliativeCare-1.18.000|include:Status
+PalliativeCare-1.18.000|parameter:Measurement Period
+PalliativeCare-1.18.000|using:QICore
+PalliativeCare-1.18.000|using:System
+PalliativeCare-1.18.000|valueset:Palliative Care Diagnosis
+PalliativeCare-1.18.000|valueset:Palliative Care Encounter
+PalliativeCare-1.18.000|valueset:Palliative Care Intervention
 QICoreCommon-4.0.000|(library)
 QICoreCommon-4.0.000|Days In Period(Interval<DateTime>)
 QICoreCommon-4.0.000|Earliest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
@@ -999,3 +2995,37 @@ SupplementalDataElements-5.1.000|valueset:Ethnicity
 SupplementalDataElements-5.1.000|valueset:Federal Administrative Sex
 SupplementalDataElements-5.1.000|valueset:Payer Type
 SupplementalDataElements-5.1.000|valueset:Race
+TJCOverall-8.25.000|(library)
+TJCOverall-8.25.000|Ischemic Stroke Encounter
+TJCOverall-8.25.000|Patient
+TJCOverall-8.25.000|calendarDayOfOrDayAfter(DateTime)
+TJCOverall-8.25.000|context:Patient
+TJCOverall-8.25.000|include:CQMCommon
+TJCOverall-8.25.000|include:FHIRHelpers
+TJCOverall-8.25.000|include:QICoreCommon
+TJCOverall-8.25.000|include:SDE
+TJCOverall-8.25.000|parameter:Measurement Period
+TJCOverall-8.25.000|using:QICore
+TJCOverall-8.25.000|using:System
+TJCOverall-8.25.000|valueset:Comfort Measures
+TJCOverall-8.25.000|valueset:Discharge To Acute Care Facility
+TJCOverall-8.25.000|valueset:Discharged to Health Care Facility for Hospice Care
+TJCOverall-8.25.000|valueset:Discharged to Home for Hospice Care
+TJCOverall-8.25.000|valueset:Ischemic Stroke
+TJCOverall-8.25.000|valueset:Left Against Medical Advice
+TJCOverall-8.25.000|valueset:Nonelective Inpatient Encounter
+TJCOverall-8.25.000|valueset:Patient Expired
+VTE-8.18.000|(library)
+VTE-8.18.000|Admission Without VTE Or Obstetrical Conditions
+VTE-8.18.000|Initial Population
+VTE-8.18.000|Patient
+VTE-8.18.000|context:Patient
+VTE-8.18.000|include:CQMCommon
+VTE-8.18.000|include:FHIRHelpers
+VTE-8.18.000|include:QICoreCommon
+VTE-8.18.000|parameter:Measurement Period
+VTE-8.18.000|using:QICore
+VTE-8.18.000|using:System
+VTE-8.18.000|valueset:Obstetrical or Pregnancy Related Conditions
+VTE-8.18.000|valueset:Obstetrics VTE
+VTE-8.18.000|valueset:Venous Thromboembolism

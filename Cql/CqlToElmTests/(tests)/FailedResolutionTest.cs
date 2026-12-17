@@ -20,7 +20,7 @@ namespace Hl7.Cql.CqlToElm.Test
     public class FailedResolutionTest : Base
     {
         [TestMethod]
-        public void Union_Of_Unrelated_Lists_Types_As_Any_And_Exists_Adds_No_Error()
+        public void Union_Of_Unrelated_Interval_Types_As_Any_And_Exists_Adds_No_Error()
         {
             var library = CreateCqlToolkit().MakeLibrary("""
                 library FailedResolutionTest version '1.0.0'
@@ -29,7 +29,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 context Patient
 
-                define U: [Encounter] union [Observation]
+                define U: Interval[1, 2] union Interval[@2020-01-01, @2020-01-02]
                 define E: exists U
                 """, "Could not resolve call to operator Union*");
 

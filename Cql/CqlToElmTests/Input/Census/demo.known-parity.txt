@@ -133,6 +133,43 @@ BreastCancerScreeningsFHIR-0.0.009|valueset:Telephone Visits
 BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy Left
 BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy Right
 BreastCancerScreeningsFHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
+CervicalCancerScreeningFHIR-0.0.005|(library)
+CervicalCancerScreeningFHIR-0.0.005|Absence of Cervix
+CervicalCancerScreeningFHIR-0.0.005|Cervical Cytology Within 3 Years
+CervicalCancerScreeningFHIR-0.0.005|Cervical Cytology Within 3 Years (2)
+CervicalCancerScreeningFHIR-0.0.005|Denominator
+CervicalCancerScreeningFHIR-0.0.005|Denominator Exclusions
+CervicalCancerScreeningFHIR-0.0.005|Numerator
+CervicalCancerScreeningFHIR-0.0.005|Patient
+CervicalCancerScreeningFHIR-0.0.005|SDE Ethnicity
+CervicalCancerScreeningFHIR-0.0.005|SDE Payer
+CervicalCancerScreeningFHIR-0.0.005|SDE Race
+CervicalCancerScreeningFHIR-0.0.005|SDE Sex
+CervicalCancerScreeningFHIR-0.0.005|code:laboratory
+CervicalCancerScreeningFHIR-0.0.005|codesystem:ObservationCategoryCodes
+CervicalCancerScreeningFHIR-0.0.005|context:Patient
+CervicalCancerScreeningFHIR-0.0.005|include:FHIRHelpers
+CervicalCancerScreeningFHIR-0.0.005|include:Global
+CervicalCancerScreeningFHIR-0.0.005|include:Hospice
+CervicalCancerScreeningFHIR-0.0.005|include:PalliativeCare
+CervicalCancerScreeningFHIR-0.0.005|include:SDE
+CervicalCancerScreeningFHIR-0.0.005|isComplete(Observation)
+CervicalCancerScreeningFHIR-0.0.005|isLaboratoryTest(Observation)
+CervicalCancerScreeningFHIR-0.0.005|latest(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
+CervicalCancerScreeningFHIR-0.0.005|parameter:Measurement Period
+CervicalCancerScreeningFHIR-0.0.005|toInterval(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
+CervicalCancerScreeningFHIR-0.0.005|using:FHIR
+CervicalCancerScreeningFHIR-0.0.005|using:System
+CervicalCancerScreeningFHIR-0.0.005|valueset:Congenital or Acquired Absence of Cervix
+CervicalCancerScreeningFHIR-0.0.005|valueset:HPV Test
+CervicalCancerScreeningFHIR-0.0.005|valueset:Home Healthcare Services
+CervicalCancerScreeningFHIR-0.0.005|valueset:Hysterectomy with No Residual Cervix
+CervicalCancerScreeningFHIR-0.0.005|valueset:Office Visit
+CervicalCancerScreeningFHIR-0.0.005|valueset:Online Assessments
+CervicalCancerScreeningFHIR-0.0.005|valueset:Pap Test
+CervicalCancerScreeningFHIR-0.0.005|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+CervicalCancerScreeningFHIR-0.0.005|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+CervicalCancerScreeningFHIR-0.0.005|valueset:Telephone Visits
 ColorectalCancerScreeningsFHIR-0.0.003|(library)
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Display Date
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Performed
@@ -458,6 +495,75 @@ Exam130FHIR-0.0.003|valueset:Preventive Care Services-Initial Office Visit, 18 a
 Exam130FHIR-0.0.003|valueset:Telephone Visits
 Exam130FHIR-0.0.003|valueset:Total Colectomy
 Exam130FHIR-0.0.003|valueset:Total Colectomy ICD9
+FHIR347-0.1.021|(library)
+FHIR347-0.1.021|Denominator 1
+FHIR347-0.1.021|Denominator 2
+FHIR347-0.1.021|Denominator 3
+FHIR347-0.1.021|Denominator Exceptions
+FHIR347-0.1.021|Denominator Exclusions
+FHIR347-0.1.021|Has Adverse Reaction to Statin
+FHIR347-0.1.021|Has Allergy to Statin
+FHIR347-0.1.021|Has Diabetes Diagnosis
+FHIR347-0.1.021|Has ESRD Diagnosis
+FHIR347-0.1.021|Has Hepatitis or Liver Disease Diagnosis
+FHIR347-0.1.021|Has Order or Receiving Hospice Care or Palliative Care
+FHIR347-0.1.021|Has Statin Associated Muscle Symptoms
+FHIR347-0.1.021|Hypercholesterolemia Diagnosis
+FHIR347-0.1.021|Initial Population 1
+FHIR347-0.1.021|Initial Population 2
+FHIR347-0.1.021|Initial Population 3
+FHIR347-0.1.021|LDL Result Greater Than or Equal To 190
+FHIR347-0.1.021|Numerator
+FHIR347-0.1.021|Patient
+FHIR347-0.1.021|Patients Age 20 Years and Older with LDL Cholesterol Result Greater than or Equal to 190 or Hypercholesterolemia without ASCVD
+FHIR347-0.1.021|SDE Ethnicity
+FHIR347-0.1.021|SDE Payer
+FHIR347-0.1.021|SDE Race
+FHIR347-0.1.021|SDE Sex
+FHIR347-0.1.021|code:Encounter for palliative care
+FHIR347-0.1.021|codesystem:ICD10CM
+FHIR347-0.1.021|context:Patient
+FHIR347-0.1.021|include:FHIRHelpers
+FHIR347-0.1.021|include:Global
+FHIR347-0.1.021|include:SDE
+FHIR347-0.1.021|parameter:Measurement Period
+FHIR347-0.1.021|using:FHIR
+FHIR347-0.1.021|using:System
+FHIR347-0.1.021|valueset:Annual Wellness Visit
+FHIR347-0.1.021|valueset:Atherosclerosis and Peripheral Arterial Disease
+FHIR347-0.1.021|valueset:Breastfeeding
+FHIR347-0.1.021|valueset:CABG Surgeries
+FHIR347-0.1.021|valueset:CABG, PCI Procedure
+FHIR347-0.1.021|valueset:Carotid Intervention
+FHIR347-0.1.021|valueset:Cerebrovascular Disease, Stroke, TIA
+FHIR347-0.1.021|valueset:Diabetes
+FHIR347-0.1.021|valueset:End Stage Renal Disease
+FHIR347-0.1.021|valueset:Hepatitis A
+FHIR347-0.1.021|valueset:Hepatitis B
+FHIR347-0.1.021|valueset:High Intensity Statin Therapy
+FHIR347-0.1.021|valueset:Hospice Care Ambulatory
+FHIR347-0.1.021|valueset:Hypercholesterolemia
+FHIR347-0.1.021|valueset:Ischemic Heart Disease or Other Related Diagnoses
+FHIR347-0.1.021|valueset:LDL Cholesterol
+FHIR347-0.1.021|valueset:Liver Disease
+FHIR347-0.1.021|valueset:Low Intensity Statin Therapy
+FHIR347-0.1.021|valueset:Moderate Intensity Statin Therapy
+FHIR347-0.1.021|valueset:Myocardial Infarction
+FHIR347-0.1.021|valueset:Office Visit
+FHIR347-0.1.021|valueset:Outpatient Consultation
+FHIR347-0.1.021|valueset:Outpatient Encounters for Preventive Care
+FHIR347-0.1.021|valueset:PCI
+FHIR347-0.1.021|valueset:Palliative Care Encounter
+FHIR347-0.1.021|valueset:Palliative or Hospice Care
+FHIR347-0.1.021|valueset:Pregnancy or Other Related Diagnoses
+FHIR347-0.1.021|valueset:Preventive Care Services - Established Office Visit, 18 and Up
+FHIR347-0.1.021|valueset:Preventive Care Services - Other
+FHIR347-0.1.021|valueset:Preventive Care Services-Individual Counseling
+FHIR347-0.1.021|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
+FHIR347-0.1.021|valueset:Rhabdomyolysis
+FHIR347-0.1.021|valueset:Stable and Unstable Angina
+FHIR347-0.1.021|valueset:Statin Allergen
+FHIR347-0.1.021|valueset:Statin Associated Muscle Symptoms
 FHIRHelpers-4.0.001|(library)
 FHIRHelpers-4.0.001|Patient
 FHIRHelpers-4.0.001|ToBoolean(boolean)

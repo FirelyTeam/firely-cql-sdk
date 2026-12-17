@@ -166,6 +166,14 @@ namespace Hl7.Cql.CqlToElm
                 ? (choice.choice ?? []).SelectMany(FlattenChoice)
                 : [type];
 
+        /// <summary>
+        /// The choice of the alternatives of <paramref name="first"/> and <paramref name="second"/>, with nested choices
+        /// flattened and duplicates removed. It may be left with a single alternative, which the caller collapses where
+        /// that matters.
+        /// </summary>
+        internal static ChoiceTypeSpecifier ChoiceOf(TypeSpecifier first, TypeSpecifier second) =>
+            new(FlattenChoice(first).Concat(FlattenChoice(second)).Distinct());
+
         internal Expression Case(Expression? comparand, CaseItem[] caseItems, Expression @else)
         {
             var @case = new Case();
