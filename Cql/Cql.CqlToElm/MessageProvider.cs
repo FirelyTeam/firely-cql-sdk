@@ -77,6 +77,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.IdentifierAlreadyInUse, name);
         public string IdentifierAlreadyInScope(string name) =>
             string.Format(Culture, Messages.IdentifierAlreadyInScope, name);
+        public string IdentifierIsPrivate(string identifier, string library) =>
+            string.Format(Culture, Messages.IdentifierIsPrivate, identifier, library);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);

@@ -184,6 +184,10 @@
     <value>Identifier {0} is already in use in this library.</value>
     <comment>{0} = unquoted identifier</comment>
   </data>
+  <data name="IdentifierIsPrivate" xml:space="preserve">
+    <value>Identifier {0} in library {1} is marked private and cannot be referenced from another library.</value>
+    <comment>{0} = unquoted identifier, {1} = the library as the reference names it</comment>
+  </data>
   <data name="NamedTypeRequiredInContext" xml:space="preserve">
     <value>A named type is required in this context.</value>
   </data>
