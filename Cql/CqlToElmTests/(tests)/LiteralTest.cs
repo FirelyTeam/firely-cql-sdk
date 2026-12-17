@@ -2186,6 +2186,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("5 properly within 3 of 4")]
         [DataRow("5.0 within 3 of 4.0")]
         [DataRow("5 within 3 of Interval[1, 4]")]
+        [DataRow("5 3 or less before 6")]
+        [DataRow("5 less than 3 after 6")]
         public void A_Number_Moved_By_A_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression)
         {
             // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1', by which

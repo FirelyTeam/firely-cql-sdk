@@ -4,7 +4,9 @@
   default unit `'1'`, which a quantity written without a unit has, as in `X within 3 of Y`, is now a translation error
   (`A date or time cannot be moved by the quantity 3 '1'; ...`). It used to translate and then fail when evaluated. A
   `before` / `after` offset without a unit was already an error, with the message `Unit is missing`, which is gone. A
-  number moved by a quantity without a unit, as in `5 within 3 of 4`, still translates, with the unit `'1'`.
+  number moved by a quantity without a unit gets the unit `'1'`: `5 within 3 of 4` still translates, and
+  `5 3 or less before 6` and `5 less than 3 after 6` now translate too. The other `before` / `after` forms on numbers
+  still fail, as they did, because their comparison is defined for dates and times only.
   ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748))
 
 ## Fixes
