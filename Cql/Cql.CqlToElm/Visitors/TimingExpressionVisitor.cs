@@ -150,25 +150,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
         {
             bool properly = false;
             var firstToken = context.GetChild(0).GetText();
-            if (firstToken == "starts")
+            if (firstToken is "starts" or "ends")
             {
-                if (lhs.resultTypeSpecifier is IntervalTypeSpecifier lhsInterval)
-                    lhs = new Start { operand = lhs }.WithResultType(lhsInterval.pointType);
-                else return new In()
+                // Through the invocation builder, so a model type that converts to an interval, such as a FHIR Period
+                // (FHIRHelpers.ToInterval), is converted first, as the reference translator does.
+                lhs = InvocationBuilder.Invoke(firstToken == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
+                                       .WithLocator(context.GetChild(0).Locator()!);
+                if (lhs.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true)
+                    return new In { operand = [lhs, rhs] }
                         .WithLocator(context.Locator())
                         .WithId()
-                        .WithResultType(SystemTypes.BooleanType)
-                        .AddError(MessagingProvider.CouldNotResolveFunction("Start", lhs.resultTypeSpecifier));
-            }
-            else if (firstToken == "ends")
-            {
-                if (lhs.resultTypeSpecifier is IntervalTypeSpecifier lhsInterval)
-                    lhs = new End { operand = lhs }.WithResultType(lhsInterval.pointType);
-                else return new In()
-                        .WithLocator(context.Locator())
-                        .WithId()
-                        .WithResultType(SystemTypes.BooleanType)
-                        .AddError(MessagingProvider.CouldNotResolveFunction("End", lhs.resultTypeSpecifier));
+                        .WithResultType(SystemTypes.BooleanType);
             }
             else if (firstToken == "properly")
                 properly = true;
@@ -188,14 +180,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // Will cause the generic operand T to be cheapestly resolved as Any matching the
             // T, Interval<T> overload, which produces a ProperIn.
             // This is incorrect, as this expression should be a ProperIncludedIn.
+            // A model value that converts to an interval, such as a FHIR Period, is an interval here too, as the
+            // reference translator has it: E.period during "Measurement Period" is IncludedIn(FHIRHelpers.ToInterval(E.period), ...).
+            var lhsIsCollection = lhs.resultTypeSpecifier is IntervalTypeSpecifier or ListTypeSpecifier
+                                  || ConvertsToInterval(lhs.resultTypeSpecifier);
             Expression expression;
             if (properly)
             {
-                expression = lhs.resultTypeSpecifier switch
-                {
-                    IntervalTypeSpecifier or ListTypeSpecifier => InvocationBuilder.Invoke(SystemLibrary.ProperIncludedIn, args),
-                    _                                          => InvocationBuilder.Invoke(SystemLibrary.ProperIn, args)
-                };
+                expression = lhsIsCollection
+                    ? InvocationBuilder.Invoke(SystemLibrary.ProperIncludedIn, args)
+                    : InvocationBuilder.Invoke(SystemLibrary.ProperIn, args);
                 Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
                 return expression
                     .WithId()
@@ -203,12 +197,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else
             {
-                expression = lhs.resultTypeSpecifier switch
-                {
-                    IntervalTypeSpecifier or ListTypeSpecifier => InvocationBuilder.Invoke(SystemLibrary.IncludedIn, args),
-                    _                                          => InvocationBuilder.Invoke(SystemLibrary.In, args),
-
-                };
+                expression = lhsIsCollection
+                    ? InvocationBuilder.Invoke(SystemLibrary.IncludedIn, args)
+                    : InvocationBuilder.Invoke(SystemLibrary.In, args);
                 Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
                 return expression
                     .WithId()
@@ -297,14 +288,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// </summary>
         private bool IsIntervalPoint(TypeSpecifier type)
         {
-            if (type is IntervalTypeSpecifier or ChoiceTypeSpecifier || type == SystemTypes.AnyType)
-                return false;
-            var targets = CoercionProvider.GetImplicitConversionTargets(type).ToList();
-            if (targets.Any(t => t is IntervalTypeSpecifier))
+            if (type is IntervalTypeSpecifier or ChoiceTypeSpecifier || type == SystemTypes.AnyType || ConvertsToInterval(type))
                 return false;
             return CoercionProvider.IsValidIntervalType(type.ToIntervalType())
-                   || targets.Any(t => t is NamedTypeSpecifier && CoercionProvider.IsValidIntervalType(t.ToIntervalType()));
+                   || CoercionProvider.GetImplicitConversionTargets(type)
+                                      .Any(t => t is NamedTypeSpecifier && CoercionProvider.IsValidIntervalType(t.ToIntervalType()));
         }
+
+        /// <summary>
+        /// Whether <paramref name="type"/> is a model type that converts implicitly to an interval, such as FHIR
+        /// <c>Period</c> (through <c>FHIRHelpers.ToInterval</c>).
+        /// </summary>
+        private bool ConvertsToInterval(TypeSpecifier type) =>
+            CoercionProvider.HasConversionToIntervalThroughModel(type, out _);
 
         // ('starts' | 'ends' | 'occurs')? quantityOffset? temporalRelationship dateTimePrecisionSpecifier? ('start' | 'end')?
         private Expression HandleBeforeOrAfter(cqlParser.BeforeOrAfterIntervalOperatorPhraseContext context,
@@ -605,25 +601,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var precision = Precision(context.dateTimePrecisionSpecifier());
 
             var startEnd = context.children[^1].GetText();
-            var rhsPointType = PointType(rhs.resultTypeSpecifier);
             var startEndLocator = context.children[^1].Locator()!;
 
             // IntervalIncludes for 2 intervals
             // IntervalContains for 1 interval, 1 point
+            // Start and End go through the invocation builder, so a FHIR Period is converted to an interval first.
             if (startEnd == "start")
-            {
-                rhs = new Start
-                {
-                    operand = rhs,
-                }.WithLocator(startEndLocator).WithResultType(rhsPointType!);
-            }
+                rhs = InvocationBuilder.Invoke(SystemLibrary.Start, rhs).WithLocator(startEndLocator);
             else if (startEnd == "end")
-            {
-                rhs = new End
-                {
-                    operand = rhs,
-                }.WithLocator(startEndLocator).WithResultType(rhsPointType!);
-            }
+                rhs = InvocationBuilder.Invoke(SystemLibrary.End, rhs).WithLocator(startEndLocator);
 
             var args = precision is null ? new[] { lhs, rhs } : new[] { lhs, rhs, precision };
 
@@ -668,18 +654,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 };
                 var rightLocator = context.children[^1].Locator()!;
 
-                var lhsPointType = PointType(lhs.resultTypeSpecifier)!;
-
+                // Start and End go through the invocation builder, so a FHIR Period is converted to an interval first.
                 lhs = leftPoint switch
                 {
-                    CqlKeyword.Starts => new Start
-                    {
-                        operand = lhs,
-                    }.WithLocator(leftLocator).WithResultType(lhsPointType),
-                    CqlKeyword.Ends => new End
-                    {
-                        operand = lhs,
-                    }.WithLocator(leftLocator).WithResultType(lhsPointType),
+                    CqlKeyword.Starts => InvocationBuilder.Invoke(SystemLibrary.Start, lhs).WithLocator(leftLocator),
+                    CqlKeyword.Ends => InvocationBuilder.Invoke(SystemLibrary.End, lhs).WithLocator(leftLocator),
                     _ => lhs,
                 };
 
@@ -696,18 +675,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }.WithLocator(leftLocator).WithResultType(lhs.resultTypeSpecifier.ToIntervalType());
                 }
 
-                var rhsPointType = PointType(rhs.resultTypeSpecifier)!;
-
                 rhs = rightPoint switch
                 {
-                    CqlKeyword.Start => new Start
-                    {
-                        operand = rhs,
-                    }.WithLocator(rightLocator).WithResultType(rhsPointType),
-                    CqlKeyword.End => new End
-                    {
-                        operand = rhs,
-                    }.WithLocator(rightLocator).WithResultType(rhsPointType),
+                    CqlKeyword.Start => InvocationBuilder.Invoke(SystemLibrary.Start, rhs).WithLocator(rightLocator),
+                    CqlKeyword.End => InvocationBuilder.Invoke(SystemLibrary.End, rhs).WithLocator(rightLocator),
                     _ => rhs,
                 };
 

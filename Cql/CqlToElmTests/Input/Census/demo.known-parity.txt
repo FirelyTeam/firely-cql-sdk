@@ -874,6 +874,187 @@ HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Encounter I
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Glucose lab test
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:Hypoglycemics Treatment Medications
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|valueset:birth date
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|(library)
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Denominator
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Initial Population
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Inpatient Encounter During Measurement Period
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Numerator
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Patient
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Qualifying Encounter with Hypoglycemic Medication Administration
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Ethnicity
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Payer
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Race
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Sex
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|code:Birth date
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|codesystem:LOINC
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|context:Patient
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|include:FHIRHelpers
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|include:Global
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|include:SDE
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|parameter:Measurement Period
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|using:FHIR
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|using:System
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Emergency Department Visit
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Encounter Inpatient
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Glucose lab test
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Hypoglycemics
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Hypoglycemics Severe Hypoglycemia
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Observation Services
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:birth date
+HybridHWMFHIR-0.102.005|(library)
+HybridHWMFHIR-0.102.005|CalendarAgeInYearsAt(DateTime, DateTime)
+HybridHWMFHIR-0.102.005|HospitalizationWithObservationLengthofStay(Encounter)
+HybridHWMFHIR-0.102.005|Initial Population
+HybridHWMFHIR-0.102.005|LengthInDays(Interval<DateTime>)
+HybridHWMFHIR-0.102.005|LengthOfStay(Interval<DateTime>)
+HybridHWMFHIR-0.102.005|Patient
+HybridHWMFHIR-0.102.005|Results
+HybridHWMFHIR-0.102.005|SDE Ethnicity
+HybridHWMFHIR-0.102.005|SDE Payer
+HybridHWMFHIR-0.102.005|SDE Race
+HybridHWMFHIR-0.102.005|SDE Sex
+HybridHWMFHIR-0.102.005|ToDate(DateTime)
+HybridHWMFHIR-0.102.005|code:Birth date
+HybridHWMFHIR-0.102.005|code:Heart rate
+HybridHWMFHIR-0.102.005|code:Oxygen saturation in Arterial blood by Pulse oximetry
+HybridHWMFHIR-0.102.005|code:Systolic blood pressure
+HybridHWMFHIR-0.102.005|codesystem:LOINC:2.69
+HybridHWMFHIR-0.102.005|context:Patient
+HybridHWMFHIR-0.102.005|include:FHIRHelpers
+HybridHWMFHIR-0.102.005|include:Global
+HybridHWMFHIR-0.102.005|include:SDE
+HybridHWMFHIR-0.102.005|parameter:Measurement Period
+HybridHWMFHIR-0.102.005|using:FHIR
+HybridHWMFHIR-0.102.005|using:System
+HybridHWMFHIR-0.102.005|valueset:Bicarbonate lab test
+HybridHWMFHIR-0.102.005|valueset:Body temperature
+HybridHWMFHIR-0.102.005|valueset:Creatinine lab test
+HybridHWMFHIR-0.102.005|valueset:Emergency Department Visit
+HybridHWMFHIR-0.102.005|valueset:Encounter Inpatient
+HybridHWMFHIR-0.102.005|valueset:Ethnicity
+HybridHWMFHIR-0.102.005|valueset:Hematocrit lab test
+HybridHWMFHIR-0.102.005|valueset:Medicare payer
+HybridHWMFHIR-0.102.005|valueset:ONC Administrative Sex
+HybridHWMFHIR-0.102.005|valueset:Observation Services
+HybridHWMFHIR-0.102.005|valueset:Payer
+HybridHWMFHIR-0.102.005|valueset:Platelet count lab test
+HybridHWMFHIR-0.102.005|valueset:Race
+HybridHWMFHIR-0.102.005|valueset:Sodium lab test
+HybridHWMFHIR-0.102.005|valueset:White blood cells count lab test
+HybridHWRFHIR-1.3.005|(library)
+HybridHWRFHIR-1.3.005|CalendarAgeInYearsAt(DateTime, DateTime)
+HybridHWRFHIR-1.3.005|HospitalizationWithObservationLengthofStay(Encounter)
+HybridHWRFHIR-1.3.005|Initial Population
+HybridHWRFHIR-1.3.005|LengthInDays(Interval<DateTime>)
+HybridHWRFHIR-1.3.005|LengthOfStay(Interval<DateTime>)
+HybridHWRFHIR-1.3.005|Patient
+HybridHWRFHIR-1.3.005|Results
+HybridHWRFHIR-1.3.005|SDE Ethnicity
+HybridHWRFHIR-1.3.005|SDE Payer
+HybridHWRFHIR-1.3.005|SDE Race
+HybridHWRFHIR-1.3.005|SDE Sex
+HybridHWRFHIR-1.3.005|ToDate(DateTime)
+HybridHWRFHIR-1.3.005|code:Birth date
+HybridHWRFHIR-1.3.005|code:Heart rate
+HybridHWRFHIR-1.3.005|code:Oxygen saturation in Arterial blood by Pulse oximetry
+HybridHWRFHIR-1.3.005|code:Respiratory rate
+HybridHWRFHIR-1.3.005|code:Systolic blood pressure
+HybridHWRFHIR-1.3.005|codesystem:LOINC:2.69
+HybridHWRFHIR-1.3.005|context:Patient
+HybridHWRFHIR-1.3.005|include:FHIRHelpers
+HybridHWRFHIR-1.3.005|include:Global
+HybridHWRFHIR-1.3.005|include:SDE
+HybridHWRFHIR-1.3.005|parameter:Measurement Period
+HybridHWRFHIR-1.3.005|using:FHIR
+HybridHWRFHIR-1.3.005|using:System
+HybridHWRFHIR-1.3.005|valueset:Bicarbonate lab test
+HybridHWRFHIR-1.3.005|valueset:Body temperature
+HybridHWRFHIR-1.3.005|valueset:Body weight
+HybridHWRFHIR-1.3.005|valueset:Creatinine lab test
+HybridHWRFHIR-1.3.005|valueset:Emergency Department Visit
+HybridHWRFHIR-1.3.005|valueset:Encounter Inpatient
+HybridHWRFHIR-1.3.005|valueset:Ethnicity
+HybridHWRFHIR-1.3.005|valueset:Glucose lab test
+HybridHWRFHIR-1.3.005|valueset:Hematocrit lab test
+HybridHWRFHIR-1.3.005|valueset:Medicare payer
+HybridHWRFHIR-1.3.005|valueset:ONC Administrative Sex
+HybridHWRFHIR-1.3.005|valueset:Observation Services
+HybridHWRFHIR-1.3.005|valueset:Payer
+HybridHWRFHIR-1.3.005|valueset:Potassium lab test
+HybridHWRFHIR-1.3.005|valueset:Race
+HybridHWRFHIR-1.3.005|valueset:Sodium lab test
+HybridHWRFHIR-1.3.005|valueset:White blood cells count lab test
+MATGlobalCommonFunctionsFHIR4-6.1.000|(library)
+MATGlobalCommonFunctionsFHIR4-6.1.000|BaseExtension(Element, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|BaseExtensions(Element, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Earliest(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
+MATGlobalCommonFunctionsFHIR4-6.1.000|EncounterDiagnosis(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetBaseExtension(DomainResource, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetBaseExtensions(DomainResource, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetCondition(Reference)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetExtension(DomainResource, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetExtension(Element, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetExtensions(DomainResource, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetExtensions(Element, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetId(String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetLocation(Reference)
+MATGlobalCommonFunctionsFHIR4-6.1.000|GetMedicationCode(MedicationRequest)
+MATGlobalCommonFunctionsFHIR4-6.1.000|HasEnd(Interval<DateTime>)
+MATGlobalCommonFunctionsFHIR4-6.1.000|HasStart(Interval<DateTime>)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospital Admission Time(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospital Discharge Time(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization Length of Stay(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization Locations(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Inpatient Encounter
+MATGlobalCommonFunctionsFHIR4-6.1.000|Latest(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
+MATGlobalCommonFunctionsFHIR4-6.1.000|LengthInDays(Interval<DateTime>)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Patient
+MATGlobalCommonFunctionsFHIR4-6.1.000|PresentOnAdmissionIndicator(Element)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Prevalence Period(Condition)
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:Billing
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:Birthdate
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:Community
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:Dead
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:Discharge
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:ER
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:ICU
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:active
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-active
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-confirmed
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-inactive
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-refuted
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-resolved
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:allergy-unconfirmed
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:confirmed
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:differential
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:entered-in-error
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:inactive
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:provisional
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:recurrence
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:refuted
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:relapse
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:remission
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:resolved
+MATGlobalCommonFunctionsFHIR4-6.1.000|code:unconfirmed
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:AllergyIntoleranceClinicalStatusCodes
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:AllergyIntoleranceVerificationStatusCodes
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:ConditionClinicalStatusCodes
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:ConditionVerificationStatusCodes
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:Diagnosis Role
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:LOINC
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:MedicationRequestCategory
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:RoleCode
+MATGlobalCommonFunctionsFHIR4-6.1.000|codesystem:SNOMEDCT
+MATGlobalCommonFunctionsFHIR4-6.1.000|context:Patient
+MATGlobalCommonFunctionsFHIR4-6.1.000|include:FHIRHelpers
+MATGlobalCommonFunctionsFHIR4-6.1.000|parameter:Measurement Period
+MATGlobalCommonFunctionsFHIR4-6.1.000|using:FHIR
+MATGlobalCommonFunctionsFHIR4-6.1.000|using:System
+MATGlobalCommonFunctionsFHIR4-6.1.000|valueset:Emergency Department Visit
+MATGlobalCommonFunctionsFHIR4-6.1.000|valueset:Encounter Inpatient
+MATGlobalCommonFunctionsFHIR4-6.1.000|valueset:Observation Services
+MATGlobalCommonFunctionsFHIR4-6.1.000|valueset:Present on Admission or Clinically Undetermined
 MeasureExample-0.0.1|(library)
 MeasureExample-0.0.1|Denominator
 MeasureExample-0.0.1|Exclusion
@@ -1168,6 +1349,37 @@ SupplementalDataElementsFHIR4-2.0.000|valueset:Ethnicity
 SupplementalDataElementsFHIR4-2.0.000|valueset:ONC Administrative Sex
 SupplementalDataElementsFHIR4-2.0.000|valueset:Payer
 SupplementalDataElementsFHIR4-2.0.000|valueset:Race
+TJCOverallFHIR-1.8.000|(library)
+TJCOverallFHIR-1.8.000|All Stroke Encounter
+TJCOverallFHIR-1.8.000|CalendarDayOfOrDayAfter(DateTime)
+TJCOverallFHIR-1.8.000|Comfort Measures during Hospitalization
+TJCOverallFHIR-1.8.000|Encounter with Comfort Measures during Hospitalization
+TJCOverallFHIR-1.8.000|Intervention Comfort Measures
+TJCOverallFHIR-1.8.000|Ischemic Stroke Encounter
+TJCOverallFHIR-1.8.000|Ischemic Stroke Encounters with Discharge Disposition
+TJCOverallFHIR-1.8.000|Non Elective Inpatient Encounter
+TJCOverallFHIR-1.8.000|Patient
+TJCOverallFHIR-1.8.000|code:Birth date
+TJCOverallFHIR-1.8.000|codesystem:LOINC
+TJCOverallFHIR-1.8.000|context:Patient
+TJCOverallFHIR-1.8.000|include:FHIRHelpers
+TJCOverallFHIR-1.8.000|include:Global
+TJCOverallFHIR-1.8.000|parameter:Measurement Period
+TJCOverallFHIR-1.8.000|using:FHIR
+TJCOverallFHIR-1.8.000|using:System
+TJCOverallFHIR-1.8.000|valueset:Comfort Measures
+TJCOverallFHIR-1.8.000|valueset:Discharge To Acute Care Facility
+TJCOverallFHIR-1.8.000|valueset:Discharged to Health Care Facility for Hospice Care
+TJCOverallFHIR-1.8.000|valueset:Discharged to Home for Hospice Care
+TJCOverallFHIR-1.8.000|valueset:Emergency Department Visit
+TJCOverallFHIR-1.8.000|valueset:Encounter Inpatient
+TJCOverallFHIR-1.8.000|valueset:Hemorrhagic Stroke
+TJCOverallFHIR-1.8.000|valueset:Ischemic Stroke
+TJCOverallFHIR-1.8.000|valueset:Left Against Medical Advice
+TJCOverallFHIR-1.8.000|valueset:Non-Elective Inpatient
+TJCOverallFHIR-1.8.000|valueset:Observation Services
+TJCOverallFHIR-1.8.000|valueset:Patient Expired
+TJCOverallFHIR-1.8.000|valueset:Ticagrelor Therapy
 VTEFHIR4-4.8.000|(library)
 VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
 VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
