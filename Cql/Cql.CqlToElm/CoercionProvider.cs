@@ -444,8 +444,9 @@ namespace Hl7.Cql.CqlToElm
         /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
         /// alternative of one may hold a value equal to one of a different alternative of the other: one is a subtype of
         /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
-        /// same type, such as two profiles of one FHIR resource. Lists of different element types are never equal, as
-        /// list equality requires the same element type.
+        /// same type, such as two profiles of one FHIR resource, or both are lists whose element types have such
+        /// alternatives or one in common. Two lists whose element types have neither, such as a list of
+        /// <c>Integer</c> and a list of <c>String</c>, are never equal.
         /// </summary>
         /// <param name="left">The element type of the left operand.</param>
         /// <param name="right">The element type of the right operand.</param>
@@ -476,6 +477,14 @@ namespace Hl7.Cql.CqlToElm
                     return false;
                 if (IsSubtype(l, r) || IsSubtype(r, l) || IsImplicitlyConvertible(l, r) || IsImplicitlyConvertible(r, l))
                     return true;
+                // Two lists hold equal values when their elements may be equal: an alternative of one element type is,
+                // or may hold a value equal to, an alternative of the other, as with a choice that includes the other.
+                if (l is ListTypeSpecifier { elementType: { } le } && r is ListTypeSpecifier { elementType: { } re })
+                {
+                    var leftElements = ElmFactory.FlattenChoice(le).Distinct().ToArray();
+                    var rightElements = ElmFactory.FlattenChoice(re).Distinct().ToArray();
+                    return leftElements.Any(a => rightElements.Any(b => a == b || mayShareValues(a, b)));
+                }
                 mapper ??= new TargetTypeMapper(ModelProvider);
                 return mapper.MapCopy(l) == mapper.MapCopy(r);
             }

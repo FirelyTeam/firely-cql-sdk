@@ -251,20 +251,35 @@ namespace Hl7.Cql.CqlToElm.Test
             Translate(expression);
 
         [TestMethod]
-        public void Set_Operators_Over_Lists_Of_Lists_Of_Different_Element_Types_Warn()
+        public void Set_Operators_Over_Lists_Of_Lists_Whose_Elements_Cannot_Be_Equal_Warn()
         {
-            // List equality requires the same element type (Equal, in the reference), so a list of Integer never
-            // equals a list of String, nor a list of a choice. The result is not evaluated for the empty lists: the
-            // runtime finds two empty lists of different element types equal, against that rule.
+            // List equality requires elements of the same type (Equal, in the reference), so a list of Integer never
+            // equals a list of String. The result is not evaluated: the runtime finds two empty lists of different
+            // element types equal, against that rule.
             TranslateWithWarning("{List<Integer>{}} intersect {List<String>{}}", IntersectWarning("List<Integer>", "List<String>"));
             TranslateWithWarning("{List<Integer>{}} except {List<String>{}}", ExceptWarning("List<Integer>", "List<String>"));
-            var intersect = TranslateWithWarning("{ {1} } intersect { {1} union {'a'} }", IntersectWarning("List<Integer>", "List<Choice<Integer, String>>"));
-            Evaluate(intersect).Should().BeEmpty();
         }
 
         [TestMethod]
-        public void Set_Operators_Over_Lists_Of_Lists_With_Convertible_Element_Types_Do_Not_Warn() =>
-            Translate("{ {1} } intersect { {1.0} }");
+        [DataRow("{ {1} } intersect { ({1} union {'a'}) except {'a'} }", 1)]
+        [DataRow("{ ({1} union {'a'}) except {'a'} } intersect { {1} }", 1)]
+        [DataRow("{List<Choice<Integer, String>>{'a'}} intersect {List<Choice<String, Boolean>>{'a'}}", 1)]
+        [DataRow("{List<Choice<Integer, String>>{'a'}} except {List<Choice<String, Boolean>>{'a'}}", 0)]
+        [DataRow("{ {1} } intersect { {1.0} }", 1)]
+        public void Set_Operators_Over_Lists_Of_Lists_Whose_Elements_May_Be_Equal_Do_Not_Warn(string expression, int count) =>
+            Evaluate(Translate(expression)).Should().HaveCount(count);
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_Alternatives_Are_Lists_Whose_Elements_May_Be_Equal()
+        {
+            var intersect = Translate("({ {1} } union {true}) intersect ({ ({1} union {'a'}) except {'a'} } union {true})")
+                .Should().BeOfType<Intersect>().Subject;
+
+            intersect.resultTypeSpecifier.Should().Be(
+                Choice(SystemTypes.IntegerType.ToListType(), SystemTypes.BooleanType, Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType()).ToListType(),
+                "the list {1} may be in both operands");
+            Evaluate(intersect).Should().HaveCount(2);
+        }
 
         [TestMethod]
         public void Intersect_Is_Narrowed_When_Alternatives_Are_Lists_Whose_Elements_Cannot_Be_Equal()
