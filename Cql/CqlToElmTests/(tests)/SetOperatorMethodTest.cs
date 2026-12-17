@@ -36,7 +36,11 @@ namespace Hl7.Cql.CqlToElm.Test
             var infix = Statement(library, infixName);
             method.GetErrors().Should().BeEmpty();
             infix.GetErrors().Should().BeEmpty();
+            ShouldBeTheSameElm(method, infix);
+        }
 
+        private static void ShouldBeTheSameElm(Expression method, Expression infix)
+        {
             var methodJson = WithoutIdsAndLocators(method);
             var infixJson = WithoutIdsAndLocators(infix);
             JsonNode.DeepEquals(methodJson, infixJson).Should().BeTrue(
@@ -159,26 +163,39 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Infix: {1, 2} union {3}
                 """));
 
-        // An ambiguous call is not applicable, so the search for a fluent function goes on, as it does for any fluent
-        // call, and ends at the set operator.
+        // A call that is ambiguous over the fluent functions of the same name is reported as ambiguous, as a call of
+        // any other name is, rather than left to the set operator.
         [TestMethod]
-        public void Fluent_Functions_Of_The_Same_Name_That_Are_Ambiguous_Leave_The_Set_Operator() =>
-            ShouldTranslateAsTheInfixOperator(Translate("""
+        public void Fluent_Functions_Of_The_Same_Name_That_Are_Ambiguous_Are_Reported()
+        {
+            var library = Translate("""
                 define fluent function union(a List<Integer>, b List<Decimal>): a
                 define fluent function union(a List<Decimal>, b List<Integer>): b
+                define fluent function other(a List<Integer>, b List<Decimal>): a
+                define fluent function other(a List<Decimal>, b List<Integer>): b
                 define Method: {1, 2}.union({3})
-                define Infix: {1, 2} union {3}
-                """));
+                define Other: {1, 2}.other({3})
+                """,
+                "Call to operator union(*) is ambiguous*",
+                "Call to operator other(*) is ambiguous*");
+
+            Statement(library, "Method").Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
+        }
 
         // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
         [TestMethod]
+        [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]", "Could not resolve call to operator Union with signature (List<Integer>, Interval<Integer>).")]
         [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]", "Could not resolve call to operator Intersect with signature (List<Integer>, Interval<Integer>).")]
         [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]", "Could not resolve call to operator Except with signature (List<Integer>, Interval<Integer>).")]
-        public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string method, string infix, string error) =>
-            Translate($"""
+        public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string method, string infix, string error)
+        {
+            var library = Translate($"""
                 define Method: {method}
                 define Infix: {infix}
                 """, error, error);
+
+            ShouldBeTheSameElm(Statement(library, "Method"), Statement(library, "Infix"));
+        }
 
         // FHIRPath has no except method, and a set method takes exactly one argument.
         [TestMethod]

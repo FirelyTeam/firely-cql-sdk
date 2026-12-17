@@ -111,6 +111,11 @@ namespace Hl7.Cql.CqlToElm.Test
                     case JsonObject obj:
                         obj.Remove("localId");
                         obj.Remove("locator");
+                        // The position an error annotation gives.
+                        obj.Remove("startLine");
+                        obj.Remove("startChar");
+                        obj.Remove("endLine");
+                        obj.Remove("endChar");
                         foreach (var (_, child) in obj)
                             strip(child);
                         break;

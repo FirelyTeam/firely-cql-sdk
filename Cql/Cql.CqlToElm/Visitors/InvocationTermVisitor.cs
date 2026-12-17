@@ -485,8 +485,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return fluentInvocation;
 
                 // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
-                // the spec defines as X union Y, X intersect Y and X except Y.
-                if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2)
+                // the spec defines as X union Y, X intersect Y and X except Y. A function of that name the call is
+                // ambiguous over is reported as ambiguous instead, as for any other name.
+                if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2
+                    && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.Flags.HasFlag(SignatureMatchFlags.Ambiguous) == true))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are
@@ -575,17 +577,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    var result = functions switch
-                    {
-                        IHasSignature ihs        => InvocationBuilder.MatchSignature(ihs, arguments),
-                        OverloadedFunctionDef ov => InvocationBuilder.MatchSignature(ov, arguments),
-                        _                        => null
-                    };
+                    var result = matchCandidate(functions, arguments);
                     if (result?.Compatible ?? false)
                         return invoke(result.Function, candidateLibrary, arguments, true);
                 }
                 return null;
             }
+
+            SignatureMatchResult? matchCandidate(IFunctionElement functions, Expression[] arguments) => functions switch
+            {
+                IHasSignature ihs        => InvocationBuilder.MatchSignature(ihs, arguments),
+                OverloadedFunctionDef ov => InvocationBuilder.MatchSignature(ov, arguments),
+                _                        => null
+            };
 
             Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)
             {
