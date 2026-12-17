@@ -150,8 +150,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
         internal bool TryGetMatchingTypes(IEnumerable<UsingDefSymbol> usingDefs,
             string typeName, [NotNullWhen(true)] out ModelType? result, out string? error)
         {
-            var matches = usingDefs.Select(include => (include, modelType: GetModelType(include, typeName)))
+            var usings = usingDefs.ToList();
+            var matches = usings.Select(include => (include, modelType: GetModelType(include, typeName)))
                     .Where(r => r.modelType is not null).ToList();
+
+            // When more than one declared model has the name, the first model the library declares, its default
+            // model, takes it if it is one of them, as in the reference translator. The System matches stay, so
+            // AmbiguousTypeBehavior still decides between System and that model.
+            if (matches.Count(m => !isSystem(m.include)) > 1
+                && usings.FirstOrDefault(u => !isSystem(u)) is { } defaultModel
+                && matches.Any(m => m.include == defaultModel))
+            {
+                matches = matches.Where(m => isSystem(m.include) || m.include == defaultModel).ToList();
+            }
+
             if (matches.Count == 1)
             {
                 result = matches[0].modelType!;
@@ -210,6 +222,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 error = MessageProvider.NamedTypeRequiredInContext();
                 return false;
             }
+
+            static bool isSystem(UsingDefSymbol usingDef) => usingDef.Model.name == "System";
         }
     }
 }
