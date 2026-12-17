@@ -520,10 +520,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var funcRef = InvocationBuilder.Invoke(funcDef, libraryName, arguments);
                 if (funcRef is FunctionRef fr)
                     fr.libraryName = libraryName;
-                if (fluent && !funcDef.fluent)
-                    funcRef.AddError($"Function '{funcDef.name}' is called fluently, but its definition is not marked as fluent.");
-                else if (!fluent && funcDef.fluent)
-                    funcRef.AddError(MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(funcDef.name, arguments));
+                if (callError(funcDef, funcDef.fluent, libraryName, arguments, fluent) is { } error)
+                    funcRef.AddError(error);
                 if (funcRef.resultTypeSpecifier is null)
                     throw new InvalidOperationException($"Missing result type specifier");
                 return funcRef.WithLocator(locator);
@@ -534,10 +532,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (result.Compatible)
                 {
                     var expression = InvocationBuilder.Invoke(result.Function, libraryName, arguments);
-                    if (fluent && !result.Function.Fluent)
-                        expression.AddError($"Function '{result.Function.Name}' is called fluently, but its definition is not marked as fluent.");
-                    else if (!fluent && result.Function.Fluent)
-                        expression.AddError(MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(result.Function.Name, arguments));
+                    if (callError(result.Function, result.Function.Fluent, libraryName, arguments, fluent) is { } error)
+                        expression.AddError(error);
                     return expression.WithLocator(locator);
                 }
                 else
@@ -549,6 +545,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+            }
+
+            // The error, if any, of a call that resolved to a function. A private function can only be called from the
+            // library that defines it. As the reference translator does, that error names the library that defines the
+            // function, not the alias it is included under, and it is the only error reported on the call. Otherwise, a
+            // function is called fluently exactly when it is defined as fluent. The alias is looked up among the
+            // includes of the library, which an operand, alias or let of the same name in the current scope hides.
+            string? callError(IHasSignature function, bool definedFluent, string? libraryName, Expression[] arguments, bool fluent)
+            {
+                if (libraryName is not null && function.Access == AccessModifier.Private)
+                    return MessagingProvider.IdentifierIsPrivate(function.Name,
+                        LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(libraryName, out var name) ? name! : libraryName);
+                if (fluent && !definedFluent)
+                    return $"Function '{function.Name}' is called fluently, but its definition is not marked as fluent.";
+                if (!fluent && definedFluent)
+                    return MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(function.Name, arguments);
+                return null;
             }
 
             // Invokes the first fluent candidate, in search order, that has an overload applicable to the arguments, under

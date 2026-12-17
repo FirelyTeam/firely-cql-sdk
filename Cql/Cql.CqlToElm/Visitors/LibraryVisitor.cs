@@ -175,7 +175,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     id = context.valuesetId().STRING().ParseString(),
                     version = context.versionSpecifier()?.STRING().ParseString(),
                     codeSystem = context.codesystems()?.codesystemIdentifier().Select(csi =>
-                        csi.Parse()).ToArray(),
+                        rejectPrivate(csi.Parse())).ToArray(),
                 }.WithLocator(context.Locator()).WithResultType(SystemTypes.ValueSetType);
 
                 return valueSetDef;
@@ -189,7 +189,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     accessLevel = context.accessModifier().Parse(),
                     name = context.identifier().Parse(),
                     id = context.codeId().STRING().ParseString(),
-                    codeSystem = context.codesystemIdentifier().Parse(),
+                    codeSystem = rejectPrivate(context.codesystemIdentifier().Parse()),
                     display = context.displayClause()?.STRING()?.ParseString(),
                 }.WithLocator(context.Locator()).WithResultType(SystemTypes.CodeType);
 
@@ -203,12 +203,30 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     accessLevel = context.accessModifier().Parse(),
                     name = context.identifier().Parse(),
-                    code = context.codeIdentifier().Select(ci => ci.Parse()).ToArray(),
+                    code = context.codeIdentifier().Select(ci => rejectPrivate(ci.Parse())).ToArray(),
                     display = context.displayClause()?.STRING().ParseString(),
                 }.WithLocator(context.Locator()).WithResultType(SystemTypes.ConceptType);
 
                 return conceptDef;
             }
+
+            // A code system or code that another library declares private cannot be referenced from this library. A
+            // reference that names no library, or that does not resolve, is left as it is.
+            private CodeSystemRef? rejectPrivate(CodeSystemRef? reference) =>
+                reference is not null && isPrivate<CodeSystemDef>(reference.libraryName, reference.name)
+                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, reference.libraryName!))
+                    : reference;
+
+            private CodeRef rejectPrivate(CodeRef reference) =>
+                isPrivate<CodeDef>(reference.libraryName, reference.name)
+                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, reference.libraryName!))
+                    : reference;
+
+            private bool isPrivate<TDefinition>(string? libraryName, string name) where TDefinition : IDefinitionElement =>
+                libraryName is not null
+                && LibraryBuilder.CurrentScope.TryResolveSymbol(libraryName, name, out var definition)
+                && definition is TDefinition
+                && definition.Access == AccessModifier.Private;
 
             //: accessModifier? 'parameter' identifier (typeSpecifier)? ('default' expression)?
             //    public override ParameterDef VisitParameterDefinition([NotNull] cqlParser.ParameterDefinitionContext context)
