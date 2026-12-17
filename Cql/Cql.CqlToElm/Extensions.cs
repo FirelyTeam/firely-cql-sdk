@@ -87,7 +87,8 @@ namespace Hl7.Cql.CqlToElm
         {
             ParserRuleContext ctx => ctx.Locator(),
             // A keyword, such as the 'starts' of a timing phrase, spans its own token.
-            ITerminalNode { Symbol: { } token } => FormatLocator(token.Line, token.Column + 1, EndOf(token).Line, EndOf(token).Char),
+            ITerminalNode { Symbol: { } token } when EndOf(token) is var (endLine, endChar) =>
+                FormatLocator(token.Line, token.Column + 1, endLine, endChar),
             _ => null,
         };
 
