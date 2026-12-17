@@ -39,6 +39,10 @@ namespace Hl7.Cql.CqlToElm
                         new(ChangeIntervalType(expression, fi, ti), cost),
                     (ListTypeSpecifier fl, ListTypeSpecifier tl, not CoercionCost.ExactMatch) =>
                         new(ChangeListType(expression, fl, tl), cost),
+                    // A value converts to a choice by converting to the alternative it converts to.
+                    (var from, _, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType)
+                        when ImplicitConversionAlternative(from, to) is { } alternative =>
+                        new(Coerce(expression, alternative).Result, cost),
                     (_, _, _) => cost switch
                     {
                         CoercionCost.ExactMatch => new(expression, cost),
@@ -286,6 +290,8 @@ namespace Hl7.Cql.CqlToElm
                 };
             else if (CanBeCast(from, to))
                 return CoercionCost.Cast;
+            else if (ImplicitConversionAlternative(from, to) is { } alternative)
+                return GetCoercionCost(from, alternative);
             else if (HasImplicitConversion(from, to))
             {
                 if (IsSimpleType(to))
@@ -335,8 +341,25 @@ namespace Hl7.Cql.CqlToElm
                 (CoercionCost.IntervalPromotion, _, IntervalTypeSpecifier toInterval) => (int)cost + NestedScore(from, toInterval.pointType),
                 (CoercionCost.ListDemotion, ListTypeSpecifier fromList, _) => (int)cost + NestedScore(fromList.elementType, to),
                 (CoercionCost.IntervalDemotion, IntervalTypeSpecifier fromInterval, _) => (int)cost + NestedScore(fromInterval.pointType, to),
+                // A conversion to an alternative of a choice is followed by a widening cast to the choice, which the
+                // reference translator scores as a cast on top of the conversion.
+                (CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType, _, _) when ImplicitConversionAlternative(from, to) is not null =>
+                    (int)CoercionCost.Cast + (int)cost,
                 _ => (int)cost,
             };
+
+        /// <summary>
+        /// The alternative of the choice <paramref name="to"/> that a value of <paramref name="from"/>, which is not a
+        /// choice, converts to implicitly, <c>Date</c> to <c>DateTime</c> or <c>Interval&lt;Date&gt;</c> to
+        /// <c>Interval&lt;DateTime&gt;</c>: the first one that it converts to, as the reference translator converts a
+        /// value to a choice. It is <see langword="null"/> when <paramref name="to"/> is not a choice or
+        /// <paramref name="from"/> is, or when no alternative has such a conversion.
+        /// </summary>
+        private TypeSpecifier? ImplicitConversionAlternative(TypeSpecifier from, TypeSpecifier to) =>
+            from is not ChoiceTypeSpecifier && to is ChoiceTypeSpecifier choice
+                ? ElmFactory.FlattenChoice(choice).FirstOrDefault(alternative =>
+                    GetCoercionCost(from, alternative) is CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType)
+                : null;
 
         // The score of the conversion an element or point needs; nothing when it needs none.
         private int NestedScore(TypeSpecifier from, TypeSpecifier to) =>
