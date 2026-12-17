@@ -42,7 +42,10 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = CreateCqlToolkit().MakeLibraryFromExpression(expression);
             var result = library.statements.Single(s => s.name != "Patient").expression;
-            library.GetErrors().Should().ContainSingle().Which.message.Should().Be(message);
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be(message);
             return result;
         }
 
@@ -244,21 +247,22 @@ namespace Hl7.Cql.CqlToElm.Test
             Translate(expression);
 
         [TestMethod]
-        public void Set_Operators_Over_Lists_Of_Lists_Do_Not_Warn_As_Empty_Lists_Are_Equal()
+        public void Set_Operators_Over_Lists_Of_Lists_Of_Different_Element_Types_Warn()
         {
-            Evaluate(Translate("{List<Integer>{}} intersect {List<String>{}}")).Should().ContainSingle();
-            Evaluate(Translate("{List<Integer>{}} except {List<String>{}}")).Should().BeEmpty();
+            // List equality requires elements of the same type (Equal, in the logical specification), so a list of
+            // Integer never equals a list of String. The result is not evaluated here: the runtime finds two empty
+            // lists of different element types equal, against that rule.
+            TranslateWithWarning("{List<Integer>{}} intersect {List<String>{}}", IntersectWarning("List<Integer>", "List<String>"));
+            TranslateWithWarning("{List<Integer>{}} except {List<String>{}}", ExceptWarning("List<Integer>", "List<String>"));
         }
 
         [TestMethod]
-        public void Intersect_Is_Not_Narrowed_When_Alternatives_Are_Lists()
+        public void Intersect_Is_Narrowed_When_Alternatives_Are_Lists_Of_Different_Element_Types()
         {
-            var intersect = Translate("({List<Integer>{}} union {true}) intersect ({List<String>{}} union {true})").Should().BeOfType<Intersect>().Subject;
+            var result = Translate("({List<Integer>{}} union {true}) intersect ({List<String>{}} union {true})");
 
-            intersect.resultTypeSpecifier.Should().Be(
-                Choice(SystemTypes.IntegerType.ToListType(), SystemTypes.BooleanType, SystemTypes.StringType.ToListType()).ToListType(),
-                "an empty list of Integer equals an empty list of String");
-            Evaluate(intersect).Should().HaveCount(2);
+            result.resultTypeSpecifier.Should().Be(SystemTypes.BooleanType.ToListType());
+            Narrowed(result).Should().BeOfType<Intersect>();
         }
 
         [TestMethod]

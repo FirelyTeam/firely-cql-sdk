@@ -443,8 +443,8 @@ namespace Hl7.Cql.CqlToElm
         /// <paramref name="right"/>: the alternatives both have, as one type; or <see langword="null"/> when the result
         /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
         /// alternative of one may hold a value equal to one of a different alternative of the other: one is a subtype of
-        /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, both are written as the
-        /// same type, such as two profiles of one FHIR resource, or both are lists, since an empty list equals any other.
+        /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
+        /// same type, such as two profiles of one FHIR resource.
         /// </summary>
         /// <param name="left">The element type of the left operand.</param>
         /// <param name="right">The element type of the right operand.</param>
@@ -474,9 +474,6 @@ namespace Hl7.Cql.CqlToElm
                 if (l == r)
                     return false;
                 if (IsSubtype(l, r) || IsSubtype(r, l) || IsImplicitlyConvertible(l, r) || IsImplicitlyConvertible(r, l))
-                    return true;
-                // Two lists without elements, or with only null elements, are equal whatever their element types.
-                if (l is ListTypeSpecifier && r is ListTypeSpecifier)
                     return true;
                 mapper ??= new TargetTypeMapper(ModelProvider);
                 return mapper.MapCopy(l) == mapper.MapCopy(r);
