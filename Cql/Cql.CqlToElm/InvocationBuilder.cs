@@ -331,11 +331,13 @@ namespace Hl7.Cql.CqlToElm
 
             // Whether the inference binds a parameter to a choice that another argument is converted to. A value
             // converts to a choice operand through one of its alternatives, but a parameter is not bound to a choice
-            // for that: = between a Choice<Quantity, DateTime> and a Date compares DateTimes, as before, and does not
-            // convert the Date to the choice.
-            static bool convertsToBoundChoice(IDictionary<string, TypeSpecifier> inferences, CoercionResult<Expression>[] replaced) =>
-                inferences.Values.Any(type => type is ChoiceTypeSpecifier)
-                && replaced.Any(operand => operand.Cost is CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType);
+            // for that: = between a Choice<Quantity, DateTime> and a Date compares DateTimes and does not convert the
+            // Date to the choice. Arguments of operands that do not mention such a parameter do not count.
+            bool convertsToBoundChoice(IDictionary<string, TypeSpecifier> inferences, CoercionResult<Expression>[] replaced) =>
+                replaced.Index().Any(operand =>
+                    operand.Item.Cost is CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType
+                    && GenericParameterNames(operandTypes[operand.Index])
+                        .Any(name => inferences.TryGetValue(name, out var type) && type is ChoiceTypeSpecifier));
         }
 
         /// <summary>

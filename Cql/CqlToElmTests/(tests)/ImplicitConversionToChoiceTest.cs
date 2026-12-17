@@ -130,13 +130,15 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("=", null)]
-        [DataRow("!=", null)]
-        public void A_Generic_Operator_Does_Not_Bind_Its_Parameter_To_The_Choice_The_Other_Argument_Converts_To(string @operator, bool? expected)
+        [DataRow("true", "=", null)]
+        [DataRow("true", "!=", null)]
+        [DataRow("false", "=", true)]
+        [DataRow("false", "!=", false)]
+        public void A_Generic_Operator_Does_Not_Bind_Its_Parameter_To_The_Choice_The_Other_Argument_Converts_To(string condition, string @operator, bool? expected)
         {
             // = between a Choice<Quantity, DateTime> and a Date compares DateTimes: the choice is cast to DateTime and
             // the Date converted, so a Quantity value gives null.
-            var library = Translate($"define X: (if true then 5 'mm' else @2020-01-01T) {@operator} @2020-01-01");
+            var library = Translate($"define X: (if {condition} then 5 'mm' else @2020-01-01T) {@operator} @2020-01-01");
             var comparison = Statement(library, "X");
             var equal = comparison.Should().BeAssignableTo<BinaryExpression>().Subject;
 
@@ -144,6 +146,23 @@ namespace Hl7.Cql.CqlToElm.Test
             equal.operand[0].Should().BeOfType<As>().Which.asTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
             equal.operand[1].Should().BeOfType<ToDateTime>();
             Run<bool?>(comparison, library).Should().Be(expected);
+        }
+
+        [TestMethod]
+        public void A_Generic_Operand_Is_Bound_To_A_Choice_When_Only_Another_Operand_Converts()
+        {
+            // Message(T, Boolean, ...) binds T to the choice; the conversion of the FHIR.boolean to Boolean is for an
+            // operand that does not mention T.
+            var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
+                library ImplicitConversionToChoice version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                define function F(d Choice<FHIR.boolean, FHIR.dateTime>, a FHIR.boolean): Message(d, a, 'c', 'Message', 'x')
+                """);
+            var message = library.statements.OfType<FunctionDef>().Single().expression.Should().BeOfType<Message>().Subject;
+
+            message.GetErrors().Should().BeEmpty();
+            message.resultTypeSpecifier.Should().BeOfType<ChoiceTypeSpecifier>();
         }
 
         [TestMethod]

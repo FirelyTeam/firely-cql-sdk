@@ -12,7 +12,7 @@
   converted with `ToDateTime`, and an `Interval<Date>` passed to `QICoreCommon.toInterval` to an `Interval<DateTime>`,
   as the reference translator converts them. Before, such calls failed with `Could not resolve call to operator`. As in
   the reference translator, such a conversion costs a cast more than the conversion alone, so an overload whose operand
-  is the alternative itself, or a type the argument converts to as cheaply, still takes precedence; and it costs less
+  is the alternative itself, or another type the argument converts to implicitly, still takes precedence; and it costs less
   than promoting the argument to a list, so of `F(Choice<Decimal, String>)` and `F(List<Integer>)`, `F(5)` now calls
   the first, where it called the second before. A generic operator such as `=` does not bind its type parameter to a
   choice for such a conversion: `=` between a `Choice<Quantity, DateTime>` and a `Date` still compares `DateTime`
