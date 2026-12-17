@@ -47,7 +47,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
         {
             // ('starts' | 'ends' | 'occurs')? 'properly'? 'within' quantity 'of' ('start' | 'end')?
-            var quantity = ParseQuantity(context.quantity());
+            var quantity = ParseQuantity(context.quantity(), unitRequired: true);
             var properly = false;
             foreach (var child in context.children)
             {
@@ -389,7 +389,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
 
             // Otherwise, deal with a quantity offset, so something like "a is 7 days before/after b".
-            var quantity = ParseQuantity(context.quantityOffset().quantity());
+            var quantity = ParseQuantity(context.quantityOffset().quantity(), unitRequired: true);
 
             // Adjust left/right for interval types - left and right are points from here on.
             if (left.resultTypeSpecifier is IntervalTypeSpecifier)

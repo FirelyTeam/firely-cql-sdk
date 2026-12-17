@@ -2086,21 +2086,21 @@ namespace Hl7.Cql.CqlToElm.Test
             "{0}",                                                     // a quantity literal
             "{0} : 1 'mg'",                                            // the numerator of a ratio
             "1 'mg' : {0}",                                            // the denominator of a ratio
-            "@2020-01-01 within {0} of @2020-01-02",                   // a within phrase
-            "@2020-01-01 {0} before @2020-01-02",                      // a quantity offset
-            "@2020-01-01 {0} or more after @2020-01-02",               // a quantity offset with a relative qualifier
-            "@2020-01-01 less than {0} before @2020-01-02",            // a quantity offset with an exclusive qualifier
+            "@2020-01-01T00:00 within {0} of @2020-01-02T00:00",       // a within phrase
+            "@2020-01-01T00:00 {0} before @2020-01-02T00:00",          // a quantity offset
+            "@2020-01-01T00:00 {0} or more after @2020-01-02T00:00",   // a quantity offset with a relative qualifier
+            "@2020-01-01T00:00 less than {0} before @2020-01-02T00:00", // a quantity offset with an exclusive qualifier
             "({{ 1 'mg' }}) X aggregate A starting {0}: A",            // the starting value of an aggregate
         ];
 
         private static IEnumerable<object[]> QuantityPathsAndTexts() =>
             from path in QuantityPaths
-            from quantity in new (string Text, decimal Value, string Unit)[] { ("3 days", 3m, "days"), ("3 'd'", 3m, "d"), ("1.5 'mg'", 1.5m, "mg") }
+            from quantity in new (string Text, decimal Value, string Unit)[] { ("3 days", 3m, "days"), ("3 'd'", 3m, "d"), ("1.5 'h'", 1.5m, "h") }
             select new object[] { path, quantity.Text, quantity.Value, quantity.Unit };
 
         private static IEnumerable<object[]> OverflowOnEveryPath() =>
             from path in QuantityPaths
-            select new object[] { string.Format(CultureInfo.InvariantCulture, path, "123456789012345678901234567890 'mg'") };
+            select new object[] { string.Format(CultureInfo.InvariantCulture, path, "123456789012345678901234567890 'h'") };
 
         private const string QuantityDefinitionPrefix = "define private Quantity_Expression: ";
 
@@ -2159,13 +2159,29 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("@2020-01-01 within 3 of @2020-01-02")]
         [DataRow("@2020-01-01 3 before @2020-01-02")]
         [DataRow("@2020-01-01 3 or more after @2020-01-02")]
-        [DataRow("5 within 3 of 4")]   // numbers, for which a unit of '1' is the meaningful one
-        public void A_Timing_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression)
+        [DataRow("@2020-01-01 less than 3 before @2020-01-02")]
+        public void A_Timing_Quantity_Without_A_Unit_Is_A_Located_Error(string expression)
         {
-            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'. The
-            // reference translator reports an error instead, from a failed cast rather than a check of its own.
-            var (quantity, _) = TranslateAndFindQuantity(expression, "3");
-            quantity.value.Should().Be(3m);
+            // A quantity without a unit has the default unit '1' (CQL 1.5.3, Appendix B, Types, "Quantity"), which a
+            // date or time cannot be offset by, so it is reported rather than left to fail at run time.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityPaths version '1.0.0'
+
+                {QuantityDefinitionPrefix}{expression}
+                """, "The quantity 3 in a timing phrase needs a unit, such as 3 days.");
+
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            var column = (QuantityDefinitionPrefix + expression).IndexOf(" 3 ", StringComparison.Ordinal) + 2;
+            (error.startLine, error.startChar, error.endChar).Should().Be((3, column, column));
+        }
+
+        [DataTestMethod]
+        [DataRow("1:128", "1")]   // the numerator of a ratio
+        [DataRow("1 'mg':128", "128")] // the denominator of a ratio
+        public void A_Ratio_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression, string quantityText)
+        {
+            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'.
+            var (quantity, _) = TranslateAndFindQuantity(expression, quantityText);
             quantity.unit.Should().Be("1");
         }
 
