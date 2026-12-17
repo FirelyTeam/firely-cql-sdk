@@ -159,10 +159,10 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         private Expression Failed(Expression expression, SignatureMatchResult result, Expression[] arguments)
         {
-            // Building the node may already have reported the same error, for a precision argument that names no precision.
-            var error = result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments);
-            if (expression.annotation?.OfType<CqlToElmError>().Any(e => e.message == error) != true)
-                expression.AddError(error);
+            // Building the node may already have reported that the call does not resolve, for a precision argument that
+            // names no precision; the call gets one error.
+            if (expression.annotation?.OfType<CqlToElmError>().Any() != true)
+                expression.AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments));
             return expression.WithResultType(SystemTypes.AnyType);
         }
 

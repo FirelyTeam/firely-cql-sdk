@@ -103,15 +103,25 @@ public class CallArityTest
     {
         Translate("define ref: Overlaps(Interval[1, 2], Interval[1, 2], 3)",
             "Could not resolve call to operator Overlaps with signature (Interval<Integer>, Interval<Integer>, Integer).");
+        Translate("define ref: Overlaps(null, Interval[1, 2], 3)",
+            "Could not resolve call to operator Overlaps with signature (*).");
+    }
+
+    [DataTestMethod]
+    [DataRow("Length")]
+    [DataRow("H")]
+    public void A_Property_Of_This_Named_Like_A_Function_Resolves_To_The_Property(string name)
+    {
+        var expression = Translate($"define ref: ({{ Tuple {{ {name}: 2 }}, Tuple {{ {name}: 1 }} }}) X sort by {name}");
+
+        expression.Should().BeOfType<Query>().Which.sort.by.Single()
+            .Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<Property>().Which.path.Should().Be(name);
     }
 
     [TestMethod]
-    public void A_Property_Of_This_Named_Like_A_Function_Resolves_To_The_Property()
+    public void A_Function_Name_That_Is_No_Property_Of_This_Is_Not_Resolved()
     {
-        var expression = Translate("define ref: ({ Tuple { Length: 2 }, Tuple { Length: 1 } }) X sort by Length");
-
-        expression.Should().BeOfType<Query>().Which.sort.by.Single()
-            .Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<Property>().Which.path.Should().Be("Length");
+        Translate("define ref: ({ 1, 2 }) X sort by H", "Could not resolve identifier H in the current library.");
     }
 
     [TestMethod]
