@@ -37,11 +37,14 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Sets the signature of every conversion call in <paramref name="root"/> that resolves to exactly one overload
         /// in the library it names. A call whose overload cannot be determined keeps no signature. A call to a library
-        /// that is not included gets an error, positioned at the expression it converts, as the ELM would otherwise
-        /// reference a library it has no include for.
+        /// that is not included is an error, positioned at the expression it converts, and no longer names the library,
+        /// so that the ELM references no library it has no include for. An expression converted to several types, such
+        /// as each alternative of a choice, is reported once per library.
         /// </summary>
         public static void Fill(Element root, ISymbolScope scope, CoercionProvider coercionProvider, MessageProvider messaging)
         {
+            // The libraries not included, by the position of the expression converted, already reported.
+            var reported = new HashSet<(string Library, string? Locator)>();
             var walker = new ElmTreeWalker(node =>
             {
                 if (node is not FunctionRef { libraryName: { } libraryName } call || !Conversions.TryGetValue(call, out _))
@@ -50,16 +53,19 @@ namespace Hl7.Cql.CqlToElm
                 if (!scope.TryGetLibraryNameFromLocalAlias(libraryName, out _))
                 {
                     var converted = call.operand is [var operand] ? operand : null;
-                    var message = messaging.ConversionLibraryNotIncluded(converted?.resultTypeSpecifier, call.resultTypeSpecifier, libraryName, call.name);
-                    var error = new CqlToElmError
+                    call.libraryName = null;
+                    if (reported.Add((libraryName, converted?.locator)))
                     {
-                        message = message,
-                        errorSeverity = ErrorSeverity.error,
-                        errorSeveritySpecified = true,
-                        errorType = ErrorType.semantic,
-                    };
-                    error.TrySetPosition(converted?.locator);
-                    call.AddError(error);
+                        var error = new CqlToElmError
+                        {
+                            message = messaging.ConversionLibraryNotIncluded(converted?.resultTypeSpecifier, call.resultTypeSpecifier, libraryName, call.name),
+                            errorSeverity = ErrorSeverity.error,
+                            errorSeveritySpecified = true,
+                            errorType = ErrorType.semantic,
+                        };
+                        error.TrySetPosition(converted?.locator);
+                        call.AddError(error);
+                    }
                 }
                 else if (call is { signature: null, operand: [{ resultTypeSpecifier: { } argumentType }] }
                     && scope.TryResolveSymbol(libraryName, call.name, out var definition)

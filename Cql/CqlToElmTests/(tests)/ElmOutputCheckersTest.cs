@@ -36,6 +36,19 @@ public class ElmOutputCheckersTest : Base
     }
 
     [TestMethod]
+    public void Emitted_Elm_That_Calls_An_Included_Library_Passes()
+    {
+        var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
+            library Calls version '1.0.0'
+            using FHIR version '4.0.1'
+            include FHIRHelpers version '4.0.1' called FH
+            define function F(d FHIR.date): FH.ToDate(d)
+            """);
+
+        Checkers.Value.Check(library.SerializeToJson(writeIndented: false)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void An_Element_The_Schema_Does_Not_Allow_Is_Reported()
     {
         var xml = SerializeToXml(ValidLibrary()).Replace("<statements>", "<statements><unknown />", StringComparison.Ordinal);
