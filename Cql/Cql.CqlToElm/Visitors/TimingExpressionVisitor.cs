@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Antlr4.Runtime;
 using Antlr4.Runtime.Tree;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Grammar;
@@ -45,71 +46,58 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
         {
-            var kw0 = context.GetChild(0).GetText();
-            var kw1 = context.GetChild(1).GetText();
-
-            var properly = kw0 == "properly" || kw1 == "properly";
-            var lhsPointType = PointType(lhs.resultTypeSpecifier);
-
-            lhs = kw0 switch
-            {
-                "starts" => InvocationBuilder.Invoke(SystemLibrary.Start, lhs),
-                "ends"   => InvocationBuilder.Invoke(SystemLibrary.End, lhs),
-                // 'occurs' is optional and ignored: "X occurs within Q of Y" means "X within Q of Y".
-                _        => lhs
-            };
+            // ('starts' | 'ends' | 'occurs')? 'properly'? 'within' quantity 'of' ('start' | 'end')?
             var quantity = ParseQuantity(context.quantity());
-
-            var kwLast = context.children[^1].GetText();
+            var properly = false;
+            foreach (var child in context.children)
+            {
+                if (child is not ITerminalNode keyword)
+                    continue;
+                switch (keyword.GetText())
+                {
+                    case "starts":
+                        lhs = InvocationBuilder.Invoke(SystemLibrary.Start, lhs);
+                        break;
+                    case "ends":
+                        lhs = InvocationBuilder.Invoke(SystemLibrary.End, lhs);
+                        break;
+                    // 'start of'/'end of' takes the point of the right operand, so a right operand without a start
+                    // or end, such as a point, is reported by the invocation builder. TODO(#2164): a model type that
+                    // converts to an interval, such as a FHIR Period, is still taken as it is, so the keyword is ignored.
+                    case var point and ("start" or "end") when rhs.resultTypeSpecifier is IntervalTypeSpecifier || !ConvertsToInterval(rhs.resultTypeSpecifier):
+                        rhs = InvocationBuilder.Invoke(point == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
+                                               .WithLocator(keyword.Locator()!);
+                        if (HasOwnError(rhs))
+                        {
+                            // The quantity is not in the tree returned, so its own errors are carried by the In.
+                            var unresolved = UnresolvedIn(context, lhs, rhs);
+                            foreach (var error in quantity.GetErrors())
+                                unresolved.AddError(error);
+                            return unresolved;
+                        }
+                        break;
+                    case "properly":
+                        properly = true;
+                        break;
+                    case "occurs":
+                        // 'occurs' is optional and ignored: "X occurs within Q of Y" means "X within Q of Y".
+                        break;
+                }
+            }
 
             var rhsClosed = properly ? ElmFactory.Literal(false) : ElmFactory.Literal(true);
 
             // A closed interval around a null point has null, inclusive boundaries, which membership
-            // treats as unbounded, so the spec requires "and B is not null" for a point B. An open
-            // boundary that is null is unknown, so the 'properly' form needs no guard.
+            // treats as unbounded, so the spec requires "and B is not null" for a point B, including the
+            // start or end of an interval. An open boundary that is null is unknown, so the 'properly'
+            // form needs no guard.
             Expression? notNullGuard = null;
+            Expression low, high;
 
             if (rhs.resultTypeSpecifier is IntervalTypeSpecifier)
             {
-                if (kwLast == "start" || kwLast == "end")
-                {
-                    var intervalArgs = kwLast switch
-                    {
-                        "start" => new[]
-                        {
-                        InvocationBuilder.Invoke(SystemLibrary.Subtract,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.Start, rhs), quantity]),
-                        InvocationBuilder.Invoke(SystemLibrary.Add,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.Start, rhs), quantity]),
-                        rhsClosed,
-                        rhsClosed,
-                    },
-                        "end" => new[]
-                        {
-                        InvocationBuilder.Invoke(SystemLibrary.Subtract,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.End, rhs), quantity]),
-                        InvocationBuilder.Invoke(SystemLibrary.Add,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.End, rhs), quantity]),
-                        rhsClosed,
-                        rhsClosed,
-                    },
-                        _ => null // impossible
-                    };
-                    rhs = InvocationBuilder.Invoke(SystemLibrary.Interval, intervalArgs!);
-                }
-                else
-                {
-                    var intervalArgs = new[]
-                    {
-                        InvocationBuilder.Invoke(SystemLibrary.Subtract,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.Start, rhs), quantity]),
-                        InvocationBuilder.Invoke(SystemLibrary.Add,
-                                                 [InvocationBuilder.Invoke(SystemLibrary.End, rhs), quantity]),
-                        rhsClosed,
-                        rhsClosed,
-                };
-                    rhs = InvocationBuilder.Invoke(SystemLibrary.Interval, intervalArgs!);
-                }
+                low = InvocationBuilder.Invoke(SystemLibrary.Start, rhs);
+                high = InvocationBuilder.Invoke(SystemLibrary.End, rhs);
             }
             else
             {
@@ -122,16 +110,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                                     .WithId()
                                                     .WithLocator(context.Locator());
                 }
-
-                var intervalArgs = new[]
-                {
-                    InvocationBuilder.Invoke(SystemLibrary.Subtract, [rhs, quantity]),
-                    InvocationBuilder.Invoke(SystemLibrary.Add, [rhs, quantity]),
-                    rhsClosed,
-                    rhsClosed,
-                };
-                rhs = InvocationBuilder.Invoke(SystemLibrary.Interval, intervalArgs!);
+                low = high = rhs;
             }
+
+            rhs = InvocationBuilder.Invoke(SystemLibrary.Interval,
+                                           InvocationBuilder.Invoke(SystemLibrary.Subtract, [low, quantity]),
+                                           InvocationBuilder.Invoke(SystemLibrary.Add, [high, quantity]),
+                                           rhsClosed,
+                                           rhsClosed);
 
             var @in = (In)InvocationBuilder.Invoke(SystemLibrary.In, lhs, rhs);
             @in = @in
@@ -156,12 +142,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // (FHIRHelpers.ToInterval), is converted first, as the reference translator does.
                 lhs = InvocationBuilder.Invoke(firstToken == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
                                        .WithLocator(context.GetChild(0).Locator()!);
-                // Only the errors of the Start or End node itself, not those already in its operand (GetErrors walks the subtree).
-                if (lhs.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true)
-                    return new In { operand = [lhs, rhs] }
-                        .WithLocator(context.Locator())
-                        .WithId()
-                        .WithResultType(SystemTypes.BooleanType);
+                if (HasOwnError(lhs))
+                    return UnresolvedIn(context, lhs, rhs);
             }
             else if (firstToken == "properly")
                 properly = true;
@@ -219,6 +201,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithId()
                 .WithLocator(context.Locator());
         }
+        /// <summary>
+        /// Whether <paramref name="expression"/> itself carries an error, not counting the errors already in its
+        /// operands (<c>GetErrors</c> walks the subtree).
+        /// </summary>
+        private static bool HasOwnError(Expression expression) =>
+            expression.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true;
+
+        /// <summary>
+        /// The <c>In</c> a timing phrase stands for when one of its operands could not be resolved, so the
+        /// error is reported once, on that operand, rather than again by overload resolution.
+        /// </summary>
+        private static Expression UnresolvedIn(ParserRuleContext context, Expression lhs, Expression rhs) =>
+            new In { operand = [lhs, rhs] }
+                .WithLocator(context.Locator())
+                .WithId()
+                .WithResultType(SystemTypes.BooleanType);
+
         private Expression[] CreateArgArray(
             Expression left,
             Expression right,
