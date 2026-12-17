@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Grammar;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Model;
@@ -518,7 +519,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
             Expression initializeFunctionRef(FunctionDef funcDef, string? libraryName, Expression[] arguments, bool fluent)
             {
-                var funcRef = InvocationBuilder.Invoke(funcDef, libraryName, arguments);
+                var funcRef = InvocationBuilder.Invoke(funcDef, libraryName, withPatientBirthDate(funcDef, arguments));
                 if (funcRef is FunctionRef fr)
                     fr.libraryName = libraryName;
                 if (callError(funcDef, funcDef.fluent, libraryName, arguments, fluent) is { } error)
@@ -532,7 +533,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var result = InvocationBuilder.MatchSignature(function, arguments);
                 if (result.Compatible)
                 {
-                    var expression = InvocationBuilder.Invoke(result.Function, libraryName, arguments);
+                    var expression = InvocationBuilder.Invoke(result.Function, libraryName, withPatientBirthDate(result.Function, arguments));
                     if (callError(result.Function, result.Function.Fluent, libraryName, arguments, fluent) is { } error)
                         expression.AddError(error);
                     return expression.WithLocator(locator);
@@ -595,9 +596,49 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
         }
 
+        // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the
+        // arguments of the call.
+        private Expression[] withPatientBirthDate(IHasSignature function, Expression[] arguments) =>
+            function is SystemFunction { ReadsPatientBirthDate: true } ? [patientBirthDate(), .. arguments] : arguments;
 
+        /// <summary>
+        /// The birth date of the patient, as the <c>AgeIn…</c> operators read it: the element that the model of the type
+        /// of <c>Patient</c> declares for it, the <c>birthDateElement</c> of its <c>Patient</c> context info or else its
+        /// <c>patientBirthDatePropertyName</c>, read from <c>Patient</c> as one property with the element's path, as
+        /// the reference translator writes it. Its type is the type the model gives the element, so it is converted only
+        /// where that type needs it. Without a <c>Patient</c> definition, or a birth date element, the result is a null
+        /// date that carries the error. <c>Patient</c> is resolved as any identifier is, so an operand, alias or let of
+        /// that name is read instead of the <c>Patient</c> definition, as the reference translator does.
+        /// </summary>
+        private Expression patientBirthDate()
+        {
+            const string patient = "Patient";
+            if (!LibraryBuilder.CurrentScope.TryResolveSymbol(patient, out _))
+                return ElmFactory.Null(SystemTypes.DateType).AddError(MessagingProvider.CouldNotResolveInCurrent(patient));
 
+            var source = LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, patient);
+            ModelInfo? model = null;
+            if (source.resultTypeSpecifier is Elm.NamedTypeSpecifier patientType)
+            {
+                var (uri, _) = patientType;
+                ModelProvider.TryGetModelFromUri(uri, out model);
+            }
+            var element = model?.FindContextInfo(patient)?.birthDateElement ?? model?.patientBirthDatePropertyName;
+            if (element is null)
+                return ElmFactory.Null(SystemTypes.DateType)
+                    .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(source.resultTypeSpecifier));
 
+            // The path is resolved one element at a time for its type; the errors of each step are those of the path.
+            var birthDate = makeProp(source, element);
+            Expression step = source;
+            foreach (var member in element.Split('.'))
+            {
+                step = navigateIntoType(step, member);
+                foreach (var error in navigationErrors(step))
+                    birthDate.AddError(error);
+            }
+            return birthDate.WithResultType(step.resultTypeSpecifier);
+        }
 
         // paramList : expression(',' expression)*
         public Expression[] ParseParamList(cqlParser.ParamListContext? context) => context?.expression().Select(Visit).ToArray()

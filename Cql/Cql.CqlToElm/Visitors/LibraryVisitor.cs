@@ -632,7 +632,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // The class a model declares for the context of this name in its contextInfo, such as PatientProfile for
                 // the Patient context of US Core.
                 ModelType? contextType(UsingDefSymbol usingDef, string name) =>
-                    usingDef.Model.contextInfo?.FirstOrDefault(ci => ci.name == name)?.contextType is { name: { } typeName }
+                    usingDef.Model.FindContextInfo(name)?.contextType is { name: { } typeName }
                         ? TypeSpecifierVisitor.GetModelType(usingDef, typeName)
                         : null;
             }

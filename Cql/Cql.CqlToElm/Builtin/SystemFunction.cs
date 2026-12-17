@@ -32,6 +32,13 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public Func<InvocationBuilder, Expression[], Expression>? Invoker { get; set; }
 
         /// <summary>
+        /// Whether the function reads the birth date of the patient, as the <c>AgeIn…</c> operators do. The birth date
+        /// is resolved where the function is called, and the <see cref="Invoker"/> gets it as its first argument, before
+        /// the arguments of the call.
+        /// </summary>
+        public bool ReadsPatientBirthDate { get; set; }
+
+        /// <summary>
         /// Return a string like "first", "second", "third", etc. for the given position of the argument.
         /// </summary>
         internal static string GetArgumentName(int position) => position switch
@@ -126,6 +133,17 @@ namespace Hl7.Cql.CqlToElm.Builtin
         {
             Invoker = invoker;
             return this;
+        }
+
+        /// <summary>
+        /// Invokes the function with <paramref name="invoker"/>, which gets the birth date of the patient as its first
+        /// argument (see <see cref="SystemFunction.ReadsPatientBirthDate"/>), as <c>AgeInYears()</c> is
+        /// <c>CalculateAgeInYears</c> of the birth date.
+        /// </summary>
+        public SystemFunction<T> InvokeWithPatientBirthDate(Func<InvocationBuilder, Expression[], Expression> invoker)
+        {
+            ReadsPatientBirthDate = true;
+            return InvokeWith(invoker);
         }
 
         public override TElement Validate<TElement>(TElement element)
