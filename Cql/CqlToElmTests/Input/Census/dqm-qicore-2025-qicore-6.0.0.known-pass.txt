@@ -2,6 +2,7 @@
 # with models QICore600, USCore610.
 # Checked by TranslatorCensusTest: a listed library that no longer translates cleanly fails the test.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+AHAOverall-4.1.000
 AdultOutpatientEncounters-4.19.000
 AdvancedIllnessandFrailty-1.27.000
 AlaraCommonFunctions-1.10.000
@@ -13,8 +14,10 @@ CMS104FHIRSTKDCAntithrombotic-1.0.000
 CMS1056FHIRCTClinical-1.0.000
 CMS1074FHIRCTIQR-1.0.000
 CMS108FHIRVTEProphylaxis-1.0.000
+CMS1154ScreeningPrediabetesFHIR-1.0.000
 CMS1157FHIRHIVRetention-1.0.000
 CMS1173FHIRDiagnosticDelayVTE-1.0.000
+CMS117FHIRChildImmunStatus-1.0.000
 CMS1188FHIRHIVSTITesting-1.0.000
 CMS1206FHIRCTOQR-1.0.000
 CMS1218FHIRHHRF-1.0.000
@@ -28,12 +31,15 @@ CMS129FHIRProstCaBoneScanUse-1.0.000
 CMS130FHIRColorectalCancerScrn-1.0.000
 CMS131FHIRDiabetesEyeExam-1.0.000
 CMS133FHIRCataracts2040BCVA90Days-1.0.000
+CMS135FHIRACEIorARBorARNIforHF-1.0.000
 CMS136FHIRChildADHDMedFollowUp-1.0.000
 CMS137FHIRSUDTxInitEngagement-1.0.000
 CMS138FHIRTobaccoScrnCessation-1.0.000
 CMS139FHIRFallRiskScreening-1.0.000
 CMS142FHIRCommWithDrManagingDiab-1.0.000
 CMS143FHIRPOAGOpticNerveEval-1.0.000
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000
 CMS146FHIRApproTestPharyngitis-1.0.000
 CMS149FHIRDementiaCognitiveAssess-1.0.000
 CMS153FHIRChlamydiaScreening-1.0.000
@@ -45,6 +51,8 @@ CMS159FHIRDepRemissionat12Months-1.0.000
 CMS165FHIRControllingHighBP-1.0.000
 CMS177FHIRChildMDDSuicideAssmt-1.0.000
 CMS190FHIRVTEProphylaxisICU-1.0.000
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000
 CMS314FHIRHIVViralSuppression-1.0.000
 CMS347FHIRStatinPreventionTxCVD-1.0.000
 CMS349FHIRHIVScreening-1.1.000
@@ -68,6 +76,7 @@ CMS871FHIRHHHyper-1.0.000
 CMS90FHIRFSAforHeartFailure-1.0.000
 CMS951FHIRKidneyHealthEval-1.0.000
 CMS986FHIRMalnutritionScore-1.0.000
+CMS996FHIRAptTxforSTEMI-2.0.000
 CMSFHIR529HybridHospitalWideReadmission-0.5.001
 CMSFHIR844HybridHospitalWideMortality-0.5.001
 CQMCommon-4.1.000
