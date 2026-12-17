@@ -107,38 +107,38 @@ namespace Hl7.Cql.CqlToElm.Builtin
             .Combine(binary<Concatenate>(StringType, StringType, StringType, "Add"));
 
         public static SystemFunction<Elm.CalculateAge> AgeInYears = nullary<Elm.CalculateAge>(IntegerType, "AgeInYears")
-            .InvokeWith(Invokers.AgeInYears);
+            .InvokeWithPatientBirthDate(Invokers.AgeInYears);
         public static SystemFunction<Elm.CalculateAge> AgeInMonths = nullary<Elm.CalculateAge>(IntegerType, "AgeInMonths")
-            .InvokeWith(Invokers.AgeInMonths);
+            .InvokeWithPatientBirthDate(Invokers.AgeInMonths);
         public static SystemFunction<Elm.CalculateAge> AgeInWeeks = nullary<Elm.CalculateAge>(IntegerType, "AgeInWeeks")
-            .InvokeWith(Invokers.AgeInWeeks);
+            .InvokeWithPatientBirthDate(Invokers.AgeInWeeks);
         public static SystemFunction<Elm.CalculateAge> AgeInDays = nullary<Elm.CalculateAge>(IntegerType, "AgeInDays")
-            .InvokeWith(Invokers.AgeInDays);
+            .InvokeWithPatientBirthDate(Invokers.AgeInDays);
         public static SystemFunction<Elm.CalculateAge> AgeInHours = nullary<Elm.CalculateAge>(IntegerType, "AgeInHours")
-            .InvokeWith(Invokers.AgeInHours);
+            .InvokeWithPatientBirthDate(Invokers.AgeInHours);
         public static SystemFunction<Elm.CalculateAge> AgeInMinutes = nullary<Elm.CalculateAge>(IntegerType, "AgeInMinutes")
-            .InvokeWith(Invokers.AgeInMinutes);
+            .InvokeWithPatientBirthDate(Invokers.AgeInMinutes);
         public static SystemFunction<Elm.CalculateAge> AgeInSeconds = nullary<Elm.CalculateAge>(IntegerType, "AgeInSeconds")
-            .InvokeWith(Invokers.AgeInSeconds);
+            .InvokeWithPatientBirthDate(Invokers.AgeInSeconds);
 
         public static OverloadedFunctionDef AgeInYearsAt = unary<Elm.CalculateAgeAt>(T, IntegerType, "AgeInYearsAt")
-            .InvokeWith(Invokers.AgeInYearsAt)
+            .InvokeWithPatientBirthDate(Invokers.AgeInYearsAt)
             .For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef AgeInMonthsAt = unary<Elm.CalculateAgeAt>(T, IntegerType, "AgeInMonthsAt")
-            .InvokeWith(Invokers.AgeInMonthsAt)
+            .InvokeWithPatientBirthDate(Invokers.AgeInMonthsAt)
             .For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef AgeInWeeksAt = unary<Elm.CalculateAgeAt>(T, IntegerType, "AgeInWeeksAt")
-            .InvokeWith(Invokers.AgeInWeeksAt)
+            .InvokeWithPatientBirthDate(Invokers.AgeInWeeksAt)
             .For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef AgeInDaysAt = unary<Elm.CalculateAgeAt>(T, IntegerType, "AgeInDaysAt")
-            .InvokeWith(Invokers.AgeInDaysAt)
+            .InvokeWithPatientBirthDate(Invokers.AgeInDaysAt)
             .For(T, DateType, DateTimeType);
         public static SystemFunction<Elm.CalculateAgeAt> AgeInHoursAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInHoursAt")
-            .InvokeWith(Invokers.AgeInHoursAt);
+            .InvokeWithPatientBirthDate(Invokers.AgeInHoursAt);
         public static SystemFunction<Elm.CalculateAgeAt> AgeInMinutesAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInMinutesAt")
-            .InvokeWith(Invokers.AgeInMinutesAt);
+            .InvokeWithPatientBirthDate(Invokers.AgeInMinutesAt);
         public static SystemFunction<Elm.CalculateAgeAt> AgeInSecondsAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInSecondsAt")
-            .InvokeWith(Invokers.AgeInSecondsAt);
+            .InvokeWithPatientBirthDate(Invokers.AgeInSecondsAt);
 
 
         public static SystemFunction<AllTrue> AllTrue = aggregate<AllTrue>(BooleanType, BooleanType);
@@ -388,66 +388,35 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
     internal static class Invokers
     {
-        private static readonly NamedTypeSpecifier FhirPatientType = new NamedTypeSpecifier
-        {
-            name = new XmlQualifiedName("{http://hl7.org/fhir}Patient"),
-            resultTypeName = new XmlQualifiedName("{http://hl7.org/fhir}Patient")
-        };
-        private static readonly NamedTypeSpecifier FhirDateType = new NamedTypeSpecifier
-        {
-            name = new XmlQualifiedName("{http://hl7.org/fhir}date"),
-            resultTypeName = new XmlQualifiedName("{http://hl7.org/fhir}date")
-        };
-        private static readonly NamedTypeSpecifier FhirDateTimeType = new NamedTypeSpecifier
-        {
-            name = new XmlQualifiedName("{http://hl7.org/fhir}dateTime"),
-            resultTypeName = new XmlQualifiedName("{http://hl7.org/fhir}dateTime")
-        };
-        private static readonly Elm.Property PatientBirthDate = new Elm.Property
-        {
-            path = "birthDate",
-            source = new Elm.ExpressionRef { name = "Patient" }.WithResultType(FhirPatientType)
-        }.WithResultType(FhirDateType);
-        private static readonly Elm.ToDateTime PatientBirthDateTime = new Elm.ToDateTime
-        {
-            operand = PatientBirthDate,
-        }.WithResultType(DateTimeType);
-
-        private static Expression BirthDateExpressionFor(Expression arg) =>
-            arg.resultTypeSpecifier == DateTimeType || arg.resultTypeSpecifier == FhirDateTimeType
-                ? PatientBirthDateTime
-                : PatientBirthDate;
-
+        // The AgeIn… operators are the CalculateAgeIn… operators on the birth date of the patient, which comes first in args.
         public static Expression AgeInYearsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, BirthDateExpressionFor(args[0]), args[0]);
+            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, args);
         public static Expression AgeInMonthsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, BirthDateExpressionFor(args[0]), args[0]);
-        public static Expression AgeInDaysAt(InvocationBuilder builder, Expression[] args) =>
-             builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, BirthDateExpressionFor(args[0]), args[0]);
+            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, args);
         public static Expression AgeInWeeksAt(InvocationBuilder builder, Expression[] args) =>
-             builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, BirthDateExpressionFor(args[0]), args[0]);
+            builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, args);
+        public static Expression AgeInDaysAt(InvocationBuilder builder, Expression[] args) =>
+            builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, args);
         public static Expression AgeInHoursAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInHoursAt, BirthDateExpressionFor(args[0]), args[0]);
+            builder.Invoke(SystemLibrary.CalculateAgeInHoursAt, args);
         public static Expression AgeInMinutesAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMinutesAt, BirthDateExpressionFor(args[0]), args[0]);
+            builder.Invoke(SystemLibrary.CalculateAgeInMinutesAt, args);
         public static Expression AgeInSecondsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInSecondsAt, BirthDateExpressionFor(args[0]), args[0]);
-
+            builder.Invoke(SystemLibrary.CalculateAgeInSecondsAt, args);
         public static Expression AgeInYears(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInYears, PatientBirthDate);
+            builder.Invoke(SystemLibrary.CalculateAgeInYears, args);
         public static Expression AgeInMonths(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMonths, PatientBirthDate);
+            builder.Invoke(SystemLibrary.CalculateAgeInMonths, args);
         public static Expression AgeInWeeks(InvocationBuilder builder, Expression[] args) =>
-              builder.Invoke(SystemLibrary.CalculateAgeInWeeks, PatientBirthDate);
+            builder.Invoke(SystemLibrary.CalculateAgeInWeeks, args);
         public static Expression AgeInDays(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInDays, PatientBirthDate);
+            builder.Invoke(SystemLibrary.CalculateAgeInDays, args);
         public static Expression AgeInHours(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInHours, PatientBirthDateTime);
+            builder.Invoke(SystemLibrary.CalculateAgeInHours, args);
         public static Expression AgeInMinutes(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMinutes, PatientBirthDateTime);
+            builder.Invoke(SystemLibrary.CalculateAgeInMinutes, args);
         public static Expression AgeInSeconds(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInSeconds, PatientBirthDateTime);
-
+            builder.Invoke(SystemLibrary.CalculateAgeInSeconds, args);
 
         /// <summary>
         /// Invokes a ConvertsTo* operator. An argument of a model type is converted to the System value its model
