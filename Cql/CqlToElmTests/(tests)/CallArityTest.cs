@@ -74,13 +74,36 @@ public class CallArityTest
     [DataRow("Combine()", "Combine", "")]
     [DataRow("Message(1)", "Message", "Integer")]
     [DataRow("Flatten()", "Flatten", "")]
-    [DataRow("AgeInHoursAt()", "AgeInHoursAt", "")]
-    [DataRow("AgeInYears(1)", "AgeInYears", "Integer")]
     public void A_System_Function_Called_With_The_Wrong_Number_Of_Arguments_Is_Not_Resolved(string call, string name, string signature)
     {
         var expression = Translate($"define ref: {call}", $"Could not resolve call to operator {name} with signature ({signature}).");
 
         expression.Should().BeOfType<FunctionRef>().Which.name.Should().Be(name);
+        expression.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+    }
+
+    /// <summary>
+    /// An <c>AgeIn…</c> operator is the <c>CalculateAgeIn…</c> operator on the patient's birth date, which reports the
+    /// wrong count.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("AgeInHoursAt()", "CalculateAgeInHoursAt")]
+    [DataRow("AgeInHoursAt(Now(), Now())", "CalculateAgeInHoursAt")]
+    [DataRow("AgeInYears(1)", "CalculateAgeInYears")]
+    public void An_AgeIn_Operator_Called_With_The_Wrong_Number_Of_Arguments_Is_Not_Resolved(string call, string name)
+    {
+        var library = new CqlToolkit(config: CqlToolkitConfig.Default).MakeLibrary($"""
+            library Caller version '1.0.0'
+
+            using FHIR version '4.0.1'
+
+            context Patient
+
+            define ref: {call}
+            """, $"Could not resolve call to operator {name} with signature (*).");
+        library.GetErrors().Where(error => !error.startLineSpecified).Should().BeEmpty();
+
+        var expression = library.statements.Single(d => d.name == "ref").expression;
         expression.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
     }
 

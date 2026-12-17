@@ -99,11 +99,13 @@ namespace Hl7.Cql.CqlToElm
         {
             if (function is SystemFunction systemFunction && systemFunction.Invoker is not null)
             {
-                // An invoker builds the call from the arguments itself. AgeInHoursAt, AgeInMinutesAt and AgeInSecondsAt
-                // list two operands but take one, so the signature's own count cannot be checked here; only a count
-                // that no call can have is reported: none at all for a function that takes some, or more than it takes.
+                // An invoker builds the call from the arguments itself, so the signature's own count cannot be checked
+                // here; only a count that no call can have is reported: none at all for a function that takes some, or
+                // more than it takes. A function that reads the patient's birth date gets it before the arguments of
+                // the call, and the operator it invokes with them reports a wrong count.
                 var operandCount = function.Operands.Count();
-                if (arguments.Length <= operandCount && (arguments.Length > 0 || operandCount == 0))
+                if (systemFunction.ReadsPatientBirthDate
+                    || (arguments.Length <= operandCount && (arguments.Length > 0 || operandCount == 0)))
                     return systemFunction.Invoker(this, arguments);
                 return Failed(ArgumentCountMismatch(function, library, arguments), MatchSignature(function, arguments), arguments);
             }
