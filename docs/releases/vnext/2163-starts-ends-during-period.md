@@ -8,4 +8,4 @@
   `start` / `end` of `includes start` / `includes end`, and for the `starts` / `ends` / `start` / `end` keywords of
   `same … as`. A `Period` on the left of `during` or `included in` an interval is now an interval there too, so
   `H.period during E.period` is `IncludedIn`, not `In` of an interval as a point.
-  ([#860](https://github.com/FirelyTeam/firely-cql-sdk/issues/860))
+  ([#860](https://github.com/FirelyTeam/firely-cql-sdk/issues/860), [#2163](https://github.com/FirelyTeam/firely-cql-sdk/pull/2163))
