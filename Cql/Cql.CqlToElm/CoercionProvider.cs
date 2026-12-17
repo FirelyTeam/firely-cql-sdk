@@ -30,7 +30,6 @@ namespace Hl7.Cql.CqlToElm
         {
             // Checking the cost also determines the kind of conversion, if any, we can do.
             var cost = GetCoercionCost(expression.resultTypeSpecifier, to);
-            var score = GetCoercionScore(expression.resultTypeSpecifier, to, cost);
             // Next we apply the conversion.  
             if (cost != CoercionCost.Incompatible)
             {
@@ -59,7 +58,7 @@ namespace Hl7.Cql.CqlToElm
                         _ => throw new InvalidOperationException($"Unexpected cost: {Enum.GetName(cost)}")
                     }
                 };
-                return coerced with { Score = score };
+                return coerced with { Score = GetCoercionScore(expression.resultTypeSpecifier, to, cost) };
             }
             else
                 return new(expression, cost);
@@ -190,7 +189,8 @@ namespace Hl7.Cql.CqlToElm
                 new ToList { operand = ConvertElement(expression, to.elementType) }.WithResultType(to);
 
             // The element or point of a promotion or demotion is converted when it needs an implicit conversion or a
-            // further promotion or demotion, and otherwise cast, as before.
+            // further promotion or demotion. Otherwise it is cast, as before: a cast element is scored (see NestedScore)
+            // but written as before, so that the ELM of a demotion through a cast does not change.
             bool NeedsConversion(TypeSpecifier from, TypeSpecifier to) =>
                 GetCoercionCost(from, to) is > CoercionCost.Cast and not CoercionCost.Incompatible;
 
@@ -331,8 +331,8 @@ namespace Hl7.Cql.CqlToElm
             {
                 (CoercionCost.ExactMatch or CoercionCost.Incompatible, _, _) => (int)cost,
                 // GetCoercionCost takes the cost of a list or interval conversion from its element or point type.
-                (_, ListTypeSpecifier fromList, ListTypeSpecifier toList) => GetCoercionScore(fromList.elementType, toList.elementType),
-                (_, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval) => GetCoercionScore(fromInterval.pointType, toInterval.pointType),
+                (_, ListTypeSpecifier fromList, ListTypeSpecifier toList) => GetCoercionScore(fromList.elementType, toList.elementType, cost),
+                (_, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval) => GetCoercionScore(fromInterval.pointType, toInterval.pointType, cost),
                 (CoercionCost.ListPromotion, _, ListTypeSpecifier toList) => (int)cost + NestedScore(from, toList.elementType),
                 (CoercionCost.IntervalPromotion, _, IntervalTypeSpecifier toInterval) => (int)cost + NestedScore(from, toInterval.pointType),
                 (CoercionCost.ListDemotion, ListTypeSpecifier fromList, _) => (int)cost + NestedScore(fromList.elementType, to),
@@ -342,9 +342,14 @@ namespace Hl7.Cql.CqlToElm
 
         // The score of the conversion an element or point needs; nothing when it needs none.
         private int NestedScore(TypeSpecifier from, TypeSpecifier to) =>
-            GetCoercionCost(from, to) is var cost && cost <= CoercionCost.LessCompatible
-                ? 0
-                : GetCoercionScore(from, to, cost);
+            GetCoercionCost(from, to) is var cost && IsElementConversion(cost)
+                ? GetCoercionScore(from, to, cost)
+                : 0;
+
+        // Whether an element or point at this cost needs a conversion: anything beyond an exact match, a subtype or
+        // compatible, which only retype it.
+        private static bool IsElementConversion(CoercionCost cost) =>
+            cost is > CoercionCost.LessCompatible and not CoercionCost.Incompatible;
 
         /// <summary>
         /// Finds the type that values of both <paramref name="first"/> and <paramref name="second"/> can be

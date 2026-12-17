@@ -22,20 +22,25 @@ namespace Hl7.Cql.CqlToElm.Test
     [TestClass]
     public class PromotionRankingTest : Base
     {
-        // Two overloads of F, told apart by the result, whose operands differ only in the element or point type.
-        private static Library Translate(string operandShape, string call, CqlToolkit? toolkit = null)
+        private static Library Translate(string functions, string call, CqlToolkit? toolkit = null)
         {
             var library = (toolkit ?? CreateCqlToolkit()).MakeLibrary($"""
                 library PromotionRanking version '1.0.0'
 
-                define function F(x {string.Format(operandShape, "Integer")}): 'Integer'
-                define function F(x {string.Format(operandShape, "Decimal")}): 'Decimal'
+                {functions}
 
                 define Result: {call}
                 """);
             library.GetErrors().Should().BeEmpty();
             return library;
         }
+
+        // Two overloads of F, told apart by the result, whose operands differ only in the element or point type.
+        private static Library TranslateOverloads(string operandShape, string call, CqlToolkit? toolkit = null) =>
+            Translate($"""
+                define function F(x {string.Format(operandShape, "Integer")}): 'Integer'
+                define function F(x {string.Format(operandShape, "Decimal")}): 'Decimal'
+                """, call, toolkit);
 
         private static Expression Statement(Library library, string name = "Result") =>
             library.statements.Single(s => s.name == name).expression;
@@ -75,7 +80,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void List_Promotion_Prefers_The_Element_Type_That_Needs_No_Conversion()
         {
-            var library = Translate("List<{0}>", "F(5)");
+            var library = TranslateOverloads("List<{0}>", "F(5)");
 
             Statement(library).Should().BeOfType<FunctionRef>()
                 .Which.operand.Should().ContainSingle().Which.Should().BeOfType<ToList>()
@@ -86,7 +91,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void List_Demotion_Prefers_The_Type_That_Needs_No_Conversion()
         {
-            var library = Translate("{0}", "F({ 5 })");
+            var library = TranslateOverloads("{0}", "F({ 5 })");
 
             Statement(library).Should().BeOfType<FunctionRef>()
                 .Which.operand.Should().ContainSingle().Which.Should().BeOfType<SingletonFrom>()
@@ -97,7 +102,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Interval_Promotion_Prefers_The_Point_Type_That_Needs_No_Conversion()
         {
-            var library = Translate("Interval<{0}>", "F(5)", CreateCqlToolkit(EnableIntervalPromotion: true));
+            var library = TranslateOverloads("Interval<{0}>", "F(5)", CreateCqlToolkit(EnableIntervalPromotion: true));
 
             Statement(library).Should().BeOfType<FunctionRef>()
                 .Which.operand.Should().ContainSingle().Which.Should().BeOfType<Interval>()
@@ -108,7 +113,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Interval_Demotion_Prefers_The_Type_That_Needs_No_Conversion()
         {
-            var library = Translate("{0}", "F(Interval[5, 5])", CreateCqlToolkit(EnableIntervalDemotion: true));
+            var library = TranslateOverloads("{0}", "F(Interval[5, 5])", CreateCqlToolkit(EnableIntervalDemotion: true));
 
             Statement(library).Should().BeOfType<FunctionRef>()
                 .Which.operand.Should().ContainSingle().Which.Should().BeOfType<Start>()
@@ -119,21 +124,14 @@ namespace Hl7.Cql.CqlToElm.Test
         // A single function F, whose operand needs a promotion or demotion and then ToDecimal on the element or point.
         private static (Library Library, Expression Argument) TranslateConverting(string operandType, string call, CqlToolkit? toolkit = null)
         {
-            var library = (toolkit ?? CreateCqlToolkit()).MakeLibrary($"""
-                library ElementConversion version '1.0.0'
-
-                define function F(x {operandType}): x
-
-                define Result: {call}
-                """);
-            library.GetErrors().Should().BeEmpty();
+            var library = Translate($"define function F(x {operandType}): x", call, toolkit);
             var argument = Statement(library).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Subject;
             return (library, argument);
         }
 
-        private static void ShouldBeToDecimalOf<T>(Expression expression) where T : Expression =>
+        private static T ShouldBeToDecimalOf<T>(Expression expression) where T : Expression =>
             expression.Should().BeOfType<ToDecimal>()
-                .Which.operand.Should().BeOfType<T>();
+                .Which.operand.Should().BeOfType<T>().Subject;
 
         [TestMethod]
         public void List_Promotion_Converts_The_Element()
@@ -149,8 +147,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var (library, argument) = TranslateConverting("Decimal", "F({ 5 })");
 
-            ShouldBeToDecimalOf<SingletonFrom>(argument);
-            ((SingletonFrom)((ToDecimal)argument).operand).resultTypeSpecifier.Should().Be(SystemTypes.IntegerType);
+            ShouldBeToDecimalOf<SingletonFrom>(argument).resultTypeSpecifier.Should().Be(SystemTypes.IntegerType);
             Run<decimal?>(library, "Result").Should().Be(5m);
         }
 
