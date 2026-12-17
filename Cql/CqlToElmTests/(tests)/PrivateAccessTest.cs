@@ -179,12 +179,19 @@ public class PrivateAccessTest
         Toolkit(LibraryA).MakeLibrary(Caller("define ref: ({1, 2}) X sort by \"Private Fluent\"()"), PrivateError("Private Fluent"));
     }
 
-    [TestMethod]
-    public void The_Error_Names_The_Library_Of_A_Fluent_Function_When_Its_Alias_Is_Hidden_By_An_Operand()
+    [DataTestMethod]
+    [DataRow("define function ref(X Integer): X.\"Private Fluent\"()", typeof(OperandRef))]
+    [DataRow("define ref: ({1}) X return X.\"Private Fluent\"()", typeof(AliasRef))]
+    [DataRow("define ref: ({1}) Q let X: 1 return X.\"Private Fluent\"()", typeof(QueryLetRef))]
+    public void The_Error_Names_The_Library_Of_A_Fluent_Function_When_Its_Alias_Is_Hidden(string definition, Type targetType)
     {
-        Toolkit(LibraryA).MakeLibrary(
-            Caller("define function f(X Integer): X.\"Private Fluent\"()", "include A version '1.0.0' called X"),
+        var library = Toolkit(LibraryA).MakeLibrary(Caller(definition, "include A version '1.0.0' called X"),
             PrivateError("Private Fluent"));
+
+        // X is the operand, alias or let, so the call is a fluent call on it into the include.
+        var expression = library.statements.Single(d => d.name == "ref").expression;
+        var functionRef = expression is Query query ? query.@return.expression : expression;
+        functionRef.Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Which.Should().BeOfType(targetType);
     }
 
     [DataTestMethod]
