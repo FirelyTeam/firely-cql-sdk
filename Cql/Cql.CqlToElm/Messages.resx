@@ -132,6 +132,10 @@
     <value>Translation of {0} '{1}' is not implemented.</value>
     <comment>{0} = grammar rule name, {1} = source text</comment>
   </data>
+  <data name="ConversionLibraryNotIncluded" xml:space="preserve">
+    <value>The implicit conversion from {0} to {1} calls {2}.{3}, but no library is included as {2}. Include {2} to use this conversion.</value>
+    <comment>{0} = the type converted from, {1} = the type converted to, {2} = the library the model declares the conversion function in, unquoted, {3} = the conversion function, unquoted</comment>
+  </data>
   <data name="CouldNotDetermineBirthDateElement" xml:space="preserve">
     <value>Could not determine the birth date element of Patient, of type {0}.</value>
     <comment>{0} = the type of Patient</comment>

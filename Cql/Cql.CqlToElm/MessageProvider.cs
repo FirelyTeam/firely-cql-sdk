@@ -49,6 +49,8 @@ namespace Hl7.Cql.CqlToElm
              Messages.CannotResolveCircularReference;
         public string ConstructNotImplemented(string ruleName, string sourceText) =>
             string.Format(Culture, Messages.ConstructNotImplemented, ruleName, sourceText);
+        public string ConversionLibraryNotIncluded(TypeSpecifier? from, TypeSpecifier? to, string library, string function) =>
+            string.Format(Culture, Messages.ConversionLibraryNotIncluded, TypeName(from), TypeName(to), library, function);
         public string CouldNotDetermineBirthDateElement(TypeSpecifier? patientType) =>
             string.Format(Culture, Messages.CouldNotDetermineBirthDateElement, TypeName(patientType));
         public string CouldNotResolveContextName(string contextName, params string[] modelNames) =>
