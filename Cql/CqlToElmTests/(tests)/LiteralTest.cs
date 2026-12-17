@@ -2178,9 +2178,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("@2020-01-01 within 3 of @2020-01-02")]
         [DataRow("@2020-01-01 3 before @2020-01-02")]
         [DataRow("@2020-01-01 3 or more after @2020-01-02")]
+        [DataRow("5 within 3 of 4")]   // numbers, for which a unit of '1' is the meaningful one
         public void A_Timing_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression)
         {
-            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'.
+            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'. The
+            // reference translator reports an error instead, from a failed cast rather than a check of its own.
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library QuantityPaths version '1.0.0'
 
