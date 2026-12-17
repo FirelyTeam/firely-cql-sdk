@@ -28,6 +28,19 @@ namespace Hl7.Cql.CqlToElm.Test
         private static Expression Statement(Library library, string name) =>
             library.statements.Single(s => s.name == name).expression;
 
+        // The single argument of the call to F in X: the conversion, cast to the choice F declares, so that the
+        // signature of the call names F.
+        private static Expression ConvertedArgument(Library library)
+        {
+            var call = Statement(library, "X").Should().BeOfType<FunctionRef>().Subject;
+            call.GetErrors().Should().BeEmpty();
+            var operandType = library.statements.OfType<FunctionDef>().Single(f => f.name == call.name).operand.Single().operandTypeSpecifier;
+            call.signature.Should().ContainSingle().Which.Should().Be(operandType);
+            var cast = call.operand.Should().ContainSingle().Subject.Should().BeOfType<As>().Subject;
+            cast.asTypeSpecifier.Should().Be(operandType);
+            return cast.operand;
+        }
+
         [TestMethod]
         public void A_Date_Converts_To_The_DateTime_Alternative()
         {
@@ -35,10 +48,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function F(x Choice<DateTime, Quantity, Interval<DateTime>>): x as DateTime
                 define X: F(@2020-03-04)
                 """);
-            var call = Statement(library, "X").Should().BeOfType<FunctionRef>().Subject;
 
-            call.GetErrors().Should().BeEmpty();
-            var argument = call.operand.Should().ContainSingle().Subject.Should().BeOfType<ToDateTime>().Subject;
+            var argument = ConvertedArgument(library).Should().BeOfType<ToDateTime>().Subject;
             argument.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
             argument.operand.resultTypeSpecifier.Should().Be(SystemTypes.DateType);
             Run<CqlDateTime>(argument, library)!.ToString().Should().Be("2020-03-04");
@@ -52,10 +63,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function F(x Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>): x as Interval<DateTime>
                 define X: F(Interval[@2020-03-04, @2020-04-05])
                 """);
-            var call = Statement(library, "X").Should().BeOfType<FunctionRef>().Subject;
 
-            call.GetErrors().Should().BeEmpty();
-            var argument = call.operand.Should().ContainSingle().Subject.Should().BeOfType<Interval>().Subject;
+            var argument = ConvertedArgument(library).Should().BeOfType<Interval>().Subject;
             argument.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType.ToIntervalType());
             argument.low.Should().BeOfType<ToDateTime>();
             argument.high.Should().BeOfType<ToDateTime>();
@@ -70,8 +79,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: @2020-03-04.earliest()
                 """);
 
-            Statement(library, "X").Should().BeOfType<FunctionRef>()
-                .Which.operand.Should().ContainSingle().Which.Should().BeOfType<ToDateTime>();
+            ConvertedArgument(library).Should().BeOfType<ToDateTime>();
         }
 
         [TestMethod]
@@ -84,8 +92,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: F(5)
                 """);
 
-            Statement(library, "X").Should().BeOfType<FunctionRef>()
-                .Which.operand.Should().ContainSingle().Which.Should().BeOfType(conversion);
+            ConvertedArgument(library).Should().BeOfType(conversion);
         }
 
         [TestMethod]

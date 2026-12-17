@@ -39,10 +39,11 @@ namespace Hl7.Cql.CqlToElm
                         new(ChangeIntervalType(expression, fi, ti), cost),
                     (ListTypeSpecifier fl, ListTypeSpecifier tl, not CoercionCost.ExactMatch) =>
                         new(ChangeListType(expression, fl, tl), cost),
-                    // A value converts to a choice by converting to the alternative it converts to.
+                    // A value converts to a choice by converting to the alternative it converts to, which is then
+                    // cast to the choice, so that the argument has the type of the operand.
                     (var from, _, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType)
                         when ImplicitConversionAlternative(from, to) is { } alternative =>
-                        new(Coerce(expression, alternative).Result, cost),
+                        new(As(Coerce(expression, alternative).Result, to), cost),
                     (_, _, _) => cost switch
                     {
                         CoercionCost.ExactMatch => new(expression, cost),
