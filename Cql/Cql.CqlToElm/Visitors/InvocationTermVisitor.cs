@@ -481,14 +481,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 // A fluent call resolves to the first candidate, in search order, with an applicable overload. An
                 // ambiguous match is not applicable: the search goes on to the next candidate.
-                if (candidates().Count == 0)
-                    return unresolved();
-
                 if (invokeFirstApplicableFluent(paramList) is { } fluentInvocation)
                     return fluentInvocation;
 
-                // None is applicable: report the call against the only candidate, or as unresolved when there are several.
-                if (candidates().Count > 1)
+                // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
+                // the spec defines as X union Y, X intersect Y and X except Y.
+                if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2)
+                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+
+                // None is applicable: report the call against the only candidate, or as unresolved when there are
+                // none or several.
+                if (candidates().Count != 1)
                     return unresolved();
 
                 (libraryName, symbolDef) = candidates()[0];
@@ -594,6 +597,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     _ => unresolved()
                 };
             }
+
+            static OverloadedFunctionDef? fhirPathSetOperator(string method) => method switch
+            {
+                "union"     => SystemLibrary.Union,
+                "intersect" => SystemLibrary.Intersect,
+                "exclude"   => SystemLibrary.Except,
+                _           => null
+            };
         }
 
         // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the

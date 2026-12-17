@@ -1,0 +1,189 @@
+/*
+ * Copyright (c) 2026, Firely, NCQA and contributors
+ * See the file CONTRIBUTORS for details.
+ *
+ * This file is licensed under the BSD 3-Clause license
+ * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
+ */
+
+using System.Collections;
+using System.Text.Json.Nodes;
+using Hl7.Cql.CqlToElm.Toolkit;
+using Hl7.Cql.Elm;
+
+namespace Hl7.Cql.CqlToElm.Test
+{
+    /// <summary>
+    /// The FHIRPath methods <c>X.union(Y)</c>, <c>X.intersect(Y)</c> and <c>X.exclude(Y)</c>, which the FHIRPath
+    /// translation appendix of the spec defines as <c>X union Y</c>, <c>X intersect Y</c> and <c>X except Y</c>: they
+    /// translate exactly as those infix operators do, including the choice they cast lists of different element types
+    /// to. A fluent function of the same name that applies to the arguments is called instead.
+    /// </summary>
+    [TestClass]
+    public class SetOperatorMethodTest : Base
+    {
+        private static Library Translate(string body) =>
+            CreateCqlToolkit().MakeLibrary($"""
+                library SetOperatorMethod version '1.0.0'
+                {body}
+                """);
+
+        private static Expression Statement(Library library, string name) =>
+            library.statements.Single(s => s.name == name).expression;
+
+        private static void ShouldTranslateAsTheInfixOperator(Library library)
+        {
+            var method = Statement(library, "Method");
+            var infix = Statement(library, "Infix");
+            method.GetErrors().Should().BeEmpty();
+            infix.GetErrors().Should().BeEmpty();
+
+            var methodJson = WithoutIdsAndLocators(method);
+            var infixJson = WithoutIdsAndLocators(infix);
+            JsonNode.DeepEquals(methodJson, infixJson).Should().BeTrue(
+                $"the method is the infix operator.{Environment.NewLine}method: {methodJson}{Environment.NewLine}infix: {infixJson}");
+        }
+
+        [TestMethod]
+        // The same element type.
+        [DataRow("{1, 2}.union({2, 3})", "{1, 2} union {2, 3}")]
+        [DataRow("{1, 2}.intersect({2, 3})", "{1, 2} intersect {2, 3}")]
+        [DataRow("{1, 2}.exclude({2, 3})", "{1, 2} except {2, 3}")]
+        // Element types with an implicit conversion.
+        [DataRow("{1, 2}.union({2.0, 3.0})", "{1, 2} union {2.0, 3.0}")]
+        // Different element types: both operands are cast to a list of the choice, and intersect and except narrow it.
+        [DataRow("{1, 2}.union({'a', 'b'})", "{1, 2} union {'a', 'b'}")]
+        [DataRow("{1, 2}.intersect({'a', 'b'})", "{1, 2} intersect {'a', 'b'}")]
+        [DataRow("{1, 2}.exclude({'a', 'b'})", "{1, 2} except {'a', 'b'}")]
+        [DataRow("({1} union {'a'}).intersect({'a'} union {true})", "({1} union {'a'}) intersect ({'a'} union {true})")]
+        // Intervals.
+        [DataRow("Interval[1, 5].union(Interval[3, 7])", "Interval[1, 5] union Interval[3, 7]")]
+        [DataRow("Interval[1, 5].intersect(Interval[3, 7])", "Interval[1, 5] intersect Interval[3, 7]")]
+        [DataRow("Interval[1, 5].exclude(Interval[3, 7])", "Interval[1, 5] except Interval[3, 7]")]
+        public void Method_Translates_As_The_Infix_Operator(string method, string infix) =>
+            ShouldTranslateAsTheInfixOperator(Translate($"""
+                define Method: {method}
+                define Infix: {infix}
+                """));
+
+        [TestMethod]
+        [DataRow("union", "union")]
+        [DataRow("intersect", "intersect")]
+        [DataRow("exclude", "except")]
+        public void Method_On_An_Expression_Reference_Translates_As_The_Infix_Operator(string method, string infix) =>
+            ShouldTranslateAsTheInfixOperator(Translate($$"""
+                define A: {1, 2}
+                define B: {'a', 'b'}
+                define Method: A.{{method}}(B)
+                define Infix: A {{infix}} B
+                """));
+
+        [TestMethod]
+        [DataRow("union", "union")]
+        [DataRow("intersect", "intersect")]
+        [DataRow("exclude", "except")]
+        public void Method_On_Retrieves_Translates_As_The_Infix_Operator(string method, string infix)
+        {
+            var library = CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
+                .AddFHIRHelpers()
+                .MakeLibrary($"""
+                    library SetOperatorMethod version '1.0.0'
+                    using FHIR version '4.0.1'
+                    include FHIRHelpers version '4.0.1'
+                    context Patient
+                    define SameType: ([Condition]).{method}([Condition])
+                    define SameTypeInfix: [Condition] {infix} [Condition]
+                    define Method: ([Condition]).{method}([Procedure])
+                    define Infix: [Condition] {infix} [Procedure]
+                    """);
+
+            ShouldTranslateAsTheInfixOperator(library);
+            var sameType = Statement(library, "SameType");
+            sameType.GetErrors().Should().BeEmpty();
+            JsonNode.DeepEquals(WithoutIdsAndLocators(sameType), WithoutIdsAndLocators(Statement(library, "SameTypeInfix")))
+                .Should().BeTrue();
+        }
+
+        [TestMethod]
+        [DataRow("{1, 2}.union({'a'})", new object[] { 1, 2, "a" })]
+        [DataRow("{1, 2, 3}.intersect({2, 3, 4})", new object[] { 2, 3 })]
+        [DataRow("{1, 2, 3}.exclude({2})", new object[] { 1, 3 })]
+        [DataRow("{1, 2}.exclude({'a'})", new object[] { 1, 2 })]
+        public void Method_Evaluates_As_The_Infix_Operator(string expression, object[] expected)
+        {
+            var result = Statement(Translate($"define Method: {expression}"), "Method");
+            result.GetErrors().Should().BeEmpty();
+
+            Run<IEnumerable>(result, CreateTempLibrary())!.Cast<object?>().Should().BeEquivalentTo(expected);
+        }
+
+        [TestMethod]
+        [DataRow("union")]
+        [DataRow("intersect")]
+        [DataRow("exclude")]
+        public void An_Applicable_Fluent_Function_Of_The_Same_Name_Is_Called_Instead(string method)
+        {
+            var library = Translate($$"""
+                define fluent function {{method}}(a List<Integer>, b List<Integer>): a
+                define Method: {1, 2}.{{method}}({3})
+                """);
+
+            var call = Statement(library, "Method").Should().BeOfType<FunctionRef>().Subject;
+            call.GetErrors().Should().BeEmpty();
+            call.name.Should().Be(method);
+        }
+
+        [TestMethod]
+        public void An_Applicable_Fluent_Function_Of_The_Same_Name_In_An_Include_Is_Called_Instead()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library Included version '1.0.0'
+                define fluent function union(a List<Integer>, b List<Integer>): a
+                """);
+            var library = toolkit.MakeLibrary("""
+                library SetOperatorMethod version '1.0.0'
+                include Included version '1.0.0'
+                define Method: {1, 2}.union({3})
+                """);
+
+            var call = Statement(library, "Method").Should().BeOfType<FunctionRef>().Subject;
+            call.GetErrors().Should().BeEmpty();
+            call.libraryName.Should().Be("Included");
+        }
+
+        [TestMethod]
+        public void A_Fluent_Function_Of_The_Same_Name_That_Does_Not_Apply_Leaves_The_Set_Operator() =>
+            ShouldTranslateAsTheInfixOperator(Translate("""
+                define fluent function union(a List<String>, b List<String>): a
+                define Method: {1, 2}.union({3})
+                define Infix: {1, 2} union {3}
+                """));
+
+        // FHIRPath has no except method, and a set method takes exactly one argument.
+        [TestMethod]
+        [DataRow("{1, 2}.except({2})", "Could not resolve call to operator except with signature (List<Integer>, List<Integer>).")]
+        [DataRow("{1, 2}.union()", "Could not resolve call to operator union with signature (List<Integer>).")]
+        [DataRow("{1, 2}.union({2}, {3})", "Could not resolve call to operator union with signature (List<Integer>, List<Integer>, List<Integer>).")]
+        public void Other_Methods_Do_Not_Resolve(string expression, string error)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library SetOperatorMethod version '1.0.0'
+                define Method: {expression}
+                """, error);
+
+            Statement(library, "Method").Should().BeOfType<FunctionRef>();
+        }
+
+        // The function-call forms are unchanged: the spec gives their operands one element type.
+        [TestMethod]
+        [DataRow("Union")]
+        [DataRow("Intersect")]
+        [DataRow("Except")]
+        public void Function_Call_Over_Different_Element_Types_Does_Not_Resolve(string function) =>
+            CreateCqlToolkit().MakeLibrary($$"""
+                library SetOperatorMethod version '1.0.0'
+                define Function: {{function}}({1, 2}, {'a'})
+                """, $"Could not resolve call to operator {function} with signature (List<Integer>, List<String>).");
+    }
+}
