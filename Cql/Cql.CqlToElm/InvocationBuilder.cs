@@ -208,20 +208,7 @@ namespace Hl7.Cql.CqlToElm
                     var operandType = operands[i].operandTypeSpecifier;
 
                     foreach (var targetType in CoercionProvider.GetImplicitConversionTargets(argumentType))
-                    {
-                        var inferences = InferGenericArgument(targetType, operandType);
-                        if (inferences.Count > 0 && !inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
-                        {
-                            var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
-                            var cost = replaced.Sum(operand => (int)operand.Cost);
-                            if (cost < lowestCost)
-                            {
-                                lowestCost = cost;
-                                newOperands = replaced;
-                                genericInferences = inferences;
-                            }
-                        }
-                    }
+                        tryInference(targetType, operandType);
                 }
             }
             // A choice can be used wherever one of its alternatives is expected, through an implicit cast to that
@@ -233,27 +220,14 @@ namespace Hl7.Cql.CqlToElm
             {
                 for (int i = 0; i < arguments.Length; i++)
                 {
-                    if (arguments[i].resultTypeSpecifier is not ChoiceTypeSpecifier choice)
-                        continue;
                     var operandType = operands[i].operandTypeSpecifier;
-                    foreach (var alternative in ElmFactory.FlattenChoice(choice).Distinct())
-                    {
-                        foreach (var source in CoercionProvider.GetImplicitConversionTargets(alternative).Prepend(alternative))
-                        {
-                            var inferences = InferGenericArgument(source, operandType);
-                            if (inferences.Count > 0 && !inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
-                            {
-                                var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
-                                var cost = replaced.Sum(operand => (int)operand.Cost);
-                                if (cost < lowestCost)
-                                {
-                                    lowestCost = cost;
-                                    newOperands = replaced;
-                                    genericInferences = inferences;
-                                }
-                            }
-                        }
-                    }
+                    if (arguments[i].resultTypeSpecifier is not ChoiceTypeSpecifier choice || !GenericParameterNames(operandType).Any())
+                        continue;
+                    var sources = ElmFactory.FlattenChoice(choice)
+                        .Distinct()
+                        .SelectMany(alternative => CoercionProvider.GetImplicitConversionTargets(alternative).Prepend(alternative));
+                    foreach (var source in sources)
+                        tryInference(source, operandType);
                 }
             }
 
@@ -295,6 +269,23 @@ namespace Hl7.Cql.CqlToElm
                 string? error = null;
 
                 return new SignatureMatchResult(candidate, newOperands, EmptyInferences, default, ()=>error);
+            }
+
+            // Keeps the inference from source when it binds an actual type and converts the arguments at a lower
+            // total cost than the cheapest so far.
+            void tryInference(TypeSpecifier source, TypeSpecifier operandType)
+            {
+                var inferences = InferGenericArgument(source, operandType);
+                if (inferences.Count == 0 || inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
+                    return;
+                var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
+                var cost = replaced.Sum(operand => (int)operand.Cost);
+                if (cost < lowestCost)
+                {
+                    lowestCost = cost;
+                    newOperands = replaced;
+                    genericInferences = inferences;
+                }
             }
         }
 

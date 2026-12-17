@@ -23,8 +23,6 @@ namespace Hl7.Cql.CqlToElm.Test
     [TestClass]
     public class StartEndChoiceTest : Base
     {
-        private static NamedTypeSpecifier Fhir(string name) => new System.Xml.XmlQualifiedName($"{{http://hl7.org/fhir}}{name}").ToNamedType();
-
         private static Library Translate(string body, params string[] expectedErrors) =>
             CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
                 .AddFHIRHelpers()
@@ -35,6 +33,18 @@ namespace Hl7.Cql.CqlToElm.Test
                     context Patient
                     {body}
                     """, expectedErrors);
+
+        // The libraries of the demo corpus the issue names, translated once for all the rows that read them.
+        private static readonly Lazy<CqlToolkit> DemoCorpus = new(() =>
+        {
+            var corpus = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining("Cql-Sdk.slnf")!
+                .GetDirectories("Cql/CoreTests/Input/LibrarySets/Demo/Cql").Single();
+            var files = new[] { "FHIRHelpers", "MATGlobalCommonFunctionsFHIR4", "CumulativeMedicationDurationFHIR4" }
+                .Select(name => new FileInfo(Path.Combine(corpus.FullName, $"{name}.cql")));
+            return CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
+                .AddCqlLibraryFiles(files)
+                .TranslateToElm();
+        });
 
         private static Expression FunctionBody(Library library) =>
             library.statements.OfType<FunctionDef>().Single(f => f.name == "N").expression;
@@ -98,7 +108,7 @@ namespace Hl7.Cql.CqlToElm.Test
             toInterval.name.Should().Be("ToInterval");
             toInterval.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType.ToIntervalType());
             var cast = toInterval.operand.Should().ContainSingle().Subject.Should().BeOfType<As>().Subject;
-            cast.asType.Should().Be(Fhir("Period").name);
+            cast.asType.Should().Be(TestExtensions.ForFhir("Period").name);
             cast.operand.Should().BeOfType<OperandRef>();
         }
 
@@ -122,7 +132,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var toInterval = start.operand.Should().BeOfType<FunctionRef>().Subject;
             toInterval.name.Should().Be("ToInterval");
             var cast = toInterval.operand.Should().ContainSingle().Subject.Should().BeOfType<As>().Subject;
-            cast.asType.Should().Be(Fhir("Period").name);
+            cast.asType.Should().Be(TestExtensions.ForFhir("Period").name);
             cast.operand.Should().BeOfType<Property>().Which.path.Should().Be("effective");
             query.@return.expression.Should().BeOfType<Add>().Which.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
         }
@@ -171,14 +181,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("MATGlobalCommonFunctionsFHIR4-6.1.000", "Earliest")]
         public void Definitions_Of_The_Demo_Corpus_Translate_Without_Errors(string library, string definition)
         {
-            var corpus = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining("Cql-Sdk.slnf")!
-                .GetDirectories("Cql/CoreTests/Input/LibrarySets/Demo/Cql").Single();
-            var files = new[] { "FHIRHelpers", "MATGlobalCommonFunctionsFHIR4", "CumulativeMedicationDurationFHIR4" }
-                .Select(name => new FileInfo(Path.Combine(corpus.FullName, $"{name}.cql")));
-            var toolkit = CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
-                .AddCqlLibraryFiles(files)
-                .TranslateToElm();
-            var elm = toolkit.ArtifactsById.Single(artifact => artifact.Key.ToString() == library).Value.ResultElmLibrary!;
+            var elm = DemoCorpus.Value.ArtifactsById.Single(artifact => artifact.Key.ToString() == library).Value.ResultElmLibrary!;
 
             var statements = elm.statements.Where(s => s.name == definition).ToArray();
             statements.Should().NotBeEmpty();
