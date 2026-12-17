@@ -356,10 +356,11 @@ namespace Hl7.Cql.CqlToElm.Test
             // relationship clause's lambda - to Any, so Cql.Compiler's Where<T> binder had nothing
             // to bind against (`Func<T, object>` vs. the expected `Func<T, bool?>`). See
             // ElmFactory.If and ConditionalBranchTypeTest for the underlying fix.
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                 library Claims version '1.0.0'
 
                 using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
 
                 define function "Error"(message String): Message(null, true, 'E1', 'Error', message)
 
@@ -393,10 +394,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Where_Query()
         {
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                 library Where version '1.0.0'
 
                 using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
 
                 define q:
                     [Observation] o where o.status = 'final'
@@ -409,10 +411,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void WhereAndReturn_Query()
         {
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                  library Where version '1.0.0'
 
                  using FHIR version '4.0.1'
+                 include FHIRHelpers version '4.0.1'
 
                  define q:
                      [Observation] o where o.status = 'final' return o.value
@@ -425,10 +428,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void WhereAndCountAggregate_Query()
         {
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                  library Where version '1.0.0'
 
                  using FHIR version '4.0.1'
+                 include FHIRHelpers version '4.0.1'
 
                  define q:
                      Count([Observation] o where o.status = 'final')

@@ -310,10 +310,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void CallsFluentOnMember()
         {
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                                                  library FuncTest version '1.0.0'
 
                                                  using FHIR version '4.0.1'
+                                                 include FHIRHelpers version '4.0.1'
 
                                                  define fluent function "To date interval"(period FHIR.Period):
                                                      Interval[date from start of period, date from end of period]
@@ -328,11 +329,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void CallsFluentOnMember_AcrossLibrary()
         {
-            var cqlToolkit = CreateCqlToolkit();
+            var cqlToolkit = CreateCqlToolkit().AddFHIRHelpers();
             var fluentLib = cqlToolkit.MakeLibrary("""
                                                          library FluentLib version '1.0.0'
 
                                                          using FHIR version '4.0.1'
+                                                         include FHIRHelpers version '4.0.1'
 
                                                          define fluent function "To date interval"(period FHIR.Period):
                                                              Interval[date from start of period, date from end of period]
@@ -344,6 +346,7 @@ namespace Hl7.Cql.CqlToElm.Test
                                                 using FHIR version '4.0.1'
 
                                                 include FluentLib version '1.0.0'
+                                                include FHIRHelpers version '4.0.1'
 
                                                 define fluent function "Interval"(coverage FHIR.Coverage):
                                                     (coverage.period as FHIR.Period)."To date interval"()
@@ -385,10 +388,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void ComplexCaseStatement()
         {
-            var lib = CreateCqlToolkit().MakeLibrary("""
+            var lib = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
                                                  library FuncTest version '1.0.0'
 
                                                  using FHIR version '4.0.1'
+                                                 include FHIRHelpers version '4.0.1'
 
                                                  define fluent function "Onset date"(condition FHIR.Condition, birthDate Date):
                                                  case
