@@ -89,5 +89,48 @@ namespace CoreTests.Elm
             result.Strings.Should().BeEquivalentTo("Literal hi");
         }
 
+        [TestMethod]
+        public void ContextStack_NamesThePropertyAndTheArrayItemOfEachFrame()
+        {
+            var second = new Literal { value = "2" };
+            var add = new Add { operand = [new Literal { value = "1" }, second] };
+            var definition = new ExpressionDef { name = "Sum", expression = add };
+            var walker = new ContextStackRecorder(second);
+
+            walker.Start(definition);
+
+            walker.Stack.Select(frame => frame.path).Should().Equal(null, "expression", "operand[2 of 2]");
+            walker.Stack.Select(frame => frame.node).Should().Equal(new object[] { definition, add, second }, ReferenceEquals);
+            walker.Text.Should().Be($"{definition}\n->expression({add})\n->operand[2 of 2]({second})");
+        }
+
+        [TestMethod]
+        public void Start_ANodeThatIsItsOwnDescendant_ThrowsACycleError()
+        {
+            var add = new Add();
+            add.operand = [new Literal { value = "1" }, add];
+
+            var walk = () => new ElmTreeWalker(_ => false).Start(add);
+
+            walk.Should().Throw<InvalidOperationException>().WithMessage("Cycle in ELM graph detected.");
+        }
+
+        private class ContextStackRecorder(object target) : BaseElmTreeWalker
+        {
+            public (object node, string? path)[] Stack { get; private set; } = [];
+
+            public string Text { get; private set; } = "";
+
+            protected override bool Process(object node)
+            {
+                if (ReferenceEquals(node, target))
+                {
+                    Stack = GetContextStack();
+                    Text = ContextStackString;
+                }
+
+                return false;
+            }
+        }
     }
 }
