@@ -487,14 +487,15 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [DataTestMethod]
-        [DataRow("starts during", true)]
-        [DataRow("ends during", false)]
-        [DataRow("starts included in", true)]
-        [DataRow("ends properly included in", false)]
-        public void Starts_Or_Ends_During_Converts_A_Fhir_Period(string phrase, bool starts)
+        [DataRow("starts during", true, typeof(In))]
+        [DataRow("ends during", false, typeof(In))]
+        [DataRow("starts included in", true, typeof(In))]
+        [DataRow("ends properly included in", false, typeof(ProperIn))]
+        public void Starts_Or_Ends_During_Converts_A_Fhir_Period(string phrase, bool starts, Type operatorType)
         {
             var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {MarchToMay} {phrase} Interval[@2020-01-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z]");
 
+            result.Should().BeOfType(operatorType);
             var operand = ((BinaryExpression)result).operand[0];
             ShouldTakeThePointOfTheConvertedPeriod(operand, starts);
             // The Period starts in March and ends in May, so only its start lies in January to April.
@@ -513,6 +514,16 @@ namespace Hl7.Cql.CqlToElm.Test
                 ? result.Should().BeOfType<ProperIncludedIn>().Which.operand[0]
                 : result.Should().BeOfType<IncludedIn>().Which.operand[0];
             ShouldBeToInterval(operand);
+            EvaluatePeriodTiming(toolkit, library).Should().Be(true);
+        }
+
+        [TestMethod]
+        public void A_Fhir_Period_Included_In_A_List_Is_An_Element_Of_It()
+        {
+            // A list holds Periods, so the Period is not converted to an interval: In(E.period, { E.period }).
+            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {MarchToMay} included in {{ {MarchToMay} }}");
+
+            result.Should().BeOfType<In>().Which.operand[0].Should().BeOfType<Instance>();
             EvaluatePeriodTiming(toolkit, library).Should().Be(true);
         }
 

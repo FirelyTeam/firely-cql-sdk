@@ -183,8 +183,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // This is incorrect, as this expression should be a ProperIncludedIn.
             // A model value that converts to an interval, such as a FHIR Period, is an interval here too, as the
             // reference translator has it: E.period during "Measurement Period" is IncludedIn(FHIRHelpers.ToInterval(E.period), ...).
+            // Not when the other operand is a list: E.period included in { E.period } asks whether the Period is an element.
             var lhsIsCollection = lhs.resultTypeSpecifier is IntervalTypeSpecifier or ListTypeSpecifier
-                                  || ConvertsToInterval(lhs.resultTypeSpecifier);
+                                  || (rhs.resultTypeSpecifier is not ListTypeSpecifier && ConvertsToInterval(lhs.resultTypeSpecifier));
             var function = (properly, lhsIsCollection) switch
             {
                 (true, true)   => SystemLibrary.ProperIncludedIn,

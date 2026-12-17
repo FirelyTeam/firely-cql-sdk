@@ -83,7 +83,13 @@ namespace Hl7.Cql.CqlToElm
                 ? $"{startLine}:{startChar}"
                 : $"{startLine}:{startChar}-{endLine}:{endChar}";
 
-        public static string? Locator(this IParseTree pt) => pt is ParserRuleContext ctx ? ctx.Locator() : null;
+        public static string? Locator(this IParseTree pt) => pt switch
+        {
+            ParserRuleContext ctx => ctx.Locator(),
+            // A keyword, such as the 'starts' of a timing phrase, spans its own token.
+            ITerminalNode { Symbol: { } token } => FormatLocator(token.Line, token.Column + 1, EndOf(token).Line, EndOf(token).Char),
+            _ => null,
+        };
 
     }
 }
