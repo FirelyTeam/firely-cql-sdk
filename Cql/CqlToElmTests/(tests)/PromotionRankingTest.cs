@@ -203,7 +203,29 @@ namespace Hl7.Cql.CqlToElm.Test
                 .Which.operand.Should().ContainSingle().Which.Should().BeOfType<FunctionRef>().Subject;
             conversion.libraryName.Should().Be("FHIRHelpers");
             conversion.name.Should().Be("ToString");
-            conversion.operand.Should().ContainSingle().Which.Should().BeOfType<SingletonFrom>();
+            conversion.operand.Should().ContainSingle().Which.Should().BeOfType<SingletonFrom>()
+                .Which.resultTypeSpecifier.Should().Be(new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}string").ToNamedType());
+        }
+
+        [TestMethod]
+        public void A_Cast_Element_Ranks_After_A_Subtype_Element()
+        {
+            var library = Translate("""
+                define function F(x List<Integer>): 'Integer'
+                define function F(x List<Any>): 'Any'
+                """, "F(if true then 1 else 'a')");
+
+            Run<string>(library, "Result").Should().Be("Any");
+        }
+
+        [TestMethod]
+        public void Collapse_Without_A_Per_Quantity_Is_Written_As_Collapse_Without_Per()
+        {
+            var function = Statement(Translate("", "Collapse({ Interval[1, 2], Interval[2, 3] })")).Should().BeOfType<Collapse>().Subject;
+            var keyword = Statement(Translate("", "collapse { Interval[1, 2], Interval[2, 3] }")).Should().BeOfType<Collapse>().Subject;
+
+            function.operand.Select(operand => operand.GetType()).Should().Equal(keyword.operand.Select(operand => operand.GetType()));
+            function.operand[1].resultTypeSpecifier.Should().Be(keyword.operand[1].resultTypeSpecifier);
         }
 
         [TestMethod]
