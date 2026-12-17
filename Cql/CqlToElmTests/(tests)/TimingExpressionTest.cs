@@ -453,12 +453,29 @@ namespace Hl7.Cql.CqlToElm.Test
             CreateCqlToolkit().MakeLibraryFromExpression(expression, [error]);
         }
 
-        [TestMethod]
-        public void Within_Start_Of_A_Point_Still_Reports_The_Quantity()
+        [DataTestMethod]
+        [DataRow("start", "Start")]
+        [DataRow("end", "End")]
+        public void Within_Start_Or_End_Of_A_Point_Still_Reports_The_Quantity(string keyword, string @operator)
         {
             CreateCqlToolkit().MakeLibraryFromExpression(
-                "5 within 123456789012345678901234567890 days of end 5",
-                ["Quantity values must be representable exactly: *", "Could not resolve call to operator End with signature (Integer)*"]);
+                $"5 within 123456789012345678901234567890 days of {keyword} 5",
+                ["Quantity values must be representable exactly: *", $"Could not resolve call to operator {@operator} with signature (Integer)*"]);
+        }
+
+        [DataTestMethod]
+        [DataRow("FHIR.dateTime { value: @2020-01-02T00:00:00.000Z }", false, DisplayName = "a dateTime alternative")]
+        [DataRow(MarchToMay, false, DisplayName = "a Period starting two months later")]
+        [DataRow("FHIR.Period { start: FHIR.dateTime { value: @2020-01-02T00:00:00.000Z } }", true, DisplayName = "a Period starting a day later")]
+        public void Within_Start_Of_A_Choice_Evaluates_The_Start_Of_Its_Interval_Alternative(string effective, bool expected)
+        {
+            // A dateTime is not a Period, so the start is null and the "and B is not null" guard makes the phrase false.
+            var (toolkit, library, result) = TranslatePeriodTiming($$"""
+                define Result: @2020-01-01T00:00:00.000Z within 3 days of start (FHIR.MedicationAdministration { effective: {{effective}} }).effective
+                """);
+
+            result.Should().BeOfType<And>();
+            EvaluatePeriodTiming(toolkit, library).Should().Be(expected);
         }
 
         [DataTestMethod]
