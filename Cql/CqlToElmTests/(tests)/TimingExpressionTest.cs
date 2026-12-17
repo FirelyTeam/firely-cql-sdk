@@ -9,7 +9,6 @@
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Fhir;
-using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -448,8 +447,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private const string MarchToMay = "FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-05-01T00:00:00.000Z } }";
 
-        // Translates "define Result: <expression>" in a FHIR library, without errors.
-        private static (CqlToolkit Toolkit, Expression Result) TranslatePeriodTiming(string expression)
+        // A FHIR library that defines Result, translated without errors, with the toolkit that translated it.
+        private static (CqlToolkit Toolkit, Library Library, Expression Result) TranslatePeriodTiming(string definitions)
         {
             var toolkit = CreateCqlToolkit().AddFHIRHelpers();
             var library = toolkit.MakeLibrary($"""
@@ -459,29 +458,32 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 include FHIRHelpers version '4.0.1'
 
-                define Result: {expression}
+                {definitions}
                 """);
-            return (toolkit, library.statements.Single(s => s.name == "Result").expression);
+            return (toolkit, library, library.ShouldDefine<ExpressionDef>("Result").expression);
         }
 
         // Compiles the library translated by TranslatePeriodTiming and evaluates Result.
-        private static object? EvaluatePeriodTiming(CqlToolkit toolkit)
+        private static object? EvaluatePeriodTiming(CqlToolkit toolkit, Library library)
         {
-            object? result = null;
-            toolkit.CompileToAssemblies().UseLibrarySetInvoker(invoker =>
-                result = invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), (CqlVersionedLibraryIdentifier)"PeriodTiming-1.0.0", "Result"));
-            return result;
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            return invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, "Result");
+        }
+
+        private static void ShouldBeToInterval(Expression expression)
+        {
+            var toInterval = expression.Should().BeOfType<FunctionRef>().Subject;
+            toInterval.libraryName.Should().Be("FHIRHelpers");
+            toInterval.name.Should().Be("ToInterval");
         }
 
         // The Period is converted with FHIRHelpers.ToInterval before its start or end is taken, as the reference
         // translator does: In(End(FHIRHelpers.ToInterval(E.period)), "Measurement Period").
-        private static void ShouldTakeThePointOfTheConvertedPeriod<TPoint>(Expression point) where TPoint : UnaryExpression
+        private static void ShouldTakeThePointOfTheConvertedPeriod(Expression point, bool start)
         {
-            var startOrEnd = point.Should().BeOfType<TPoint>().Subject;
-            startOrEnd.Should().HaveType(SystemTypes.DateTimeType);
-            var toInterval = startOrEnd.operand.Should().BeOfType<FunctionRef>().Subject;
-            toInterval.libraryName.Should().Be("FHIRHelpers");
-            toInterval.name.Should().Be("ToInterval");
+            point.Should().BeOfType(start ? typeof(Start) : typeof(End));
+            point.Should().HaveType(SystemTypes.DateTimeType);
+            ShouldBeToInterval(((UnaryExpression)point).operand);
         }
 
         [DataTestMethod]
@@ -491,15 +493,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("ends properly included in", false)]
         public void Starts_Or_Ends_During_Converts_A_Fhir_Period(string phrase, bool starts)
         {
-            var (toolkit, result) = TranslatePeriodTiming($"{MarchToMay} {phrase} Interval[@2020-01-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z]");
+            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {MarchToMay} {phrase} Interval[@2020-01-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z]");
 
             var operand = ((BinaryExpression)result).operand[0];
-            if (starts)
-                ShouldTakeThePointOfTheConvertedPeriod<Start>(operand);
-            else
-                ShouldTakeThePointOfTheConvertedPeriod<End>(operand);
+            ShouldTakeThePointOfTheConvertedPeriod(operand, starts);
             // The Period starts in March and ends in May, so only its start lies in January to April.
-            EvaluatePeriodTiming(toolkit).Should().Be(starts);
+            EvaluatePeriodTiming(toolkit, library).Should().Be(starts);
         }
 
         [DataTestMethod]
@@ -508,27 +507,19 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Fhir_Period_During_An_Interval_Is_Included_In_It(string phrase, bool properly)
         {
             // As the reference translator has it: IncludedIn(FHIRHelpers.ToInterval(E.period), ...), not In.
-            var (toolkit, result) = TranslatePeriodTiming($"{MarchToMay} {phrase} Interval[@2020-01-01T00:00:00.000Z, @2020-12-31T00:00:00.000Z]");
+            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {MarchToMay} {phrase} Interval[@2020-01-01T00:00:00.000Z, @2020-12-31T00:00:00.000Z]");
 
             var operand = properly
                 ? result.Should().BeOfType<ProperIncludedIn>().Which.operand[0]
                 : result.Should().BeOfType<IncludedIn>().Which.operand[0];
-            var toInterval = operand.Should().BeOfType<FunctionRef>().Subject;
-            toInterval.libraryName.Should().Be("FHIRHelpers");
-            toInterval.name.Should().Be("ToInterval");
-            EvaluatePeriodTiming(toolkit).Should().Be(true);
+            ShouldBeToInterval(operand);
+            EvaluatePeriodTiming(toolkit, library).Should().Be(true);
         }
 
         [TestMethod]
         public void Ends_During_Day_Of_A_Fhir_Period_In_A_Query_Translates()
         {
-            var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
-                library PeriodTiming version '1.0.0'
-
-                using FHIR version '4.0.1'
-
-                include FHIRHelpers version '4.0.1'
-
+            var (_, _, result) = TranslatePeriodTiming("""
                 parameter "Measurement Period" Interval<DateTime>
 
                 context Patient
@@ -536,10 +527,9 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Result: [Encounter] E where E.period ends during day of "Measurement Period"
                 """);
 
-            var @in = library.statements.Single(s => s.name == "Result").expression.Should().BeOfType<Query>()
-                             .Which.where.Should().BeOfType<In>().Subject;
+            var @in = result.Should().BeOfType<Query>().Which.where.Should().BeOfType<In>().Subject;
             @in.precision.Should().Be(DateTimePrecision.Day);
-            ShouldTakeThePointOfTheConvertedPeriod<End>(@in.operand[0]);
+            ShouldTakeThePointOfTheConvertedPeriod(@in.operand[0], start: false);
             @in.operand[1].Should().BeOfType<ParameterRef>();
         }
 
@@ -571,14 +561,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("includes end", false)]
         public void Includes_Start_Or_End_Converts_A_Fhir_Period(string phrase, bool start)
         {
-            var (toolkit, result) = TranslatePeriodTiming($"Interval[@2020-01-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z] {phrase} {MarchToMay}");
+            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: Interval[@2020-01-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z] {phrase} {MarchToMay}");
 
             var operand = ((BinaryExpression)result).operand[1];
-            if (start)
-                ShouldTakeThePointOfTheConvertedPeriod<Start>(operand);
-            else
-                ShouldTakeThePointOfTheConvertedPeriod<End>(operand);
-            EvaluatePeriodTiming(toolkit).Should().Be(start);
+            ShouldTakeThePointOfTheConvertedPeriod(operand, start);
+            EvaluatePeriodTiming(toolkit, library).Should().Be(start);
         }
 
         [DataTestMethod]
@@ -586,15 +573,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("ends same day as start", false)]
         public void Same_As_Converts_A_Fhir_Period(string phrase, bool starts)
         {
-            var (toolkit, result) = TranslatePeriodTiming($"{MarchToMay} {phrase} Interval[@2020-03-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z]");
+            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {MarchToMay} {phrase} Interval[@2020-03-01T00:00:00.000Z, @2020-04-01T00:00:00.000Z]");
 
             var sameAs = result.Should().BeOfType<SameAs>().Subject;
-            if (starts)
-                ShouldTakeThePointOfTheConvertedPeriod<Start>(sameAs.operand[0]);
-            else
-                ShouldTakeThePointOfTheConvertedPeriod<End>(sameAs.operand[0]);
+            ShouldTakeThePointOfTheConvertedPeriod(sameAs.operand[0], starts);
             sameAs.operand[1].Should().BeOfType<Start>();
-            EvaluatePeriodTiming(toolkit).Should().Be(starts);
+            EvaluatePeriodTiming(toolkit, library).Should().Be(starts);
         }
 
         #endregion

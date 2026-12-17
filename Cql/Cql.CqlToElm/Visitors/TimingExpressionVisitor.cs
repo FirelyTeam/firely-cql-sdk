@@ -156,6 +156,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // (FHIRHelpers.ToInterval), is converted first, as the reference translator does.
                 lhs = InvocationBuilder.Invoke(firstToken == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
                                        .WithLocator(context.GetChild(0).Locator()!);
+                // Only the errors of the Start or End node itself, not those already in its operand (GetErrors walks the subtree).
                 if (lhs.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true)
                     return new In { operand = [lhs, rhs] }
                         .WithLocator(context.Locator())
@@ -184,27 +185,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // reference translator has it: E.period during "Measurement Period" is IncludedIn(FHIRHelpers.ToInterval(E.period), ...).
             var lhsIsCollection = lhs.resultTypeSpecifier is IntervalTypeSpecifier or ListTypeSpecifier
                                   || ConvertsToInterval(lhs.resultTypeSpecifier);
-            Expression expression;
-            if (properly)
+            var function = (properly, lhsIsCollection) switch
             {
-                expression = lhsIsCollection
-                    ? InvocationBuilder.Invoke(SystemLibrary.ProperIncludedIn, args)
-                    : InvocationBuilder.Invoke(SystemLibrary.ProperIn, args);
-                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
-                return expression
-                    .WithId()
-                    .WithLocator(context.Locator());
-            }
-            else
-            {
-                expression = lhsIsCollection
-                    ? InvocationBuilder.Invoke(SystemLibrary.IncludedIn, args)
-                    : InvocationBuilder.Invoke(SystemLibrary.In, args);
-                Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
-                return expression
-                    .WithId()
-                    .WithLocator(context.Locator());
-            }
+                (true, true)   => SystemLibrary.ProperIncludedIn,
+                (true, false)  => SystemLibrary.ProperIn,
+                (false, true)  => SystemLibrary.IncludedIn,
+                (false, false) => SystemLibrary.In,
+            };
+            var expression = InvocationBuilder.Invoke(function, args);
+            Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
+            return expression
+                .WithId()
+                .WithLocator(context.Locator());
         }
 
         private Expression HandleOverlaps(cqlParser.OverlapsIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
