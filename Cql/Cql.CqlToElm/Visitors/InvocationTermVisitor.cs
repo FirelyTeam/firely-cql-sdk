@@ -485,10 +485,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return fluentInvocation;
 
                 // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
-                // the spec defines as X union Y, X intersect Y and X except Y. A function of that name the call is
-                // ambiguous over is reported as ambiguous instead, as for any other name.
+                // the spec defines as X union Y, X intersect Y and X except Y. A call that is ambiguous over the
+                // functions of that name is reported as a call of any other name is.
                 if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2
-                    && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.Flags.HasFlag(SignatureMatchFlags.Ambiguous) == true))
+                    && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are

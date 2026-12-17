@@ -182,6 +182,30 @@ namespace Hl7.Cql.CqlToElm.Test
             Statement(library, "Method").Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
         }
 
+        // With more than one library defining the name, such a call is unresolved, again as for any other name.
+        [TestMethod]
+        public void Fluent_Functions_Of_The_Same_Name_In_Two_Libraries_That_Are_Ambiguous_Leave_The_Call_Unresolved()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library Included version '1.0.0'
+                define fluent function union(a String): a
+                define fluent function other(a String): a
+                """);
+            toolkit.MakeLibrary("""
+                library SetOperatorMethod version '1.0.0'
+                include Included version '1.0.0'
+                define fluent function union(a List<Integer>, b List<Decimal>): a
+                define fluent function union(a List<Decimal>, b List<Integer>): b
+                define fluent function other(a List<Integer>, b List<Decimal>): a
+                define fluent function other(a List<Decimal>, b List<Integer>): b
+                define Method: {1, 2}.union({3})
+                define Other: {1, 2}.other({3})
+                """,
+                "Could not resolve call to operator union with signature (List<Integer>, List<Integer>).",
+                "Could not resolve call to operator other with signature (List<Integer>, List<Integer>).");
+        }
+
         // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
         [TestMethod]
         [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]", "Could not resolve call to operator Union with signature (List<Integer>, Interval<Integer>).")]

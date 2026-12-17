@@ -95,8 +95,8 @@ namespace Hl7.Cql.CqlToElm.Test
             };
 
         /// <summary>
-        /// The ELM JSON of an expression without its local identifiers and locators, to compare two translations that
-        /// differ only in where they come from.
+        /// The ELM JSON of an expression without its local identifiers, its locators and the positions its error
+        /// annotations give, to compare two translations that differ only in where they come from.
         /// </summary>
         protected static JsonNode WithoutIdsAndLocators(Expression expression)
         {
