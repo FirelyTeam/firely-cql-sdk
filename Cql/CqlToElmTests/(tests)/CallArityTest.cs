@@ -157,6 +157,6 @@ public class CallArityTest
             }
         }
 
-        failures.Should().BeEmpty();
+        string.Join(Environment.NewLine, failures).Should().BeEmpty();
     }
 }
