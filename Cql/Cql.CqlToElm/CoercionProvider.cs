@@ -30,10 +30,11 @@ namespace Hl7.Cql.CqlToElm
         {
             // Checking the cost also determines the kind of conversion, if any, we can do.
             var cost = GetCoercionCost(expression.resultTypeSpecifier, to);
+            var score = GetCoercionScore(expression.resultTypeSpecifier, to, cost);
             // Next we apply the conversion.  
             if (cost != CoercionCost.Incompatible)
             {
-                return (expression.resultTypeSpecifier, to, cost) switch
+                CoercionResult<Expression> coerced = (expression.resultTypeSpecifier, to, cost) switch
                 {
                     (IntervalTypeSpecifier fi, IntervalTypeSpecifier ti, not CoercionCost.ExactMatch) =>
                         new(ChangeIntervalType(expression, fi, ti), cost),
@@ -58,6 +59,7 @@ namespace Hl7.Cql.CqlToElm
                         _ => throw new InvalidOperationException($"Unexpected cost: {Enum.GetName(cost)}")
                     }
                 };
+                return coerced with { Score = score };
             }
             else
                 return new(expression, cost);
@@ -176,16 +178,29 @@ namespace Hl7.Cql.CqlToElm
 
 
             Interval ToInterval(Expression expression, IntervalTypeSpecifier type) =>
-                new Interval { low = As(expression, type.pointType), high = As(expression, type.pointType), highClosed = true, lowClosed = true }.WithResultType(type);
+                new Interval { low = ConvertElement(expression, type.pointType), high = ConvertElement(expression, type.pointType), highClosed = true, lowClosed = true }.WithResultType(type);
 
             Expression FromList(Expression list, TypeSpecifier to) =>
-                As(new SingletonFrom { operand = list }.WithResultType(to), to);
+                Demoted(new SingletonFrom { operand = list }, ((ListTypeSpecifier)list.resultTypeSpecifier).elementType, to);
 
             Expression FromInterval(Expression interval, TypeSpecifier to) =>
-                As(new Start { operand = interval }.WithResultType(to), to);
+                Demoted(new Start { operand = interval }, ((IntervalTypeSpecifier)interval.resultTypeSpecifier).pointType, to);
 
             Expression ToList(Expression expression, ListTypeSpecifier to) =>
-                new ToList { operand = As(expression, to.elementType) }.WithResultType(to);
+                new ToList { operand = ConvertElement(expression, to.elementType) }.WithResultType(to);
+
+            // The element or point of a promotion or demotion is converted when it needs an implicit conversion or a
+            // further promotion or demotion, and otherwise cast, as before.
+            bool NeedsConversion(TypeSpecifier from, TypeSpecifier to) =>
+                GetCoercionCost(from, to) is > CoercionCost.Cast and not CoercionCost.Incompatible;
+
+            Expression ConvertElement(Expression element, TypeSpecifier to) =>
+                NeedsConversion(element.resultTypeSpecifier, to) ? Coerce(element, to).Result : As(element, to);
+
+            Expression Demoted(Expression demotion, TypeSpecifier elementType, TypeSpecifier to) =>
+                NeedsConversion(elementType, to)
+                    ? Coerce(demotion.WithResultType(elementType), to).Result
+                    : As(demotion.WithResultType(to), to);
 
             Expression ChangeListType(Expression expression, ListTypeSpecifier fromList, ListTypeSpecifier toList)
             {
@@ -298,6 +313,38 @@ namespace Hl7.Cql.CqlToElm
             else
                 return CoercionCost.Incompatible;
         }
+
+        /// <summary>
+        /// Ranks the conversion from <paramref name="from"/> to <paramref name="to"/> among others, as the reference
+        /// translator scores conversions: the <see cref="GetCoercionCost(TypeSpecifier, TypeSpecifier)">cost</see>, plus,
+        /// for a list or interval promotion or demotion, the score of the conversion its element or point needs. So
+        /// <c>Integer</c> promotes to <c>List&lt;Integer&gt;</c> at a lower score than to <c>List&lt;Decimal&gt;</c>, which
+        /// needs <c>ToDecimal</c> on the element. An element that is an exact match, a subtype or compatible needs no
+        /// conversion and adds nothing.
+        /// </summary>
+        /// <seealso href="https://cql.hl7.org/03-developersguide.html#conversion-precedence"/>
+        internal int GetCoercionScore(TypeSpecifier from, TypeSpecifier to) =>
+            GetCoercionScore(from, to, GetCoercionCost(from, to));
+
+        private int GetCoercionScore(TypeSpecifier from, TypeSpecifier to, CoercionCost cost) =>
+            (cost, from, to) switch
+            {
+                (CoercionCost.ExactMatch or CoercionCost.Incompatible, _, _) => (int)cost,
+                // GetCoercionCost takes the cost of a list or interval conversion from its element or point type.
+                (_, ListTypeSpecifier fromList, ListTypeSpecifier toList) => GetCoercionScore(fromList.elementType, toList.elementType),
+                (_, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval) => GetCoercionScore(fromInterval.pointType, toInterval.pointType),
+                (CoercionCost.ListPromotion, _, ListTypeSpecifier toList) => (int)cost + NestedScore(from, toList.elementType),
+                (CoercionCost.IntervalPromotion, _, IntervalTypeSpecifier toInterval) => (int)cost + NestedScore(from, toInterval.pointType),
+                (CoercionCost.ListDemotion, ListTypeSpecifier fromList, _) => (int)cost + NestedScore(fromList.elementType, to),
+                (CoercionCost.IntervalDemotion, IntervalTypeSpecifier fromInterval, _) => (int)cost + NestedScore(fromInterval.pointType, to),
+                _ => (int)cost,
+            };
+
+        // The score of the conversion an element or point needs; nothing when it needs none.
+        private int NestedScore(TypeSpecifier from, TypeSpecifier to) =>
+            GetCoercionCost(from, to) is var cost && cost <= CoercionCost.LessCompatible
+                ? 0
+                : GetCoercionScore(from, to, cost);
 
         /// <summary>
         /// Finds the type that values of both <paramref name="first"/> and <paramref name="second"/> can be

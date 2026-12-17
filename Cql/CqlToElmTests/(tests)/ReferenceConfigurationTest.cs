@@ -55,7 +55,6 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [Ignore("List promotion does not rank overloads by the element conversion; tracked by #1981.")]
         public void A_Single_Value_Is_Promoted_To_The_List_Overload_Without_Element_Conversion()
         {
             // The Java translator resolves this to Sum(ToList(5)) with signature List<Integer>.
