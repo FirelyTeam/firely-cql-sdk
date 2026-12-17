@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -161,7 +161,7 @@
     <comment>{0} = the type of the retrieve</comment>
   </data>
   <data name="ExceptRemovesNothing" xml:space="preserve">
-    <value>The operands of except, lists of {0} and of {1}, have no type in common, so nothing is removed and the result is always the left operand.</value>
+    <value>The operands of except, lists of {0} and of {1}, have no type in common, so nothing but null elements can be removed from the left operand.</value>
     <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
   </data>
   <data name="ExpressionCannotBeLibraryRef" xml:space="preserve">
@@ -197,7 +197,7 @@
     <comment>{0} = unquoted identifier, {1} = the library: for a function the name of the library that defines it, otherwise the library as the reference names it</comment>
   </data>
   <data name="IntersectIsAlwaysEmpty" xml:space="preserve">
-    <value>The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty.</value>
+    <value>The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold.</value>
     <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
   </data>
   <data name="NamedTypeRequiredInContext" xml:space="preserve">

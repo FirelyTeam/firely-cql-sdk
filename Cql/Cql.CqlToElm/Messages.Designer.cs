@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -168,7 +168,7 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The operands of except, lists of {0} and of {1}, have no type in common, so nothing is removed and the result is always the left operand..
+        ///   Looks up a localized string similar to The operands of except, lists of {0} and of {1}, have no type in common, so nothing but null elements can be removed from the left operand..
         /// </summary>
         internal static string ExceptRemovesNothing {
             get {
@@ -249,7 +249,7 @@ namespace Hl7.Cql.CqlToElm {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty..
+        ///   Looks up a localized string similar to The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold..
         /// </summary>
         internal static string IntersectIsAlwaysEmpty {
             get {

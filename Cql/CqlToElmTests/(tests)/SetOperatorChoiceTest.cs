@@ -175,7 +175,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Intersect_Of_Lists_Without_Common_Types_Keeps_The_Choice()
         {
             var intersect = TranslateWithWarning("{1, 2} intersect {'a', 'b'}",
-                    "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty.")
+                    "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.")
                 .Should().BeOfType<Intersect>().Subject;
 
             var expected = Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType();
@@ -185,13 +185,26 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Set_Operators_Over_Lists_Without_Common_Types_Match_Only_Null_Elements()
+        {
+            // Null elements are considered equal for intersect and except, whatever the element types.
+            var intersect = TranslateWithWarning("{1, null} intersect {'a', null}",
+                "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.");
+            Evaluate(intersect).Should().Equal([null]);
+
+            var except = TranslateWithWarning("{1, null} except {'a', null}",
+                "The operands of except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.");
+            Evaluate(except).Should().Equal([1]);
+        }
+
+        [TestMethod]
         public void Intersect_Of_Lists_Without_Common_Types_Warns_At_The_Intersect()
         {
             var library = CreateCqlToolkit().MakeLibraryFromExpression("{1, 2} intersect {'a', 'b'}");
             var intersect = library.statements.Single(s => s.name != "Patient").expression.Should().BeOfType<Intersect>().Subject;
 
             ShouldWarnAt(library, intersect,
-                "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty.");
+                "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.");
         }
 
         [TestMethod]
@@ -201,7 +214,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var intersect = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Intersect>().Subject;
 
             ShouldWarnAt(library, intersect,
-                "The operands of intersect, lists of {http://hl7.org/fhir}Encounter and of {http://hl7.org/fhir}Observation, have no type in common, so the result is always empty.");
+                "The operands of intersect, lists of {http://hl7.org/fhir}Encounter and of {http://hl7.org/fhir}Observation, have no type in common, so the result is always empty, apart from a null element both hold.");
             intersect.locator.Should().Be("5:13-5:47");
             // The ELM is the one the reference translator writes: the intersect of both operands cast to the choice.
             var expected = Choice(Fhir("Encounter"), Fhir("Observation")).ToListType();
@@ -221,6 +234,34 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("({1} union {'a'}) except {1.0}")]
         public void Set_Operator_Whose_Operands_May_Share_Values_Does_Not_Warn(string expression) =>
             Translate(expression);
+
+        [TestMethod]
+        public void Set_Operators_Over_Lists_Of_Lists_Do_Not_Warn_As_Empty_Lists_Are_Equal()
+        {
+            Evaluate(Translate("{List<Integer>{}} intersect {List<String>{}}")).Should().ContainSingle();
+            Evaluate(Translate("{List<Integer>{}} except {List<String>{}}")).Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_Alternatives_Are_Lists()
+        {
+            var intersect = Translate("({List<Integer>{}} union {true}) intersect ({List<String>{}} union {true})").Should().BeOfType<Intersect>().Subject;
+
+            intersect.resultTypeSpecifier.Should().Be(
+                Choice(SystemTypes.IntegerType.ToListType(), SystemTypes.BooleanType, SystemTypes.StringType.ToListType()).ToListType(),
+                "an empty list of Integer equals an empty list of String");
+            Evaluate(intersect).Should().HaveCount(2);
+        }
+
+        [TestMethod]
+        [DataRow("{Tuple{a: 1}} intersect {Tuple{a: 1.0}}", "Tuple { a Integer }", "Tuple { a Decimal }")]
+        [DataRow("{Code{code: 'a'}} intersect {'a'}", "Code", "String")]
+        public void Intersect_Of_Lists_Of_Types_That_Cannot_Be_Equal_Warns_And_Is_Empty(string expression, string left, string right)
+        {
+            var intersect = TranslateWithWarning(expression,
+                $"The operands of intersect, lists of {left} and of {right}, have no type in common, so the result is always empty, apart from a null element both hold.");
+            Evaluate(intersect).Should().BeEmpty();
+        }
 
         [TestMethod]
         public void Union_Of_Lists_Without_Common_Types_Does_Not_Warn() =>
@@ -338,7 +379,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Except_Has_The_Type_Of_The_Left_Operand()
         {
             var result = TranslateWithWarning("{1, 2} except {'a'}",
-                "The operands of except, lists of Integer and of String, have no type in common, so nothing is removed and the result is always the left operand.");
+                "The operands of except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.");
 
             result.resultTypeSpecifier.Should().Be(SystemTypes.IntegerType.ToListType());
             var except = Narrowed(result).Should().BeOfType<Except>().Subject;
@@ -363,7 +404,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Except_Of_A_Choice_And_Another_Type_Is_Narrowed_To_The_Choice()
         {
             var result = TranslateWithWarning("({1} union {'a'}) except {true}",
-                "The operands of except, lists of Choice<Integer, String> and of Boolean, have no type in common, so nothing is removed and the result is always the left operand.");
+                "The operands of except, lists of Choice<Integer, String> and of Boolean, have no type in common, so nothing but null elements can be removed from the left operand.");
 
             result.resultTypeSpecifier.Should().Be(Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType());
             Narrowed(result).Should().BeOfType<Except>();
@@ -379,7 +420,7 @@ namespace Hl7.Cql.CqlToElm.Test
             result.resultTypeSpecifier.Should().Be(Fhir("Encounter").ToListType());
             var except = Narrowed(result).Should().BeOfType<Except>().Subject;
             ShouldWarnAt(library, except,
-                "The operands of except, lists of {http://hl7.org/fhir}Encounter and of {http://hl7.org/fhir}Observation, have no type in common, so nothing is removed and the result is always the left operand.");
+                "The operands of except, lists of {http://hl7.org/fhir}Encounter and of {http://hl7.org/fhir}Observation, have no type in common, so nothing but null elements can be removed from the left operand.");
             ShouldCastBothOperandsTo(except, Choice(Fhir("Encounter"), Fhir("Observation")).ToListType());
         }
     }
