@@ -2084,6 +2084,114 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
+        // Every path that turns a quantity into ELM, with {0} where the quantity goes.
+        private static readonly string[] QuantityPaths =
+        [
+            "{0}",                                                     // a quantity literal
+            "{0} : 1 'mg'",                                            // the numerator of a ratio
+            "1 'mg' : {0}",                                            // the denominator of a ratio
+            "@2020-01-01 within {0} of @2020-01-02",                   // a within phrase
+            "@2020-01-01 {0} before @2020-01-02",                      // a quantity offset
+            "@2020-01-01 {0} or more after @2020-01-02",               // a quantity offset with a relative qualifier
+            "@2020-01-01 less than {0} before @2020-01-02",            // a quantity offset with an exclusive qualifier
+            "({{ 1 'mg' }}) X aggregate A starting {0}: A",            // the starting value of an aggregate
+        ];
+
+        private static IEnumerable<object[]> QuantityPathsAndTexts() =>
+            from path in QuantityPaths
+            from text in new[] { "3 days", "3 'd'", "1.5 'mg'" }
+            select new object[] { path, text };
+
+        private static Quantity QuantityAt(Library library, string expression, string quantityText)
+        {
+            // The quantity is the one located at the column where its text starts in the definition.
+            var column = $"define private Quantity_Expression: {expression}".IndexOf(quantityText, StringComparison.Ordinal) + 1;
+            // A within phrase uses its one quantity for both bounds of the interval, so it is met twice.
+            var quantities = new HashSet<Quantity>(ReferenceEqualityComparer.Instance);
+            new ElmTreeWalker(node =>
+            {
+                // A locator of one character has no range: 3:12 rather than 3:12-3:12.
+                if (node is Quantity q && (q.locator == $"3:{column}" || q.locator?.StartsWith($"3:{column}-", StringComparison.Ordinal) == true))
+                    quantities.Add(q);
+                return false;
+            }).Start(library);
+            return quantities.Should().ContainSingle().Subject;
+        }
+
+        [DataTestMethod]
+        [DynamicData(nameof(QuantityPathsAndTexts), DynamicDataSourceType.Method)]
+        public void A_Quantity_Is_The_Same_ELM_On_Every_Path(string path, string text)
+        {
+            var (value, unit) = text switch
+            {
+                "3 days" => (3m, "days"),
+                "3 'd'" => (3m, "d"),
+                _ => (1.5m, "mg"),
+            };
+            var expression = string.Format(CultureInfo.InvariantCulture, path, text);
+
+            // In nl-NL the '.' is the group separator, so a culture-dependent parse reads 1.5 as 15.
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
+                var library = CreateCqlToolkit().MakeLibrary($"""
+                    library QuantityPaths version '1.0.0'
+
+                    define private Quantity_Expression: {expression}
+                    """);
+
+                var quantity = QuantityAt(library, expression, text);
+                quantity.valueSpecified.Should().BeTrue();
+                quantity.value.Should().Be(value);
+                quantity.unit.Should().Be(unit);
+                quantity.localId.Should().NotBeNullOrEmpty();
+                var column = $"define private Quantity_Expression: {expression}".IndexOf(text, StringComparison.Ordinal) + 1;
+                quantity.locator.Should().Be($"3:{column}-3:{column + text.Length - 1}");
+                quantity.resultTypeName.Name.Should().Be($"{{{SystemUri}}}Quantity");
+                quantity.annotation.Should().BeNullOrEmpty();
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
+        }
+
+        [TestMethod]
+        public void A_Quantity_Offset_Keeps_Its_Unit_Without_Quotes()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library QuantityOffset version '1.0.0'
+
+                define private Offset: @2020-01-01 3 'd' before @2020-02-01
+                """);
+
+            // 3 'd' before Y is the same as Y - 3 'd'.
+            var sameAs = library.statements.Single().expression.Should().BeOfType<SameAs>().Subject;
+            var subtract = sameAs.operand[1].Should().BeOfType<Subtract>().Subject;
+            var quantity = subtract.operand[1].Should().BeOfType<Quantity>().Subject;
+            quantity.value.Should().Be(3m);
+            quantity.unit.Should().Be("d");
+        }
+
+        [DataTestMethod]
+        [DataRow("@2020-01-01 within 3 of @2020-01-02")]
+        [DataRow("@2020-01-01 3 before @2020-01-02")]
+        [DataRow("@2020-01-01 3 or more after @2020-01-02")]
+        public void A_Timing_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression)
+        {
+            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityPaths version '1.0.0'
+
+                define private Quantity_Expression: {expression}
+                """);
+
+            var quantity = QuantityAt(library, expression, "3");
+            quantity.value.Should().Be(3m);
+            quantity.unit.Should().Be("1");
+        }
+
         [TestMethod]
         public void Without_ValidateLiterals_A_Quantity_Gets_No_Warning_But_Still_The_Error()
         {

@@ -389,7 +389,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
 
             // Otherwise, deal with a quantity offset, so something like "a is 7 days before/after b".
-            var quantity = Visit(context.quantityOffset().quantity());
+            var quantity = ParseQuantity(context.quantityOffset().quantity());
 
             // Adjust left/right for interval types - left and right are points from here on.
             if (left.resultTypeSpecifier is IntervalTypeSpecifier)
