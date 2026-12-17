@@ -50,7 +50,7 @@ namespace Hl7.Cql.CqlToElm
             var newArguments = result.Arguments
                 .Select(cr => cr.Result)
                 .ToArray();
-            var expression = ElmFactory.CreateElmNode(systemFunction, null, newArguments);
+            var expression = CreateNode(systemFunction, null, result, newArguments);
             if (!result.Compatible)
             {
                 return Failed(expression, result, arguments);
@@ -76,7 +76,7 @@ namespace Hl7.Cql.CqlToElm
             var newArguments = result.Arguments
                 .Select(cr => cr.Result)
                 .ToArray();
-            var expression = ElmFactory.CreateElmNode(result.Function, null, newArguments);
+            var expression = CreateNode(result.Function, null, result, newArguments);
             // An ambiguous or failed match has no result type to offer: result.Function is only the first
             // candidate, so typing the expression by it would make every later error about the wrong type.
             if (!result.Compatible)
@@ -98,12 +98,21 @@ namespace Hl7.Cql.CqlToElm
         internal Expression Invoke(IHasSignature function, string? library, params Expression[] arguments)
         {
             if (function is SystemFunction systemFunction && systemFunction.Invoker is not null)
-                return systemFunction.Invoker(this, arguments);
+            {
+                // An invoker builds the call from the arguments itself, and some take fewer arguments than the
+                // signature lists, so only a count that no call can have is reported here: none at all for a
+                // function that takes some, or more than it takes.
+                var operandCount = function.Operands.Count();
+                if (arguments.Length <= operandCount && (arguments.Length > 0 || operandCount == 0))
+                    return systemFunction.Invoker(this, arguments);
+                var mismatch = MatchSignature(function, arguments);
+                return Failed(CreateNode(function, library, mismatch, arguments), mismatch, arguments);
+            }
             var result = MatchSignature(function, arguments);
             var newArguments = result.Arguments
                 .Select(cr => cr.Result)
                 .ToArray();
-            var expression = ElmFactory.CreateElmNode(function, library, newArguments);
+            var expression = CreateNode(function, library, result, newArguments);
             if (!result.Compatible)
                 return Failed(expression, result, arguments);
             // A system function reached by function syntax gets the same validators as one reached by its operator.
@@ -127,8 +136,18 @@ namespace Hl7.Cql.CqlToElm
                     return Invoke(result.Function, library, args);
             }
             else
-                return Failed(ElmFactory.CreateElmNode(result.Function, null, args), result, args);
+                return Failed(CreateNode(result.Function, null, result, args), result, args);
         }
+
+        /// <summary>
+        /// Builds the node of a call to <paramref name="function"/>. The node of a system function has a place for each
+        /// argument its signature takes, so a call to one with too few or too many arguments gets a
+        /// <see cref="FunctionRef"/> holding the arguments instead.
+        /// </summary>
+        private Expression CreateNode(IHasSignature function, string? library, SignatureMatchResult result, Expression[] arguments) =>
+            function is SystemFunction && (result.HasTooFewArguments || result.HasTooManyArguments)
+                ? new FunctionRef { name = function.Name, libraryName = library, operand = arguments }
+                : ElmFactory.CreateElmNode(function, library, arguments);
 
         /// <summary>
         /// Completes the node built for a match that is not compatible (no overload applies, the call is ambiguous,
