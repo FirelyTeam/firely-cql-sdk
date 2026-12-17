@@ -453,6 +453,38 @@ namespace Hl7.Cql.CqlToElm.Test
             CreateCqlToolkit().MakeLibraryFromExpression(expression, [error]);
         }
 
+        [TestMethod]
+        public void Within_Start_Of_A_Point_Still_Reports_The_Quantity()
+        {
+            CreateCqlToolkit().MakeLibraryFromExpression(
+                "5 within 123456789012345678901234567890 days of end 5",
+                ["Quantity values must be representable exactly: *", "Could not resolve call to operator End with signature (Integer)*"]);
+        }
+
+        [DataTestMethod]
+        [DataRow("start", typeof(Start))]
+        [DataRow("end", typeof(End))]
+        public void Within_Start_Or_End_Of_A_Choice_Takes_The_Point_Of_Its_Interval_Alternative(string keyword, Type pointType)
+        {
+            // As 'start of' a choice does: MedicationAdministration.effective is a Choice<FHIR.dateTime, FHIR.Period>,
+            // so its start is Start(FHIRHelpers.ToInterval(As(M.effective, FHIR.Period))), and is guarded as a point.
+            var (_, _, result) = TranslatePeriodTiming($"""
+                context Patient
+
+                define Result: [MedicationAdministration] M where @2020-01-01T00:00:00.000Z within 3 days of {keyword} M.effective
+                """);
+
+            var and = result.Should().BeOfType<Query>().Which.where.Should().BeOfType<And>().Subject;
+            var bounds = and.operand[0].Should().BeOfType<In>().Which.operand[1].Should().BeOfType<Elm.Interval>().Subject;
+            var point = bounds.low.Should().BeOfType<Subtract>().Which.operand[0];
+            point.Should().BeOfType(pointType);
+            point.Should().HaveType(SystemTypes.DateTimeType);
+            var toInterval = ((UnaryExpression)point).operand;
+            ShouldBeToInterval(toInterval);
+            ((FunctionRef)toInterval).operand[0].Should().BeOfType<As>();
+            and.operand[1].Should().BeOfType<Not>().Which.operand.Should().BeOfType<IsNull>();
+        }
+
         // As the reference translator writes it: the start or end of the right operand is a point, so the closed
         // form is In(X, Interval[P - Q, P + Q]) and Not(IsNull(P)), with P = Start(B) or End(B).
         [DataTestMethod]

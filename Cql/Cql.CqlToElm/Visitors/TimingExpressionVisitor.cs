@@ -47,6 +47,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
         {
             // ('starts' | 'ends' | 'occurs')? 'properly'? 'within' quantity 'of' ('start' | 'end')?
+            var quantity = ParseQuantity(context.quantity());
             var properly = false;
             foreach (var child in context.children)
             {
@@ -67,7 +68,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         rhs = InvocationBuilder.Invoke(point == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
                                                .WithLocator(keyword.Locator()!);
                         if (HasOwnError(rhs))
-                            return UnresolvedIn(context, lhs, rhs);
+                        {
+                            // The quantity is not in the tree returned, so its own errors are carried by the In.
+                            var unresolved = UnresolvedIn(context, lhs, rhs);
+                            foreach (var error in quantity.GetErrors())
+                                unresolved.AddError(error);
+                            return unresolved;
+                        }
                         break;
                     case "properly":
                         properly = true;
@@ -77,7 +84,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         break;
                 }
             }
-            var quantity = ParseQuantity(context.quantity());
 
             var rhsClosed = properly ? ElmFactory.Literal(false) : ElmFactory.Literal(true);
 
