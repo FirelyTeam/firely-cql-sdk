@@ -85,7 +85,7 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.IdentifierIsPrivate, identifier, library);
         public string IntersectIsAlwaysEmpty(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
             string.Format(Culture, Messages.IntersectIsAlwaysEmpty, leftElementType, rightElementType);
-        public string NamedTypeRequiredInContext() =>Messages.NamedTypeRequiredInContext;
+        public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);
         public string TypeFoundIsNotExpected(TypeSpecifier found, TypeSpecifier expected) =>
