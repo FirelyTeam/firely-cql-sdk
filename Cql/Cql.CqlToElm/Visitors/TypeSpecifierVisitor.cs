@@ -159,9 +159,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // AmbiguousTypeBehavior still decides between System and that model.
             if (matches.Count(m => !isSystem(m.include)) > 1
                 && usings.FirstOrDefault(u => !isSystem(u)) is { } defaultModel
-                && matches.FindIndex(m => m.include == defaultModel) is var defaultIndex and >= 0)
+                && matches.Any(m => m.include == defaultModel))
             {
-                matches = [.. matches.Where(m => isSystem(m.include)), matches[defaultIndex]];
+                matches = matches.Where(m => isSystem(m.include) || m.include == defaultModel).ToList();
             }
 
             if (matches.Count == 1)

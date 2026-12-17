@@ -41,9 +41,8 @@ namespace Hl7.Cql.CqlToElm
                         new(ChangeListType(expression, fl, tl), cost),
                     // A value converts to a choice by converting to the alternative it converts to, which is then
                     // cast to the choice, so that the argument has the type of the operand.
-                    (var from, _, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType)
-                        when ImplicitConversionAlternative(from, to) is { } alternative =>
-                        new(As(Coerce(expression, alternative).Result, to), cost),
+                    (var from and not ChoiceTypeSpecifier, ChoiceTypeSpecifier, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType) =>
+                        new(As(Coerce(expression, ImplicitConversionAlternative(from, to)!).Result, to), cost),
                     (_, _, _) => cost switch
                     {
                         CoercionCost.ExactMatch => new(expression, cost),
@@ -343,8 +342,9 @@ namespace Hl7.Cql.CqlToElm
                 (CoercionCost.ListDemotion, ListTypeSpecifier fromList, _) => (int)cost + NestedScore(fromList.elementType, to),
                 (CoercionCost.IntervalDemotion, IntervalTypeSpecifier fromInterval, _) => (int)cost + NestedScore(fromInterval.pointType, to),
                 // A conversion to an alternative of a choice is followed by a widening cast to the choice, which the
-                // reference translator scores as a cast on top of the conversion.
-                (CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType, _, _) when ImplicitConversionAlternative(from, to) is not null =>
+                // reference translator scores as a cast on top of the conversion. An implicit conversion to a choice
+                // is always one to an alternative of it.
+                (CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType, not ChoiceTypeSpecifier, ChoiceTypeSpecifier) =>
                     (int)CoercionCost.Cast + (int)cost,
                 _ => (int)cost,
             };

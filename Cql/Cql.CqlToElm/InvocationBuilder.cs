@@ -482,7 +482,7 @@ namespace Hl7.Cql.CqlToElm
                     // a choice of DateTime and Interval<DateTime>. Not when an argument is typed Any, such as an
                     // untyped null, which ties the List and Interval overloads of contains and in (#2039).
                     if (cheapest.Length > 1 && !arguments.Any(argument => argument.resultTypeSpecifier == SystemTypes.AnyType))
-                        cheapest = cheapest.GroupBy(typePrecedence).OrderBy(group => group.Key).First().ToArray();
+                        cheapest = cheapest.GroupBy(typePrecedence).MinBy(group => group.Key)!.ToArray();
                     if (cheapest.Length == 1)
                     {
                         result = cheapest[0];
