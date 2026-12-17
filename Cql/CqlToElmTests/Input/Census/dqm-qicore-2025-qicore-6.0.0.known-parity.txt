@@ -1431,6 +1431,93 @@ CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care Services Individu
 CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
 CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
 CMS155FHIRWgtAssessCounseling-1.0.000|valueset:Telephone Visits
+CMS156FHIRHighRiskMedsElderly-1.0.000|(library)
+CMS156FHIRHighRiskMedsElderly-1.0.000|Alcohol Withdrawal Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Benzodiazepine Withdrawal Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Bipolar Disorder Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Denominator
+CMS156FHIRHighRiskMedsElderly-1.0.000|Denominator Exclusions
+CMS156FHIRHighRiskMedsElderly-1.0.000|Generalized Anxiety Disorder Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Numerator 1
+CMS156FHIRHighRiskMedsElderly-1.0.000|Numerator 3
+CMS156FHIRHighRiskMedsElderly-1.0.000|Patient
+CMS156FHIRHighRiskMedsElderly-1.0.000|REM Sleep Behavior Disorder Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|SDE Ethnicity
+CMS156FHIRHighRiskMedsElderly-1.0.000|SDE Payer
+CMS156FHIRHighRiskMedsElderly-1.0.000|SDE Race
+CMS156FHIRHighRiskMedsElderly-1.0.000|SDE Sex
+CMS156FHIRHighRiskMedsElderly-1.0.000|Schizophrenia Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Seizure Disorder Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:1 ML digoxin 0.1 MG/ML Injection
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:2 ML digoxin 0.25 MG/ML Injection
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:Office or other outpatient visit for the evaluation and management of an established patient that may not require the presence of a physician or other qualified health care professional
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:digoxin 0.05 MG/ML Oral Solution
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:digoxin 0.0625 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:digoxin 0.125 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:digoxin 0.25 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 10 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 10 MG/ML Oral Solution
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 100 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 150 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 25 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 3 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 50 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 6 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:doxepin 75 MG Oral Capsule
+CMS156FHIRHighRiskMedsElderly-1.0.000|code:ergoloid mesylates, USP 1 MG Oral Tablet
+CMS156FHIRHighRiskMedsElderly-1.0.000|codesystem:CPT
+CMS156FHIRHighRiskMedsElderly-1.0.000|codesystem:RXNORM
+CMS156FHIRHighRiskMedsElderly-1.0.000|context:Patient
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:CMD
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:CQMCommon
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:FHIRHelpers
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:Hospice
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:PalliativeCare
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:QICoreCommon
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:SDE
+CMS156FHIRHighRiskMedsElderly-1.0.000|include:Status
+CMS156FHIRHighRiskMedsElderly-1.0.000|using:QICore
+CMS156FHIRHighRiskMedsElderly-1.0.000|using:System
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Alcohol Withdrawal
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Annual Wellness Visit
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Benzodiazepine Withdrawal
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Bipolar Disorder
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Care Services in Long Term Residential Facility
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Desiccated Thyroid Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Digoxin Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Dipyridamole Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Discharge Services Nursing Facility
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Doxepin Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Generalized Anxiety Disorder
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Guanfacine Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Home Healthcare Services
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Megestrol Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Meperidine Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Meprobamate Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Nifedipine Medications
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Nursing Facility Visit
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Office Visit
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Ophthalmological Services
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Antidepressants for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Antihistamines for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Antiinfectives for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Antiparkinsonian Agents for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Antipsychotics for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Barbiturates for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Benzodiazepines for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Estrogens for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Gastrointestinal Antispasmodics for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Nonbenzodiazepine Hypnotics for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Pain Medications for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Skeletal Muscle Relaxants for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Potentially Harmful Sulfonylureas for Older Adults
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Preventive Care Services Established Office Visit, 18 and Up
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Preventive Care Services Initial Office Visit, 18 and Up
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:REM Sleep Behavior Disorder
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Schizophrenia
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Seizure Disorder
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Telephone Visits
+CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Virtual Encounter
 CMS157FHIRPainIntensityQuantified-1.0.000|(library)
 CMS157FHIRPainIntensityQuantified-1.0.000|Denominator 1
 CMS157FHIRPainIntensityQuantified-1.0.000|Denominator 2
@@ -2491,6 +2578,67 @@ CQMCommon-4.1.000|valueset:Intensive Care Unit
 CQMCommon-4.1.000|valueset:Observation Services
 CQMCommon-4.1.000|valueset:Outpatient Surgery Service
 CQMCommon-4.1.000|valueset:Present on Admission or Clinically Undetermined
+CumulativeMedicationDuration-6.0.000|(library)
+CumulativeMedicationDuration-6.0.000|CumulativeMedicationDuration(List<Choice<MedicationDispense, MedicationRequest>>)
+CumulativeMedicationDuration-6.0.000|Patient
+CumulativeMedicationDuration-6.0.000|TherapeuticDuration(Concept)
+CumulativeMedicationDuration-6.0.000|code:AC
+CumulativeMedicationDuration-6.0.000|code:ACD
+CumulativeMedicationDuration-6.0.000|code:ACM
+CumulativeMedicationDuration-6.0.000|code:ACV
+CumulativeMedicationDuration-6.0.000|code:AFT
+CumulativeMedicationDuration-6.0.000|code:AFT.early
+CumulativeMedicationDuration-6.0.000|code:AFT.late
+CumulativeMedicationDuration-6.0.000|code:C
+CumulativeMedicationDuration-6.0.000|code:CD
+CumulativeMedicationDuration-6.0.000|code:CM
+CumulativeMedicationDuration-6.0.000|code:CV
+CumulativeMedicationDuration-6.0.000|code:EVE
+CumulativeMedicationDuration-6.0.000|code:EVE.early
+CumulativeMedicationDuration-6.0.000|code:EVE.late
+CumulativeMedicationDuration-6.0.000|code:Every eight hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every eight to twelve hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every forty eight hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every forty hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every four hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every seventy two hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every six hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every six to eight hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every thirty six hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every three to four hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every three to six hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every twelve hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every twenty four hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Every two to four hours (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Four times daily (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:HS
+CumulativeMedicationDuration-6.0.000|code:MORN
+CumulativeMedicationDuration-6.0.000|code:MORN.early
+CumulativeMedicationDuration-6.0.000|code:MORN.late
+CumulativeMedicationDuration-6.0.000|code:NIGHT
+CumulativeMedicationDuration-6.0.000|code:NOON
+CumulativeMedicationDuration-6.0.000|code:Once daily (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:One to four times a day (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:One to three times a day (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:One to two times a day (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:PC
+CumulativeMedicationDuration-6.0.000|code:PCD
+CumulativeMedicationDuration-6.0.000|code:PCM
+CumulativeMedicationDuration-6.0.000|code:PCV
+CumulativeMedicationDuration-6.0.000|code:PHS
+CumulativeMedicationDuration-6.0.000|code:Three times daily (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Twice a day (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:Two to four times a day (qualifier value)
+CumulativeMedicationDuration-6.0.000|code:WAKE
+CumulativeMedicationDuration-6.0.000|codesystem:EventTiming
+CumulativeMedicationDuration-6.0.000|codesystem:V3TimingEvent
+CumulativeMedicationDuration-6.0.000|context:Patient
+CumulativeMedicationDuration-6.0.000|cumulativeMedicationDuration(List<Choice<MedicationDispense, MedicationRequest>>)
+CumulativeMedicationDuration-6.0.000|include:FHIRHelpers
+CumulativeMedicationDuration-6.0.000|include:QICoreCommon
+CumulativeMedicationDuration-6.0.000|parameter:ErrorLevel
+CumulativeMedicationDuration-6.0.000|using:QICore
+CumulativeMedicationDuration-6.0.000|using:System
 FHIRHelpers-4.4.000|(library)
 FHIRHelpers-4.4.000|ToBoolean(boolean)
 FHIRHelpers-4.4.000|ToCalendarUnit(String)

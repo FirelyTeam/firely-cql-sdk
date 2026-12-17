@@ -224,6 +224,38 @@ namespace Hl7.Cql.CqlToElm
                     }
                 }
             }
+            // A choice can be used wherever one of its alternatives is expected, through an implicit cast to that
+            // alternative, so when nothing above applies, each alternative and its implicit conversion targets are
+            // tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>), where the choice is
+            // cast to FHIR.Period and converted to Interval<DateTime>, since a choice is never itself an interval
+            // point type. On a tie, the earliest alternative is kept.
+            if (newOperands is null)
+            {
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    if (arguments[i].resultTypeSpecifier is not ChoiceTypeSpecifier choice)
+                        continue;
+                    var operandType = operands[i].operandTypeSpecifier;
+                    foreach (var alternative in ElmFactory.FlattenChoice(choice).Distinct())
+                    {
+                        foreach (var source in CoercionProvider.GetImplicitConversionTargets(alternative).Prepend(alternative))
+                        {
+                            var inferences = InferGenericArgument(source, operandType);
+                            if (inferences.Count > 0 && !inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
+                            {
+                                var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
+                                var cost = replaced.Sum(operand => (int)operand.Cost);
+                                if (cost < lowestCost)
+                                {
+                                    lowestCost = cost;
+                                    newOperands = replaced;
+                                    genericInferences = inferences;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             if (newOperands != null && genericInferences != null)
             {

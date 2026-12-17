@@ -7,6 +7,7 @@ BCSEHEDISMY2022-1.0.0
 BreastCancerScreeningsFHIR-0.0.009
 CervicalCancerScreeningFHIR-0.0.005
 ColorectalCancerScreeningsFHIR-0.0.003
+CumulativeMedicationDurationFHIR4-1.0.000
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004
 DevDays-2023.0.0
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015
