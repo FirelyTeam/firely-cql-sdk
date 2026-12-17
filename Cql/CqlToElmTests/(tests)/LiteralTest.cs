@@ -2005,12 +2005,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("-123456789012345678901234567890 'mg'")]
-        [DataRow("123456789012345678901234567890 'mg' : 1 'mg'")]
-        [DataRow("1 'mg' : 123456789012345678901234567890 'mg'")]
-        [DataRow("@2020-01-01 within 123456789012345678901234567890 days of @2020-01-02")]
         [DataRow("(@2020-01-01 - 123456789012345678901234567890 days) before @2020-01-02")]
-        [DataRow("@2020-01-01 123456789012345678901234567890 days before @2020-01-02")] // a quantity offset
-        [DataRow("({ 1 'mg' }) X aggregate A starting 123456789012345678901234567890 'mg': A + X")]
+        [DynamicData(nameof(OverflowOnEveryPath), DynamicDataSourceType.Method)]
         public void Quantity_That_A_Net_Decimal_Cannot_Hold_Is_An_Error_Wherever_It_Appears(string expression)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
@@ -2099,13 +2095,28 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private static IEnumerable<object[]> QuantityPathsAndTexts() =>
             from path in QuantityPaths
-            from text in new[] { "3 days", "3 'd'", "1.5 'mg'" }
-            select new object[] { path, text };
+            from quantity in new (string Text, decimal Value, string Unit)[] { ("3 days", 3m, "days"), ("3 'd'", 3m, "d"), ("1.5 'mg'", 1.5m, "mg") }
+            select new object[] { path, quantity.Text, quantity.Value, quantity.Unit };
 
-        private static Quantity QuantityAt(Library library, string expression, string quantityText)
+        private static IEnumerable<object[]> OverflowOnEveryPath() =>
+            from path in QuantityPaths
+            select new object[] { string.Format(CultureInfo.InvariantCulture, path, "123456789012345678901234567890 'mg'") };
+
+        private const string QuantityDefinitionPrefix = "define private Quantity_Expression: ";
+
+        /// <summary>
+        /// Translates <paramref name="expression"/> as the only definition of a library, on line 3, and returns the one
+        /// quantity located where <paramref name="quantityText"/> starts in it, with the column it starts at.
+        /// </summary>
+        private (Quantity Quantity, int Column) TranslateAndFindQuantity(string expression, string quantityText)
         {
-            // The quantity is the one located at the column where its text starts in the definition.
-            var column = $"define private Quantity_Expression: {expression}".IndexOf(quantityText, StringComparison.Ordinal) + 1;
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library QuantityPaths version '1.0.0'
+
+                {QuantityDefinitionPrefix}{expression}
+                """);
+
+            var column = (QuantityDefinitionPrefix + expression).IndexOf(quantityText, StringComparison.Ordinal) + 1;
             // A within phrase uses its one quantity for both bounds of the interval, so it is met twice.
             var quantities = new HashSet<Quantity>(ReferenceEqualityComparer.Instance);
             new ElmTreeWalker(node =>
@@ -2115,19 +2126,13 @@ namespace Hl7.Cql.CqlToElm.Test
                     quantities.Add(q);
                 return false;
             }).Start(library);
-            return quantities.Should().ContainSingle().Subject;
+            return (quantities.Should().ContainSingle().Subject, column);
         }
 
         [DataTestMethod]
         [DynamicData(nameof(QuantityPathsAndTexts), DynamicDataSourceType.Method)]
-        public void A_Quantity_Is_The_Same_ELM_On_Every_Path(string path, string text)
+        public void A_Quantity_Is_The_Same_ELM_On_Every_Path(string path, string text, decimal value, string unit)
         {
-            var (value, unit) = text switch
-            {
-                "3 days" => (3m, "days"),
-                "3 'd'" => (3m, "d"),
-                _ => (1.5m, "mg"),
-            };
             var expression = string.Format(CultureInfo.InvariantCulture, path, text);
 
             // In nl-NL the '.' is the group separator, so a culture-dependent parse reads 1.5 as 15.
@@ -2135,18 +2140,11 @@ namespace Hl7.Cql.CqlToElm.Test
             try
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
-                var library = CreateCqlToolkit().MakeLibrary($"""
-                    library QuantityPaths version '1.0.0'
-
-                    define private Quantity_Expression: {expression}
-                    """);
-
-                var quantity = QuantityAt(library, expression, text);
+                var (quantity, column) = TranslateAndFindQuantity(expression, text);
                 quantity.valueSpecified.Should().BeTrue();
                 quantity.value.Should().Be(value);
                 quantity.unit.Should().Be(unit);
                 quantity.localId.Should().NotBeNullOrEmpty();
-                var column = $"define private Quantity_Expression: {expression}".IndexOf(text, StringComparison.Ordinal) + 1;
                 quantity.locator.Should().Be($"3:{column}-3:{column + text.Length - 1}");
                 quantity.resultTypeName.Name.Should().Be($"{{{SystemUri}}}Quantity");
                 quantity.annotation.Should().BeNullOrEmpty();
@@ -2155,23 +2153,6 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 CultureInfo.CurrentCulture = culture;
             }
-        }
-
-        [TestMethod]
-        public void A_Quantity_Offset_Keeps_Its_Unit_Without_Quotes()
-        {
-            var library = CreateCqlToolkit().MakeLibrary("""
-                library QuantityOffset version '1.0.0'
-
-                define private Offset: @2020-01-01 3 'd' before @2020-02-01
-                """);
-
-            // 3 'd' before Y is the same as Y - 3 'd'.
-            var sameAs = library.statements.Single().expression.Should().BeOfType<SameAs>().Subject;
-            var subtract = sameAs.operand[1].Should().BeOfType<Subtract>().Subject;
-            var quantity = subtract.operand[1].Should().BeOfType<Quantity>().Subject;
-            quantity.value.Should().Be(3m);
-            quantity.unit.Should().Be("d");
         }
 
         [DataTestMethod]
@@ -2183,13 +2164,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1'. The
             // reference translator reports an error instead, from a failed cast rather than a check of its own.
-            var library = CreateCqlToolkit().MakeLibrary($"""
-                library QuantityPaths version '1.0.0'
-
-                define private Quantity_Expression: {expression}
-                """);
-
-            var quantity = QuantityAt(library, expression, "3");
+            var (quantity, _) = TranslateAndFindQuantity(expression, "3");
             quantity.value.Should().Be(3m);
             quantity.unit.Should().Be("1");
         }
