@@ -477,6 +477,11 @@ namespace Hl7.Cql.CqlToElm
                     // SymbolTable.TryResolveFunction lets it replace a System overload of the same signature.
                     if (cheapest.Length > 1 && cheapest.Where(m => m.Function is not SystemFunction).ToArray() is [var libraryFunction])
                         cheapest = [libraryFunction];
+                    // Among the rest, the overload whose operand types rank first takes precedence, as in the
+                    // reference translator: Before(DateTime, DateTime) over Before(Interval<DateTime>, DateTime) for
+                    // a choice of DateTime and Interval<DateTime>.
+                    if (cheapest.Length > 1)
+                        cheapest = cheapest.GroupBy(typePrecedence).OrderBy(group => group.Key).First().ToArray();
                     if (cheapest.Length == 1)
                     {
                         result = cheapest[0];
@@ -496,6 +501,20 @@ namespace Hl7.Cql.CqlToElm
                 return false;
             }
 
+            // The rank of a match by the types its arguments are converted to, lowest first, as the reference
+            // translator ranks overloads that tie on the cost of the conversions: a simple type, a tuple, a class, an
+            // interval, a list, then a choice.
+            int typePrecedence(SignatureMatchResult match) =>
+                match.Arguments.Sum(argument => argument.Result.resultTypeSpecifier switch
+                {
+                    NamedTypeSpecifier named when CoercionProvider.IsSimpleType(named) => 1,
+                    TupleTypeSpecifier => 2,
+                    NamedTypeSpecifier named when CoercionProvider.IsClassType(named) => 3,
+                    IntervalTypeSpecifier => 4,
+                    ListTypeSpecifier => 5,
+                    ChoiceTypeSpecifier => 6,
+                    _ => 7,
+                });
         }
 
 
