@@ -444,21 +444,31 @@ namespace Hl7.Cql.CqlToElm
         /// keeps the choice of all of them. It keeps the choice when the two have no alternative in common, and when an
         /// alternative of one may hold a value equal to one of a different alternative of the other: one is a subtype of
         /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
-        /// same type, such as two profiles of one FHIR resource.
+        /// same type, such as two profiles of one FHIR resource, or both are lists whose element types have such
+        /// alternatives or one in common. Two lists whose element types have neither, such as a list of
+        /// <c>Integer</c> and a list of <c>String</c>, are never equal.
         /// </summary>
+        /// <param name="left">The element type of the left operand.</param>
+        /// <param name="right">The element type of the right operand.</param>
+        /// <param name="noValuesInCommon">Set to <see langword="true"/> when the two have no alternative in common and
+        /// none may hold a value equal to one of the other: an <c>intersect</c> of such lists holds at most a null
+        /// element, and an <c>except</c> removes nothing but null elements.</param>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
-        internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right)
+        internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right, out bool noValuesInCommon)
         {
             var leftAlternatives = ElmFactory.FlattenChoice(left).Distinct().ToArray();
             var rightAlternatives = ElmFactory.FlattenChoice(right).Distinct().ToArray();
             TargetTypeMapper? mapper = null;
+            noValuesInCommon = false;
             if (leftAlternatives.Any(l => rightAlternatives.Any(r => mayShareValues(l, r))))
                 return null;
-            return leftAlternatives.Intersect(rightAlternatives).ToArray() switch
+            var common = leftAlternatives.Intersect(rightAlternatives).ToArray();
+            noValuesInCommon = common.Length == 0;
+            return common switch
             {
                 [] => null,
                 [var single] => single,
-                var common => new ChoiceTypeSpecifier(common),
+                _ => new ChoiceTypeSpecifier(common),
             };
 
             bool mayShareValues(TypeSpecifier l, TypeSpecifier r)
@@ -467,6 +477,14 @@ namespace Hl7.Cql.CqlToElm
                     return false;
                 if (IsSubtype(l, r) || IsSubtype(r, l) || IsImplicitlyConvertible(l, r) || IsImplicitlyConvertible(r, l))
                     return true;
+                // Two lists hold equal values when their elements may be equal: an alternative of one element type is,
+                // or may hold a value equal to, an alternative of the other, as with a choice that includes the other.
+                if (l is ListTypeSpecifier { elementType: { } le } && r is ListTypeSpecifier { elementType: { } re })
+                {
+                    var leftElements = ElmFactory.FlattenChoice(le).Distinct().ToArray();
+                    var rightElements = ElmFactory.FlattenChoice(re).Distinct().ToArray();
+                    return leftElements.Any(a => rightElements.Any(b => a == b || mayShareValues(a, b)));
+                }
                 mapper ??= new TargetTypeMapper(ModelProvider);
                 return mapper.MapCopy(l) == mapper.MapCopy(r);
             }

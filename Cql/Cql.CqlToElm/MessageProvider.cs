@@ -63,6 +63,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.CouldNotResolveInCurrent, identifier);
         public string CouldNotResolveModel(string name) =>
              string.Format(Culture, Messages.CouldNotResolveModel, name);
+        public string ExceptRemovesNothing(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
+            string.Format(Culture, Messages.ExceptRemovesNothing, leftElementType, rightElementType);
         public string ExpressionCannotBeLibraryRef(string library) =>
             string.Format(Culture, Messages.ExpressionCannotBeLibraryRef, library);
         public string FoundMultipleLibraries(string name) =>
@@ -81,6 +83,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.IdentifierAlreadyInScope, name);
         public string IdentifierIsPrivate(string identifier, string library) =>
             string.Format(Culture, Messages.IdentifierIsPrivate, identifier, library);
+        public string IntersectIsAlwaysEmpty(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
+            string.Format(Culture, Messages.IntersectIsAlwaysEmpty, leftElementType, rightElementType);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);
