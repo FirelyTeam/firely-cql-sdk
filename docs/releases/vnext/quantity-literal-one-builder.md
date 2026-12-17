@@ -1,9 +1,10 @@
 ## Potentially Breaking
 
-- **CQL to ELM translation** — a quantity without a unit in a `within` phrase, as in `X within 3 of Y`, is now a
-  translation error (`The quantity 3 in a timing phrase needs a unit, such as 3 days.`), as it already was in a
-  `before` / `after` offset such as `X 3 before Y`. It used to translate with the default unit `'1'`, which a date or
-  time cannot be offset by, so it failed at run time.
+- **CQL to ELM translation** — a `within` or `before` / `after` phrase that moves a date or time by a quantity of the
+  default unit `'1'`, which a quantity written without a unit has, as in `X within 3 of Y`, is now a translation error
+  (`A date or time cannot be moved by the quantity 3 '1'; ...`). It used to translate and then fail when evaluated. A
+  `before` / `after` offset without a unit was already an error, with the message `Unit is missing`, which is gone. A
+  number moved by a quantity without a unit, as in `5 within 3 of 4`, still translates, with the unit `'1'`.
   ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748))
 
 ## Fixes

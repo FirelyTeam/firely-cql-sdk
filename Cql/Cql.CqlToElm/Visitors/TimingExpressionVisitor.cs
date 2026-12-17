@@ -8,6 +8,7 @@
 
 using Antlr4.Runtime;
 using Antlr4.Runtime.Tree;
+using Hl7.Cql.Abstractions;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Grammar;
 using Hl7.Cql.Elm;
@@ -47,7 +48,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
         {
             // ('starts' | 'ends' | 'occurs')? 'properly'? 'within' quantity 'of' ('start' | 'end')?
-            var quantity = ParseQuantity(context.quantity(), unitRequired: true);
+            var quantity = ParseQuantity(context.quantity());
             var properly = false;
             foreach (var child in context.children)
             {
@@ -114,8 +115,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
 
             rhs = InvocationBuilder.Invoke(SystemLibrary.Interval,
-                                           InvocationBuilder.Invoke(SystemLibrary.Subtract, [low, quantity]),
-                                           InvocationBuilder.Invoke(SystemLibrary.Add, [high, quantity]),
+                                           Offset(SystemLibrary.Subtract, low, quantity),
+                                           Offset(SystemLibrary.Add, high, quantity),
                                            rhsClosed,
                                            rhsClosed);
 
@@ -130,6 +131,31 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return InvocationBuilder.Invoke(SystemLibrary.And, @in, notNullGuard)
                 .WithId()
                 .WithLocator(context.Locator());
+        }
+
+        /// <summary>
+        /// <paramref name="point"/> moved by the quantity of a timing phrase, through <paramref name="function"/>
+        /// (<see cref="SystemLibrary.Subtract"/> or <see cref="SystemLibrary.Add"/>).
+        /// </summary>
+        /// <remarks>
+        /// A quantity of unit <c>'1'</c>, which a quantity written without a unit has, moves a number, but a date or
+        /// time cannot be moved by it, so that is reported on the quantity rather than left to fail when evaluated.
+        /// </remarks>
+        private Expression Offset(OverloadedFunctionDef function, Expression point, Quantity quantity)
+        {
+            var offset = InvocationBuilder.Invoke(function, point, quantity);
+            if (quantity is { unit: UCUMUnits.Default, valueSpecified: true }
+                && (offset.resultTypeSpecifier == SystemTypes.DateType
+                    || offset.resultTypeSpecifier == SystemTypes.DateTimeType
+                    || offset.resultTypeSpecifier == SystemTypes.TimeType))
+            {
+                var value = quantity.value.ToString(CultureInfo.InvariantCulture);
+                var message = $"A date or time cannot be moved by the quantity {value} '1'; give it a temporal unit, such as {value} days.";
+                // Within moves two points by the same quantity, so the error may already be there.
+                if (!quantity.GetErrors().Any(error => error.message == message))
+                    quantity.AddError(message);
+            }
+            return offset;
         }
 
         private Expression HandleIncludedIn(cqlParser.IncludedInIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
@@ -389,7 +415,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
 
             // Otherwise, deal with a quantity offset, so something like "a is 7 days before/after b".
-            var quantity = ParseQuantity(context.quantityOffset().quantity(), unitRequired: true);
+            var quantity = ParseQuantity(context.quantityOffset().quantity());
 
             // Adjust left/right for interval types - left and right are points from here on.
             if (left.resultTypeSpecifier is IntervalTypeSpecifier)
@@ -415,7 +441,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // Use SameAs
                 // For a Before, subtract the quantity from the right operand
                 // For an After, add the quantity to the right operand
-                right = InvocationBuilder.Invoke(isBefore ? SystemLibrary.Subtract : SystemLibrary.Add, right, quantity);
+                right = Offset(isBefore ? SystemLibrary.Subtract : SystemLibrary.Add, right, quantity);
                 return InvocationBuilder.Invoke(SystemLibrary.SameAs, CreateArgArray(left, right,dateTimePrecision))
                                         .WithLocator(context.Locator());
             }
@@ -432,7 +458,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     // For More Than/Or More, Use a Before/After/SameOrBefore/SameOrAfter
                     if (isBefore)
                     {
-                        right = InvocationBuilder.Invoke(SystemLibrary.Subtract, right, quantity);
+                        right = Offset(SystemLibrary.Subtract, right, quantity);
                         var args = CreateArgArray(left, right, dateTimePrecision);
 
                         return !isOffsetInclusive
@@ -443,7 +469,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                     else
                     {
-                        right = InvocationBuilder.Invoke(SystemLibrary.Add, right, quantity);
+                        right = Offset(SystemLibrary.Add, right, quantity);
                         var args = CreateArgArray(left, right, dateTimePrecision);
 
                         return !isOffsetInclusive
@@ -457,10 +483,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 case "or less":
                     // For Less Than/Or Less, Use an In
                     var (lowerBound,upperBound) = isBefore
-                        ? (InvocationBuilder.Invoke(SystemLibrary.Subtract, right, quantity),
+                        ? (Offset(SystemLibrary.Subtract, right, quantity),
                            right)
                         : (right,
-                           InvocationBuilder.Invoke(SystemLibrary.Add, right, quantity));
+                           Offset(SystemLibrary.Add, right, quantity));
 
                     // 3 days or less before -> [B - 3 days, B)
                     // less than 3 days before -> (B - 3 days, B)

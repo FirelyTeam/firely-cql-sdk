@@ -341,10 +341,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// Every path that turns a quantity into ELM builds it here, so the same text gives the same ELM wherever it
         /// appears: a quantity literal, a ratio, a <c>within</c> or <c>before</c>/<c>after</c> offset, or the
         /// <c>starting</c> value of an aggregate. The unit is the one <see cref="TerminalParsers.Parse(cqlParser.QuantityContext)"/>
-        /// gives: without its quotes, and <c>'1'</c> when there is none. When <paramref name="unitRequired"/> is set, as it
-        /// is for the quantity of a timing phrase, a missing unit is also an error.
+        /// gives: without its quotes, and <c>'1'</c> when there is none.
         /// </remarks>
-        private Quantity ParseQuantity(cqlParser.QuantityContext context, bool unitRequired = false)
+        private Quantity ParseQuantity(cqlParser.QuantityContext context)
         {
             var (valueText, unit) = context.Parse();
             var quantity = new Quantity
@@ -353,9 +352,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             .WithLocator(context.Locator())
             .WithResultType(SystemTypes.QuantityType);
-            // A timing phrase adds the quantity to a date or time, which a quantity of unit '1' cannot be added to.
-            if (unitRequired && context.unit() is null)
-                quantity.AddError($"The quantity {valueText} in a timing phrase needs a unit, such as {valueText} days.");
             SetQuantityValue(quantity, valueText);
             return quantity;
         }

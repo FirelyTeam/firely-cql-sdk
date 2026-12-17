@@ -2156,23 +2156,43 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [DataTestMethod]
-        [DataRow("@2020-01-01 within 3 of @2020-01-02")]
-        [DataRow("@2020-01-01 3 before @2020-01-02")]
-        [DataRow("@2020-01-01 3 or more after @2020-01-02")]
-        [DataRow("@2020-01-01 less than 3 before @2020-01-02")]
-        public void A_Timing_Quantity_Without_A_Unit_Is_A_Located_Error(string expression)
+        [DataRow("@2020-01-01 within 3 of @2020-01-02", "3")]
+        [DataRow("@2020-01-01T00:00 properly within 3 of @2020-01-02T00:00", "3")]
+        [DataRow("@T10:00 within 3 of @T11:00", "3")]
+        [DataRow("@2020-01-01 within 3 of Interval[@2020-01-02, @2020-01-03]", "3")]
+        [DataRow("@2020-01-01 3 before @2020-01-02", "3")]
+        [DataRow("@2020-01-01 3 or more after @2020-01-02", "3")]
+        [DataRow("@2020-01-01 more than 3 before @2020-01-02", "3")]
+        [DataRow("@2020-01-01 3 or less after @2020-01-02", "3")]
+        [DataRow("@2020-01-01 less than 3 before @2020-01-02", "3")]
+        [DataRow("@2020-01-01 3 '1' before @2020-01-02", "3 '1'")] // the default unit written out
+        public void A_Date_Or_Time_Moved_By_A_Quantity_Of_The_Default_Unit_Is_A_Located_Error(string expression, string quantityText)
         {
             // A quantity without a unit has the default unit '1' (CQL 1.5.3, Appendix B, Types, "Quantity"), which a
-            // date or time cannot be offset by, so it is reported rather than left to fail at run time.
+            // date or time cannot be moved by, so it is reported rather than left to fail at run time.
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library QuantityPaths version '1.0.0'
 
                 {QuantityDefinitionPrefix}{expression}
-                """, "The quantity 3 in a timing phrase needs a unit, such as 3 days.");
+                """, "A date or time cannot be moved by the quantity 3 '1'; give it a temporal unit, such as 3 days.");
 
             var error = library.GetErrors().Should().ContainSingle().Subject;
-            var column = (QuantityDefinitionPrefix + expression).IndexOf(" 3 ", StringComparison.Ordinal) + 2;
-            (error.startLine, error.startChar, error.endChar).Should().Be((3, column, column));
+            var column = (QuantityDefinitionPrefix + expression).IndexOf(" " + quantityText + " ", StringComparison.Ordinal) + 2;
+            (error.startLine, error.startChar, error.endChar).Should().Be((3, column, column + quantityText.Length - 1));
+        }
+
+        [DataTestMethod]
+        [DataRow("5 within 3 of 4")]
+        [DataRow("5 properly within 3 of 4")]
+        [DataRow("5.0 within 3 of 4.0")]
+        [DataRow("5 within 3 of Interval[1, 4]")]
+        public void A_Number_Moved_By_A_Quantity_Without_A_Unit_Has_The_Default_Unit(string expression)
+        {
+            // CQL 1.5.3, Appendix B, Types, "Quantity": a quantity without a unit has the default UCUM unit '1', by which
+            // a number, converted to a quantity, can be moved.
+            var (quantity, _) = TranslateAndFindQuantity(expression, "3");
+            quantity.unit.Should().Be("1");
+            quantity.value.Should().Be(3m);
         }
 
         [DataTestMethod]
