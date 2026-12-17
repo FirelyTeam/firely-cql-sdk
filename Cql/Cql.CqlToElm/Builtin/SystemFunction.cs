@@ -137,7 +137,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         /// <summary>
         /// Invokes the function with <paramref name="invoker"/>, which gets the birth date of the patient as its first
-        /// argument (see <see cref="SystemFunction.ReadsPatientBirthDate"/>).
+        /// argument (see <see cref="SystemFunction.ReadsPatientBirthDate"/>), as <c>AgeInYears()</c> is
+        /// <c>CalculateAgeInYears</c> of the birth date.
         /// </summary>
         public SystemFunction<T> InvokeWithPatientBirthDate(Func<InvocationBuilder, Expression[], Expression> invoker)
         {

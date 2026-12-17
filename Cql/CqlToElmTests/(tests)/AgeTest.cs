@@ -375,7 +375,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "Years": AgeInYears()
                 """,
-                "Could not determine the birth date element of Patient, of type {urn:example:ageless}Patient: its model declares none.");
+                "Could not determine the birth date element of Patient, of type {urn:example:ageless}Patient.");
 
             // The error is reported at the call, and nothing is read from the patient.
             var age = Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject;
@@ -404,7 +404,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void AgeIn_With_Patient_Of_A_System_Type_Names_That_Type()
         {
             // As the reference translator resolves an identifier, a let named Patient hides the Patient definition.
-            CreateCqlToolkit().MakeLibrary("""
+            var library = CreateCqlToolkit().MakeLibrary("""
                 library AgeTest version '1.0.0'
 
                 using FHIR version '4.0.1'
@@ -413,7 +413,37 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "Years": [Encounter] E let Patient: 1 return AgeInYears()
                 """,
-                "Could not determine the birth date element of Patient, of type Integer: its model declares none.");
+                "Could not determine the birth date element of Patient, of type Integer.");
+
+            // Nothing is read from the let.
+            var query = Defined(library, "Years").Should().BeOfType<Query>().Subject;
+            query.@return.expression.Should().BeOfType<CalculateAge>().Which.operand.Should().BeOfType<Null>();
+        }
+
+        [DataTestMethod]
+        [DataRow("AgeInYears()"), DataRow("AgeInMonths()"), DataRow("AgeInWeeks()"), DataRow("AgeInDays()")]
+        [DataRow("AgeInHours()"), DataRow("AgeInMinutes()"), DataRow("AgeInSeconds()")]
+        [DataRow("AgeInYearsAt(@2024-01-01)"), DataRow("AgeInMonthsAt(@2024-01-01)"), DataRow("AgeInWeeksAt(@2024-01-01)")]
+        [DataRow("AgeInDaysAt(@2024-01-01)"), DataRow("AgeInHoursAt(@2024-01-01T00:00:00.0)")]
+        [DataRow("AgeInMinutesAt(@2024-01-01T00:00:00.0)"), DataRow("AgeInSecondsAt(@2024-01-01T00:00:00.0)")]
+        public void Every_AgeIn_Operator_Reads_The_BirthDate_On_Fhir(string call)
+        {
+            var library = AgeLibrary($$"""
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Age": {{call}}
+                """);
+
+            var age = Defined(library, "Age");
+            var birthDate = age switch
+            {
+                CalculateAge ca => ca.operand,
+                CalculateAgeAt caa => caa.operand[0],
+                _ => throw new AssertFailedException($"{call} is a {age.GetType().Name}."),
+            };
+            ShouldReadTheBirthDate(birthDate is ToDateTime ? ShouldConvertToDateTime(birthDate) : birthDate, "birthDate.value");
         }
 
         // A patient born on 1 June 2000, evaluated on 1 June 2025.

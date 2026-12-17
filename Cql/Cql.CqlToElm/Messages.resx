@@ -133,7 +133,7 @@
     <comment>{0} = grammar rule name, {1} = source text</comment>
   </data>
   <data name="CouldNotDetermineBirthDateElement" xml:space="preserve">
-    <value>Could not determine the birth date element of Patient, of type {0}: its model declares none.</value>
+    <value>Could not determine the birth date element of Patient, of type {0}.</value>
     <comment>{0} = the type of Patient</comment>
   </data>
   <data name="CouldNotResolveContextName" xml:space="preserve">

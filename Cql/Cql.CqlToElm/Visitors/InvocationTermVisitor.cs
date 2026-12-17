@@ -601,12 +601,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             function is SystemFunction { ReadsPatientBirthDate: true } ? [patientBirthDate(), .. arguments] : arguments;
 
         /// <summary>
-        /// The birth date of the patient, as the <c>AgeIn…</c> operators read it: the element that the model of the
-        /// <c>Patient</c> context declares for it, the <c>birthDateElement</c> of its context info or else its
+        /// The birth date of the patient, as the <c>AgeIn…</c> operators read it: the element that the model of the type
+        /// of <c>Patient</c> declares for it, the <c>birthDateElement</c> of its <c>Patient</c> context info or else its
         /// <c>patientBirthDatePropertyName</c>, read from <c>Patient</c> as one property with the element's path, as
         /// the reference translator writes it. Its type is the type the model gives the element, so it is converted only
         /// where that type needs it. Without a <c>Patient</c> definition, or a birth date element, the result is a null
-        /// date that carries the error.
+        /// date that carries the error. <c>Patient</c> is resolved as any identifier is, so an operand, alias or let of
+        /// that name is read instead of the <c>Patient</c> definition, as the reference translator does.
         /// </summary>
         private Expression patientBirthDate()
         {
