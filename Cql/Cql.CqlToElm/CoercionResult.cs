@@ -11,5 +11,11 @@ namespace Hl7.Cql.CqlToElm
     internal record CoercionResult<T>(T Result, CoercionCost Cost)
     {
         public bool Success => Cost != CoercionCost.Incompatible;
+
+        /// <summary>
+        /// The rank of this conversion when overloads are compared: <see cref="Cost"/>, plus, for a promotion or
+        /// demotion, the score of the conversion its element or point needs.
+        /// </summary>
+        public int Score { get; init; } = (int)Cost;
     }
 }
