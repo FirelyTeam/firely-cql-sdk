@@ -220,6 +220,15 @@ namespace Hl7.Cql.CqlToElm {
                 return ResourceManager.GetString("IdentifierAlreadyInUse", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Identifier {0} in library {1} is marked private and cannot be referenced from another library..
+        /// </summary>
+        internal static string IdentifierIsPrivate {
+            get {
+                return ResourceManager.GetString("IdentifierIsPrivate", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to A named type is required in this context..

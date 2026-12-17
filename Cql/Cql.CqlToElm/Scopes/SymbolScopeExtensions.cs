@@ -24,7 +24,11 @@ namespace Hl7.Cql.CqlToElm
             {
                 try
                 {
-                    return result!.ToRef(libraryAlias);
+                    var reference = result!.ToRef(libraryAlias);
+                    // A private definition can only be referenced from the library that defines it.
+                    if (libraryAlias is not null && result.Access == AccessModifier.Private)
+                        reference.AddError(messaging.IdentifierIsPrivate(identifier, libraryAlias));
+                    return reference;
                 }
                 catch (InvalidOperationException io) 
                 {
