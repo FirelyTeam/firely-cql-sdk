@@ -54,8 +54,8 @@ namespace Hl7.Cql.CqlToElm
                 Substring sub => Populate(sub, arguments),
                 Time time => Populate(time, arguments),
 
-                UnaryExpression ue => Populate(ue, arguments),
-                BinaryExpression be => Populate(be, arguments),
+                UnaryExpression ue => Populate(hasSignature, ue, arguments),
+                BinaryExpression be => Populate(hasSignature, be, arguments),
                 TernaryExpression te => Populate(te, arguments),
                 IHasSource ihs => (Expression)Populate(ihs, arguments),
                 FunctionRef fr => Populate(hasSignature, library, fr, arguments),
@@ -228,19 +228,12 @@ namespace Hl7.Cql.CqlToElm
         }
 
 
-        internal BinaryExpression Populate(BinaryExpression binary, Expression[] arguments)
+        internal BinaryExpression Populate(IHasSignature function, BinaryExpression binary, Expression[] arguments)
         {
             if (binary is IHasPrecision hp)
             {
-                if (arguments.Length > 2 && arguments[2] is Literal literal)
-                {
-                    if (Enum.TryParse<DateTimePrecision>(literal.value, out var precision))
-                    {
-                        hp.precision = precision;
-                        hp.precisionSpecified = true;
-                    }
-                    else throw new ArgumentException($"Expected argument 3 to be a string literal representing precision.");
-                }
+                if (arguments.Length > 2)
+                    SetPrecision(function, hp, arguments, arguments[2]);
                 binary.operand = new[] { arguments[0], arguments[1] };
             }
             // Collapse(X) has no per quantity, which is written as a null Quantity, as for collapse X.
@@ -514,21 +507,32 @@ namespace Hl7.Cql.CqlToElm
                 time.millisecond = arguments[3];
             return time;
         }
-        internal UnaryExpression Populate(UnaryExpression unary, Expression[] arguments)
+        internal UnaryExpression Populate(IHasSignature function, UnaryExpression unary, Expression[] arguments)
         {
-            if (unary is IHasPrecision hp && arguments.Length > 1 && arguments[1] is Literal literal)
-            {
-                if (Enum.TryParse<DateTimePrecision>(literal.value, out var precision))
-                {
-                    hp.precision = precision;
-                    hp.precisionSpecified = true;
-                }
-                else throw new ArgumentException($"Expected argument 2 to be a string literal representing precision.");
-            }
+            if (unary is IHasPrecision hp && arguments.Length > 1)
+                SetPrecision(function, hp, arguments, arguments[1]);
             else if (arguments.Length != 1)
                 throw new ArgumentException($"Expected 1 argument, but got {arguments.Length}.", nameof(arguments));
             unary.operand = arguments[0];
             return unary;
+        }
+
+        private static readonly Dictionary<string, DateTimePrecision> PrecisionByName =
+            Enum.GetValues<DateTimePrecision>().ToDictionary(precision => Enum.GetName(precision)!);
+
+        /// <summary>
+        /// Sets the precision of a call from its precision argument, which is a string literal naming a
+        /// <see cref="DateTimePrecision"/>, as the operator syntax writes it. Any other argument in that place, which
+        /// only the function syntax can write, leaves the precision unset and reports that no signature applies.
+        /// </summary>
+        private void SetPrecision(IHasSignature function, IHasPrecision call, Expression[] arguments, Expression precisionArgument)
+        {
+            if (precisionArgument is Literal { value: { } name } && PrecisionByName.TryGetValue(name, out var precision))
+            {
+                call.precision = precision;
+                call.precisionSpecified = true;
+            }
+            else ((Element)call).AddError(Messaging.CouldNotResolveFunction(function.Name, arguments));
         }
 
         #endregion

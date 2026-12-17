@@ -19,7 +19,8 @@ namespace Hl7.Cql.CqlToElm
 
         public static Expression Ref(this ISymbolScope symbolScope, MessageProvider messaging, string? libraryAlias, string identifier)
         {
-            var success = TryResolveSymbol(symbolScope, libraryAlias, identifier, out var result);
+            // A function can only be called: as the reference translator does, its name alone does not resolve.
+            var success = TryResolveSymbol(symbolScope, libraryAlias, identifier, out var result) && result is not IFunctionElement;
             if (success)
             {
                 try
