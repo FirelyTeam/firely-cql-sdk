@@ -451,6 +451,24 @@ namespace Hl7.Cql.CqlToElm.Test
             (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((7, 8, 7, 8));
         }
 
+        [TestMethod]
+        public void An_Unresolved_Start_Or_End_Of_A_Timing_Phrase_Is_Reported_At_Its_Keyword()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library TimingKeyword version '1.0.0'
+
+                define "Starts": 5 starts during Interval[1, 10]
+
+                define "Includes End": Interval[1, 10] includes end 5
+                """,
+                "Could not resolve call to operator Start with signature (Integer).",
+                "Could not resolve call to operator End with signature (Integer).");
+
+            var errors = library.GetErrors();
+            ShouldBeAt(errors, "*operator Start*", 3, 20, 3, 25);
+            ShouldBeAt(errors, "*operator End*", 5, 49, 5, 51);
+        }
+
         private static void ShouldBeAt(CqlToElmError[] errors, string messagePattern,
             int startLine, int startChar, int endLine, int endChar)
         {
