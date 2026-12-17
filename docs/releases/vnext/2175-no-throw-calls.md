@@ -17,6 +17,6 @@
   many arguments in function syntax (`Log(1.0)`, `Ends(x)`, `Flatten()`), and a precision argument that names no
   precision (`SameAs(a, b, 'day')`, `DateTimeComponentFrom(x, 'foo')`) no longer throw: they report
   "Could not resolve …" at the call and translation goes on.
-  ([#2169](https://github.com/FirelyTeam/firely-cql-sdk/issues/2169))
+  ([#2175](https://github.com/FirelyTeam/firely-cql-sdk/pull/2175))
 - **CQL to ELM translation** — A property of `$this` named like a function, such as `sort by Length`, resolves to the
   property instead of a call of the function without arguments.
