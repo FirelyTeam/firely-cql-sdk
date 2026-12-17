@@ -105,6 +105,15 @@ namespace Hl7.Cql.CqlToElm {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The implicit conversion from {0} to {1} calls {2}.{3}, but no library is included as {2}. Include {2} to use this conversion..
+        /// </summary>
+        internal static string ConversionLibraryNotIncluded {
+            get {
+                return ResourceManager.GetString("ConversionLibraryNotIncluded", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Could not determine the birth date element of Patient, of type {0}..
         /// </summary>
         internal static string CouldNotDetermineBirthDateElement {

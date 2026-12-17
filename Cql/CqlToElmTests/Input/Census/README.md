@@ -93,11 +93,12 @@ Every run also checks the ELM the translator emits, in two ways.
 
 ### 1.5.1. Independent checkers (a gate)
 
-The ELM of every library that does not crash is written as JSON and checked by three checkers that do not depend on how it was produced:
+The ELM of every library that does not crash is written as JSON and checked by four checkers that do not depend on how it was produced:
 
 - **Read-back.** The `Hl7.Cql.Elm` reader reads the JSON, and writing what it read gives the same JSON. An absent collection and an empty one count as the same, since the reader materializes the empty definition lists the writer leaves out.
 - **Schema.** The library as read is written as ELM XML and validated against the ELM schema in [`Cql/Elm/Schema`](../../../Elm/Schema). The library as read is checked, not the translator's own object graph, because what matters is what a consumer of the JSON gets.
 - **Signatures.** The signature of every function call that has one, in a statement or a parameter default, must name exactly one definition of the function it calls, in the same library or in an included library of the same corpus ([`ElmSignatureCheck`](../../ElmComparison/ElmSignatureCheck.cs)). The ELM-to-C# compiler converts each argument to the type the signature gives, so a signature naming another overload changes what the generated code calls. This needs no reference ELM. A call without a signature is not checked: this translator writes none on the model conversions it inserts itself, such as calls to the overloaded `FHIRHelpers.ToString`, so those are not covered. Neither is a call into a library that is not in the corpus, or that crashed. The ELM report gives the number of calls in clean libraries that were checked, and of those skipped for either reason, so that a drop in coverage shows; and the structural comparison (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-definition)) reports a call without a signature where the reference writes one.
+- **Includes.** Every node that names a library (its `libraryName`), such as a `FunctionRef`, an `ExpressionRef` or a `CodeSystemRef`, names the local identifier of one of the library's includes ([`ElmOutputCheckers`](../../ElmComparison/ElmOutputCheckers.cs)). A reference to a library that is not included cannot be resolved by a consumer of the ELM. This needs neither the reference ELM nor the other libraries of the corpus.
 
 A clean library that fails any of these checks, or whose ELM cannot be normalized for the comparison, **fails** the test. A library with translation errors carries placeholders where translation failed, so its findings are listed in the report but do not fail the test.
 

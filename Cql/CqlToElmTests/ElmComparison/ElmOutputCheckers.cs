@@ -15,8 +15,9 @@ namespace Hl7.Cql.CqlToElm.Test.ElmComparison;
 
 /// <summary>
 /// Checks ELM this translator emits against checkers that do not depend on how it was produced: the
-/// <c>Hl7.Cql.Elm</c> JSON reader must read it back to the same JSON, and the library it reads must be valid
-/// against the ELM XML schema (<c>Cql/Elm/Schema</c>).
+/// <c>Hl7.Cql.Elm</c> JSON reader must read it back to the same JSON, the library it reads must be valid
+/// against the ELM XML schema (<c>Cql/Elm/Schema</c>), and every reference that names a library must name one the
+/// library includes.
 /// </summary>
 /// <remarks>
 /// The schema is checked on the library read back from the JSON, not on the translator's own object graph, which
@@ -42,7 +43,7 @@ internal sealed class ElmOutputCheckers
     }
 
     /// <summary>
-    /// Runs both checks on the JSON of an emitted library and returns the problems found, none when it passes.
+    /// Runs the checks on the JSON of an emitted library and returns the problems found, none when it passes.
     /// </summary>
     public IReadOnlyList<string> Check(string json)
     {
@@ -72,7 +73,44 @@ internal sealed class ElmOutputCheckers
             problems.Add($"schema: {e.GetType().Name}: {e.Message}");
         }
 
+        problems.AddRange(ReferencesToLibrariesNotIncluded(original).Select(message => $"includes: {message}"));
         return problems;
+    }
+
+    /// <summary>
+    /// The references in the ELM JSON of a library that name a library it does not include: every node with a
+    /// <c>libraryName</c>, such as a <c>FunctionRef</c>, <c>ExpressionRef</c> or <c>CodeSystemRef</c>, must name the
+    /// local identifier of one of its includes, or the reference cannot be resolved by a consumer of the ELM. One
+    /// message per library name, with the number of references to it.
+    /// </summary>
+    public static IReadOnlyList<string> ReferencesToLibrariesNotIncluded(JsonNode? elm)
+    {
+        var library = elm?["library"];
+        var included = (library?["includes"]?["def"] as JsonArray ?? [])
+                       .Select(include => (string?)include?["localIdentifier"])
+                       .OfType<string>()
+                       .ToHashSet(StringComparer.Ordinal);
+
+        var notIncluded = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        collect(library);
+        return notIncluded.Select(p => $"library '{p.Key}' is not included, but {p.Value} reference(s) name it").ToList();
+
+        void collect(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject obj:
+                    if (obj["libraryName"] is JsonValue value && value.TryGetValue<string>(out var name) && !included.Contains(name))
+                        notIncluded[name] = notIncluded.GetValueOrDefault(name) + 1;
+                    foreach (var (_, child) in obj)
+                        collect(child);
+                    break;
+                case JsonArray array:
+                    foreach (var child in array)
+                        collect(child);
+                    break;
+            }
+        }
     }
 
     /// <summary>
