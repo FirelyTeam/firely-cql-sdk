@@ -257,7 +257,8 @@ public class TranslatorCensusTest
     /// <summary>
     /// The failures of the ELM gate of one run, each a message; none when it passes. The gate fails when the ELM of a
     /// clean library fails an independent checker (it does not read back as written, cannot be normalized, is not valid
-    /// against the ELM schema, or has a call whose signature names no single definition). For a run that gates parity it
+    /// against the ELM schema, has a call whose signature names no single definition, or has a reference that names a
+    /// library it does not include). For a run that gates parity it
     /// also fails when the run does not say which translator its reference ELM must come from, when a reference file
     /// cannot be read or declares the same library as another, when the reference ELM came from another translator or
     /// other options, when the known-parity file is missing, when a statement it lists
@@ -279,7 +280,7 @@ public class TranslatorCensusTest
         // This failure names no library, so it holds for a confidential corpus too.
         var failedLibraries = checkFailures.Count(f => f.Outcome == Outcome.Clean);
         if (failedLibraries > 0)
-            failures.Add($"{corpus.Name}: the ELM of {failedLibraries} of {checkedLibraries} clean libraries does not read back as written, cannot be normalized, is not valid against the ELM schema, or has a call whose signature names no single definition.");
+            failures.Add($"{corpus.Name}: the ELM of {failedLibraries} of {checkedLibraries} clean libraries does not read back as written, cannot be normalized, is not valid against the ELM schema, has a call whose signature names no single definition, or references a library it does not include.");
 
         if (!corpus.GatesParity || comparison is null)
             return failures;
@@ -1160,7 +1161,7 @@ public class TranslatorCensusTest
         report.AppendLine($"Reference ELM: {corpus.ReferenceElmDirectory ?? "(none)"}");
         report.AppendLine();
 
-        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema, signatures naming one definition)");
+        report.AppendLine("## Independent checkers (read back by the Hl7.Cql.Elm reader, valid against the ELM schema, signatures naming one definition, references naming an included library)");
         var clean = checkFailures.Where(f => f.Outcome == Outcome.Clean).ToList();
         var withErrors = checkFailures.Where(f => f.Outcome != Outcome.Clean).ToList();
         report.AppendLine($"Clean libraries checked: {checkedLibraries}, failed: {clean.Count}");

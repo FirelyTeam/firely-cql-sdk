@@ -79,6 +79,47 @@ public class ElmOutputCheckersTest : Base
                          .Should().Be("$.a.b[1]: 2 written, 3 read back");
     }
 
+    [TestMethod]
+    public void A_Reference_To_An_Included_Library_Passes()
+    {
+        var elm = JsonNode.Parse("""
+            { "library": {
+                "includes": { "def": [ { "localIdentifier": "FH", "path": "FHIRHelpers", "version": "4.0.1" } ] },
+                "codeSystems": { "def": [ { "name": "C", "id": "x" } ] },
+                "statements": { "def": [ { "name": "X", "expression": { "type": "FunctionRef", "libraryName": "FH", "name": "ToString" } } ] } } }
+            """);
+
+        ElmOutputCheckers.ReferencesToLibrariesNotIncluded(elm).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void A_Reference_To_A_Library_That_Is_Not_Included_Is_Reported()
+    {
+        // The include is called FH: a reference by the library's path does not name it.
+        var elm = JsonNode.Parse("""
+            { "library": {
+                "includes": { "def": [ { "localIdentifier": "FH", "path": "FHIRHelpers", "version": "4.0.1" } ] },
+                "valueSets": { "def": [ { "name": "V", "id": "x", "codeSystem": [ { "name": "C", "libraryName": "Terms" } ] } ] },
+                "statements": { "def": [ { "name": "X", "expression": { "type": "And", "operand": [
+                    { "type": "FunctionRef", "libraryName": "FHIRHelpers", "name": "ToBoolean" },
+                    { "type": "FunctionRef", "libraryName": "FHIRHelpers", "name": "ToBoolean" } ] } } ] } } }
+            """);
+
+        ElmOutputCheckers.ReferencesToLibrariesNotIncluded(elm).Should().Equal(
+            "library 'FHIRHelpers' is not included, but 2 reference(s) name it",
+            "library 'Terms' is not included, but 1 reference(s) name it");
+    }
+
+    [TestMethod]
+    public void A_Reference_To_A_Library_That_Is_Not_Included_Fails_The_Check()
+    {
+        var library = ValidLibrary();
+        library.statements = [new ExpressionDef { name = "X", expression = new ExpressionRef { libraryName = "Other", name = "Y" } }];
+
+        Checkers.Value.Check(library.SerializeToJson(writeIndented: false))
+                .Should().ContainSingle().Which.Should().Be("includes: library 'Other' is not included, but 1 reference(s) name it");
+    }
+
     private static Library ValidLibrary() =>
         new()
         {
