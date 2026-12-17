@@ -22,19 +22,19 @@ namespace Hl7.Cql.CqlToElm.Test
     [TestClass]
     public class SetOperatorMethodTest : Base
     {
-        private static Library Translate(string body) =>
+        private static Library Translate(string body, params string[] expectedErrors) =>
             CreateCqlToolkit().MakeLibrary($"""
                 library SetOperatorMethod version '1.0.0'
                 {body}
-                """);
+                """, expectedErrors);
 
         private static Expression Statement(Library library, string name) =>
-            library.statements.Single(s => s.name == name).expression;
+            library.ShouldDefine<ExpressionDef>(name).expression;
 
-        private static void ShouldTranslateAsTheInfixOperator(Library library)
+        private static void ShouldTranslateAsTheInfixOperator(Library library, string methodName = "Method", string infixName = "Infix")
         {
-            var method = Statement(library, "Method");
-            var infix = Statement(library, "Infix");
+            var method = Statement(library, methodName);
+            var infix = Statement(library, infixName);
             method.GetErrors().Should().BeEmpty();
             infix.GetErrors().Should().BeEmpty();
 
@@ -98,10 +98,7 @@ namespace Hl7.Cql.CqlToElm.Test
                     """);
 
             ShouldTranslateAsTheInfixOperator(library);
-            var sameType = Statement(library, "SameType");
-            sameType.GetErrors().Should().BeEmpty();
-            JsonNode.DeepEquals(WithoutIdsAndLocators(sameType), WithoutIdsAndLocators(Statement(library, "SameTypeInfix")))
-                .Should().BeTrue();
+            ShouldTranslateAsTheInfixOperator(library, "SameType", "SameTypeInfix");
         }
 
         [TestMethod]
@@ -165,15 +162,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("{1, 2}.except({2})", "Could not resolve call to operator except with signature (List<Integer>, List<Integer>).")]
         [DataRow("{1, 2}.union()", "Could not resolve call to operator union with signature (List<Integer>).")]
         [DataRow("{1, 2}.union({2}, {3})", "Could not resolve call to operator union with signature (List<Integer>, List<Integer>, List<Integer>).")]
-        public void Other_Methods_Do_Not_Resolve(string expression, string error)
-        {
-            var library = CreateCqlToolkit().MakeLibrary($"""
-                library SetOperatorMethod version '1.0.0'
-                define Method: {expression}
-                """, error);
-
-            Statement(library, "Method").Should().BeOfType<FunctionRef>();
-        }
+        public void Other_Methods_Do_Not_Resolve(string expression, string error) =>
+            Statement(Translate($"define Method: {expression}", error), "Method").Should().BeOfType<FunctionRef>();
 
         // The function-call forms are unchanged: the spec gives their operands one element type.
         [TestMethod]
@@ -181,9 +171,6 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Intersect")]
         [DataRow("Except")]
         public void Function_Call_Over_Different_Element_Types_Does_Not_Resolve(string function) =>
-            CreateCqlToolkit().MakeLibrary($$"""
-                library SetOperatorMethod version '1.0.0'
-                define Function: {{function}}({1, 2}, {'a'})
-                """, $"Could not resolve call to operator {function} with signature (List<Integer>, List<String>).");
+            Translate($$"""define Function: {{function}}({1, 2}, {'a'})""", $"Could not resolve call to operator {function} with signature (List<Integer>, List<String>).");
     }
 }
