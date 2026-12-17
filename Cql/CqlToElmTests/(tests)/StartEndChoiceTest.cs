@@ -34,7 +34,7 @@ namespace Hl7.Cql.CqlToElm.Test
                     {body}
                     """, expectedErrors);
 
-        // The libraries of the demo corpus the issue names, translated once for all the rows that read them.
+        // Three libraries of the demo corpus, translated once for all the rows that read them.
         private static readonly Lazy<CqlToolkit> DemoCorpus = new(() =>
         {
             var corpus = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining("Cql-Sdk.slnf")!
@@ -58,21 +58,40 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("start of", typeof(Start), "Interval<DateTime>, Interval<Date>", "DateTime")]
-        [DataRow("end of", typeof(End), "Interval<DateTime>, Interval<Date>", "DateTime")]
-        [DataRow("start of", typeof(Start), "Interval<Date>, Interval<DateTime>", "Date")]
-        [DataRow("end of", typeof(End), "Interval<Date>, Interval<DateTime>", "Date")]
-        public void Over_A_Choice_Of_Two_Interval_Types_Casts_To_The_First(string op, Type expected, string alternatives, string pointType)
+        [DataRow("start of", typeof(Start), "Interval<DateTime>, Interval<Date>")]
+        [DataRow("end of", typeof(End), "Interval<DateTime>, Interval<Date>")]
+        [DataRow("start of", typeof(Start), "Interval<Date>, Interval<DateTime>")]
+        [DataRow("end of", typeof(End), "Interval<Date>, Interval<DateTime>")]
+        public void Over_A_Choice_Of_Two_Interval_Types_Casts_To_The_One_The_Other_Converts_To(string op, Type expected, string alternatives)
         {
             var library = Translate($"define function N(x Choice<{alternatives}>): {op} x");
             var body = FunctionBody(library);
 
-            var point = pointType == "Date" ? SystemTypes.DateType : SystemTypes.DateTimeType;
             body.GetErrors().Should().BeEmpty();
             body.Should().BeOfType(expected);
-            body.resultTypeSpecifier.Should().Be(point);
-            ShouldCastTo(((UnaryExpression)body).operand, point.ToIntervalType())
+            body.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
+            ShouldCastTo(((UnaryExpression)body).operand, SystemTypes.DateTimeType.ToIntervalType())
                 .Should().BeOfType<OperandRef>();
+        }
+
+        [TestMethod]
+        [DataRow("start of", "Start", "FHIR.Range, FHIR.Period")]
+        [DataRow("end of", "End", "FHIR.Period, FHIR.Range")]
+        [DataRow("start of", "Start", "Interval<Integer>, Interval<Time>")]
+        public void Over_A_Choice_Of_Intervals_Of_Unrelated_Point_Types_Is_Ambiguous(string op, string name, string alternatives)
+        {
+            var library = Translate($"define function N(x Choice<{alternatives}>): {op} x",
+                $"Call to operator {name}(Choice<*>) is ambiguous with:*");
+
+            FunctionBody(library).GetErrors().Should().ContainSingle();
+        }
+
+        [TestMethod]
+        public void Over_An_Observation_Value_Is_Ambiguous()
+        {
+            var library = Translate("define X: start of First([Observation]).value", "Call to operator Start(Choice<*>) is ambiguous with:*");
+
+            library.statements.Single(s => s.name == "X").GetErrors().Should().ContainSingle();
         }
 
         [TestMethod]
@@ -116,7 +135,8 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Over_A_FHIR_Choice_Element_Translates_As_The_Reference_Translator_Does()
         {
             // The definition of CumulativeMedicationDurationFHIR4 that the reference ELM writes as
-            // Start(FHIRHelpers.ToInterval(As(effective, FHIR.Period))); the Add over the start no longer degrades to Any.
+            // Start(FHIRHelpers.ToInterval(As(effective, FHIR.Period))); the Add over the start is typed
+            // DateTime.
             var library = Translate("""
                 define function N(Administration MedicationAdministration):
                   Administration M

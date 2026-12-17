@@ -6,5 +6,6 @@
   interval, translate instead of failing with `Could not resolve call to operator Start`: `start of
   MedicationAdministration.effective` (a `Choice<FHIR.dateTime, FHIR.Period>`) is written
   `Start(FHIRHelpers.ToInterval(As(effective, FHIR.Period)))`, as the reference translator writes it. The same holds
-  for the other operators over `Interval<T>`, such as `width of`. When several alternatives fit equally well, as in a
-  `Choice<Interval<DateTime>, Interval<Date>>`, the first one is used. ([#1541](https://github.com/FirelyTeam/firely-cql-sdk/issues/1541))
+  for the other operators over `Interval<T>`, such as `width of`. When several alternatives fit equally well, the one
+  the others convert to implicitly is used, as `Interval<DateTime>` for a `Choice<Interval<Date>, Interval<DateTime>>`;
+  without one, as for `start of Observation.value` (a `Range` or a `Period`), the call is reported as ambiguous. ([#1541](https://github.com/FirelyTeam/firely-cql-sdk/issues/1541))

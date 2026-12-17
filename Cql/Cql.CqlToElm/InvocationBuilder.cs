@@ -212,12 +212,15 @@ namespace Hl7.Cql.CqlToElm
                 }
             }
             // A choice can be used wherever one of its alternatives is expected, through an implicit cast to that
-            // alternative, so when nothing above applies, each alternative and its implicit conversion targets are
+            // alternative, so when no inference above binds an actual type, each alternative and its implicit conversion targets are
             // tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>), where the choice is
             // cast to FHIR.Period and converted to Interval<DateTime>, since a choice is never itself an interval
-            // point type. On a tie, the earliest alternative is kept.
+            // point type. When alternatives bind the parameters differently at the same cost, the binding the others
+            // convert to implicitly is taken, as DateTime for Choice<Interval<Date>, Interval<DateTime>>; without
+            // one, the call is ambiguous, as for Start(Choice<FHIR.Range, FHIR.Period>).
             if (newOperands is null)
             {
+                var cheapest = new List<(IDictionary<string, TypeSpecifier> Inferences, CoercionResult<Expression>[] Operands)>();
                 for (int i = 0; i < arguments.Length; i++)
                 {
                     var operandType = operands[i].operandTypeSpecifier;
@@ -227,7 +230,34 @@ namespace Hl7.Cql.CqlToElm
                         .Distinct()
                         .SelectMany(alternative => CoercionProvider.GetImplicitConversionTargets(alternative).Prepend(alternative));
                     foreach (var source in sources)
-                        tryInference(source, operandType);
+                    {
+                        var inferences = InferGenericArgument(source, operandType);
+                        if (inferences.Count == 0 || inferences.All(kvp => kvp.Value == SystemTypes.AnyType))
+                            continue;
+                        var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
+                        var cost = replaced.Sum(operand => (int)operand.Cost);
+                        if (cost < lowestCost)
+                        {
+                            lowestCost = cost;
+                            cheapest.Clear();
+                        }
+                        if (cost == lowestCost && cost < (int)CoercionCost.Incompatible
+                            && !cheapest.Any(match => sameBindings(match.Inferences, inferences)))
+                            cheapest.Add((inferences, replaced));
+                    }
+                }
+                var widest = cheapest
+                    .Where(match => cheapest.All(other => other == match || convertsTo(other.Inferences, match.Inferences)))
+                    .ToArray();
+                if (widest is [var chosen])
+                    (genericInferences, newOperands) = chosen;
+                else if (cheapest.Count > 1)
+                {
+                    var tied = cheapest
+                        .Select(match => new SignatureMatchResult(candidate, match.Operands, match.Inferences, SignatureMatchFlags.None, () => null))
+                        .ToArray();
+                    return new SignatureMatchResult(candidate, cheapest[0].Operands, cheapest[0].Inferences, SignatureMatchFlags.Ambiguous,
+                        () => Messaging.CallIsAmbiguous(candidate.Name, arguments, tied));
                 }
             }
 
@@ -270,6 +300,15 @@ namespace Hl7.Cql.CqlToElm
 
                 return new SignatureMatchResult(candidate, newOperands, EmptyInferences, default, ()=>error);
             }
+
+            static bool sameBindings(IDictionary<string, TypeSpecifier> first, IDictionary<string, TypeSpecifier> second) =>
+                first.Count == second.Count
+                && first.All(kvp => second.TryGetValue(kvp.Key, out var type) && type == kvp.Value);
+
+            // Whether every type bound in from converts implicitly to the type bound to the same parameter in to.
+            bool convertsTo(IDictionary<string, TypeSpecifier> from, IDictionary<string, TypeSpecifier> to) =>
+                from.All(kvp => to.TryGetValue(kvp.Key, out var type)
+                    && CoercionProvider.GetCoercionCost(kvp.Value, type) is not (CoercionCost.Incompatible or CoercionCost.Cast));
 
             // Keeps the inference from source when it binds an actual type and converts the arguments at a lower
             // total cost than the cheapest so far.
