@@ -325,10 +325,41 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "intersect" => SystemLibrary.Intersect,
                 _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {context.GetChild(1).GetText()}")
             };
-            var result = InvocationBuilder.Invoke(function, left, right);
-            return result
+            // Lists of different element types are both cast to a list of the choice of their element types, as the
+            // reference translator does, so that the operator applies to them.
+            var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
+            var result = InvocationBuilder.Invoke(function,
+                    choice is null ? left : castTo(left, choice),
+                    choice is null ? right : castTo(right, choice))
                 .WithId()
                 .WithLocator(context.Locator());
+            if (choice is null)
+                return result;
+
+            // The spec narrows the result of intersect to the alternatives both operands have, and the result of except
+            // to the element type of its left operand; union keeps the choice of all of them. The narrowing casts each
+            // element, as any list conversion does.
+            var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
+            var resultElementType = function == SystemLibrary.Except ? leftElementType
+                : function == SystemLibrary.Intersect
+                    ? CoercionProvider.FindIntersectElementType(leftElementType, ((ListTypeSpecifier)right.resultTypeSpecifier).elementType)
+                : null;
+            return resultElementType is null || resultElementType == choice
+                ? result
+                : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result
+                    .WithId()
+                    .WithLocator(context.Locator());
+
+            static Expression castTo(Expression operand, ChoiceTypeSpecifier choice)
+            {
+                var listType = choice.ToListType();
+                return new As
+                {
+                    operand = operand,
+                    asTypeSpecifier = listType,
+                    locator = operand.locator,
+                }.WithResultType(listType);
+            }
         }
 
         //  ('expand' | 'collapse') expression ('per' (dateTimePrecision | expression))?
