@@ -78,19 +78,19 @@ namespace Hl7.Cql.CqlToElm
         public string? SystemElmModelVersion { get; set; } = "1.0.0";
 
         /// <summary>
-        /// When <see langword="true"/>, illegal literals that would fall outside the range of their minimum and maximum values will raise errors: an Integer or Long literal that does not fit its type is an error.
-        /// A Decimal literal or the value of a quantity with more than 8 digits after the decimal point, not counting trailing zeros, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning instead. When this is <see langword="false"/>, none of these is reported. A Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point, not counting trailing zeros, or above 79228162514264337593543950335 when the decimal point is left out, is an error whatever this says, since the C# generated from the ELM could not hold the value.
+        /// When <see langword="true"/>, a Decimal literal or the value of a quantity with more than 8 digits after the decimal point, not counting trailing zeros, or greater in magnitude than the specification's maximum 99999999999999999999.99999999, raises a warning. When this is <see langword="false"/>, neither is reported.
+        /// An Integer or Long literal that does not fit its type is an error whatever this says, and so is a Decimal literal or the value of a quantity that a .NET decimal cannot hold exactly, with more than 28 digits after the decimal point, not counting trailing zeros, or above 79228162514264337593543950335 when the decimal point is left out, since the C# generated from the ELM could not hold the value.
         /// The default value is <see langword="true"/>.
         /// </summary>
         /// <remarks>
-        /// If your execution environment has different minimum and maximum values for some types, you should set this value to <see langword="false"/> as necessary.
+        /// If your execution environment supports Decimal values with a larger scale or range, you can set this value to <see langword="false"/> to leave out those warnings.
         /// Note that doing so will run the risk of creating ELM libraries that cannot be used by other execution environments.
         /// </remarks>
         public bool? ValidateLiterals { get; set; } = true;
 
         /// <summary>
-        /// When <see langword="true"/>, literals like 2147483648 without the L suffix required for long values
-        /// will be allowed.  Otherwise, these literals will be treated as errors if <see cref="ValidateLiterals"/> is <see langword="true"/>.
+        /// When <see langword="true"/>, a whole number that does not fit an Integer, like 2147483648, needs the L suffix to be a Long, and without it is an error.
+        /// Otherwise, such a number is a Long without the suffix. A whole number that does not fit a Long is an error either way, whatever <see cref="ValidateLiterals"/> says.
         /// The default value is <see langword="true"/>.
         /// </summary>
         public bool? LongsRequireSuffix { get; set; } = true;
