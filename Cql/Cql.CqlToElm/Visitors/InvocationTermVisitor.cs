@@ -624,7 +624,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var element = model?.FindContextInfo(patient)?.birthDateElement ?? model?.patientBirthDatePropertyName;
             if (element is null)
                 return ElmFactory.Null(SystemTypes.DateType)
-                    .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(model?.name ?? source.resultTypeSpecifier?.ToString() ?? patient));
+                    .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(source.resultTypeSpecifier));
 
             // The path is resolved one element at a time for its type; the errors of each step are those of the path.
             var birthDate = makeProp(source, element);

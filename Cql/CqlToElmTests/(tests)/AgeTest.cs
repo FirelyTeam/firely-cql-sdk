@@ -271,12 +271,12 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Patient
 
                 define "Years": AgeInYears()
-                define "Days": AgeInDays()
+                define "Months": AgeInMonths()
                 define "YearsAtDate": AgeInYearsAt(@2024-01-01)
                 """);
 
             // FHIR declares birthDate.value, a System.Date, so the CalculateAge needs no conversion.
-            foreach (var name in new[] { "Years", "Days" })
+            foreach (var name in new[] { "Years", "Months" })
                 ShouldReadTheBirthDate(Defined(library, name).Should().BeOfType<CalculateAge>().Subject.operand, "birthDate.value");
             var at = Defined(library, "YearsAtDate").Should().BeOfType<CalculateAgeAt>().Subject;
             ShouldReadTheBirthDate(at.operand[0], "birthDate.value");
@@ -375,7 +375,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "Years": AgeInYears()
                 """,
-                "Could not determine the birth date element of the Patient context in model Ageless.");
+                "Could not determine the birth date element of Patient, of type {urn:example:ageless}Patient: its model declares none.");
 
             // The error is reported at the call, and nothing is read from the patient.
             var age = Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject;
@@ -400,6 +400,22 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Could not resolve identifier Patient in the current library.");
         }
 
+        [TestMethod]
+        public void AgeIn_With_Patient_Of_A_System_Type_Names_That_Type()
+        {
+            // As the reference translator resolves an identifier, a let named Patient hides the Patient definition.
+            CreateCqlToolkit().MakeLibrary("""
+                library AgeTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Years": [Encounter] E let Patient: 1 return AgeInYears()
+                """,
+                "Could not determine the birth date element of Patient, of type Integer: its model declares none.");
+        }
+
         // A patient born on 1 June 2000, evaluated on 1 June 2025.
         private static Hl7.Cql.Runtime.CqlContext ContextOfPatientBornOn2000_06_01()
         {
@@ -409,7 +425,7 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         /// <summary>
-        /// The CQL of #942: on FHIR, without an include of FHIRHelpers, <c>AgeInYears()</c> and <c>AgeInYearsAt(…)</c>
+        /// On FHIR, without an include of FHIRHelpers, <c>AgeInYears()</c> and <c>AgeInYearsAt(…)</c>
         /// call no FHIRHelpers function, so the library compiles to an assembly, and both evaluate.
         /// </summary>
         [TestMethod]

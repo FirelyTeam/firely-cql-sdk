@@ -105,7 +105,7 @@ namespace Hl7.Cql.CqlToElm {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Could not determine the birth date element of the Patient context in model {0}..
+        ///   Looks up a localized string similar to Could not determine the birth date element of Patient, of type {0}: its model declares none..
         /// </summary>
         internal static string CouldNotDetermineBirthDateElement {
             get {
