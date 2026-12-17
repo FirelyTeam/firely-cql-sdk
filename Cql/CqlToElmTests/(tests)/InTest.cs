@@ -170,6 +170,29 @@ namespace Hl7.Cql.CqlToElm.Test
             Run<bool?>(expression, library).Should().Be(expected);
         }
 
+        [TestMethod]
+        [DataRow("start", DisplayName = "start")]
+        [DataRow("end", DisplayName = "end")]
+        [DataRow("properly within 3 days of start", DisplayName = "properly, start")]
+        public void Within_Of_Start_Or_End_Is_Within_Of_The_Point(string keyword)
+        {
+            // 'X within Q of start B' takes the start of B as a point, so it is 'X within Q of start of B', whose ELM
+            // the census checks against the reference translator.
+            var phrase = keyword.Contains(' ') ? keyword : $"within 3 days of {keyword}";
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library InTest version '1.0.0'
+
+                define Keyword: @2024-01-05 {phrase} Interval[@2024-01-01, @2024-01-03]
+                define Point: @2024-01-05 {phrase} of Interval[@2024-01-01, @2024-01-03]
+                """);
+            library.GetErrors().Should().BeEmpty();
+
+            var keywordJson = WithoutIdsAndLocators(library.statements.Single(s => s.name == "Keyword").expression);
+            var pointJson = WithoutIdsAndLocators(library.statements.Single(s => s.name == "Point").expression);
+            JsonNode.DeepEquals(keywordJson, pointJson).Should().BeTrue(
+                $"the keyword takes the point of the interval.{Environment.NewLine}keyword: {keywordJson}{Environment.NewLine}point: {pointJson}");
+        }
+
         private static JsonNode WithoutIdsAndLocators(ElmExpression expression)
         {
             var node = JsonSerializer.SerializeToNode<ElmExpression>(expression, LibraryJsonSerializer.BuildSerializerOptions())!;
