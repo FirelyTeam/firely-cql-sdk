@@ -325,6 +325,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "intersect" => SystemLibrary.Intersect,
                 _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {context.GetChild(1).GetText()}")
             };
+            return setOperation(function, left, right, context.Locator());
+        }
+
+        // The set operator union, intersect or except over two operands, as the infix operators and the FHIRPath methods
+        // that stand for them translate it.
+        private Expression setOperation(OverloadedFunctionDef function, Expression left, Expression right, string locator)
+        {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
             var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
@@ -332,7 +339,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     choice is null ? left : castTo(left, choice),
                     choice is null ? right : castTo(right, choice))
                 .WithId()
-                .WithLocator(context.Locator());
+                .WithLocator(locator);
             if (choice is null)
                 return result;
 
@@ -358,7 +365,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ? result
                 : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result
                     .WithId()
-                    .WithLocator(context.Locator());
+                    .WithLocator(locator);
 
             static Expression castTo(Expression operand, ChoiceTypeSpecifier choice)
             {

@@ -6,10 +6,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hl7.Cql.Elm;
-using Hl7.Cql.Elm.Serialization;
 using ElmExpression = Hl7.Cql.Elm.Expression;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -191,30 +189,6 @@ namespace Hl7.Cql.CqlToElm.Test
             var pointJson = WithoutIdsAndLocators(library.statements.Single(s => s.name == "Point").expression);
             JsonNode.DeepEquals(keywordJson, pointJson).Should().BeTrue(
                 $"the keyword takes the point of the interval.{Environment.NewLine}keyword: {keywordJson}{Environment.NewLine}point: {pointJson}");
-        }
-
-        private static JsonNode WithoutIdsAndLocators(ElmExpression expression)
-        {
-            var node = JsonSerializer.SerializeToNode<ElmExpression>(expression, LibraryJsonSerializer.BuildSerializerOptions())!;
-            strip(node);
-            return node;
-
-            static void strip(JsonNode? node)
-            {
-                switch (node)
-                {
-                    case JsonObject obj:
-                        obj.Remove("localId");
-                        obj.Remove("locator");
-                        foreach (var (_, child) in obj)
-                            strip(child);
-                        break;
-                    case JsonArray array:
-                        foreach (var child in array)
-                            strip(child);
-                        break;
-                }
-            }
         }
 
         // Integration test for the bug described in the issue: @2026-05-14 in c.onset

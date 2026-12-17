@@ -7,9 +7,12 @@
  */
 
 using System.Runtime.ExceptionServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
+using Hl7.Cql.Elm.Serialization;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Runtime;
 using Hl7.Cql.Model;
@@ -90,6 +93,39 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 identifier = new VersionedIdentifier { id = "TempLibrary", version = "1.0.0" }
             };
+
+        /// <summary>
+        /// The ELM JSON of an expression without its local identifiers, its locators and the positions its error
+        /// annotations give, to compare two translations that differ only in where they come from.
+        /// </summary>
+        protected static JsonNode WithoutIdsAndLocators(Expression expression)
+        {
+            var node = JsonSerializer.SerializeToNode<Expression>(expression, LibraryJsonSerializer.BuildSerializerOptions())!;
+            strip(node);
+            return node;
+
+            static void strip(JsonNode? node)
+            {
+                switch (node)
+                {
+                    case JsonObject obj:
+                        obj.Remove("localId");
+                        obj.Remove("locator");
+                        // The position an error annotation gives.
+                        obj.Remove("startLine");
+                        obj.Remove("startChar");
+                        obj.Remove("endLine");
+                        obj.Remove("endChar");
+                        foreach (var (_, child) in obj)
+                            strip(child);
+                        break;
+                    case JsonArray array:
+                        foreach (var child in array)
+                            strip(child);
+                        break;
+                }
+            }
+        }
 
         protected static void AssertResult<T>(Expression be, T expected)
         {

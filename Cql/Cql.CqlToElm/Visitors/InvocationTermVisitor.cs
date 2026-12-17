@@ -481,14 +481,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 // A fluent call resolves to the first candidate, in search order, with an applicable overload. An
                 // ambiguous match is not applicable: the search goes on to the next candidate.
-                if (candidates().Count == 0)
-                    return unresolved();
-
                 if (invokeFirstApplicableFluent(paramList) is { } fluentInvocation)
                     return fluentInvocation;
 
-                // None is applicable: report the call against the only candidate, or as unresolved when there are several.
-                if (candidates().Count > 1)
+                // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
+                // the spec defines as X union Y, X intersect Y and X except Y. A call that is ambiguous over the
+                // functions of that name is reported as a call of any other name is.
+                if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2
+                    && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
+                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+
+                // None is applicable: report the call against the only candidate, or as unresolved when there are
+                // none or several.
+                if (candidates().Count != 1)
                     return unresolved();
 
                 (libraryName, symbolDef) = candidates()[0];
@@ -572,17 +577,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    var result = functions switch
-                    {
-                        IHasSignature ihs        => InvocationBuilder.MatchSignature(ihs, arguments),
-                        OverloadedFunctionDef ov => InvocationBuilder.MatchSignature(ov, arguments),
-                        _                        => null
-                    };
+                    var result = matchCandidate(functions, arguments);
                     if (result?.Compatible ?? false)
                         return invoke(result.Function, candidateLibrary, arguments, true);
                 }
                 return null;
             }
+
+            SignatureMatchResult? matchCandidate(IFunctionElement functions, Expression[] arguments) => functions switch
+            {
+                IHasSignature ihs        => InvocationBuilder.MatchSignature(ihs, arguments),
+                OverloadedFunctionDef ov => InvocationBuilder.MatchSignature(ov, arguments),
+                _                        => null
+            };
 
             Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)
             {
@@ -594,6 +601,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     _ => unresolved()
                 };
             }
+
+            static OverloadedFunctionDef? fhirPathSetOperator(string method) => method switch
+            {
+                "union"     => SystemLibrary.Union,
+                "intersect" => SystemLibrary.Intersect,
+                "exclude"   => SystemLibrary.Except,
+                _           => null
+            };
         }
 
         // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the
