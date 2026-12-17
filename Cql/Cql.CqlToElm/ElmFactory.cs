@@ -522,11 +522,14 @@ namespace Hl7.Cql.CqlToElm
         /// <see cref="DateTimePrecision"/>, as the operator syntax writes it. Any other argument in that place, which
         /// only the function syntax can write, leaves the precision unset and reports that no signature applies.
         /// </summary>
+        private static readonly Dictionary<string, DateTimePrecision> PrecisionByName =
+            Enum.GetValues<DateTimePrecision>().ToDictionary(precision => Enum.GetName(precision)!);
+
         private void SetPrecision(IHasSignature function, IHasPrecision call, Expression[] arguments, Expression precisionArgument)
         {
-            if (precisionArgument is Literal { value: { } name } && Enum.GetNames<DateTimePrecision>().Contains(name))
+            if (precisionArgument is Literal { value: { } name } && PrecisionByName.TryGetValue(name, out var precision))
             {
-                call.precision = Enum.Parse<DateTimePrecision>(name);
+                call.precision = precision;
                 call.precisionSpecified = true;
             }
             else ((Element)call).AddError(Messaging.CouldNotResolveFunction(function.Name, arguments));

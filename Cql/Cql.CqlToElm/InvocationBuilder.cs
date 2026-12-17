@@ -99,14 +99,13 @@ namespace Hl7.Cql.CqlToElm
         {
             if (function is SystemFunction systemFunction && systemFunction.Invoker is not null)
             {
-                // An invoker builds the call from the arguments itself, and some take fewer arguments than the
-                // signature lists, so only a count that no call can have is reported here: none at all for a
-                // function that takes some, or more than it takes.
+                // An invoker builds the call from the arguments itself. AgeInHoursAt, AgeInMinutesAt and AgeInSecondsAt
+                // list two operands but take one, so the signature's own count cannot be checked here; only a count
+                // that no call can have is reported: none at all for a function that takes some, or more than it takes.
                 var operandCount = function.Operands.Count();
                 if (arguments.Length <= operandCount && (arguments.Length > 0 || operandCount == 0))
                     return systemFunction.Invoker(this, arguments);
-                var mismatch = MatchSignature(function, arguments);
-                return Failed(CreateNode(function, library, mismatch, arguments), mismatch, arguments);
+                return Failed(ArgumentCountMismatch(function, library, arguments), MatchSignature(function, arguments), arguments);
             }
             var result = MatchSignature(function, arguments);
             var newArguments = result.Arguments
@@ -146,8 +145,11 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         private Expression CreateNode(IHasSignature function, string? library, SignatureMatchResult result, Expression[] arguments) =>
             function is SystemFunction && (result.HasTooFewArguments || result.HasTooManyArguments)
-                ? new FunctionRef { name = function.Name, libraryName = library, operand = arguments }
+                ? ArgumentCountMismatch(function, library, arguments)
                 : ElmFactory.CreateElmNode(function, library, arguments);
+
+        private static FunctionRef ArgumentCountMismatch(IHasSignature function, string? library, Expression[] arguments) =>
+            new() { name = function.Name, libraryName = library, operand = arguments };
 
         /// <summary>
         /// Completes the node built for a match that is not compatible (no overload applies, the call is ambiguous,
