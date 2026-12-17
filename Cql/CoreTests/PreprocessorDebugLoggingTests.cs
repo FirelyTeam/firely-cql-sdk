@@ -40,6 +40,32 @@ public class PreprocessorDebugLoggingTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
+    public void MissingResultTypeSpecifierCorrector_QueryReturningAnUntypedTuple_BuildsTheContextStackOnlyWhenDebugIsEnabled(bool debugEnabled)
+    {
+        // Types the return clause from the query, the tuple from the return clause, and the tuple's element values
+        // from the tuple: three corrections, each logged.
+        var tupleType = new TupleTypeSpecifier
+        {
+            element = [new TupleElementDefinition { name = "a", elementType = new NamedTypeSpecifier { name = IntegerType } }],
+        };
+        var value = new Literal { value = "1" };
+        var query = new Query
+        {
+            resultTypeSpecifier = new ListTypeSpecifier { elementType = tupleType },
+            @return = new ReturnClause { expression = new Hl7.Cql.Elm.Tuple { element = [new TupleElement { name = "a", value = value }] } },
+        };
+        var logger = new ExpressionKeyRecorder<MissingResultTypeSpecifierCorrector>(debugEnabled);
+
+        new MissingResultTypeSpecifierCorrector(logger).Fix(LibraryWith(query));
+
+        value.resultTypeSpecifier.Should().BeSameAs(tupleType.element[0].elementType);
+        logger.ExpressionKeys.Should().HaveCount(3);
+        AssertContextStack(logger.ExpressionKeys, debugEnabled);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     public void PowerResultTypeCorrector_BuildsTheContextStackOnlyWhenDebugIsEnabled(bool debugEnabled)
     {
         var power = new Power
