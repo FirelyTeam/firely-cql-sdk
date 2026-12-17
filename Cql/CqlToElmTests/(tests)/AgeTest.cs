@@ -6,7 +6,9 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
+using Hl7.Cql.Fhir;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -36,10 +38,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 using FHIR version '4.0.1'
 
+                context Patient
+
                 define function AgeAt(at {type}):
                     AgeIn{Enum.GetName(unit)}sAt(at)
                 """);
-            var caa = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<CalculateAgeAt>();
+            var caa = lib.ShouldDefine<FunctionDef>("AgeAt").expression.Should().BeOfType<CalculateAgeAt>().Subject;
             caa.precisionSpecified.Should().BeTrue();
             caa.precision.Should().Be(unit);
         }
@@ -66,9 +70,11 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 using FHIR version '4.0.1'
 
+                context Patient
+
                 define value: AgeIn{Enum.GetName(unit)}s()
                 """);
-            var caa = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<CalculateAge>();
+            var caa = lib.ShouldDefine<ExpressionDef>("value").expression.Should().BeOfType<CalculateAge>().Subject;
             caa.precisionSpecified.Should().BeTrue();
             caa.precision.Should().Be(unit);
         }
@@ -220,5 +226,281 @@ namespace Hl7.Cql.CqlToElm.Test
             TestAge("FHIR.dateTime", DateTimePrecision.Second);
         }
 
+        #region The birth date of the patient
+
+        private static readonly CqlModel[] USCoreModels = [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610];
+        private static readonly CqlModel[] QICoreModels = [.. USCoreModels, CqlModel.QICore600];
+
+        // The birth date as the reference translator writes it: one Property with the element's path, read from the
+        // Patient definition, typed by the model. The ELM writes a profile's class as the FHIR resource it maps to.
+        private static void ShouldReadTheBirthDate(Expression birthDate, string path)
+        {
+            var property = birthDate.Should().BeOfType<Property>().Subject;
+            property.path.Should().Be(path);
+            property.Should().HaveType(SystemTypes.DateType);
+            var source = property.source.Should().BeOfType<ExpressionRef>().Subject;
+            source.name.Should().Be("Patient");
+            source.libraryName.Should().BeNull();
+            source.Should().HaveType(new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Patient").ToNamedType());
+        }
+
+        // The birth date converted to a DateTime with the System operator, not with a model conversion.
+        private static Expression ShouldConvertToDateTime(Expression expression)
+        {
+            var toDateTime = expression.Should().BeOfType<ToDateTime>().Subject;
+            toDateTime.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
+            return toDateTime.operand;
+        }
+
+        private static Library AgeLibrary(string usingAndDefinitions, CqlModel[]? models = null) =>
+            CreateCqlToolkit(Models: models?.ToImmutableHashSet()).MakeLibrary($"""
+                library AgeTest version '1.0.0'
+
+                {usingAndDefinitions}
+                """);
+
+        private static Expression Defined(Library library, string name) =>
+            library.ShouldDefine<ExpressionDef>(name).expression;
+
+        [TestMethod]
+        public void AgeIn_On_Fhir_Reads_The_Value_Of_The_BirthDate_Element()
+        {
+            var library = AgeLibrary("""
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Years": AgeInYears()
+                define "Months": AgeInMonths()
+                define "YearsAtDate": AgeInYearsAt(@2024-01-01)
+                """);
+
+            // FHIR declares birthDate.value, a System.Date, so the CalculateAge needs no conversion.
+            foreach (var name in new[] { "Years", "Months" })
+                ShouldReadTheBirthDate(Defined(library, name).Should().BeOfType<CalculateAge>().Subject.operand, "birthDate.value");
+            var at = Defined(library, "YearsAtDate").Should().BeOfType<CalculateAgeAt>().Subject;
+            ShouldReadTheBirthDate(at.operand[0], "birthDate.value");
+            at.operand[1].Should().HaveType(SystemTypes.DateType);
+        }
+
+        [TestMethod]
+        public void AgeIn_On_Fhir_Converts_The_BirthDate_To_A_DateTime_Where_The_Operator_Needs_One()
+        {
+            var library = AgeLibrary("""
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Hours": AgeInHours()
+                define "Seconds": AgeInSeconds()
+                define "YearsAtDateTime": AgeInYearsAt(@2024-01-01T00:00:00.0)
+                define "HoursAt": AgeInHoursAt(@2024-01-01T00:00:00.0)
+                """);
+
+            foreach (var name in new[] { "Hours", "Seconds" })
+            {
+                var age = Defined(library, name).Should().BeOfType<CalculateAge>().Subject;
+                ShouldReadTheBirthDate(ShouldConvertToDateTime(age.operand), "birthDate.value");
+            }
+            foreach (var name in new[] { "YearsAtDateTime", "HoursAt" })
+            {
+                var at = Defined(library, name).Should().BeOfType<CalculateAgeAt>().Subject;
+                ShouldReadTheBirthDate(ShouldConvertToDateTime(at.operand[0]), "birthDate.value");
+                at.operand[1].Should().HaveType(SystemTypes.DateTimeType);
+            }
+        }
+
+        [TestMethod]
+        public void AgeIn_On_QICore_Reads_The_BirthDate_Element_As_A_Date_Without_A_Conversion()
+        {
+            // QICore declares birthDate as a System.Date. Its target, %value.value, is not written yet (#407): the
+            // reference translator adds a value property on top of birthDate for it.
+            var library = AgeLibrary("""
+                using QICore version '6.0.0'
+
+                context Patient
+
+                define "Years": AgeInYears()
+                define "YearsAtDate": AgeInYearsAt(@2024-01-01)
+                define "YearsAtDateTime": AgeInYearsAt(@2024-01-01T00:00:00.0)
+                """, QICoreModels);
+
+            ShouldReadTheBirthDate(Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand, "birthDate");
+            ShouldReadTheBirthDate(Defined(library, "YearsAtDate").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], "birthDate");
+            ShouldReadTheBirthDate(ShouldConvertToDateTime(Defined(library, "YearsAtDateTime").Should().BeOfType<CalculateAgeAt>().Subject.operand[0]),
+                "birthDate");
+        }
+
+        [TestMethod]
+        public void AgeIn_On_USCore_Reads_The_BirthDate_Element_Of_The_Context_Class()
+        {
+            // The Patient context of US Core is its PatientProfile class.
+            var library = AgeLibrary("""
+                using USCore version '6.1.0'
+
+                context Patient
+
+                define "Years": AgeInYears()
+                """, USCoreModels);
+
+            ShouldReadTheBirthDate(Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand, "birthDate");
+        }
+
+        [TestMethod]
+        public void AgeIn_Without_A_BirthDate_Element_In_The_Model_Is_An_Error()
+        {
+            // The model declares a Patient context, but no birth date element for it, nor a patientBirthDatePropertyName.
+            const string modelInfoXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           name="Ageless" version="1.0.0" url="urn:example:ageless" targetQualifier="ageless">
+                  <typeInfo xsi:type="ClassInfo" namespace="Ageless" name="Patient" retrievable="true" baseType="System.Any">
+                    <element name="id" elementType="System.String"/>
+                    <element name="birthDate" elementType="System.Date"/>
+                  </typeInfo>
+                  <contextInfo name="Patient" keyElement="id">
+                    <contextType namespace="Ageless" name="Patient"/>
+                  </contextInfo>
+                </modelInfo>
+                """;
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(modelInfoXml));
+            var modelInfo = Hl7.Cql.Model.ModelInfo.LoadFromStream(stream);
+
+            var library = CreateCqlToolkit(ModelInfos: [modelInfo]).MakeLibrary("""
+                library AgeTest version '1.0.0'
+
+                using Ageless version '1.0.0'
+
+                context Patient
+
+                define "Years": AgeInYears()
+                """,
+                "Could not determine the birth date element of Patient, of type {urn:example:ageless}Patient.");
+
+            // The error is reported at the call, and nothing is read from the patient.
+            var age = Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject;
+            age.operand.Should().BeOfType<Null>();
+            var error = library.GetErrors().Should().ContainSingle().Subject;
+            error.startLine.Should().Be(7);
+            error.startChar.Should().Be(17);
+        }
+
+        [TestMethod]
+        public void AgeIn_Without_A_Patient_Definition_Is_An_Error()
+        {
+            // As in the reference translator, the birth date is read from the Patient definition, which only a Patient
+            // context statement defines.
+            CreateCqlToolkit().MakeLibrary("""
+                library AgeTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                define "Years": AgeInYears()
+                """,
+                "Could not resolve identifier Patient in the current library.");
+        }
+
+        [TestMethod]
+        public void AgeIn_With_Patient_Of_A_System_Type_Names_That_Type()
+        {
+            // As the reference translator resolves an identifier, a let named Patient hides the Patient definition.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library AgeTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Years": [Encounter] E let Patient: 1 return AgeInYears()
+                """,
+                "Could not determine the birth date element of Patient, of type Integer.");
+
+            // Nothing is read from the let.
+            var query = Defined(library, "Years").Should().BeOfType<Query>().Subject;
+            query.@return.expression.Should().BeOfType<CalculateAge>().Which.operand.Should().BeOfType<Null>();
+        }
+
+        [DataTestMethod]
+        [DataRow("AgeInYears()"), DataRow("AgeInMonths()"), DataRow("AgeInWeeks()"), DataRow("AgeInDays()")]
+        [DataRow("AgeInHours()"), DataRow("AgeInMinutes()"), DataRow("AgeInSeconds()")]
+        [DataRow("AgeInYearsAt(@2024-01-01)"), DataRow("AgeInMonthsAt(@2024-01-01)"), DataRow("AgeInWeeksAt(@2024-01-01)")]
+        [DataRow("AgeInDaysAt(@2024-01-01)"), DataRow("AgeInHoursAt(@2024-01-01T00:00:00.0)")]
+        [DataRow("AgeInMinutesAt(@2024-01-01T00:00:00.0)"), DataRow("AgeInSecondsAt(@2024-01-01T00:00:00.0)")]
+        public void Every_AgeIn_Operator_Reads_The_BirthDate_On_Fhir(string call)
+        {
+            var library = AgeLibrary($$"""
+                using FHIR version '4.0.1'
+
+                context Patient
+
+                define "Age": {{call}}
+                """);
+
+            var age = Defined(library, "Age");
+            var birthDate = age switch
+            {
+                CalculateAge ca => ca.operand,
+                CalculateAgeAt caa => caa.operand[0],
+                _ => throw new AssertFailedException($"{call} is a {age.GetType().Name}."),
+            };
+            ShouldReadTheBirthDate(birthDate is ToDateTime ? ShouldConvertToDateTime(birthDate) : birthDate, "birthDate.value");
+        }
+
+        // A patient born on 1 June 2000, evaluated on 1 June 2025.
+        private static Hl7.Cql.Runtime.CqlContext ContextOfPatientBornOn2000_06_01()
+        {
+            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
+            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Patient { Id = "p", BirthDate = "2000-06-01" } });
+            return FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
+        }
+
+        /// <summary>
+        /// On FHIR, without an include of FHIRHelpers, <c>AgeInYears()</c> and <c>AgeInYearsAt(…)</c>
+        /// call no FHIRHelpers function, so the library compiles to an assembly, and both evaluate.
+        /// </summary>
+        [TestMethod]
+        public void AgeIn_On_Fhir_Without_FHIRHelpers_Compiles_And_Evaluates()
+        {
+            var toolkit = CreateCqlToolkit();
+            var library = toolkit.MakeLibrary("""
+                library AgeInYears version '1.0.0'
+                using FHIR version '4.0.1'
+                context Patient
+                define "Age": AgeInYears()
+                define "AgeAt": AgeInYearsAt(@2024-01-01T00:00:00.0)
+                """);
+
+            library.includes.Should().BeNullOrEmpty();
+            ShouldReadTheBirthDate(Defined(library, "Age").Should().BeOfType<CalculateAge>().Subject.operand, "birthDate.value");
+            ShouldReadTheBirthDate(ShouldConvertToDateTime(Defined(library, "AgeAt").Should().BeOfType<CalculateAgeAt>().Subject.operand[0]),
+                "birthDate.value");
+
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            var context = ContextOfPatientBornOn2000_06_01();
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(25);
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAt").Should().Be(23);
+        }
+
+        [TestMethod]
+        public void AgeIn_On_QICore_Compiles_And_Evaluates()
+        {
+            var toolkit = CreateCqlToolkit(Models: [.. QICoreModels]);
+            var library = toolkit.MakeLibrary("""
+                library AgeOnQICore version '1.0.0'
+                using QICore version '6.0.0'
+                context Patient
+                define "Age": AgeInYears()
+                define "AgeAt": AgeInYearsAt(@2024-01-01)
+                define "AgeInHoursAt": AgeInHoursAt(@2000-06-02T00:00:00.0)
+                """);
+
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            var context = ContextOfPatientBornOn2000_06_01();
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(25);
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAt").Should().Be(23);
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeInHoursAt").Should().Be(24);
+        }
+
+        #endregion
     }
 }

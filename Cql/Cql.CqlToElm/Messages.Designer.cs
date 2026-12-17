@@ -103,7 +103,16 @@ namespace Hl7.Cql.CqlToElm {
                 return ResourceManager.GetString("ConstructNotImplemented", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not determine the birth date element of Patient, of type {0}..
+        /// </summary>
+        internal static string CouldNotDetermineBirthDateElement {
+            get {
+                return ResourceManager.GetString("CouldNotDetermineBirthDateElement", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Could not resolve context name {0} in model {1}..
         /// </summary>
