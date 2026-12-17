@@ -343,9 +343,10 @@ namespace Hl7.Cql.CqlToElm
                 (CoercionCost.IntervalDemotion, IntervalTypeSpecifier fromInterval, _) => (int)cost + NestedScore(fromInterval.pointType, to),
                 // A conversion to an alternative of a choice is followed by a widening cast to the choice, which the
                 // reference translator scores as a cast on top of the conversion. An implicit conversion to a choice
-                // is always one to an alternative of it.
+                // is always one to an alternative of it. The costs here start one higher than the reference
+                // translator's from a cast on, so the sum is lowered by one to keep it below a list promotion.
                 (CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType, not ChoiceTypeSpecifier, ChoiceTypeSpecifier) =>
-                    (int)CoercionCost.Cast + (int)cost,
+                    (int)CoercionCost.Cast + (int)cost - 1,
                 _ => (int)cost,
             };
 

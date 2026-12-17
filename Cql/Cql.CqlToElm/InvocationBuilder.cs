@@ -187,7 +187,7 @@ namespace Hl7.Cql.CqlToElm
                         var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
 
                         var cost = replaced.Sum(operand => (int)operand.Cost);
-                        if (cost < lowestCost)
+                        if (cost < lowestCost && !convertsToBoundChoice(inferences, replaced))
                         {
                             lowestCost = cost;
                             newOperands = replaced;
@@ -321,13 +321,21 @@ namespace Hl7.Cql.CqlToElm
                     return;
                 var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
                 var cost = replaced.Sum(operand => (int)operand.Cost);
-                if (cost < lowestCost)
+                if (cost < lowestCost && !convertsToBoundChoice(inferences, replaced))
                 {
                     lowestCost = cost;
                     newOperands = replaced;
                     genericInferences = inferences;
                 }
             }
+
+            // Whether the inference binds a parameter to a choice that another argument is converted to. A value
+            // converts to a choice operand through one of its alternatives, but a parameter is not bound to a choice
+            // for that: = between a Choice<Quantity, DateTime> and a Date compares DateTimes, as before, and does not
+            // convert the Date to the choice.
+            static bool convertsToBoundChoice(IDictionary<string, TypeSpecifier> inferences, CoercionResult<Expression>[] replaced) =>
+                inferences.Values.Any(type => type is ChoiceTypeSpecifier)
+                && replaced.Any(operand => operand.Cost is CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType);
         }
 
         /// <summary>
@@ -502,11 +510,11 @@ namespace Hl7.Cql.CqlToElm
                 return false;
             }
 
-            // The rank of a match by the types its arguments are converted to, lowest first, as the reference
-            // translator ranks overloads that tie on the cost of the conversions: a simple type, a tuple, a class, an
-            // interval, a list, then a choice.
+            // The rank of a match by its operand types, lowest first, as the reference translator ranks overloads that
+            // tie on the cost of the conversions: a simple type, a tuple, a class, an interval, a list, then a choice.
             int typePrecedence(SignatureMatchResult match) =>
-                match.Arguments.Sum(argument => argument.Result.resultTypeSpecifier switch
+                match.Function.Operands.Take(match.Arguments.Length).Sum(operand =>
+                    ReplaceGenericType(operand.operandTypeSpecifier, match.GenericInferences) switch
                 {
                     NamedTypeSpecifier named when CoercionProvider.IsSimpleType(named) => 1,
                     TupleTypeSpecifier => 2,

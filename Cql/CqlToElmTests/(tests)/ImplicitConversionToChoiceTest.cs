@@ -96,18 +96,67 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void An_Overload_Of_The_Alternative_Itself_Is_Preferred()
+        [DataRow("DateTime", "Choice<DateTime, String>", "@2020-03-04")]
+        [DataRow("Quantity", "Choice<Decimal, String>", "5")]
+        public void A_Conversion_To_A_Choice_Ranks_After_The_Conversion_Alone(string preferred, string choice, string argument)
         {
-            // The conversion to a choice is a conversion followed by a cast, so it ranks below the conversion alone.
+            // The conversion to a choice is a conversion followed by a cast, as the reference translator scores it: it
+            // ranks after the conversion to the alternative itself, and after a costlier conversion to a class type.
+            var library = Translate($"""
+                define function F(x {preferred}): 1
+                define function F(x {choice}): 2
+                define X: F({argument})
+                """);
+            var call = Statement(library, "X").Should().BeOfType<FunctionRef>().Subject;
+            var operandType = library.statements.OfType<FunctionDef>().First(f => f.name == "F").operand.Single().operandTypeSpecifier;
+
+            call.GetErrors().Should().BeEmpty();
+            call.signature.Should().ContainSingle().Which.Should().Be(operandType);
+        }
+
+        [TestMethod]
+        public void A_Conversion_To_A_Choice_Ranks_Before_A_List_Promotion()
+        {
+            // As in the reference translator, a conversion and a cast costs less than a promotion to a list.
             var library = Translate("""
-                define function F(x DateTime): 1
-                define function F(x Choice<DateTime, Integer>): 2
-                define X: F(@2020-03-04)
+                define function F(x Choice<Quantity, String>): 1
+                define function F(x List<Integer>): 2
+                define X: F(5)
                 """);
             var call = Statement(library, "X").Should().BeOfType<FunctionRef>().Subject;
 
             call.GetErrors().Should().BeEmpty();
-            call.signature.Should().ContainSingle().Which.Should().Be(SystemTypes.DateTimeType);
+            call.operand.Single().Should().BeOfType<As>().Which.operand.Should().BeOfType<ToQuantity>();
+        }
+
+        [TestMethod]
+        [DataRow("=", null)]
+        [DataRow("!=", null)]
+        public void A_Generic_Operator_Does_Not_Bind_Its_Parameter_To_The_Choice_The_Other_Argument_Converts_To(string @operator, bool? expected)
+        {
+            // = between a Choice<Quantity, DateTime> and a Date compares DateTimes: the choice is cast to DateTime and
+            // the Date converted, so a Quantity value gives null.
+            var library = Translate($"define X: (if true then 5 'mm' else @2020-01-01T) {@operator} @2020-01-01");
+            var comparison = Statement(library, "X");
+            var equal = comparison.Should().BeAssignableTo<BinaryExpression>().Subject;
+
+            equal.GetErrors().Should().BeEmpty();
+            equal.operand[0].Should().BeOfType<As>().Which.asTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
+            equal.operand[1].Should().BeOfType<ToDateTime>();
+            Run<bool?>(comparison, library).Should().Be(expected);
+        }
+
+        [TestMethod]
+        [DataRow("false", true)]
+        [DataRow("true", null)]
+        public void An_Interval_Contains_A_Choice_Of_Its_Point_Type(string condition, bool? expected)
+        {
+            var library = Translate($"define X: Interval[@2020-01-01, @2020-02-01] contains (if {condition} then 5 'mm' else @2020-01-15T)");
+            var contains = Statement(library, "X").Should().BeOfType<Contains>().Subject;
+
+            contains.GetErrors().Should().BeEmpty();
+            contains.operand[0].resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType.ToIntervalType());
+            Run<bool?>(contains, library).Should().Be(expected);
         }
 
         [TestMethod]
