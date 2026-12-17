@@ -7,8 +7,8 @@
   holds for `Max(5)`, `Product(5)` and `Abs({ 1 })`, and `Avg(5)` takes `List<Decimal>`. A function overloaded on
   `Integer` and `Decimal` called with `{ 5 }` demotes to the `Integer` overload. The same ranking applies to interval
   promotion and demotion when they are enabled. Some calls that resolved before change: one whose arguments needed
-  such a promotion or demotion can now resolve to another overload, or be reported as ambiguous when the reference
-  translator ties too; and the result type of a call can change, as `Coalesce(5, { 1.0 })` is now a `Decimal`
+  such a promotion or demotion can now resolve to another overload, or be reported as ambiguous where the
+  reference translator's scoring ties too; and the result type of a call can change, as `Coalesce(5, { 1.0 })` is now a `Decimal`
   instead of a `List<Decimal>`.
 - **CQL to ELM translation** — the element or point of a promotion or demotion that needs an implicit conversion is
   now converted, where it was cast with `As` or only retyped: `ToList(ToDecimal(5))` instead of

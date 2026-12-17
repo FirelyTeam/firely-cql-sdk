@@ -78,6 +78,21 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("Max(5)", "Integer", "5")]
+        [DataRow("Product(5)", "Integer", "5")]
+        [DataRow("Abs({ 1 })", "Integer", "1")]
+        [DataRow("Avg(5)", "Decimal", "5")]
+        [DataRow("Coalesce(5, { 1.0 })", "Decimal", "5")]
+        public void A_System_Operator_Ranks_Its_Overloads_By_The_Element_Conversion(string call, string resultType, string expected)
+        {
+            var library = Translate("", call);
+
+            Statement(library).resultTypeSpecifier.Should().Be(new System.Xml.XmlQualifiedName($"{{{SystemUri}}}{resultType}").ToNamedType());
+            System.Convert.ToDecimal(Run<object>(library, "Result"), System.Globalization.CultureInfo.InvariantCulture)
+                .Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        [TestMethod]
         public void List_Promotion_Prefers_The_Element_Type_That_Needs_No_Conversion()
         {
             var library = TranslateOverloads("List<{0}>", "F(5)");
@@ -185,8 +200,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void List_Demotion_Converts_A_Model_Element_Through_Its_Model_Conversion()
         {
-            var library = CreateCqlToolkit()
-                .AddFHIRHelpers()
+            var toolkit = CreateCqlToolkit().AddFHIRHelpers();
+            var library = toolkit
                 .MakeLibrary("""
                     library ModelElementConversion version '1.0.0'
                     using FHIR version '4.0.1'
@@ -205,6 +220,13 @@ namespace Hl7.Cql.CqlToElm.Test
             conversion.name.Should().Be("ToString");
             conversion.operand.Should().ContainSingle().Which.Should().BeOfType<SingletonFrom>()
                 .Which.resultTypeSpecifier.Should().Be(new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}string").ToNamedType());
+
+            var patient = new Hl7.Fhir.Model.Patient { Id = "p", Name = [new() { Given = ["Ann"] }] };
+            var bundle = new Hl7.Fhir.Model.Bundle { Entry = [new() { Resource = patient }] };
+            object? result = null;
+            toolkit.CompileToAssemblies().UseLibrarySetInvoker(invoker =>
+                result = invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(bundle), library.VersionedLibraryIdentifier!, "Result"));
+            result.Should().Be("Ann");
         }
 
         [TestMethod]
