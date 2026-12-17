@@ -337,6 +337,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// The quantity that <paramref name="context"/> stands for, located at it and numbered. A value that a .NET decimal cannot
         /// hold exactly is an error on the quantity, which is then left without a value.
         /// </summary>
+        /// <remarks>
+        /// Every path that turns a quantity into ELM builds it here, so the same text gives the same ELM wherever it
+        /// appears: a quantity literal, a ratio, a <c>within</c> or <c>before</c>/<c>after</c> offset, or the
+        /// <c>starting</c> value of an aggregate. The unit is the one <see cref="TerminalParsers.Parse(cqlParser.QuantityContext)"/>
+        /// gives: without its quotes, and <c>'1'</c> when there is none.
+        /// </remarks>
         private Quantity ParseQuantity(cqlParser.QuantityContext context)
         {
             var (valueText, unit) = context.Parse();
@@ -451,23 +457,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitQuantityLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityLiteralContext context) =>
             ParseQuantity(context.quantity());
 
-        public override Expression VisitQuantity([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityContext context)
-        {
-            var quantity = new Quantity();
-            var unit = context.unit()?.GetText();
-            if (string.IsNullOrWhiteSpace(unit))
-            {
-                quantity.AddError($"Unit is missing");
-            }
-            else
-            {
-                quantity.unit = unit ?? "1";
-            }
-            SetQuantityValue(quantity, context.NUMBER().GetText());
-            return quantity
-                .WithLocator(context.Locator())
-                .WithResultType(SystemTypes.QuantityType);
-        }
+        public override Expression VisitQuantity([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityContext context) =>
+            ParseQuantity(context);
 
         public override Expression VisitRatioLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.RatioLiteralContext context)
         {

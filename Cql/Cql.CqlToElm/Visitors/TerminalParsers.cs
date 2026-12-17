@@ -76,7 +76,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var valueText = context.NUMBER().GetText();
 
             // This is either a unit, or a datetimeprecision (which we parse as text here).
-            // A quantity in a ratio literal may omit its unit (1:128). CQL 1.5.3, Appendix B - CQL Reference,
+            // A quantity may omit its unit, as in a ratio literal (1:128). CQL 1.5.3, Appendix B - CQL Reference,
             // Types, "Quantity": "When a quantity value has no unit specified, operations are performed with
             // the default UCUM unit ('1')."
             var unitText = context.unit() is { } unit
