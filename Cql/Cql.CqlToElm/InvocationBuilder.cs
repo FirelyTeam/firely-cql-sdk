@@ -157,10 +157,14 @@ namespace Hl7.Cql.CqlToElm
         /// the diagnostics point at this call instead of cascading from a guessed result type.
         /// The node is not validated, since its operands were never coerced to a signature that applies.
         /// </summary>
-        private Expression Failed(Expression expression, SignatureMatchResult result, Expression[] arguments) =>
-            expression
-                .AddError(result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments))
-                .WithResultType(SystemTypes.AnyType);
+        private Expression Failed(Expression expression, SignatureMatchResult result, Expression[] arguments)
+        {
+            // Building the node may already have reported the same error, for a precision argument that names no precision.
+            var error = result.Error() ?? Messaging.CouldNotResolveFunction(result.Function.Name, arguments);
+            if (expression.annotation?.OfType<CqlToElmError>().Any(e => e.message == error) != true)
+                expression.AddError(error);
+            return expression.WithResultType(SystemTypes.AnyType);
+        }
 
 
         #region Generic inference

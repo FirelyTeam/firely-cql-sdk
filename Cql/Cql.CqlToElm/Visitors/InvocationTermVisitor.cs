@@ -408,7 +408,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitMemberInvocation([NotNull] cqlParser.MemberInvocationContext context)
         {
             var identifier = context.referentialIdentifier().Parse();
-            if (!LibraryBuilder.CurrentScope.TryResolveSymbol(null, identifier, out var def))
+            // A function name does not resolve an identifier (see SymbolScopeExtensions.Ref), so it does not hide a property of $this.
+            if (!LibraryBuilder.CurrentScope.TryResolveSymbol(null, identifier, out var def) || def is IFunctionElement)
             {
                 if (LibraryBuilder.CurrentScope.TryResolveSymbol(null, "$this", out var @this))
                 {

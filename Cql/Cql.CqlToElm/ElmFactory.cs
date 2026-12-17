@@ -517,14 +517,14 @@ namespace Hl7.Cql.CqlToElm
             return unary;
         }
 
+        private static readonly Dictionary<string, DateTimePrecision> PrecisionByName =
+            Enum.GetValues<DateTimePrecision>().ToDictionary(precision => Enum.GetName(precision)!);
+
         /// <summary>
         /// Sets the precision of a call from its precision argument, which is a string literal naming a
         /// <see cref="DateTimePrecision"/>, as the operator syntax writes it. Any other argument in that place, which
         /// only the function syntax can write, leaves the precision unset and reports that no signature applies.
         /// </summary>
-        private static readonly Dictionary<string, DateTimePrecision> PrecisionByName =
-            Enum.GetValues<DateTimePrecision>().ToDictionary(precision => Enum.GetName(precision)!);
-
         private void SetPrecision(IHasSignature function, IHasPrecision call, Expression[] arguments, Expression precisionArgument)
         {
             if (precisionArgument is Literal { value: { } name } && PrecisionByName.TryGetValue(name, out var precision))

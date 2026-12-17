@@ -99,6 +99,22 @@ public class CallArityTest
     }
 
     [TestMethod]
+    public void A_Precision_Argument_That_Names_No_Precision_In_A_Call_That_Does_Not_Resolve_Is_Reported_Once()
+    {
+        Translate("define ref: Overlaps(Interval[1, 2], Interval[1, 2], 3)",
+            "Could not resolve call to operator Overlaps with signature (Interval<Integer>, Interval<Integer>, Integer).");
+    }
+
+    [TestMethod]
+    public void A_Property_Of_This_Named_Like_A_Function_Resolves_To_The_Property()
+    {
+        var expression = Translate("define ref: ({ Tuple { Length: 2 }, Tuple { Length: 1 } }) X sort by Length");
+
+        expression.Should().BeOfType<Query>().Which.sort.by.Single()
+            .Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<Property>().Which.path.Should().Be("Length");
+    }
+
+    [TestMethod]
     public void A_Precision_Argument_That_Names_A_Precision_Is_Accepted()
     {
         var expression = Translate("define ref: SameAs(@2020, @2020, 'Day')");
