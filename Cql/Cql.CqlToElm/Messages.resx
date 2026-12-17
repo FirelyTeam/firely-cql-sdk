@@ -160,6 +160,10 @@
     <value>Specified data type {0} does not support retrieval.</value>
     <comment>{0} = the type of the retrieve</comment>
   </data>
+  <data name="ExceptRemovesNothing" xml:space="preserve">
+    <value>The operands of except, lists of {0} and of {1}, have no type in common, so nothing is removed and the result is always the left operand.</value>
+    <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
+  </data>
   <data name="ExpressionCannotBeLibraryRef" xml:space="preserve">
     <value>Identifier {0} is a library and cannot be used as an expression.</value>
     <comment>{0} = unquoted library name</comment>
@@ -191,6 +195,10 @@
   <data name="IdentifierIsPrivate" xml:space="preserve">
     <value>Identifier {0} in library {1} is marked private and cannot be referenced from another library.</value>
     <comment>{0} = unquoted identifier, {1} = the library: for a function the name of the library that defines it, otherwise the library as the reference names it</comment>
+  </data>
+  <data name="IntersectIsAlwaysEmpty" xml:space="preserve">
+    <value>The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty.</value>
+    <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
   </data>
   <data name="NamedTypeRequiredInContext" xml:space="preserve">
     <value>A named type is required in this context.</value>

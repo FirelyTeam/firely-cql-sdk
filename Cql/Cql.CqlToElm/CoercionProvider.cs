@@ -446,19 +446,27 @@ namespace Hl7.Cql.CqlToElm
         /// the other or converts implicitly to it, such as <c>Integer</c> and <c>Decimal</c>, or both are written as the
         /// same type, such as two profiles of one FHIR resource.
         /// </summary>
+        /// <param name="left">The element type of the left operand.</param>
+        /// <param name="right">The element type of the right operand.</param>
+        /// <param name="noValuesInCommon">Set to <see langword="true"/> when the two have no alternative in common and
+        /// none may hold a value equal to one of the other: an <c>intersect</c> of such lists is always empty, and an
+        /// <c>except</c> removes nothing.</param>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#choice-types"/>
-        internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right)
+        internal TypeSpecifier? FindIntersectElementType(TypeSpecifier left, TypeSpecifier right, out bool noValuesInCommon)
         {
             var leftAlternatives = ElmFactory.FlattenChoice(left).Distinct().ToArray();
             var rightAlternatives = ElmFactory.FlattenChoice(right).Distinct().ToArray();
             TargetTypeMapper? mapper = null;
+            noValuesInCommon = false;
             if (leftAlternatives.Any(l => rightAlternatives.Any(r => mayShareValues(l, r))))
                 return null;
-            return leftAlternatives.Intersect(rightAlternatives).ToArray() switch
+            var common = leftAlternatives.Intersect(rightAlternatives).ToArray();
+            noValuesInCommon = common.Length == 0;
+            return common switch
             {
                 [] => null,
                 [var single] => single,
-                var common => new ChoiceTypeSpecifier(common),
+                _ => new ChoiceTypeSpecifier(common),
             };
 
             bool mayShareValues(TypeSpecifier l, TypeSpecifier r)
