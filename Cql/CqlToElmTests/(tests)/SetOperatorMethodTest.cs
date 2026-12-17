@@ -8,7 +8,6 @@
 
 using System.Collections;
 using System.Text.Json.Nodes;
-using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -56,6 +55,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("{1, 2}.intersect({'a', 'b'})", "{1, 2} intersect {'a', 'b'}")]
         [DataRow("{1, 2}.exclude({'a', 'b'})", "{1, 2} except {'a', 'b'}")]
         [DataRow("({1} union {'a'}).intersect({'a'} union {true})", "({1} union {'a'}) intersect ({'a'} union {true})")]
+        // A single value promoted to a list.
+        [DataRow("{1, 2}.union(5)", "{1, 2} union 5")]
+        [DataRow("{1, 2}.exclude(2)", "{1, 2} except 2")]
         // Intervals.
         [DataRow("Interval[1, 5].union(Interval[3, 7])", "Interval[1, 5] union Interval[3, 7]")]
         [DataRow("Interval[1, 5].intersect(Interval[3, 7])", "Interval[1, 5] intersect Interval[3, 7]")]
@@ -84,7 +86,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("exclude", "except")]
         public void Method_On_Retrieves_Translates_As_The_Infix_Operator(string method, string infix)
         {
-            var library = CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
+            var library = CreateCqlToolkit()
                 .AddFHIRHelpers()
                 .MakeLibrary($"""
                     library SetOperatorMethod version '1.0.0'
@@ -157,6 +159,27 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Infix: {1, 2} union {3}
                 """));
 
+        // An ambiguous call is not applicable, so the search for a fluent function goes on, as it does for any fluent
+        // call, and ends at the set operator.
+        [TestMethod]
+        public void Fluent_Functions_Of_The_Same_Name_That_Are_Ambiguous_Leave_The_Set_Operator() =>
+            ShouldTranslateAsTheInfixOperator(Translate("""
+                define fluent function union(a List<Integer>, b List<Decimal>): a
+                define fluent function union(a List<Decimal>, b List<Integer>): b
+                define Method: {1, 2}.union({3})
+                define Infix: {1, 2} union {3}
+                """));
+
+        // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
+        [TestMethod]
+        [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]", "Could not resolve call to operator Intersect with signature (List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]", "Could not resolve call to operator Except with signature (List<Integer>, Interval<Integer>).")]
+        public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string method, string infix, string error) =>
+            Translate($"""
+                define Method: {method}
+                define Infix: {infix}
+                """, error, error);
+
         // FHIRPath has no except method, and a set method takes exactly one argument.
         [TestMethod]
         [DataRow("{1, 2}.except({2})", "Could not resolve call to operator except with signature (List<Integer>, List<Integer>).")]
@@ -165,7 +188,8 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Other_Methods_Do_Not_Resolve(string expression, string error) =>
             Statement(Translate($"define Method: {expression}", error), "Method").Should().BeOfType<FunctionRef>();
 
-        // The function-call forms are unchanged: the spec gives their operands one element type.
+        // The function-call forms are unchanged: they resolve by plain overload resolution, which takes lists of one
+        // element type, as the reference translator does; only the infix operators and the methods cast to a choice.
         [TestMethod]
         [DataRow("Union")]
         [DataRow("Intersect")]
