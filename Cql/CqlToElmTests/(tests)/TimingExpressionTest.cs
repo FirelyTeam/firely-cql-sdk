@@ -555,6 +555,55 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #endregion
 
+        #region A quantity of the default unit '1'
+
+        [DataTestMethod]
+        [DataRow("5 within 3 of 4", true)]
+        [DataRow("8 within 3 of 4", false)]
+        [DataRow("5 properly within 3 of 4", true)]
+        [DataRow("5.5 within 3 of 4.0", true)]
+        [DataRow("5 within 3 of Interval[1, 4]", true)]
+        [DataRow("5 3 or less before 6", true)]
+        [DataRow("2 3 or less before 6", false)]
+        [DataRow("7 less than 3 after 6", true)]
+        [DataRow("5 less than 3 after 6", false)]
+        public void A_Number_Moved_By_A_Quantity_Without_A_Unit_Evaluates(string expression, bool expected)
+        {
+            // A quantity without a unit has the default unit '1' (CQL 1.5.3, Appendix B, Types, "Quantity"); the number
+            // is converted to a quantity of that unit, so the phrase compares like units.
+            var toolkit = CreateCqlToolkit();
+            var library = toolkit.MakeLibrary($"""
+                library DefaultUnit version '1.0.0'
+
+                define Result: {expression}
+                """);
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, "Result")
+                   .Should().Be(expected);
+        }
+
+        [DataTestMethod]
+        [DataRow("FHIR.dateTime { value: @2020-01-02T00:00:00.000Z } 3 before @2020-01-05T00:00:00.000Z")]
+        [DataRow("FHIR.dateTime { value: @2020-01-02T00:00:00.000Z } within 3 of @2020-01-05T00:00:00.000Z")]
+        [DataRow("@2020-01-02T00:00:00.000Z within 3 of FHIR.dateTime { value: @2020-01-05T00:00:00.000Z }")]
+        [DataRow("@2020-01-02T00:00:00.000Z 3 before (FHIR.MedicationAdministration { effective: FHIR.dateTime { value: @2020-01-05T00:00:00.000Z } }).effective")]
+        [DataRow("@2020-01-02T00:00:00.000Z within 3 of (FHIR.MedicationAdministration { effective: FHIR.dateTime { value: @2020-01-05T00:00:00.000Z } }).effective")]
+        public void A_FHIR_Date_Or_Time_Moved_By_A_Quantity_Without_A_Unit_Is_An_Error(string expression)
+        {
+            var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($"""
+                library DefaultUnit version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                include FHIRHelpers version '4.0.1'
+
+                define Result: {expression}
+                """, "A date or time cannot be moved by the quantity 3 '1'*");
+            library.GetErrors().Should().ContainSingle();
+        }
+
+        #endregion
+
         #region Start and end of a FHIR Period
 
         private const string MarchToMay = "FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-05-01T00:00:00.000Z } }";
