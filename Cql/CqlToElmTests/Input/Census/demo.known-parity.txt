@@ -19,6 +19,8 @@ AdultOutpatientEncountersFHIR4-2.2.000|valueset:Office Visit
 AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services - Established Office Visit, 18 and Up
 AdultOutpatientEncountersFHIR4-2.2.000|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|(library)
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Advanced Illness and Frailty Exclusion Including Over Age 80
+AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Advanced Illness and Frailty Exclusion Not Including Over Age 80
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Has Long Term Care Periods Longer Than 90 Consecutive Days
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Inpatient Encounter with Advanced Illness
 AdvancedIllnessandFrailtyExclusionECQMFHIR4-5.17.000|Long Term Care Adjacent Periods
@@ -53,6 +55,7 @@ BCSEHEDISMY2022-1.0.0|Bilateral Mastectomy Procedure
 BCSEHEDISMY2022-1.0.0|Denominator
 BCSEHEDISMY2022-1.0.0|Enrolled During Participation Period
 BCSEHEDISMY2022-1.0.0|Exclusions
+BCSEHEDISMY2022-1.0.0|Initial Population
 BCSEHEDISMY2022-1.0.0|Left Mastectomy Diagnosis
 BCSEHEDISMY2022-1.0.0|Left Mastectomy Procedure
 BCSEHEDISMY2022-1.0.0|Mastectomy Exclusion
@@ -90,12 +93,15 @@ BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy
 BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Left
 BCSEHEDISMY2022-1.0.0|valueset:Unilateral Mastectomy Right
 BreastCancerScreeningsFHIR-0.0.009|(library)
+BreastCancerScreeningsFHIR-0.0.009|Age at start of Measurement Period
 BreastCancerScreeningsFHIR-0.0.009|Bilateral Mastectomy Diagnosis
 BreastCancerScreeningsFHIR-0.0.009|Bilateral Mastectomy Procedure
 BreastCancerScreeningsFHIR-0.0.009|Denominator
+BreastCancerScreeningsFHIR-0.0.009|Denominator Exclusions
 BreastCancerScreeningsFHIR-0.0.009|Diagnostic Report with status
 BreastCancerScreeningsFHIR-0.0.009|Diagnostic Report without appropriate status
 BreastCancerScreeningsFHIR-0.0.009|Final Numerator Population
+BreastCancerScreeningsFHIR-0.0.009|Initial Population
 BreastCancerScreeningsFHIR-0.0.009|Left Mastectomy Diagnosis
 BreastCancerScreeningsFHIR-0.0.009|Left Mastectomy Procedure
 BreastCancerScreeningsFHIR-0.0.009|Numerator
@@ -139,6 +145,9 @@ CervicalCancerScreeningFHIR-0.0.005|Cervical Cytology Within 3 Years
 CervicalCancerScreeningFHIR-0.0.005|Cervical Cytology Within 3 Years (2)
 CervicalCancerScreeningFHIR-0.0.005|Denominator
 CervicalCancerScreeningFHIR-0.0.005|Denominator Exclusions
+CervicalCancerScreeningFHIR-0.0.005|HPV Test Within 5 Years for Women Age 30 and Older
+CervicalCancerScreeningFHIR-0.0.005|HPV Test Within 5 Years for Women Age 30 and Older (2)
+CervicalCancerScreeningFHIR-0.0.005|Initial Population
 CervicalCancerScreeningFHIR-0.0.005|Numerator
 CervicalCancerScreeningFHIR-0.0.005|Patient
 CervicalCancerScreeningFHIR-0.0.005|SDE Ethnicity
@@ -171,6 +180,7 @@ CervicalCancerScreeningFHIR-0.0.005|valueset:Preventive Care Services - Establis
 CervicalCancerScreeningFHIR-0.0.005|valueset:Preventive Care Services-Initial Office Visit, 18 and Up
 CervicalCancerScreeningFHIR-0.0.005|valueset:Telephone Visits
 ColorectalCancerScreeningsFHIR-0.0.003|(library)
+ColorectalCancerScreeningsFHIR-0.0.003|Age at start of Measurement Period
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Display Date
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Performed
 ColorectalCancerScreeningsFHIR-0.0.003|CT Colonography Performed without appropriate status
@@ -178,6 +188,7 @@ ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Display Date
 ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Performed
 ColorectalCancerScreeningsFHIR-0.0.003|Colonoscopy Performed without appropriate status
 ColorectalCancerScreeningsFHIR-0.0.003|Denominator
+ColorectalCancerScreeningsFHIR-0.0.003|Denominator Exclusions
 ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed
 ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate category, ignore status, day of TZoffset
 ColorectalCancerScreeningsFHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate status, ignore category, day of TZoffset
@@ -190,6 +201,7 @@ ColorectalCancerScreeningsFHIR-0.0.003|Final Numerator Population
 ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Display Date
 ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Performed
 ColorectalCancerScreeningsFHIR-0.0.003|Flexible Sigmoidoscopy Performed without appropriate status
+ColorectalCancerScreeningsFHIR-0.0.003|Initial Population
 ColorectalCancerScreeningsFHIR-0.0.003|Malignant Neoplasm
 ColorectalCancerScreeningsFHIR-0.0.003|Numerator
 ColorectalCancerScreeningsFHIR-0.0.003|Patient
@@ -291,6 +303,7 @@ DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Denominator Exceptions
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Diabetic Retinopathy Encounter
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtension(DomainResource, String)
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|GetModifierExtensions(DomainResource, String)
+DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Initial Population
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Macular Exam Performed
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Numerator
 DRCommunicationWithPhysicianManagingDiabetesFHIR-0.0.004|Patient
@@ -342,9 +355,11 @@ DevDays-2023.0.0|using:FHIR
 DevDays-2023.0.0|using:System
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|(library)
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Denominator
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Denominator Exclusions
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent Elevated HbA1c
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent HbA1c Without Result
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has No Record Of HbA1c
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Initial Population
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Numerator
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Patient
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Ethnicity
@@ -417,12 +432,15 @@ DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Expired
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Patient Refusal
 DischargedonAntithromboticTherapyFHIR-0.0.010|valueset:Pharmacological Contraindications For Antithrombotic Therapy
 Exam125FHIR-0.0.009|(library)
+Exam125FHIR-0.0.009|Age at start of Measurement Period
 Exam125FHIR-0.0.009|Bilateral Mastectomy Diagnosis
 Exam125FHIR-0.0.009|Bilateral Mastectomy Procedure
 Exam125FHIR-0.0.009|Denominator
+Exam125FHIR-0.0.009|Denominator Exclusions
 Exam125FHIR-0.0.009|Diagnostic Report with status
 Exam125FHIR-0.0.009|Diagnostic Report without appropriate status
 Exam125FHIR-0.0.009|Final Numerator Population
+Exam125FHIR-0.0.009|Initial Population
 Exam125FHIR-0.0.009|Left Mastectomy Diagnosis
 Exam125FHIR-0.0.009|Left Mastectomy Procedure
 Exam125FHIR-0.0.009|Numerator
@@ -461,6 +479,7 @@ Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy Left
 Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy Right
 Exam125FHIR-0.0.009|valueset:Unilateral Mastectomy, Unspecified Laterality
 Exam130FHIR-0.0.003|(library)
+Exam130FHIR-0.0.003|Age at start of Measurement Period
 Exam130FHIR-0.0.003|CT Colonography Display Date
 Exam130FHIR-0.0.003|CT Colonography Performed
 Exam130FHIR-0.0.003|CT Colonography Performed without appropriate status
@@ -468,6 +487,7 @@ Exam130FHIR-0.0.003|Colonoscopy Display Date
 Exam130FHIR-0.0.003|Colonoscopy Performed
 Exam130FHIR-0.0.003|Colonoscopy Performed without appropriate status
 Exam130FHIR-0.0.003|Denominator
+Exam130FHIR-0.0.003|Denominator Exclusions
 Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed
 Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate category, ignore status, day of TZoffset
 Exam130FHIR-0.0.003|Fecal Immunochemical Test DNA Performed without appropriate status, ignore category, day of TZoffset
@@ -480,6 +500,7 @@ Exam130FHIR-0.0.003|Final Numerator Population
 Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Display Date
 Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Performed
 Exam130FHIR-0.0.003|Flexible Sigmoidoscopy Performed without appropriate status
+Exam130FHIR-0.0.003|Initial Population
 Exam130FHIR-0.0.003|Malignant Neoplasm
 Exam130FHIR-0.0.003|Numerator
 Exam130FHIR-0.0.003|Patient
@@ -556,6 +577,8 @@ FHIR347-0.1.021|LDL Result Greater Than or Equal To 190
 FHIR347-0.1.021|Numerator
 FHIR347-0.1.021|Patient
 FHIR347-0.1.021|Patients Age 20 Years and Older with LDL Cholesterol Result Greater than or Equal to 190 or Hypercholesterolemia without ASCVD
+FHIR347-0.1.021|Patients Age 20 or Older at Start of Measurement Period
+FHIR347-0.1.021|Patients Age 40 to 75 Years with Diabetes without ASCVD or LDL Greater than 190 or Hypercholesterolemia
 FHIR347-0.1.021|SDE Ethnicity
 FHIR347-0.1.021|SDE Payer
 FHIR347-0.1.021|SDE Race
@@ -893,6 +916,7 @@ HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Interval To Day Numb
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Numerator Observations(Encounter)
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Patient
+HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Elevated Blood Glucose Lab
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Existing Diabetes Diagnosis
 HospitalHarmHyperglycemiainHospitalizedPatientsFHIR-0.0.006|Qualifying Encounters With Hospitalization Period
@@ -920,6 +944,7 @@ HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Initial Population
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Inpatient Encounter During Measurement Period
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Numerator
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Patient
+HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Qualifying Encounter
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|Qualifying Encounter with Hypoglycemic Medication Administration
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Ethnicity
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|SDE Payer
@@ -945,6 +970,7 @@ HybridHWMFHIR-0.102.005|(library)
 HybridHWMFHIR-0.102.005|CalendarAgeInYearsAt(DateTime, DateTime)
 HybridHWMFHIR-0.102.005|HospitalizationWithObservationLengthofStay(Encounter)
 HybridHWMFHIR-0.102.005|Initial Population
+HybridHWMFHIR-0.102.005|Inpatient Encounters
 HybridHWMFHIR-0.102.005|LengthInDays(Interval<DateTime>)
 HybridHWMFHIR-0.102.005|LengthOfStay(Interval<DateTime>)
 HybridHWMFHIR-0.102.005|Patient
@@ -985,6 +1011,7 @@ HybridHWRFHIR-1.3.005|(library)
 HybridHWRFHIR-1.3.005|CalendarAgeInYearsAt(DateTime, DateTime)
 HybridHWRFHIR-1.3.005|HospitalizationWithObservationLengthofStay(Encounter)
 HybridHWRFHIR-1.3.005|Initial Population
+HybridHWRFHIR-1.3.005|Inpatient Encounters
 HybridHWRFHIR-1.3.005|LengthInDays(Interval<DateTime>)
 HybridHWRFHIR-1.3.005|LengthOfStay(Interval<DateTime>)
 HybridHWRFHIR-1.3.005|Patient
@@ -1109,6 +1136,8 @@ MeasureExample-0.0.1|using:System
 NCQAAdvancedIllnessandFrailty-1.0.0|(library)
 NCQAAdvancedIllnessandFrailty-1.0.0|Acute Inpatient Discharge with Advanced Illness
 NCQAAdvancedIllnessandFrailty-1.0.0|Acute Inpatient Encounter with Advanced Illness
+NCQAAdvancedIllnessandFrailty-1.0.0|Advanced Illness and Frailty Exclusion Including Over Age 80
+NCQAAdvancedIllnessandFrailty-1.0.0|Advanced Illness and Frailty Exclusion Not Including Over Age 80
 NCQAAdvancedIllnessandFrailty-1.0.0|Has Criteria Indicating Frailty
 NCQAAdvancedIllnessandFrailty-1.0.0|Nonacute Inpatient Discharge with Advanced Illness
 NCQAAdvancedIllnessandFrailty-1.0.0|Patient
@@ -1325,12 +1354,16 @@ PalliativeCareFHIR-0.6.000|valueset:Palliative Care Intervention
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|(library)
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Denominator Exclusions
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Initial Population
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Numerator
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Patient
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Ethnicity
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Payer
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Race
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|SDE Sex
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Stratification 1
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Stratification 2
+PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|Stratification 3
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|code:Birth date
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|codesystem:LOINC
 PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|context:Patient
@@ -1353,6 +1386,7 @@ PrimaryCariesPreventionasOfferedbyPCPsincludingDentistsFHIR-0.0.008|valueset:Tel
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|(library)
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Denominator Exclusion
+SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Inpatient Encounter with Age Greater than or Equal to 18
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Numerator
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|Patient
 SafeUseofOpioidsConcurrentPrescribingFHIR-0.0.012|SDE Ethnicity
@@ -1394,6 +1428,7 @@ TJCOverallFHIR-1.8.000|All Stroke Encounter
 TJCOverallFHIR-1.8.000|CalendarDayOfOrDayAfter(DateTime)
 TJCOverallFHIR-1.8.000|Comfort Measures during Hospitalization
 TJCOverallFHIR-1.8.000|Encounter with Comfort Measures during Hospitalization
+TJCOverallFHIR-1.8.000|Encounter with Principal Diagnosis and Age
 TJCOverallFHIR-1.8.000|Intervention Comfort Measures
 TJCOverallFHIR-1.8.000|Ischemic Stroke Encounter
 TJCOverallFHIR-1.8.000|Ischemic Stroke Encounters with Discharge Disposition

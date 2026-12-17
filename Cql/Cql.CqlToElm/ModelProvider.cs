@@ -193,6 +193,13 @@ namespace Hl7.Cql.CqlToElm
             return new(model!, typeInfo!);
         }
 
+        /// <summary>
+        /// The context info <paramref name="model"/> declares for the context named <paramref name="name"/>, such as
+        /// <c>Patient</c>, or <see langword="null"/> if it declares none.
+        /// </summary>
+        internal static ContextInfo? FindContextInfo(this ModelInfo model, string name) =>
+            model.contextInfo?.FirstOrDefault(ci => ci.name == name);
+
         internal static TypeInfo? FindTypeInfo(this ModelInfo model, string name)
         {
             var qualified = $"{model.name}.{name}";
