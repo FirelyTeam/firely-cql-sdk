@@ -11,4 +11,4 @@
   is used, as `Interval<DateTime>` for a `Choice<Interval<Date>, Interval<DateTime>>`; without one the call is
   reported as ambiguous. That is the case for a FHIR choice with both a `Period` and a `Range` or `Age` alternative,
   such as `Condition.onset` and `Observation.value`, which a helper function such as
-  `"Normalize Interval"` reduce to an interval first. ([#1541](https://github.com/FirelyTeam/firely-cql-sdk/issues/1541))
+  `"Normalize Interval"` reduces to an interval first. ([#1541](https://github.com/FirelyTeam/firely-cql-sdk/issues/1541))

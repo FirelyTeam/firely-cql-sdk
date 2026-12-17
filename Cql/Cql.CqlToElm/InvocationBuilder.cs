@@ -212,8 +212,8 @@ namespace Hl7.Cql.CqlToElm
                 }
             }
             // A choice can be used wherever one of its alternatives is expected, through an implicit cast to that
-            // alternative, so when nothing above found a compatible inference, each alternative and its implicit
-            // conversion targets are tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>),
+            // alternative, so when nothing above found a compatible inference that binds an actual type, each
+            // alternative and its implicit conversion targets are tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>),
             // where the choice is cast to FHIR.Period and converted to Interval<DateTime>, since a choice is never
             // itself an interval point type. When alternatives bind the parameters differently at the same cost, the
             // binding the others convert to implicitly is taken, as DateTime for Choice<Interval<Date>,
@@ -431,8 +431,7 @@ namespace Hl7.Cql.CqlToElm
         internal SignatureMatchResult MatchSignature(OverloadedFunctionDef overloadedFunction, params Expression[] arguments)
         {
             var matches = overloadedFunction.Functions
-                .Select(function => MatchSignature(function, arguments))
-                .ToArray();
+                .Select(function => MatchSignature(function, arguments));
             var compatible = matches
                 .Where(result => result.Compatible)
                 .ToArray();
@@ -444,11 +443,6 @@ namespace Hl7.Cql.CqlToElm
             // the reference translator.
             if (compatible.Any(bindsActualType) && arguments.All(argument => argument.resultTypeSpecifier != SystemTypes.AnyType || argument is Null))
                 compatible = compatible.Where(result => !infersAny(result)).ToArray();
-            // An overload that matches only by casting a choice argument to one of several alternatives that bind
-            // it differently is ambiguous in itself; it is reported as such rather than giving way to a costlier one.
-            if (matches.Where(result => result.IsAmbiguous).MinBy(result => result.TotalCost) is { } ambiguous
-                && compatible.All(result => ambiguous.TotalCost < result.TotalCost))
-                return ambiguous;
             SignatureMatchResult? candidate;
             if (match(compatible, out candidate))
                 return candidate;

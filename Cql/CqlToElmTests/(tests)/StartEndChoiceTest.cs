@@ -87,16 +87,6 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void An_Overloaded_Operator_Over_A_Tied_Choice_Is_Ambiguous_Rather_Than_Taking_Another_Overload()
-        {
-            // The List<T> overload of IncludedIn would match too, by promoting both choices to lists.
-            var library = Translate("define function N(x Choice<FHIR.Range, FHIR.Period>, y Choice<FHIR.Range, FHIR.Period>): IncludedIn(x, y)",
-                "Call to operator IncludedIn(Choice<*>, Choice<*>) is ambiguous with:*");
-
-            FunctionBody(library).GetErrors().Should().ContainSingle();
-        }
-
-        [TestMethod]
         public void Over_A_Condition_Onset_Is_Ambiguous()
         {
             var library = Translate("define X: end of First([Condition]).onset", "Call to operator End(Choice<*>) is ambiguous with:*");
