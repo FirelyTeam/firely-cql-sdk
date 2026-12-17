@@ -243,6 +243,9 @@ namespace Hl7.Cql.CqlToElm
                 }
                 binary.operand = new[] { arguments[0], arguments[1] };
             }
+            // Collapse(X) has no per quantity, which is written as a null Quantity, as for collapse X.
+            else if (binary is Collapse && arguments.Length == 1)
+                binary.operand = [arguments[0], Null(SystemTypes.QuantityType)];
             else if (arguments.Length != 2)
                 throw new ArgumentException($"Expected 2 arguments, but got {arguments.Length}.", nameof(arguments));
             else binary.operand = arguments;

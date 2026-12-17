@@ -172,6 +172,54 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void List_Promotion_Prefers_A_Cast_Element_To_An_Implicit_Conversion()
+        {
+            var library = TranslateOverloads("List<{0}>", "F(if true then 1 else 'a')");
+
+            var toList = Statement(library).Should().BeOfType<FunctionRef>()
+                .Which.operand.Should().ContainSingle().Which.Should().BeOfType<ToList>().Subject;
+            toList.operand.Should().BeOfType<As>().Which.resultTypeSpecifier.Should().Be(SystemTypes.IntegerType);
+            Run<string>(library, "Result").Should().Be("Integer");
+        }
+
+        [TestMethod]
+        public void List_Demotion_Converts_A_Model_Element_Through_Its_Model_Conversion()
+        {
+            var library = CreateCqlToolkit()
+                .AddFHIRHelpers()
+                .MakeLibrary("""
+                    library ModelElementConversion version '1.0.0'
+                    using FHIR version '4.0.1'
+                    include FHIRHelpers version '4.0.1'
+                    context Patient
+
+                    define function F(x String): x
+
+                    define Result: F(Patient.name[0].given)
+                    """);
+            library.GetErrors().Should().BeEmpty();
+
+            var conversion = Statement(library).Should().BeOfType<FunctionRef>()
+                .Which.operand.Should().ContainSingle().Which.Should().BeOfType<FunctionRef>().Subject;
+            conversion.libraryName.Should().Be("FHIRHelpers");
+            conversion.name.Should().Be("ToString");
+            conversion.operand.Should().ContainSingle().Which.Should().BeOfType<SingletonFrom>();
+        }
+
+        [TestMethod]
+        public void Collapse_Of_A_Single_Interval_Promotes_It_To_A_List()
+        {
+            var library = Translate("", "Collapse(Interval[1, 2])");
+
+            var collapse = Statement(library).Should().BeOfType<Collapse>().Subject;
+            collapse.operand.Should().HaveCount(2);
+            collapse.operand[0].Should().BeOfType<ToList>();
+            collapse.operand[1].Should().BeOfType<Null>().Which.resultTypeSpecifier.Should().Be(SystemTypes.QuantityType);
+            var interval = Run<IEnumerable<CqlInterval<int?>>>(library, "Result").Should().ContainSingle().Subject;
+            (interval.low, interval.high).Should().Be((1, 2));
+        }
+
+        [TestMethod]
         public void A_Promoted_Subtype_Element_Is_Not_Converted()
         {
             var (_, argument) = TranslateConverting("List<Any>", "F(5)");

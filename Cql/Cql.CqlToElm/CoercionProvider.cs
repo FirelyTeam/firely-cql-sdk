@@ -189,8 +189,8 @@ namespace Hl7.Cql.CqlToElm
                 new ToList { operand = ConvertElement(expression, to.elementType) }.WithResultType(to);
 
             // The element or point of a promotion or demotion is converted when it needs an implicit conversion or a
-            // further promotion or demotion. Otherwise it is cast, as before: a cast element is scored (see NestedScore)
-            // but written as before, so that the ELM of a demotion through a cast does not change.
+            // further promotion or demotion. Otherwise a promoted element is cast with As, and a demoted one is only
+            // retyped. A cast element still counts towards the score (see NestedScore).
             bool NeedsConversion(TypeSpecifier from, TypeSpecifier to) =>
                 GetCoercionCost(from, to) is > CoercionCost.Cast and not CoercionCost.Incompatible;
 
@@ -315,17 +315,15 @@ namespace Hl7.Cql.CqlToElm
         }
 
         /// <summary>
-        /// Ranks the conversion from <paramref name="from"/> to <paramref name="to"/> among others, as the reference
-        /// translator scores conversions: the <see cref="GetCoercionCost(TypeSpecifier, TypeSpecifier)">cost</see>, plus,
-        /// for a list or interval promotion or demotion, the score of the conversion its element or point needs. So
-        /// <c>Integer</c> promotes to <c>List&lt;Integer&gt;</c> at a lower score than to <c>List&lt;Decimal&gt;</c>, which
-        /// needs <c>ToDecimal</c> on the element. An element that is an exact match, a subtype or compatible needs no
+        /// Ranks the conversion from <paramref name="from"/> to <paramref name="to"/>, whose
+        /// <see cref="GetCoercionCost(TypeSpecifier, TypeSpecifier)">cost</see> is <paramref name="cost"/>, among others:
+        /// the cost, plus, for a list or interval promotion or demotion, the score of the conversion its element or point
+        /// needs, as the reference translator adds the score of the element conversion to that of a promotion or demotion.
+        /// So <c>Integer</c> promotes to <c>List&lt;Integer&gt;</c> at a lower score than to <c>List&lt;Decimal&gt;</c>,
+        /// which needs <c>ToDecimal</c> on the element. An element that is an exact match, a subtype or compatible needs no
         /// conversion and adds nothing.
         /// </summary>
         /// <seealso href="https://cql.hl7.org/03-developersguide.html#conversion-precedence"/>
-        internal int GetCoercionScore(TypeSpecifier from, TypeSpecifier to) =>
-            GetCoercionScore(from, to, GetCoercionCost(from, to));
-
         private int GetCoercionScore(TypeSpecifier from, TypeSpecifier to, CoercionCost cost) =>
             (cost, from, to) switch
             {
