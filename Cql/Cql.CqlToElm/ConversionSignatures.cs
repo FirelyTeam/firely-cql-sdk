@@ -47,7 +47,7 @@ namespace Hl7.Cql.CqlToElm
                 if (node is not FunctionRef { libraryName: { } libraryName } call || !Conversions.TryGetValue(call, out _))
                     return false;
 
-                if (!scope.TryResolveSymbol(libraryName, out var library) || library is not ReferencedLibrary)
+                if (!scope.TryGetLibraryNameFromLocalAlias(libraryName, out _))
                 {
                     var converted = call.operand is [var operand] ? operand : null;
                     var message = messaging.ConversionLibraryNotIncluded(converted?.resultTypeSpecifier, call.resultTypeSpecifier, libraryName, call.name);

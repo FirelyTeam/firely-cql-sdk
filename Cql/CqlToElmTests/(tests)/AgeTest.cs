@@ -16,21 +16,25 @@ namespace Hl7.Cql.CqlToElm.Test
     [TestClass]
     public class AgeTest : Base
     {
-        // A FHIR type converts to a System type through FHIRHelpers, which the library must then include.
-        private static CqlToolkit ToolkitFor(string type) =>
-            type.StartsWith("FHIR.", StringComparison.Ordinal) ? CreateCqlToolkit().AddFHIRHelpers() : CreateCqlToolkit();
-
-        private static string IncludeFor(string type) =>
-            type.StartsWith("FHIR.", StringComparison.Ordinal) ? "include FHIRHelpers version '4.0.1'" : "";
-
-        private void TestCalculateAgeAt(string type, DateTimePrecision unit)
+        // Translates a library on FHIR with the given statements. A FHIR type converts to a System type through
+        // FHIRHelpers, which the library then includes.
+        private static Library MakeAgeLibrary(string type, string statements)
         {
-            var lib = ToolkitFor(type).MakeLibrary($"""
+            var fhirType = type.StartsWith("FHIR.", StringComparison.Ordinal);
+            var toolkit = fhirType ? CreateCqlToolkit().AddFHIRHelpers() : CreateCqlToolkit();
+            return toolkit.MakeLibrary($"""
                 library AgeTest version '1.0.0'
 
                 using FHIR version '4.0.1'
-                {IncludeFor(type)}
+                {(fhirType ? "include FHIRHelpers version '4.0.1'" : "")}
 
+                {statements}
+                """);
+        }
+
+        private void TestCalculateAgeAt(string type, DateTimePrecision unit)
+        {
+            var lib = MakeAgeLibrary(type, $"""
                 define function CalculateAgeAt(birthDate {type}, at {type}):
                     CalculateAgeIn{Enum.GetName(unit)}sAt(birthDate,at)
                 """);
@@ -41,12 +45,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private void TestAgeAt(string type, DateTimePrecision unit)
         {
-            var lib = ToolkitFor(type).MakeLibrary($"""
-                library AgeTest version '1.0.0'
-
-                using FHIR version '4.0.1'
-                {IncludeFor(type)}
-
+            var lib = MakeAgeLibrary(type, $"""
                 context Patient
 
                 define function AgeAt(at {type}):
@@ -59,12 +58,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private void TestCalculateAge(string type, DateTimePrecision unit)
         {
-            var lib = ToolkitFor(type).MakeLibrary($"""
-                library AgeTest version '1.0.0'
-
-                using FHIR version '4.0.1'
-                {IncludeFor(type)}
-
+            var lib = MakeAgeLibrary(type, $"""
                 define function CalculateAge(birthDate {type}):
                     CalculateAgeIn{Enum.GetName(unit)}s(birthDate)
                 """);

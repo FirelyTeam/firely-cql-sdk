@@ -76,7 +76,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Age: CalculateAgeInYearsAt(Patient.birthDate, Today())
                 """);
 
-            var age = library.statements.OfType<ExpressionDef>().Single(d => d.name == "Age").expression
+            var age = library.ShouldDefine<ExpressionDef>("Age").expression
                 .Should().BeOfType<CalculateAgeAt>().Subject;
             var call = age.operand[0].Should().BeOfType<FunctionRef>().Subject;
             call.libraryName.Should().Be("FHIRHelpers");
