@@ -618,11 +618,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             ModelInfo? model = null;
             if (source.resultTypeSpecifier is Elm.NamedTypeSpecifier patientType)
             {
-                var (uri, typeName) = patientType;
-                ModelProvider.TryFindTypeInfoByName(uri, typeName, out _, out model);
+                var (uri, _) = patientType;
+                ModelProvider.TryGetModelFromUri(uri, out model);
             }
-            var element = model?.contextInfo?.FirstOrDefault(ci => ci.name == patient)?.birthDateElement
-                ?? model?.patientBirthDatePropertyName;
+            var element = model?.FindContextInfo(patient)?.birthDateElement ?? model?.patientBirthDatePropertyName;
             if (element is null)
                 return ElmFactory.Null(SystemTypes.DateType)
                     .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(model?.name ?? source.resultTypeSpecifier?.ToString() ?? patient));

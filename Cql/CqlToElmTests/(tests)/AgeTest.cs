@@ -228,7 +228,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #region The birth date of the patient
 
-        private static readonly CqlModel[] QICoreModels = [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600];
+        private static readonly CqlModel[] USCoreModels = [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610];
+        private static readonly CqlModel[] QICoreModels = [.. USCoreModels, CqlModel.QICore600];
 
         // The birth date as the reference translator writes it: one Property with the element's path, read from the
         // Patient definition, typed by the model. The ELM writes a profile's class as the FHIR resource it maps to.
@@ -236,11 +237,11 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var property = birthDate.Should().BeOfType<Property>().Subject;
             property.path.Should().Be(path);
-            property.resultTypeSpecifier.Should().Be(SystemTypes.DateType);
+            property.Should().HaveType(SystemTypes.DateType);
             var source = property.source.Should().BeOfType<ExpressionRef>().Subject;
             source.name.Should().Be("Patient");
             source.libraryName.Should().BeNull();
-            source.resultTypeSpecifier.Should().Be(FhirPatient);
+            source.Should().HaveType(new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Patient").ToNamedType());
         }
 
         // The birth date converted to a DateTime with the System operator, not with a model conversion.
@@ -250,8 +251,6 @@ namespace Hl7.Cql.CqlToElm.Test
             toDateTime.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
             return toDateTime.operand;
         }
-
-        private static readonly NamedTypeSpecifier FhirPatient = new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}Patient").ToNamedType();
 
         private static Library AgeLibrary(string usingAndDefinitions, CqlModel[]? models = null) =>
             CreateCqlToolkit(Models: models?.ToImmutableHashSet()).MakeLibrary($"""
@@ -342,7 +341,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Patient
 
                 define "Years": AgeInYears()
-                """, [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610]);
+                """, USCoreModels);
 
             ShouldReadTheBirthDate(Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand, "birthDate");
         }
@@ -401,6 +400,14 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Could not resolve identifier Patient in the current library.");
         }
 
+        // A patient born on 1 June 2000, evaluated on 1 June 2025.
+        private static Hl7.Cql.Runtime.CqlContext ContextOfPatientBornOn2000_06_01()
+        {
+            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
+            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Patient { Id = "p", BirthDate = "2000-06-01" } });
+            return FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
+        }
+
         /// <summary>
         /// The CQL of #942: on FHIR, without an include of FHIRHelpers, <c>AgeInYears()</c> and <c>AgeInYearsAt(…)</c>
         /// call no FHIRHelpers function, so the library compiles to an assembly, and both evaluate.
@@ -422,10 +429,8 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReadTheBirthDate(ShouldConvertToDateTime(Defined(library, "AgeAt").Should().BeOfType<CalculateAgeAt>().Subject.operand[0]),
                 "birthDate.value");
 
-            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
-            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Patient { Id = "p", BirthDate = "2000-06-01" } });
             using var invoker = toolkit.CreateLibrarySetInvoker();
-            var context = FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
+            var context = ContextOfPatientBornOn2000_06_01();
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(25);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAt").Should().Be(23);
         }
@@ -443,10 +448,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "AgeInHoursAt": AgeInHoursAt(@2000-06-02T00:00:00.0)
                 """);
 
-            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
-            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Patient { Id = "p", BirthDate = "2000-06-01" } });
             using var invoker = toolkit.CreateLibrarySetInvoker();
-            var context = FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
+            var context = ContextOfPatientBornOn2000_06_01();
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(25);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAt").Should().Be(23);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeInHoursAt").Should().Be(24);

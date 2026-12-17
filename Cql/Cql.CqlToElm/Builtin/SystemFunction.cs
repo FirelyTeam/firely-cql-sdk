@@ -136,13 +136,21 @@ namespace Hl7.Cql.CqlToElm.Builtin
         }
 
         /// <summary>
-        /// Invokes the function with <paramref name="invoker"/>, which gets the birth date of the patient as its first
-        /// argument (see <see cref="SystemFunction.ReadsPatientBirthDate"/>).
+        /// Invokes the function as <paramref name="target"/> with the birth date of the patient as its first argument
+        /// (see <see cref="SystemFunction.ReadsPatientBirthDate"/>), as <c>AgeInYears()</c> is <c>CalculateAgeInYears</c>
+        /// of the birth date.
         /// </summary>
-        public SystemFunction<T> InvokeWithPatientBirthDate(Func<InvocationBuilder, Expression[], Expression> invoker)
+        public SystemFunction<T> InvokeWithPatientBirthDate(OverloadedFunctionDef target)
         {
             ReadsPatientBirthDate = true;
-            return InvokeWith(invoker);
+            return InvokeWith((builder, args) => builder.Invoke(target, args));
+        }
+
+        /// <inheritdoc cref="InvokeWithPatientBirthDate(OverloadedFunctionDef)"/>
+        public SystemFunction<T> InvokeWithPatientBirthDate(SystemFunction target)
+        {
+            ReadsPatientBirthDate = true;
+            return InvokeWith((builder, args) => builder.Invoke(target, args));
         }
 
         public override TElement Validate<TElement>(TElement element)
