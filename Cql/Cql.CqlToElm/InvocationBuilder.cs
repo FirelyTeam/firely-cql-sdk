@@ -214,7 +214,7 @@ namespace Hl7.Cql.CqlToElm
                         var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
 
                         var cost = replaced.Sum(operand => (int)operand.Cost);
-                        if (cost < lowestCost)
+                        if (cost < lowestCost && !convertsToBoundChoice(inferences, replaced))
                         {
                             lowestCost = cost;
                             newOperands = replaced;
@@ -348,13 +348,23 @@ namespace Hl7.Cql.CqlToElm
                     return;
                 var replaced = ReplaceGenericArguments(operandTypes, arguments, inferences);
                 var cost = replaced.Sum(operand => (int)operand.Cost);
-                if (cost < lowestCost)
+                if (cost < lowestCost && !convertsToBoundChoice(inferences, replaced))
                 {
                     lowestCost = cost;
                     newOperands = replaced;
                     genericInferences = inferences;
                 }
             }
+
+            // Whether the inference binds a parameter to a choice that another argument is converted to. A value
+            // converts to a choice operand through one of its alternatives, but a parameter is not bound to a choice
+            // for that: = between a Choice<Quantity, DateTime> and a Date compares DateTimes and does not convert the
+            // Date to the choice. Arguments of operands that do not mention such a parameter do not count.
+            bool convertsToBoundChoice(IDictionary<string, TypeSpecifier> inferences, CoercionResult<Expression>[] replaced) =>
+                replaced.Index().Any(operand =>
+                    operand.Item.Cost is CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType
+                    && GenericParameterNames(operandTypes[operand.Index])
+                        .Any(name => inferences.TryGetValue(name, out var type) && type is ChoiceTypeSpecifier));
         }
 
         /// <summary>
@@ -504,6 +514,12 @@ namespace Hl7.Cql.CqlToElm
                     // SymbolTable.TryResolveFunction lets it replace a System overload of the same signature.
                     if (cheapest.Length > 1 && cheapest.Where(m => m.Function is not SystemFunction).ToArray() is [var libraryFunction])
                         cheapest = [libraryFunction];
+                    // Among the rest, the overload whose operand types rank first takes precedence, as in the
+                    // reference translator: Before(DateTime, DateTime) over Before(Interval<DateTime>, DateTime) for
+                    // a choice of DateTime and Interval<DateTime>. Not when an argument is typed Any, such as an
+                    // untyped null, which ties the List and Interval overloads of contains and in (#2039).
+                    if (cheapest.Length > 1 && !arguments.Any(argument => argument.resultTypeSpecifier == SystemTypes.AnyType))
+                        cheapest = cheapest.GroupBy(typePrecedence).MinBy(group => group.Key)!.ToArray();
                     if (cheapest.Length == 1)
                     {
                         result = cheapest[0];
@@ -523,6 +539,20 @@ namespace Hl7.Cql.CqlToElm
                 return false;
             }
 
+            // The rank of a match by its operand types, lowest first, as the reference translator ranks overloads that
+            // tie on the cost of the conversions: a simple type, a tuple, a class, an interval, a list, then a choice.
+            int typePrecedence(SignatureMatchResult match) =>
+                match.Function.Operands.Take(match.Arguments.Length).Sum(operand =>
+                    ReplaceGenericType(operand.operandTypeSpecifier, match.GenericInferences) switch
+                {
+                    NamedTypeSpecifier named when CoercionProvider.IsSimpleType(named) => 1,
+                    TupleTypeSpecifier => 2,
+                    NamedTypeSpecifier named when CoercionProvider.IsClassType(named) => 3,
+                    IntervalTypeSpecifier => 4,
+                    ListTypeSpecifier => 5,
+                    ChoiceTypeSpecifier => 6,
+                    _ => 7,
+                });
         }
 
 

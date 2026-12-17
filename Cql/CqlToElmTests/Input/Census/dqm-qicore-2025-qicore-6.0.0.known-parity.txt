@@ -6,6 +6,32 @@
 # Checked by TranslatorCensusTest: a listed statement that no longer matches fails the test, and so does a
 # matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
+AHAOverall-4.1.000|(library)
+AHAOverall-4.1.000|Outpatient Encounter or Patient Provider Interaction
+AHAOverall-4.1.000|Patient
+AHAOverall-4.1.000|code:Left ventricular systolic dysfunction (disorder)
+AHAOverall-4.1.000|codesystem:SNOMEDCT
+AHAOverall-4.1.000|context:Patient
+AHAOverall-4.1.000|include:FHIRHelpers
+AHAOverall-4.1.000|include:QICoreCommon
+AHAOverall-4.1.000|parameter:Measurement Period
+AHAOverall-4.1.000|using:QICore
+AHAOverall-4.1.000|using:System
+AHAOverall-4.1.000|using:USCore
+AHAOverall-4.1.000|valueset:Care Services in Long Term Residential Facility
+AHAOverall-4.1.000|valueset:Ejection Fraction
+AHAOverall-4.1.000|valueset:Heart Failure
+AHAOverall-4.1.000|valueset:Heart Transplant
+AHAOverall-4.1.000|valueset:Heart Transplant Complications
+AHAOverall-4.1.000|valueset:Home Healthcare Services
+AHAOverall-4.1.000|valueset:Left Ventricular Assist Device Complications
+AHAOverall-4.1.000|valueset:Left Ventricular Assist Device Placement
+AHAOverall-4.1.000|valueset:Moderate or Severe
+AHAOverall-4.1.000|valueset:Moderate or Severe LVSD
+AHAOverall-4.1.000|valueset:Nursing Facility Visit
+AHAOverall-4.1.000|valueset:Office Visit
+AHAOverall-4.1.000|valueset:Outpatient Consultation
+AHAOverall-4.1.000|valueset:Patient Provider Interaction
 AdultOutpatientEncounters-4.19.000|(library)
 AdultOutpatientEncounters-4.19.000|Patient
 AdultOutpatientEncounters-4.19.000|context:Patient
@@ -431,6 +457,50 @@ CMS108FHIRVTEProphylaxis-1.0.000|valueset:Urological Surgery
 CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous Thromboembolism
 CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous foot pumps
 CMS108FHIRVTEProphylaxis-1.0.000|valueset:Warfarin
+CMS1154ScreeningPrediabetesFHIR-1.0.000|(library)
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Denominator
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Denominator Exclusions
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Diabetes Diagnosis Overlaps 2 Year Look Back Period
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Has Pregnancy Diagnosis During Measurement Period
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Initial Population
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Look Back Period
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Numerator
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Patient
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Patient is Asian
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Patient is not Asian
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Patients Aged 35 to 70 with an Office Visit During the Measurement Period
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Prediabetes Diagnosis Overlaps 2 Year Look Back Period
+CMS1154ScreeningPrediabetesFHIR-1.0.000|SDE Ethnicity
+CMS1154ScreeningPrediabetesFHIR-1.0.000|SDE Payer
+CMS1154ScreeningPrediabetesFHIR-1.0.000|SDE Race
+CMS1154ScreeningPrediabetesFHIR-1.0.000|SDE Sex
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:Asian
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:Body mass index (BMI) [Ratio]
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:confirmed
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:differential
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:entered-in-error
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:provisional
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:refuted
+CMS1154ScreeningPrediabetesFHIR-1.0.000|code:unconfirmed
+CMS1154ScreeningPrediabetesFHIR-1.0.000|codesystem:CDCREC
+CMS1154ScreeningPrediabetesFHIR-1.0.000|codesystem:ConditionVerificationStatusCodes
+CMS1154ScreeningPrediabetesFHIR-1.0.000|codesystem:LOINC
+CMS1154ScreeningPrediabetesFHIR-1.0.000|context:Patient
+CMS1154ScreeningPrediabetesFHIR-1.0.000|include:FHIRHelpers
+CMS1154ScreeningPrediabetesFHIR-1.0.000|include:QICoreCommon
+CMS1154ScreeningPrediabetesFHIR-1.0.000|include:SDE
+CMS1154ScreeningPrediabetesFHIR-1.0.000|using:QICore
+CMS1154ScreeningPrediabetesFHIR-1.0.000|using:System
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Advanced Illness
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Diabetes
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Ethnicity
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Glycemic Screening Tests
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Limited Life Expectancy
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Outpatient Clinical Encounters
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Payer Type
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Prediabetes (Borderline Diabetes)
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Pregnancy
+CMS1154ScreeningPrediabetesFHIR-1.0.000|valueset:Preventative Clinical Encounters
 CMS1157FHIRHIVRetention-1.0.000|(library)
 CMS1157FHIRHIVRetention-1.0.000|Denominator
 CMS1157FHIRHIVRetention-1.0.000|Has Active HIV Diagnosis Starts On or Before First 240 Days of Measurement Period
@@ -497,6 +567,112 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Encounter
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:Palliative Care Intervention
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
+CMS117FHIRChildImmunStatus-1.0.000|(library)
+CMS117FHIRChildImmunStatus-1.0.000|DTaP Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Date of First Birthday to Date of Second Birthday
+CMS117FHIRChildImmunStatus-1.0.000|Denominator
+CMS117FHIRChildImmunStatus-1.0.000|Denominator Exclusions
+CMS117FHIRChildImmunStatus-1.0.000|Four DTaP Vaccinations
+CMS117FHIRChildImmunStatus-1.0.000|Four Pneumococcal Conjugate Vaccinations
+CMS117FHIRChildImmunStatus-1.0.000|Has Appropriate Number of Hib Immunizations
+CMS117FHIRChildImmunStatus-1.0.000|Has Appropriate Number of Rotavirus Immunizations
+CMS117FHIRChildImmunStatus-1.0.000|Has HIV
+CMS117FHIRChildImmunStatus-1.0.000|Has Immunodeficiency
+CMS117FHIRChildImmunStatus-1.0.000|Has Intussusception
+CMS117FHIRChildImmunStatus-1.0.000|Has Lymphoreticular Cancer, Multiple Myeloma or Leukemia
+CMS117FHIRChildImmunStatus-1.0.000|Has Severe Combined Immunodeficiency
+CMS117FHIRChildImmunStatus-1.0.000|Hepatitis A Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Hepatitis B Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Hib 3 or 4 Dose Immunizations
+CMS117FHIRChildImmunStatus-1.0.000|Hib Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Influenza Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|MMR Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Meets HepB Vaccination Requirement
+CMS117FHIRChildImmunStatus-1.0.000|Mumps Indicators
+CMS117FHIRChildImmunStatus-1.0.000|Numerator
+CMS117FHIRChildImmunStatus-1.0.000|Patient
+CMS117FHIRChildImmunStatus-1.0.000|Pneumococcal Conjugate Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Polio Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Rotavirus 2 or 3 Dose Immunizations
+CMS117FHIRChildImmunStatus-1.0.000|Rotavirus Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Rubella Indicators
+CMS117FHIRChildImmunStatus-1.0.000|SDE Ethnicity
+CMS117FHIRChildImmunStatus-1.0.000|SDE Payer
+CMS117FHIRChildImmunStatus-1.0.000|SDE Race
+CMS117FHIRChildImmunStatus-1.0.000|SDE Sex
+CMS117FHIRChildImmunStatus-1.0.000|Three Hepatitis B Vaccinations
+CMS117FHIRChildImmunStatus-1.0.000|Three Polio Vaccinations
+CMS117FHIRChildImmunStatus-1.0.000|Two Influenza Vaccinations
+CMS117FHIRChildImmunStatus-1.0.000|Two Influenza Vaccinations Including One LAIV Vaccination
+CMS117FHIRChildImmunStatus-1.0.000|Varicella Zoster Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by rotavirus vaccine (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine containing Human alphaherpesvirus 3 antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing Hepatitis A virus antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing Hepatitis B virus antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing Influenza virus antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing Measles morbillivirus and Mumps orthorubulavirus and Rubella virus antigens (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing Streptococcus pneumoniae antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing human poliovirus antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine product containing only Haemophilus influenzae type b antigen (disorder)
+CMS117FHIRChildImmunStatus-1.0.000|code:Introduction of Serum, Toxoid and Vaccine into Muscle, Percutaneous Approach
+CMS117FHIRChildImmunStatus-1.0.000|code:Office or other outpatient visit for the evaluation and management of an established patient that may not require the presence of a physician or other qualified health care professional
+CMS117FHIRChildImmunStatus-1.0.000|code:rotavirus, live, monovalent vaccine
+CMS117FHIRChildImmunStatus-1.0.000|codesystem:CPT
+CMS117FHIRChildImmunStatus-1.0.000|codesystem:CVX
+CMS117FHIRChildImmunStatus-1.0.000|codesystem:ICD10
+CMS117FHIRChildImmunStatus-1.0.000|codesystem:SNOMEDCT
+CMS117FHIRChildImmunStatus-1.0.000|context:Patient
+CMS117FHIRChildImmunStatus-1.0.000|include:FHIRHelpers
+CMS117FHIRChildImmunStatus-1.0.000|include:Hospice
+CMS117FHIRChildImmunStatus-1.0.000|include:QICoreCommon
+CMS117FHIRChildImmunStatus-1.0.000|include:SDE
+CMS117FHIRChildImmunStatus-1.0.000|include:Status
+CMS117FHIRChildImmunStatus-1.0.000|using:QICore
+CMS117FHIRChildImmunStatus-1.0.000|using:System
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Anaphylactic Reaction to DTaP Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Child Influenza Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Child Influenza Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:DTaP Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:DTaP Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Disorders of the Immune System
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Encephalitis Due to Diphtheria, Tetanus or Pertussis Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:HIV
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis A
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis A Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis A Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis B
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis B Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hepatitis B Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hib Vaccine (3 dose schedule)
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hib Vaccine (3 dose schedule) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hib Vaccine (4 dose schedule)
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Hib Vaccine (4 dose schedule) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Home Healthcare Services
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Inactivated Polio Vaccine (IPV)
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Inactivated Polio Vaccine (IPV) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Influenza Virus LAIV Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Influenza Virus LAIV Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Intussusception
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Malignant Neoplasm of Lymphatic and Hematopoietic Tissue
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Measles
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Measles, Mumps and Rubella (MMR) Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Measles, Mumps and Rubella (MMR) Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Mumps
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Office Visit
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Pneumococcal Conjugate Vaccine
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Pneumococcal Conjugate Vaccine Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Preventive Care Services, Initial Office Visit, 0 to 17
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Preventive Care, Established Office Visit, 0 to 17
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Rotavirus Vaccine (2 dose schedule) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Rotavirus Vaccine (3 dose schedule)
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Rotavirus Vaccine (3 dose schedule) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Rubella
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Severe Combined Immunodeficiency
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Telephone Visits
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Varicella Zoster
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Varicella Zoster Vaccine (VZV)
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Varicella Zoster Vaccine (VZV) Administered
+CMS117FHIRChildImmunStatus-1.0.000|valueset:Virtual Encounter
 CMS1188FHIRHIVSTITesting-1.0.000|(library)
 CMS1188FHIRHIVSTITesting-1.0.000|Denominator
 CMS1188FHIRHIVSTITesting-1.0.000|Has HIV Diagnosis Before End of Measurement Period
@@ -1014,6 +1190,41 @@ CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Uveitis
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Vascular Disorders of Iris and Ciliary Body
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Visual Acuity 20/40 or Better
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|valueset:Visual Field Defects
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|(library)
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Denominator
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Denominator Exceptions
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Denominator Exclusions
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Has ACEI or ARB or ARNI Ordered
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Has Diagnosis of Allergy or Intolerance to ACEI or ARB
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Has Diagnosis of Renal Failure Due to ACEI
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Initial Population
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Is Currently Taking ACEI or ARB or ARNI
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Numerator
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|Patient
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|SDE Ethnicity
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|SDE Payer
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|SDE Race
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|SDE Sex
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|code:Acute renal failure caused by angiotensin-converting-enzyme inhibitor (disorder)
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|code:Substance with angiotensin II receptor antagonist mechanism of action (substance)
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|code:Substance with angiotensin-converting enzyme inhibitor mechanism of action (substance)
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|code:Substance with neprilysin inhibitor mechanism of action (substance)
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|codesystem:SNOMEDCT
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|context:Patient
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|include:AHA
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|include:FHIRHelpers
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|include:QICoreCommon
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|include:SDE
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|using:QICore
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|using:System
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:ACE Inhibitor or ARB or ARNI
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:ACE Inhibitor or ARB or ARNI Ingredient
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Allergy to ACE Inhibitor or ARB
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Intolerance to ACE Inhibitor or ARB
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Medical Reason
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Patient Reason
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Patient Reason for ACE Inhibitor or ARB Decline
+CMS135FHIRACEIorARBorARNIforHF-1.0.000|valueset:Pregnancy
 CMS136FHIRChildADHDMedFollowUp-1.0.000|(library)
 CMS136FHIRChildADHDMedFollowUp-1.0.000|ADHD Cumulative Medication Duration
 CMS136FHIRChildADHDMedFollowUp-1.0.000|Denominator 1
@@ -1252,6 +1463,121 @@ CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Ophthalmological Services
 CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Optic Disc Exam for Structural Abnormalities
 CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Outpatient Consultation
 CMS143FHIRPOAGOpticNerveEval-1.0.000|valueset:Primary Open-Angle Glaucoma
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|(library)
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Atrioventricular Block without Cardiac Pacer
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Denominator
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Denominator Exceptions
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Denominator Exclusions
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Allergy or Intolerance to Beta Blocker Therapy Ingredient
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Arrhythmia Diagnosis
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Asthma Diagnosis
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Atrioventricular Block Diagnosis
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Beta Blocker Therapy for LVSD Ordered
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Bradycardia Diagnosis
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Diagnosis of Allergy or Intolerance to Beta Blocker Therapy
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Diagnosis of Cardiac Pacer in Situ
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Has Hypotension Diagnosis
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Initial Population
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Numerator
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|Patient
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|SDE Ethnicity
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|SDE Payer
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|SDE Race
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|SDE Sex
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|code:Substance with beta adrenergic receptor antagonist mechanism of action (substance)
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|codesystem:SNOMEDCT
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|context:Patient
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|include:AHA
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|include:FHIRHelpers
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|include:QICoreCommon
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|include:SDE
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|using:QICore
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|using:System
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Allergy to Beta Blocker Therapy
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Arrhythmia
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Asthma
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Atrioventricular Block
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Beta Blocker Therapy Ingredient
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Beta Blocker Therapy for LVSD
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Bradycardia
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Cardiac Pacer
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Cardiac Pacer in Situ
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Hypotension
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Intolerance to Beta Blocker Therapy
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Medical Reason
+CMS144FHIRHFBetaBlockerForLVSD-1.0.000|valueset:Patient Reason
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|(library)
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Coronary Artery Disease Encounter
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Denominator 1
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Denominator 2
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Denominator Exceptions 1
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Denominator Exceptions 2
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Allergy or Intolerance to Beta Blocker Therapy Ingredient with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Allergy or Intolerance to Beta Blocker Therapy Ingredient with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Arrhythmia with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Arrhythmia with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Asthma with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Asthma with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Atrioventricular Block with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Atrioventricular Block with Qualifying CAD Encounter and History of Moderate or Severe LVSD without Cardiac Pacer
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Atrioventricular Block with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Atrioventricular Block with Qualifying CAD Encounter and Prior MI without Cardiac Pacer
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Beta Blocker Therapy Ordered
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Beta Blocker Therapy for LVSD Ordered
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Bradycardia with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Bradycardia with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Allergy or Intolerance to Beta Blocker Therapy with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Allergy or Intolerance to Beta Blocker Therapy with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Cardiac Pacer in Situ with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Cardiac Pacer in Situ with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Hypotension with Qualifying CAD Encounter and History of Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Hypotension with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Numerator 1
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Numerator 2
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Patient
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Qualifying CAD Encounter
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|SDE Ethnicity
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|SDE Payer
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|SDE Race
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|SDE Sex
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|code:Substance with beta adrenergic receptor antagonist mechanism of action (substance)
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|codesystem:SNOMEDCT
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|context:Patient
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|include:AHA
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|include:FHIRHelpers
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|include:QICoreCommon
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|include:SDE
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|overlapsDayOfEncounter(Condition, List<Encounter>)
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|using:QICore
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|using:System
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Allergy to Beta Blocker Therapy
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Arrhythmia
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Asthma
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Atrioventricular Block
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Beta Blocker Therapy
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Beta Blocker Therapy Ingredient
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Beta Blocker Therapy for LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Bradycardia
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Cardiac Pacer
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Cardiac Pacer in Situ
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Cardiac Surgery
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Care Services in Long Term Residential Facility
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Coronary Artery Disease No MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Ejection Fraction
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Face-to-Face Interaction
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Home Healthcare Services
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Hypotension
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Intolerance to Beta Blocker Therapy
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Medical Reason
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Moderate or Severe
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Moderate or Severe LVSD
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Myocardial Infarction
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Nursing Facility Visit
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Office Visit
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Outpatient Consultation
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Patient Provider Interaction
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:Patient Reason
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:System Reason
 CMS146FHIRApproTestPharyngitis-1.0.000|(library)
 CMS146FHIRApproTestPharyngitis-1.0.000|Denominator
 CMS146FHIRApproTestPharyngitis-1.0.000|Encounters and Assessments with Hospice Patient
@@ -1708,6 +2034,80 @@ CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Urological Surgery
 CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Venous Thromboembolism
 CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Venous foot pumps
 CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Warfarin
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|(library)
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Denominator
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Denominator Exceptions
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Patient
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Ethnicity
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Payer
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Race
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Sex
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:12 lead EKG panel
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:Blood pressure panel with all children optional
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:Diastolic blood pressure
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:EKG study
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:Systolic blood pressure
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:virtual
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|codesystem:ActCode
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|codesystem:LOINC
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|codesystem:SNOMEDCT
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|context:Patient
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|include:FHIRHelpers
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|include:QICoreCommon
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|include:SDE
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|using:QICore
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|using:System
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Diagnosis of Hypertension
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Dietary Recommendations
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Encounter to Screen for Blood Pressure
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Finding of Elevated Blood Pressure or Hypertension
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Follow Up Within 4 Weeks
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Follow Up Within 6 Months
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Laboratory Tests for Hypertension
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Lifestyle Recommendation
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Medical Reason
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Patient Declined
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Pharmacologic Therapy for Hypertension
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Recommendation to Increase Physical Activity
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Referral or Counseling for Alcohol Consumption
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Referral to Primary Care or Alternate Provider
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|valueset:Weight Reduction Recommended
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|(library)
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Denominator
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Denominator Exceptions
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Denominator Exclusions
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Initial Population
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Numerator
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Ethnicity
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Payer
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Race
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Sex
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|code:Adolescent depression screening assessment
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|code:Adult depression screening assessment
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|code:Depression screening declined (situation)
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|code:Depression screening negative (finding)
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|code:Depression screening positive (finding)
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|codesystem:LOINC
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|codesystem:SNOMEDCT
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|context:Patient
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|include:CMD
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|include:FHIRHelpers
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|include:QICoreCommon
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|include:SDE
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|using:QICore
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|using:System
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Adolescent Depression Medications
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Adult Depression Medications
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Bipolar Disorder
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Encounter to Screen for Depression
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Follow Up for Adolescent Depression
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Follow Up for Adult Depression
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Medical Reason
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Physical Therapy Evaluation
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Referral for Adolescent Depression
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Referral for Adult Depression
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|valueset:Telephone Visits
 CMS314FHIRHIVViralSuppression-1.0.000|(library)
 CMS314FHIRHIVViralSuppression-1.0.000|Denominator
 CMS314FHIRHIVViralSuppression-1.0.000|Has Active HIV Diagnosis Before or in First 90 Days of Measurement Period
@@ -2472,6 +2872,79 @@ CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding of Severely Malnourished
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Assessment Status Finding of Well Nourished or Not Malnourished or Mildly Malnourished
 CMS986FHIRMalnutritionScore-1.0.000|valueset:Nutrition Care Plan
+CMS996FHIRAptTxforSTEMI-2.0.000|(library)
+CMS996FHIRAptTxforSTEMI-2.0.000|Active use of Anticoagulants
+CMS996FHIRAptTxforSTEMI-2.0.000|Denominator
+CMS996FHIRAptTxforSTEMI-2.0.000|Denominator Exceptions
+CMS996FHIRAptTxforSTEMI-2.0.000|Initial Population
+CMS996FHIRAptTxforSTEMI-2.0.000|Numerator
+CMS996FHIRAptTxforSTEMI-2.0.000|Patient
+CMS996FHIRAptTxforSTEMI-2.0.000|SDE Ethnicity
+CMS996FHIRAptTxforSTEMI-2.0.000|SDE Payer
+CMS996FHIRAptTxforSTEMI-2.0.000|SDE Race
+CMS996FHIRAptTxforSTEMI-2.0.000|SDE Sex
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Aneurysm of heart
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Angina pectoris with documented spasm
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Discharge to healthcare facility for hospice care (procedure)
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Discharge to home for hospice care (procedure)
+CMS996FHIRAptTxforSTEMI-2.0.000|code:EMER
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Emergency room
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Emergency trauma unit
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Hospice care [Minimum Data Set]
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Long term (current) use of anticoagulants
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Status post administration of tPA (rtPA) in a different facility within the last 24 hours prior to admission to current facility
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Takotsubo cardiomyopathy (disorder)
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Takotsubo syndrome
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Ventricular aneurysm due to and following acute myocardial infarction (disorder)
+CMS996FHIRAptTxforSTEMI-2.0.000|code:Yes (qualifier value)
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:ActCode
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:HSLOC
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:ICD10CM
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:LOINC
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:RoleCode
+CMS996FHIRAptTxforSTEMI-2.0.000|codesystem:SNOMEDCT
+CMS996FHIRAptTxforSTEMI-2.0.000|context:Patient
+CMS996FHIRAptTxforSTEMI-2.0.000|include:CQMCommon
+CMS996FHIRAptTxforSTEMI-2.0.000|include:FHIRHelpers
+CMS996FHIRAptTxforSTEMI-2.0.000|include:QICoreCommon
+CMS996FHIRAptTxforSTEMI-2.0.000|include:SDE
+CMS996FHIRAptTxforSTEMI-2.0.000|include:Status
+CMS996FHIRAptTxforSTEMI-2.0.000|using:QICore
+CMS996FHIRAptTxforSTEMI-2.0.000|using:System
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Active Bleeding or Bleeding Diathesis, Excluding Menses
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Active Peptic Ulcer
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Allergy to thrombolytics
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Aortic Dissection or Ruptured Aortic Aneurysm
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Cardiopulmonary Emergency
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Cerebral Vascular Lesion
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Closed Head and Facial Trauma
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Dementia and Related Intracranial Pathologies
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Discharge To Acute Care Facility
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Drug Intervention Not Indicated/Contraindicated
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Emergency Department Evaluation and Management Visit
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Emergency Department Visit
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Encounter Inpatient
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Endotracheal Intubation
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Fibrinolytic Therapy
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Hospice Care Ambulatory
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Hospice Diagnosis
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Hospice Encounter
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Intracranial or Intraspinal surgery
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Ischemic Stroke
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Left Against Medical Advice
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Major Surgical Procedure
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Malignant Intracranial Neoplasm Group
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Mechanical Circulatory Assist Device
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Neurologic impairment
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Oral Anticoagulant Medications
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Patient Expired
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Patient Refusal
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Percutaneous Coronary Intervention
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Pregnant State
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Procedure Not Indicated/Contraindicated
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:STEMI
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Thrombolytic medications
+CMS996FHIRAptTxforSTEMI-2.0.000|valueset:Thrombolytics Adverse Event
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|(library)
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|Initial Population
 CMSFHIR529HybridHospitalWideReadmission-0.5.001|Patient
