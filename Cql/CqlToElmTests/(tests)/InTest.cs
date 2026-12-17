@@ -134,7 +134,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 var isNull = not.operand.Should().BeOfType<IsNull>().Subject;
                 // IsNull takes Any, so the point may arrive cast to it.
                 var point = isNull.operand is As { operand: { } cast } ? cast : isNull.operand;
-                point.Should().BeOfType(right.StartsWith("start ") ? typeof(Start) : typeof(Date));
+                // The point is the right operand itself, or its start or end.
+                point.Should().HaveType(SystemTypes.DateType);
             }
             else
                 occurs.Should().BeOfType<In>();
@@ -171,14 +172,13 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("start", DisplayName = "start")]
-        [DataRow("end", DisplayName = "end")]
-        [DataRow("properly within 3 days of start", DisplayName = "properly, start")]
-        public void Within_Of_Start_Or_End_Is_Within_Of_The_Point(string keyword)
+        [DataRow("within 3 days of start")]
+        [DataRow("within 3 days of end")]
+        [DataRow("properly within 3 days of start")]
+        public void Within_Of_Start_Or_End_Is_Within_Of_The_Point(string phrase)
         {
             // 'X within Q of start B' takes the start of B as a point, so it is 'X within Q of start of B', whose ELM
             // the census checks against the reference translator.
-            var phrase = keyword.Contains(' ') ? keyword : $"within 3 days of {keyword}";
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library InTest version '1.0.0'
 

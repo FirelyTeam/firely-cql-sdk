@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Antlr4.Runtime;
 using Antlr4.Runtime.Tree;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Grammar;
@@ -49,7 +50,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var properly = false;
             foreach (var child in context.children)
             {
-                switch (child.GetText())
+                if (child is not ITerminalNode keyword)
+                    continue;
+                switch (keyword.GetText())
                 {
                     case "starts":
                         lhs = InvocationBuilder.Invoke(SystemLibrary.Start, lhs);
@@ -58,22 +61,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         lhs = InvocationBuilder.Invoke(SystemLibrary.End, lhs);
                         break;
                     // 'start of'/'end of' takes the point of the right operand, so a right operand without a start
-                    // or end, such as a point, is reported by the invocation builder. A model type that converts to
-                    // an interval, such as a FHIR Period, is still taken as it is (#2164).
-                    case "start" or "end" when rhs.resultTypeSpecifier is IntervalTypeSpecifier || !ConvertsToInterval(rhs.resultTypeSpecifier):
-                        rhs = InvocationBuilder.Invoke(child.GetText() == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
-                                               .WithLocator(child.Locator()!);
-                        // Only the errors of the Start or End node itself, not those already in its operand (GetErrors walks the subtree).
-                        if (rhs.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true)
-                            return new In { operand = [lhs, rhs] }
-                                .WithLocator(context.Locator())
-                                .WithId()
-                                .WithResultType(SystemTypes.BooleanType);
+                    // or end, such as a point, is reported by the invocation builder. TODO(#2164): a model type that
+                    // converts to an interval, such as a FHIR Period, is still taken as it is, so the keyword is ignored.
+                    case var point and ("start" or "end") when rhs.resultTypeSpecifier is IntervalTypeSpecifier || !ConvertsToInterval(rhs.resultTypeSpecifier):
+                        rhs = InvocationBuilder.Invoke(point == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
+                                               .WithLocator(keyword.Locator()!);
+                        if (HasOwnError(rhs))
+                            return UnresolvedIn(context, lhs, rhs);
                         break;
                     case "properly":
                         properly = true;
                         break;
-                    // 'occurs' is optional and ignored: "X occurs within Q of Y" means "X within Q of Y".
+                    case "occurs":
+                        // 'occurs' is optional and ignored: "X occurs within Q of Y" means "X within Q of Y".
+                        break;
                 }
             }
             var quantity = ParseQuantity(context.quantity());
@@ -135,12 +136,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // (FHIRHelpers.ToInterval), is converted first, as the reference translator does.
                 lhs = InvocationBuilder.Invoke(firstToken == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
                                        .WithLocator(context.GetChild(0).Locator()!);
-                // Only the errors of the Start or End node itself, not those already in its operand (GetErrors walks the subtree).
-                if (lhs.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true)
-                    return new In { operand = [lhs, rhs] }
-                        .WithLocator(context.Locator())
-                        .WithId()
-                        .WithResultType(SystemTypes.BooleanType);
+                if (HasOwnError(lhs))
+                    return UnresolvedIn(context, lhs, rhs);
             }
             else if (firstToken == "properly")
                 properly = true;
@@ -198,6 +195,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithId()
                 .WithLocator(context.Locator());
         }
+        /// <summary>
+        /// Whether <paramref name="expression"/> itself carries an error, not counting the errors already in its
+        /// operands (<c>GetErrors</c> walks the subtree).
+        /// </summary>
+        private static bool HasOwnError(Expression expression) =>
+            expression.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true;
+
+        /// <summary>
+        /// The <c>In</c> a timing phrase stands for when one of its operands could not be resolved, so the
+        /// error is reported once, on that operand, rather than again by overload resolution.
+        /// </summary>
+        private static Expression UnresolvedIn(ParserRuleContext context, Expression lhs, Expression rhs) =>
+            new In { operand = [lhs, rhs] }
+                .WithLocator(context.Locator())
+                .WithId()
+                .WithResultType(SystemTypes.BooleanType);
+
         private Expression[] CreateArgArray(
             Expression left,
             Expression right,

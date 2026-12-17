@@ -446,15 +446,11 @@ namespace Hl7.Cql.CqlToElm.Test
         #region Within
 
         [DataTestMethod]
-        [DataRow("start", "@2020-01-01", DisplayName = "start of a Date")]
-        [DataRow("end", "5", DisplayName = "end of an Integer")]
-        public void Within_Start_Or_End_Of_A_Point_Reports_Start_Or_End(string keyword, string point)
+        [DataRow("@2020-01-01 within 3 days of start @2020-01-01", "Could not resolve call to operator Start with signature (Date)*")]
+        [DataRow("5 within 3 days of end 5", "Could not resolve call to operator End with signature (Integer)*")]
+        public void Within_Start_Or_End_Of_A_Point_Reports_Start_Or_End(string expression, string error)
         {
-            var @operator = keyword == "start" ? "Start" : "End";
-            var type = point == "5" ? "Integer" : "Date";
-            CreateCqlToolkit().MakeLibraryFromExpression(
-                $"{point} within 3 days of {keyword} {point}",
-                [$"Could not resolve call to operator {@operator} with signature ({type})*"]);
+            CreateCqlToolkit().MakeLibraryFromExpression(expression, [error]);
         }
 
         // As the reference translator writes it: the start or end of the right operand is a point, so the closed
