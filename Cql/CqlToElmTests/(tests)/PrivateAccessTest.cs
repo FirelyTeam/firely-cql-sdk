@@ -156,6 +156,38 @@ public class PrivateAccessTest
     }
 
     [DataTestMethod]
+    [DataRow("A.F(1)")]
+    [DataRow("1.F()")]
+    public void A_Private_Overload_That_Matches_Better_Is_Reported_Rather_Than_Passed_Over_For_A_Public_One(string call)
+    {
+        // As the reference translator does, the call resolves without regard to access, and the overload it resolves
+        // to is then checked: the private exact match wins over the public one that applies through a conversion.
+        var library = Toolkit("""
+                library A version '1.0.0'
+
+                define fluent function F(x Decimal): 'public'
+                define private fluent function F(x Integer): 'private'
+                """)
+            .MakeLibrary(Caller($"define ref: {call}"), PrivateError("F"));
+
+        Expression(library).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Which.Should().BeOfType<Literal>();
+    }
+
+    [TestMethod]
+    public void A_Private_Fluent_Function_Of_An_Include_On_The_Sorted_Element_Is_Reported()
+    {
+        Toolkit(LibraryA).MakeLibrary(Caller("define ref: ({1, 2}) X sort by \"Private Fluent\"()"), PrivateError("Private Fluent"));
+    }
+
+    [TestMethod]
+    public void The_Error_Names_The_Library_Of_A_Fluent_Function_When_Its_Alias_Is_Hidden_By_An_Operand()
+    {
+        Toolkit(LibraryA).MakeLibrary(
+            Caller("define function f(X Integer): X.\"Private Fluent\"()", "include A version '1.0.0' called X"),
+            PrivateError("Private Fluent"));
+    }
+
+    [DataTestMethod]
     [DataRow("Alias.\"Private Expression\"", "Private Expression", "Alias")]
     [DataRow("Alias.\"Private Function\"(1)", "Private Function", "A")]
     [DataRow("1.\"Private Fluent\"()", "Private Fluent", "A")]
