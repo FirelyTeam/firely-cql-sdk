@@ -479,8 +479,9 @@ namespace Hl7.Cql.CqlToElm
                         cheapest = [libraryFunction];
                     // Among the rest, the overload whose operand types rank first takes precedence, as in the
                     // reference translator: Before(DateTime, DateTime) over Before(Interval<DateTime>, DateTime) for
-                    // a choice of DateTime and Interval<DateTime>.
-                    if (cheapest.Length > 1)
+                    // a choice of DateTime and Interval<DateTime>. Not when an argument is typed Any, such as an
+                    // untyped null, which ties the List and Interval overloads of contains and in (#2039).
+                    if (cheapest.Length > 1 && !arguments.Any(argument => argument.resultTypeSpecifier == SystemTypes.AnyType))
                         cheapest = cheapest.GroupBy(typePrecedence).OrderBy(group => group.Key).First().ToArray();
                     if (cheapest.Length == 1)
                     {
