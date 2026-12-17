@@ -212,12 +212,13 @@ namespace Hl7.Cql.CqlToElm
                 }
             }
             // A choice can be used wherever one of its alternatives is expected, through an implicit cast to that
-            // alternative, so when no inference above binds an actual type, each alternative and its implicit conversion targets are
-            // tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>), where the choice is
-            // cast to FHIR.Period and converted to Interval<DateTime>, since a choice is never itself an interval
-            // point type. When alternatives bind the parameters differently at the same cost, the binding the others
-            // convert to implicitly is taken, as DateTime for Choice<Interval<Date>, Interval<DateTime>>; without
-            // one, the call is ambiguous, as for Start(Choice<FHIR.Range, FHIR.Period>).
+            // alternative, so when nothing above found a compatible inference, each alternative and its implicit
+            // conversion targets are tried as inferences too. This handles Start(Choice<FHIR.dateTime, FHIR.Period>),
+            // where the choice is cast to FHIR.Period and converted to Interval<DateTime>, since a choice is never
+            // itself an interval point type. When alternatives bind the parameters differently at the same cost, the
+            // binding the others convert to implicitly is taken, as DateTime for Choice<Interval<Date>,
+            // Interval<DateTime>>; the choice is still only cast to it, so a value of another alternative is null.
+            // Without such a binding the call is ambiguous, as for Start(Choice<FHIR.Range, FHIR.Period>).
             if (newOperands is null)
             {
                 var cheapest = new List<(IDictionary<string, TypeSpecifier> Inferences, CoercionResult<Expression>[] Operands)>();
@@ -308,7 +309,8 @@ namespace Hl7.Cql.CqlToElm
             // Whether every type bound in from converts implicitly to the type bound to the same parameter in to.
             bool convertsTo(IDictionary<string, TypeSpecifier> from, IDictionary<string, TypeSpecifier> to) =>
                 from.All(kvp => to.TryGetValue(kvp.Key, out var type)
-                    && CoercionProvider.GetCoercionCost(kvp.Value, type) is not (CoercionCost.Incompatible or CoercionCost.Cast));
+                    && CoercionProvider.GetCoercionCost(kvp.Value, type)
+                        is CoercionCost.ExactMatch or CoercionCost.Subtype or CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType);
 
             // Keeps the inference from source when it binds an actual type and converts the arguments at a lower
             // total cost than the cheapest so far.
@@ -429,7 +431,8 @@ namespace Hl7.Cql.CqlToElm
         internal SignatureMatchResult MatchSignature(OverloadedFunctionDef overloadedFunction, params Expression[] arguments)
         {
             var matches = overloadedFunction.Functions
-                .Select(function => MatchSignature(function, arguments));
+                .Select(function => MatchSignature(function, arguments))
+                .ToArray();
             var compatible = matches
                 .Where(result => result.Compatible)
                 .ToArray();
@@ -441,6 +444,11 @@ namespace Hl7.Cql.CqlToElm
             // the reference translator.
             if (compatible.Any(bindsActualType) && arguments.All(argument => argument.resultTypeSpecifier != SystemTypes.AnyType || argument is Null))
                 compatible = compatible.Where(result => !infersAny(result)).ToArray();
+            // An overload that matches only by casting a choice argument to one of several alternatives that bind
+            // it differently is ambiguous in itself; it is reported as such rather than giving way to a costlier one.
+            if (matches.Where(result => result.IsAmbiguous).MinBy(result => result.TotalCost) is { } ambiguous
+                && compatible.All(result => ambiguous.TotalCost < result.TotalCost))
+                return ambiguous;
             SignatureMatchResult? candidate;
             if (match(compatible, out candidate))
                 return candidate;
