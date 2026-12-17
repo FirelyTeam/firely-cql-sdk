@@ -7,7 +7,7 @@
   number moved by a quantity without a unit gets the unit `'1'`: `5 within 3 of 4` still translates, and
   `5 3 or less before 6` and `5 less than 3 after 6` now translate too. The other `before` / `after` forms on numbers
   still fail, as they did, because their comparison is defined for dates and times only.
-  ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748))
+  ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748), [#2178](https://github.com/FirelyTeam/firely-cql-sdk/pull/2178))
 
 ## Fixes
 
@@ -15,4 +15,4 @@
   quotes around a quoted unit (`'d'` instead of `d`), so `Y - 3 'd'` could not be evaluated. Every quantity is now
   built the same way wherever it appears: as a literal, in a ratio, in a `within` or `before` / `after` phrase, or as
   the `starting` value of an aggregate.
-  ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748))
+  ([#1748](https://github.com/FirelyTeam/firely-cql-sdk/issues/1748), [#2178](https://github.com/FirelyTeam/firely-cql-sdk/pull/2178))
