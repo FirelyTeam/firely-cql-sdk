@@ -54,7 +54,9 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define f: Interval[@2023, @2030] starts within 1 year of start Interval[@2022, @2030]
                 """);
-            library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<In>();
+            // 'start' takes a point of the right operand, so the closed form carries the "and B is not null" guard.
+            library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<And>()
+                .operand[0].Should().BeOfType<In>();
         }
 
 
@@ -103,7 +105,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("@2024-01-05", "properly ", "@2024-01-03", false, DisplayName = "point properly within point")]
         [DataRow("@2024-01-05", "", "Interval[@2024-01-01, @2024-01-03]", false, DisplayName = "point within interval")]
         [DataRow("@2024-01-05", "properly ", "Interval[@2024-01-01, @2024-01-03]", false, DisplayName = "point properly within interval")]
-        [DataRow("@2024-01-05", "", "start Interval[@2024-01-01, @2024-01-03]", false, DisplayName = "point within start of interval")]
+        [DataRow("@2024-01-05", "", "start Interval[@2024-01-01, @2024-01-03]", true, DisplayName = "point within start of interval")]
         [DataRow("@2024-01-05", "properly ", "end Interval[@2024-01-01, @2024-01-03]", false, DisplayName = "point properly within end of interval")]
         [DataRow("Interval[@2024-01-05, @2024-01-06]", "", "@2024-01-03", true, DisplayName = "interval within point")]
         [DataRow("Interval[@2024-01-05, @2024-01-06]", "properly ", "@2024-01-03", false, DisplayName = "interval properly within point")]
@@ -132,7 +134,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 var isNull = not.operand.Should().BeOfType<IsNull>().Subject;
                 // IsNull takes Any, so the point may arrive cast to it.
                 var point = isNull.operand is As { operand: { } cast } ? cast : isNull.operand;
-                point.Should().BeOfType<Date>();
+                point.Should().BeOfType(right.StartsWith("start ") ? typeof(Start) : typeof(Date));
             }
             else
                 occurs.Should().BeOfType<In>();

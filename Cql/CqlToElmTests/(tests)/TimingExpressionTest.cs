@@ -443,6 +443,73 @@ namespace Hl7.Cql.CqlToElm.Test
             Run<bool?>(before, library).Should().BeNull();
         }
 
+        #region Within
+
+        [DataTestMethod]
+        [DataRow("start", "@2020-01-01", DisplayName = "start of a Date")]
+        [DataRow("end", "5", DisplayName = "end of an Integer")]
+        public void Within_Start_Or_End_Of_A_Point_Reports_Start_Or_End(string keyword, string point)
+        {
+            var @operator = keyword == "start" ? "Start" : "End";
+            var type = point == "5" ? "Integer" : "Date";
+            CreateCqlToolkit().MakeLibraryFromExpression(
+                $"{point} within 3 days of {keyword} {point}",
+                [$"Could not resolve call to operator {@operator} with signature ({type})*"]);
+        }
+
+        // As the reference translator writes it: the start or end of the right operand is a point, so the closed
+        // form is In(X, Interval[P - Q, P + Q]) and Not(IsNull(P)), with P = Start(B) or End(B).
+        [DataTestMethod]
+        [DataRow("start", "Interval[@2020-01-01, @2020-01-31]", true, DisplayName = "start of an interval")]
+        [DataRow("end", "Interval[@2020-01-01, @2020-01-31]", false, DisplayName = "end of an interval")]
+        [DataRow("start", "Interval(null as Date, @2020-01-31]", false, DisplayName = "null start of an interval")]
+        [DataRow("end", "Interval[@2019-01-01, null as Date)", false, DisplayName = "null end of an interval")]
+        [DataRow("start", "(null as Interval<Date>)", false, DisplayName = "start of a null interval")]
+        public void Within_Start_Or_End_Of_An_Interval_Guards_Against_A_Null_Point(string keyword, string interval, bool expected)
+        {
+            var library = CreateCqlToolkit().MakeLibraryFromExpression($"@2020-01-03 within 3 days of {keyword} {interval}");
+            var and = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<And>();
+            var @in = and.operand[0].Should().BeOfType<In>().Subject;
+            var bounds = @in.operand[1].Should().BeOfType<Elm.Interval>().Subject;
+            bounds.lowClosed.Should().BeTrue();
+            bounds.highClosed.Should().BeTrue();
+            var pointType = keyword == "start" ? typeof(Start) : typeof(End);
+            bounds.low.Should().BeOfType<Subtract>().Which.operand[0].Should().BeOfType(pointType);
+            bounds.high.Should().BeOfType<Add>().Which.operand[0].Should().BeOfType(pointType);
+            var isNull = and.operand[1].Should().BeOfType<Not>().Which.operand.Should().BeOfType<IsNull>().Subject;
+            // IsNull takes Any, so the point may arrive cast to it.
+            (isNull.operand is As { operand: { } cast } ? cast : isNull.operand).Should().BeOfType(pointType);
+            // A null start or end gives null, inclusive boundaries, which membership reads as unbounded: the guard
+            // makes the phrase false.
+            Run<bool?>(and, library).Should().Be(expected);
+        }
+
+        [TestMethod]
+        public void Properly_Within_Start_Of_An_Interval_Has_No_Guard()
+        {
+            // An open boundary that is null is unknown, so the membership itself is null.
+            var library = CreateCqlToolkit().MakeLibraryFromExpression("@2020-01-03 properly within 3 days of start Interval(null as Date, @2020-01-31]");
+            var @in = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<In>();
+            var bounds = @in.operand[1].Should().BeOfType<Elm.Interval>().Subject;
+            bounds.lowClosed.Should().BeFalse();
+            bounds.low.Should().BeOfType<Subtract>().Which.operand[0].Should().BeOfType<Start>();
+            Run<bool?>(@in, library).Should().BeNull();
+        }
+
+        [TestMethod]
+        public void Within_An_Interval_Widens_It_Without_A_Guard()
+        {
+            // An interval on the right is widened from its start to its end, as the reference translator does.
+            var library = CreateCqlToolkit().MakeLibraryFromExpression("@2020-02-02 within 3 days of Interval[@2020-01-01, @2020-01-31]");
+            var @in = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<In>();
+            var bounds = @in.operand[1].Should().BeOfType<Elm.Interval>().Subject;
+            bounds.low.Should().BeOfType<Subtract>().Which.operand[0].Should().BeOfType<Start>();
+            bounds.high.Should().BeOfType<Add>().Which.operand[0].Should().BeOfType<End>();
+            Run<bool?>(@in, library).Should().BeTrue();
+        }
+
+        #endregion
+
         #region Start and end of a FHIR Period
 
         private const string MarchToMay = "FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-05-01T00:00:00.000Z } }";
