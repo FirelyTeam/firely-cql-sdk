@@ -347,10 +347,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // to the element type of its left operand; union keeps the choice of all of them. The narrowing casts each
             // element, as any list conversion does.
             var leftElementType = ((ListTypeSpecifier)left.resultTypeSpecifier).elementType;
-            var resultElementType = function == SystemLibrary.Except ? leftElementType
-                : function == SystemLibrary.Intersect
-                    ? CoercionProvider.FindIntersectElementType(leftElementType, ((ListTypeSpecifier)right.resultTypeSpecifier).elementType)
-                : null;
+            var rightElementType = ((ListTypeSpecifier)right.resultTypeSpecifier).elementType;
+            TypeSpecifier? resultElementType = null;
+            if (function != SystemLibrary.Union)
+            {
+                var intersectElementType = CoercionProvider.FindIntersectElementType(leftElementType, rightElementType, out var noValuesInCommon);
+                resultElementType = function == SystemLibrary.Intersect ? intersectElementType : leftElementType;
+                // When no value of one operand can equal one of the other, the intersect holds at most a null element and
+                // the except removes nothing but null elements, which the author is unlikely to have meant. The ELM stays
+                // as it is.
+                if (noValuesInCommon)
+                    result.AddError(function == SystemLibrary.Intersect
+                            ? MessagingProvider.IntersectIsAlwaysEmpty(leftElementType, rightElementType)
+                            : MessagingProvider.ExceptRemovesNothing(leftElementType, rightElementType),
+                        ErrorType.semantic, ErrorSeverity.warning);
+            }
             return resultElementType is null || resultElementType == choice
                 ? result
                 : CoercionProvider.Coerce(result, resultElementType.ToListType()).Result

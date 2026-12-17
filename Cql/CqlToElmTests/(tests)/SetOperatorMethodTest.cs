@@ -34,8 +34,9 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var method = Statement(library, methodName);
             var infix = Statement(library, infixName);
-            method.GetErrors().Should().BeEmpty();
-            infix.GetErrors().Should().BeEmpty();
+            // A warning, such as the one on an intersect of lists without a common type, is compared with the ELM.
+            method.GetErrors().Should().NotContain(e => e.errorSeverity == ErrorSeverity.error);
+            infix.GetErrors().Should().NotContain(e => e.errorSeverity == ErrorSeverity.error);
             ShouldBeTheSameElm(method, infix);
         }
 
@@ -115,9 +116,24 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Method_Evaluates_As_The_Infix_Operator(string expression, object[] expected)
         {
             var result = Statement(Translate($"define Method: {expression}"), "Method");
-            result.GetErrors().Should().BeEmpty();
+            result.GetErrors().Should().NotContain(e => e.errorSeverity == ErrorSeverity.error);
 
             Run<IEnumerable>(result, CreateTempLibrary())!.Cast<object?>().Should().BeEquivalentTo(expected);
+        }
+
+        [TestMethod]
+        [DataRow("{1, 2}.intersect({'a', 'b'})", "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.")]
+        [DataRow("{1, 2}.exclude({'a', 'b'})", "The operands of except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.")]
+        public void Method_Over_Lists_Without_Common_Types_Warns_As_The_Infix_Operator(string expression, string message)
+        {
+            var library = Translate($"define Method: {expression}");
+            var method = Statement(library, "Method");
+
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be(message);
+            $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be(method.locator);
         }
 
         [TestMethod]

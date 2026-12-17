@@ -29,6 +29,41 @@ namespace Hl7.Cql.CqlToElm.Test
             return result;
         }
 
+        // The warnings on an intersect that is always empty and an except that removes nothing, for the element types of
+        // the operands as the message renders them.
+        private static string IntersectWarning(string left, string right) =>
+            $"The operands of intersect, lists of {left} and of {right}, have no type in common, so the result is always empty, apart from a null element both hold.";
+
+        private static string ExceptWarning(string left, string right) =>
+            $"The operands of except, lists of {left} and of {right}, have no type in common, so nothing but null elements can be removed from the left operand.";
+
+        // An expression whose only diagnostic is the warning that its operands have no values in common.
+        private static Expression TranslateWithWarning(string expression, string message)
+        {
+            var library = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var result = library.statements.Single(s => s.name != "Patient").expression;
+            SingleWarning(library, message);
+            return result;
+        }
+
+        // The library's only diagnostic: a semantic warning with this message.
+        private static CqlToElmError SingleWarning(Library library, string message)
+        {
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be(message);
+            return warning;
+        }
+
+        // The set operator carries one warning, located at the operator, and the library has no error.
+        private static void ShouldWarnAt(Library library, Expression setOperator, string message)
+        {
+            var warning = SingleWarning(library, message);
+            setOperator.GetErrors().Should().ContainSingle().Which.Should().BeSameAs(warning);
+            $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be(setOperator.locator);
+        }
+
         private static Library FhirLibrary(string body) =>
             CreateCqlToolkit(AmbiguousTypeBehavior: AmbiguousTypeBehavior.PreferModel)
                 .AddFHIRHelpers()
@@ -154,12 +189,147 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Intersect_Of_Lists_Without_Common_Types_Keeps_The_Choice()
         {
-            var intersect = Translate("{1, 2} intersect {'a', 'b'}").Should().BeOfType<Intersect>().Subject;
+            var intersect = TranslateWithWarning("{1, 2} intersect {'a', 'b'}",
+                    IntersectWarning("Integer", "String"))
+                .Should().BeOfType<Intersect>().Subject;
 
             var expected = Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType();
             intersect.resultTypeSpecifier.Should().Be(expected);
             ShouldCastBothOperandsTo(intersect, expected);
             Evaluate(intersect).Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void Set_Operators_Over_Lists_Without_Common_Types_Match_Only_Null_Elements()
+        {
+            // Null elements are considered equal for intersect and except, whatever the element types.
+            var intersect = TranslateWithWarning("{1, null} intersect {'a', null}",
+                IntersectWarning("Integer", "String"));
+            Evaluate(intersect).Should().Equal([null]);
+
+            var except = TranslateWithWarning("{1, null} except {'a', null}",
+                ExceptWarning("Integer", "String"));
+            Evaluate(except).Should().Equal([1]);
+        }
+
+        [TestMethod]
+        public void Intersect_Of_Lists_Without_Common_Types_Warns_At_The_Intersect()
+        {
+            var library = CreateCqlToolkit().MakeLibraryFromExpression("{1, 2} intersect {'a', 'b'}");
+            var intersect = library.statements.Single(s => s.name != "Patient").expression.Should().BeOfType<Intersect>().Subject;
+
+            ShouldWarnAt(library, intersect,
+                IntersectWarning("Integer", "String"));
+        }
+
+        [TestMethod]
+        public void Intersect_Of_Retrieves_Of_Different_Types_Warns_And_Keeps_The_Choice()
+        {
+            var library = FhirLibrary("""define "X": [Encounter] intersect [Observation]""");
+            var intersect = library.statements.Single(s => s.name == "X").expression.Should().BeOfType<Intersect>().Subject;
+
+            ShouldWarnAt(library, intersect,
+                IntersectWarning("{http://hl7.org/fhir}Encounter", "{http://hl7.org/fhir}Observation"));
+            intersect.locator.Should().Be("5:13-5:47");
+            // The ELM is the one the reference translator writes: the intersect of both operands cast to the choice.
+            var expected = Choice(Fhir("Encounter"), Fhir("Observation")).ToListType();
+            intersect.resultTypeSpecifier.Should().Be(expected);
+            ShouldCastBothOperandsTo(intersect, expected);
+            intersect.operand.Select(operand => ((As)operand).operand).Should().AllBeOfType<Retrieve>();
+        }
+
+        [TestMethod]
+        [DataRow("{1} intersect {1.0}")]
+        [DataRow("({1} union {'a'}) intersect {1.0}")]
+        [DataRow("({1} union {'a'}) intersect {'a'}")]
+        [DataRow("{'a'} intersect ({1} union {'a'})")]
+        [DataRow("({1} union {'a'}) intersect ({'a'} union {true})")]
+        [DataRow("{1} intersect {}")]
+        [DataRow("({1} union {'a'}) except {'a'}")]
+        [DataRow("({1} union {'a'}) except {1.0}")]
+        public void Set_Operator_Whose_Operands_May_Share_Values_Does_Not_Warn(string expression) =>
+            Translate(expression);
+
+        [TestMethod]
+        public void Set_Operators_Over_Lists_Of_Lists_Whose_Elements_Cannot_Be_Equal_Warn()
+        {
+            // List equality requires elements of the same type (Equal, in the reference), so a list of Integer never
+            // equals a list of String. The result is not evaluated: the runtime finds two empty lists of different
+            // element types equal, against that rule.
+            TranslateWithWarning("{List<Integer>{}} intersect {List<String>{}}", IntersectWarning("List<Integer>", "List<String>"));
+            TranslateWithWarning("{List<Integer>{}} except {List<String>{}}", ExceptWarning("List<Integer>", "List<String>"));
+        }
+
+        [TestMethod]
+        [DataRow("{ {1} } intersect { ({1} union {'a'}) except {'a'} }", 1)]
+        [DataRow("{ ({1} union {'a'}) except {'a'} } intersect { {1} }", 1)]
+        [DataRow("{List<Choice<Integer, String>>{'a'}} intersect {List<Choice<String, Boolean>>{'a'}}", 1)]
+        [DataRow("{List<Choice<Integer, String>>{'a'}} except {List<Choice<String, Boolean>>{'a'}}", 0)]
+        [DataRow("{ {1} } intersect { {1.0} }", 1)]
+        public void Set_Operators_Over_Lists_Of_Lists_Whose_Elements_May_Be_Equal_Do_Not_Warn(string expression, int count) =>
+            Evaluate(Translate(expression)).Should().HaveCount(count);
+
+        [TestMethod]
+        public void Intersect_Is_Not_Narrowed_When_Alternatives_Are_Lists_Whose_Elements_May_Be_Equal()
+        {
+            var intersect = Translate("({ {1} } union {true}) intersect ({ ({1} union {'a'}) except {'a'} } union {true})")
+                .Should().BeOfType<Intersect>().Subject;
+
+            intersect.resultTypeSpecifier.Should().Be(
+                Choice(SystemTypes.IntegerType.ToListType(), SystemTypes.BooleanType, Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType()).ToListType(),
+                "the list {1} may be in both operands");
+            Evaluate(intersect).Should().HaveCount(2);
+        }
+
+        [TestMethod]
+        public void Intersect_Is_Narrowed_When_Alternatives_Are_Lists_Whose_Elements_Cannot_Be_Equal()
+        {
+            var result = Translate("({List<Integer>{}} union {true}) intersect ({List<String>{}} union {true})");
+
+            result.resultTypeSpecifier.Should().Be(SystemTypes.BooleanType.ToListType());
+            Narrowed(result).Should().BeOfType<Intersect>();
+        }
+
+        [TestMethod]
+        [DataRow("{Tuple{a: 1}} intersect {Tuple{a: 1.0}}", "Tuple { a Integer }", "Tuple { a Decimal }")]
+        [DataRow("{Code{code: 'a'}} intersect {'a'}", "Code", "String")]
+        public void Intersect_Of_Lists_Of_Types_That_Cannot_Be_Equal_Warns_And_Is_Empty(string expression, string left, string right)
+        {
+            var intersect = TranslateWithWarning(expression,
+                IntersectWarning(left, right));
+            Evaluate(intersect).Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void Union_Of_Lists_Without_Common_Types_Does_Not_Warn() =>
+            Translate("{1} union {'a'}");
+
+        [TestMethod]
+        [DataRow("""define "X": [Condition] intersect { First([Encounter]) as FHIR.DomainResource }""")]
+        [DataRow("""define "X": ([Condition] union [Encounter]) intersect { First([Encounter]) as FHIR.DomainResource }""")]
+        [DataRow("""define "X": ([Condition] union [Encounter]) intersect [Encounter]""")]
+        [DataRow("""define "X": [Encounter] except ([Condition] union [Encounter])""")]
+        public void Set_Operator_On_Fhir_Types_That_May_Share_Values_Does_Not_Warn(string definition)
+        {
+            var library = FhirLibrary(definition);
+
+            library.GetErrors().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        [DataRow("intersect")]
+        [DataRow("except")]
+        public void Set_Operator_On_Two_Profiles_Of_One_Resource_Does_Not_Warn(string setOperator)
+        {
+            var library = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600])
+                .MakeLibrary($"""
+                    library SetOperatorChoice version '1.0.0'
+                    using QICore version '6.0.0'
+                    context Patient
+                    define "X": [ConditionEncounterDiagnosis] {setOperator} [ConditionProblemsHealthConcerns]
+                    """);
+
+            library.GetErrors().Should().BeEmpty("a Condition may be in both operands");
         }
 
         [TestMethod]
@@ -245,7 +415,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Except_Has_The_Type_Of_The_Left_Operand()
         {
-            var result = Translate("{1, 2} except {'a'}");
+            var result = TranslateWithWarning("{1, 2} except {'a'}",
+                ExceptWarning("Integer", "String"));
 
             result.resultTypeSpecifier.Should().Be(SystemTypes.IntegerType.ToListType());
             var except = Narrowed(result).Should().BeOfType<Except>().Subject;
@@ -269,11 +440,25 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Except_Of_A_Choice_And_Another_Type_Is_Narrowed_To_The_Choice()
         {
-            var result = Translate("({1} union {'a'}) except {true}");
+            var result = TranslateWithWarning("({1} union {'a'}) except {true}",
+                ExceptWarning("Choice<Integer, String>", "Boolean"));
 
             result.resultTypeSpecifier.Should().Be(Choice(SystemTypes.IntegerType, SystemTypes.StringType).ToListType());
             Narrowed(result).Should().BeOfType<Except>();
             Evaluate(result).Should().BeEquivalentTo(new object?[] { 1, "a" });
+        }
+
+        [TestMethod]
+        public void Except_Of_Retrieves_Of_Different_Types_Warns_At_The_Except()
+        {
+            var library = FhirLibrary("""define "X": [Encounter] except [Observation]""");
+            var result = library.statements.Single(s => s.name == "X").expression;
+
+            result.resultTypeSpecifier.Should().Be(Fhir("Encounter").ToListType());
+            var except = Narrowed(result).Should().BeOfType<Except>().Subject;
+            ShouldWarnAt(library, except,
+                ExceptWarning("{http://hl7.org/fhir}Encounter", "{http://hl7.org/fhir}Observation"));
+            ShouldCastBothOperandsTo(except, Choice(Fhir("Encounter"), Fhir("Observation")).ToListType());
         }
     }
 }

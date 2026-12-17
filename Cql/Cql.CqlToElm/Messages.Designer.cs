@@ -177,6 +177,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The operands of except, lists of {0} and of {1}, have no type in common, so nothing but null elements can be removed from the left operand..
+        /// </summary>
+        internal static string ExceptRemovesNothing {
+            get {
+                return ResourceManager.GetString("ExceptRemovesNothing", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Identifier {0} is a library and cannot be used as an expression..
         /// </summary>
         internal static string ExpressionCannotBeLibraryRef {
@@ -245,6 +254,15 @@ namespace Hl7.Cql.CqlToElm {
         internal static string IdentifierIsPrivate {
             get {
                 return ResourceManager.GetString("IdentifierIsPrivate", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold..
+        /// </summary>
+        internal static string IntersectIsAlwaysEmpty {
+            get {
+                return ResourceManager.GetString("IntersectIsAlwaysEmpty", resourceCulture);
             }
         }
         
