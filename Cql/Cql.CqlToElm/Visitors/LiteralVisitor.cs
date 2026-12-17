@@ -229,8 +229,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 literal = ElmFactory.Literal(valueText)
                                     .WithResultType(SystemTypes.LongType);
                 literal.valueType = SystemTypes.LongType.name;
-                if (CqlToElmOptions.ValidateLiterals ?? true)
-                    literal.AddError($"Unparseable long literal {valueText}.", ErrorType.syntax);
+                // No execution environment can hold a Long outside the range of a long, so this is an error whatever
+                // ValidateLiterals says.
+                literal.AddError($"Unparseable long literal {valueText}.", ErrorType.syntax);
             }
             return literal
                 .WithLocator(context.Locator());
@@ -276,12 +277,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 typeSpecifier = SystemTypes.LongType;
             }
-            else if (CqlToElmOptions.ValidateLiterals ?? true)
-                return literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
             else
-            {
-                typeSpecifier = SystemTypes.AnyType;
-            }
+                // A number that does not fit its type cannot be held by any execution environment, so this is an error
+                // whatever ValidateLiterals says. The literal is left without a type.
+                return literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
             literal.valueType = typeSpecifier.name;
             return literal
                 .WithResultType(typeSpecifier);
@@ -375,7 +374,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (text == "-2147483648")
                 return ElmFactory.Literal(-2147483648)
                                  .WithLocator(context.Locator());
-            else if (text == "-9223372036854775808L")
+            else if (text == "-9223372036854775808L"
+                     || (text == "-9223372036854775808" && !(CqlToElmOptions.LongsRequireSuffix ?? true)))
                 return ElmFactory.Literal(-9223372036854775808L)
                                  .WithLocator(context.Locator());
             else if (text == "-99999999999999999999.99999999")
@@ -388,7 +388,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 if (expression is Literal literal)
                 {
-                    literal.value = apply(sign, literal.value);
+                    var signed = apply(sign, literal.value);
+                    // Negating the minimum Integer or Long gives a value its type cannot hold, so it stays a Negate,
+                    // which evaluates to null, rather than becoming a literal out of range. A literal already out of
+                    // range has its error, and takes the sign.
+                    if (fitsItsType(literal, literal.value) && !fitsItsType(literal, signed))
+                        return new Negate
+                        {
+                            operand = literal,
+                        }
+                        .WithLocator(context.Locator())
+                        .WithResultType(literal.resultTypeSpecifier);
+                    literal.value = signed;
                     return literal;
                 }
                 else if (sign == "-")
@@ -428,6 +439,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         return number;
                     }
                 }
+
+                static bool fitsItsType(Literal literal, string value) =>
+                    literal.valueType == SystemTypes.IntegerType.name
+                        ? int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
+                        : literal.valueType != SystemTypes.LongType.name
+                          || long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
             }
         }
 
