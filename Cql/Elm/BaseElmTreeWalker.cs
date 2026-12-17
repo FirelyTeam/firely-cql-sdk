@@ -6,9 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-
-using Hl7.Cql.Abstractions.Infrastructure;
-
 namespace Hl7.Cql.Elm;
 
 /// <summary>
@@ -46,20 +43,38 @@ internal abstract class BaseElmTreeWalker
     /// </summary>
     protected abstract bool Process(object node);
 
-    private readonly List<(object node, string? path)> _parents = new();
+    private readonly List<(object node, string? name, int index, int count)> _parents = new();
+    private readonly Dictionary<Type, PropertyInfo[]> _relevantProperties = new();
 
-    protected (object node, string? path)[] GetContextStack() => _parents.ToArray();
+    private static string? PathOf((object node, string? name, int index, int count) frame) =>
+        frame.count > 0 ? $"{frame.name}[{frame.index + 1} of {frame.count}]" : frame.name;
+
+    protected (object node, string? path)[] GetContextStack() =>
+        _parents.Select(f => (f.node, PathOf(f))).ToArray();
 
     public string ContextStackString => string.Join(
         "\n->",
         _parents
-            .Select(t => t switch
+            .Select(f => (f.node, path: PathOf(f)) switch
             {
                 ({} o, null) => $"{o}",
                 ({} o, {} p) => $"{p}({o})",
             }));
 
-    private void Walk(object? node, string? path)
+    private PropertyInfo[] RelevantProperties(Type type)
+    {
+        if (!_relevantProperties.TryGetValue(type, out var properties))
+        {
+            properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                             .Where(p => p.CanRead && IsRelevant(p.PropertyType))
+                             .ToArray();
+            _relevantProperties.Add(type, properties);
+        }
+
+        return properties;
+    }
+
+    private void Walk(object? node, string? name, int index = 0, int count = 0)
     {
         if (node is null)
             return;
@@ -67,41 +82,30 @@ internal abstract class BaseElmTreeWalker
         if (!IsRelevant(node.GetType()))
             return;
 
-        if (_parents.Any(kv => ReferenceEquals(kv.node, node)))
-            throw new InvalidOperationException("Cycle in ELM graph detected.");
+        for (int i = 0; i < _parents.Count; i++)
+        {
+            if (ReferenceEquals(_parents[i].node, node))
+                throw new InvalidOperationException("Cycle in ELM graph detected.");
+        }
 
-        _parents.Add((node, path!));
+        _parents.Add((node, name, index, count));
         try
         {
             if (Process(node))
                 return;
 
-            var propertyValues = node.GetType()
-                                     .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                                     .Where(p => p.CanRead && IsRelevant(p.PropertyType))
-                                     .SelectWhere(property => property.GetValue(node) switch
-                                     {
-                                         { } value => (true, (name: property.Name, value)),
-                                         null      => default,
-                                     })
-                ;
-
-            foreach (var (name, value) in propertyValues)
+            foreach (var property in RelevantProperties(node.GetType()))
             {
-                switch (value)
+                switch (property.GetValue(node))
                 {
+                    case null:
                     case string:
-                    {
-                        goto default;
-                    }
+                        break;
 
                     case Array array:
                     {
                         for (int i = 0; i < array.Length; i++)
-                        {
-                            var item = array.GetValue(i);
-                            Walk(item, $"{name}[{i+1} of {array.Length}]");
-                        }
+                            Walk(array.GetValue(i), property.Name, i, array.Length);
 
                         break;
                     }
@@ -111,14 +115,13 @@ internal abstract class BaseElmTreeWalker
                         throw new NotSupportedException();
                     }
 
-                    default:
+                    case { } value:
                     {
-                        Walk(value, name);
+                        Walk(value, property.Name);
                         break;
                     }
                 }
             }
-
         }
         finally
         {
