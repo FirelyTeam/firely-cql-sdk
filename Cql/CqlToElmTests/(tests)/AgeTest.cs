@@ -319,13 +319,17 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 context Patient
 
+                define "Weeks": AgeInWeeks()
+                define "Days": AgeInDays()
                 define "Hours": AgeInHours()
                 define "Seconds": AgeInSeconds()
                 define "YearsAtDateTime": AgeInYearsAt(@2024-01-01T00:00:00.0)
                 define "HoursAt": AgeInHoursAt(@2024-01-01T00:00:00.0)
                 """);
 
-            foreach (var name in new[] { "Hours", "Seconds" })
+            // Below Month precision the birth date is a DateTime and the age is counted to Now() (09-b, Age), as the
+            // reference translator writes it: CalculateAge(ToDateTime(birthDate)).
+            foreach (var name in new[] { "Weeks", "Days", "Hours", "Seconds" })
             {
                 var age = Defined(library, name).Should().BeOfType<CalculateAge>().Subject;
                 ShouldReadTheBirthDate(ShouldConvertToDateTime(age.operand), "birthDate.value");
@@ -588,6 +592,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Patient
                 define "Age": AgeInYears()
                 define "AgeAt": AgeInYearsAt(@2024-01-01T00:00:00.0)
+                define "Weeks": AgeInWeeks()
+                define "Days": AgeInDays()
                 """);
 
             library.includes.Should().BeNullOrEmpty();
@@ -599,6 +605,9 @@ namespace Hl7.Cql.CqlToElm.Test
             var context = ContextOfPatientBornOn2000_06_01();
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(25);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAt").Should().Be(23);
+            // 25 years of 365 days and the 6 leap days from 2004 to 2024.
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Days").Should().Be(9131);
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Weeks").Should().Be(1304);
         }
 
         [TestMethod]
@@ -614,11 +623,16 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "AgeInHoursAt": AgeInHoursAt(@2000-06-02T00:00:00.0)
                 define "AgeAtBirth": AgeInDaysAt(Patient.birthDate)
                 define "BirthDate": Patient.birthDate
+                define "Weeks": AgeInWeeks()
+                define "Days": [Encounter] E return AgeInDays()
                 """);
 
             // What is evaluated is the value of the birth date element, as the reference ELM reads it.
             ShouldReadTheValueOfTheBirthDate(Defined(library, "Age").Should().BeOfType<CalculateAge>().Subject.operand);
             ShouldReadTheValueOfTheBirthDate(Defined(library, "BirthDate"));
+            ShouldReadTheValueOfTheBirthDate(ShouldConvertToDateTime(Defined(library, "Weeks").Should().BeOfType<CalculateAge>().Subject.operand));
+            var days = Defined(library, "Days").Should().BeOfType<Query>().Subject;
+            ShouldReadTheValueOfTheBirthDate(ShouldConvertToDateTime(days.@return.expression.Should().BeOfType<CalculateAge>().Subject.operand));
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
             var context = ContextOfPatientBornOn2000_06_01();
@@ -627,57 +641,6 @@ namespace Hl7.Cql.CqlToElm.Test
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeInHoursAt").Should().Be(24);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "AgeAtBirth").Should().Be(0);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "BirthDate").Should().Be(new CqlDate(2000, 6, 1));
-        }
-
-        [TestMethod]
-        public void AgeInWeeks_And_AgeInDays_Read_The_BirthDate_As_A_DateTime()
-        {
-            // Below Month precision the birth date is a DateTime and the age is counted to Now() (09-b, Age), as the
-            // reference translator writes it: CalculateAge(ToDateTime(birthDate)).
-            var toolkit = CreateCqlToolkit();
-            var library = toolkit.MakeLibrary("""
-                library AgeInDays version '1.0.0'
-                using FHIR version '4.0.1'
-                context Patient
-                define "Weeks": AgeInWeeks()
-                define "Days": AgeInDays()
-                """);
-
-            foreach (var name in new[] { "Weeks", "Days" })
-            {
-                var age = Defined(library, name).Should().BeOfType<CalculateAge>().Subject;
-                age.Should().HaveType(SystemTypes.IntegerType);
-                ShouldReadTheBirthDate(ShouldConvertToDateTime(age.operand), "birthDate.value");
-            }
-
-            using var invoker = toolkit.CreateLibrarySetInvoker();
-            var context = ContextOfPatientBornOn2000_06_01();
-            // 25 years of 365 days and the 6 leap days from 2004 to 2024.
-            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Days").Should().Be(9131);
-            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Weeks").Should().Be(1304);
-        }
-
-        [TestMethod]
-        public void AgeInWeeks_And_AgeInDays_On_QICore_Convert_The_Value_Of_The_BirthDate()
-        {
-            var toolkit = CreateCqlToolkit(Models: [.. QICoreModels]);
-            var library = toolkit.MakeLibrary("""
-                library AgeInWeeksOnQICore version '1.0.0'
-                using QICore version '6.0.0'
-                context Patient
-                define "Weeks": AgeInWeeks()
-                define "Days": AgeInDays()
-                define "Encounters": [Encounter] E return AgeInWeeks()
-                """);
-
-            foreach (var name in new[] { "Weeks", "Days" })
-                ShouldReadTheValueOfTheBirthDate(ShouldConvertToDateTime(Defined(library, name).Should().BeOfType<CalculateAge>().Subject.operand));
-            var query = Defined(library, "Encounters").Should().BeOfType<Query>().Subject;
-            ShouldReadTheValueOfTheBirthDate(ShouldConvertToDateTime(query.@return.expression.Should().BeOfType<CalculateAge>().Subject.operand));
-
-            using var invoker = toolkit.CreateLibrarySetInvoker();
-            var context = ContextOfPatientBornOn2000_06_01();
-            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Days").Should().Be(9131);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Weeks").Should().Be(1304);
         }
 

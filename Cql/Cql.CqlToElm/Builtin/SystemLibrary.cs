@@ -154,6 +154,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef CalculateAgeInWeeks = unary<Elm.CalculateAge>(T, IntegerType, "CalculateAgeInWeeks").For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef CalculateAgeInDays = unary<Elm.CalculateAge>(T, IntegerType, "CalculateAgeInDays").For(T, DateType, DateTimeType);
         // The DateTime overloads of CalculateAgeInWeeks and CalculateAgeInDays on their own, for AgeInWeeks() and AgeInDays().
+        // They are internal so that the constructor does not add them to the library's symbols next to the overloads above.
         internal static readonly SystemFunction<Elm.CalculateAge> CalculateAgeInWeeksOfDateTime = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInWeeks");
         internal static readonly SystemFunction<Elm.CalculateAge> CalculateAgeInDaysOfDateTime = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInDays");
         public static SystemFunction<Elm.CalculateAge> CalculateAgeInHours = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInHours");
@@ -410,8 +411,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
             builder.Invoke(SystemLibrary.CalculateAgeInYears, args);
         public static Expression AgeInMonths(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInMonths, args);
-        // Below Month precision the birth date is a DateTime and the age is counted to Now(), so a Date birth date is
-        // converted, as AgeInHours() converts it.
+        // Below Month precision the birth date is a DateTime and the age is counted to Now().
         public static Expression AgeInWeeks(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInWeeksOfDateTime, args);
         public static Expression AgeInDays(InvocationBuilder builder, Expression[] args) =>
