@@ -237,10 +237,13 @@ namespace Hl7.Cql.CqlToElm
             Expression ChangeIntervalType(Expression expression, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval)
             {
                 // An interval selector converts each of its boundaries in place, as the reference translator does, so
-                // that each boundary is still evaluated once. Its closedness carries over unchanged.
+                // that each boundary is still evaluated once. Its closedness carries over unchanged, and so do its
+                // annotations, which hold the errors reported on it.
                 if (expression is Elm.Interval selector)
                     return new Elm.Interval
                     {
+                        annotation = selector.annotation,
+                        localId = selector.localId,
                         low = convertBoundary(selector.low),
                         lowClosed = selector.lowClosed,
                         lowClosedExpression = selector.lowClosedExpression,

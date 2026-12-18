@@ -104,9 +104,9 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [DataTestMethod]
-        [DataRow("Interval[@2020-01-01, @2020-01-02]", typeof(ToDateTime), DisplayName = "Q11D07: Interval<Date> to Interval<DateTime>")]
-        [DataRow("Interval[1, 2]", typeof(ToQuantity), DisplayName = "Q11D08: Interval<Integer> to Interval<Quantity>")]
-        public void Interval_Selector_Converted_To_A_Choice_Converts_Each_Boundary(string interval, Type conversion)
+        [DataRow("Interval[@2020-01-01, @2020-01-02]", typeof(ToDateTime), "2020-01-01", "2020-01-02", DisplayName = "Q11D07: Interval<Date> to Interval<DateTime>")]
+        [DataRow("Interval[1, 2]", typeof(ToQuantity), "1 '1'", "2 '1'", DisplayName = "Q11D08: Interval<Integer> to Interval<Quantity>")]
+        public void Interval_Selector_Converted_To_A_Choice_Converts_Each_Boundary(string interval, Type conversion, string low, string high)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library ChoiceArgument version '1.0.0'
@@ -123,7 +123,25 @@ namespace Hl7.Cql.CqlToElm.Test
             converted.highClosedExpression.Should().BeNull();
             CountNodes(call, "Property").Should().Be(0);
 
-            RunDefinition<object>(library, "T").Should().NotBeNull();
+            // The interval of the converted boundaries, closed at both ends.
+            var result = RunDefinition<object>(library, "T");
+            var (resultLow, resultHigh, lowClosed, highClosed) = result switch
+            {
+                CqlInterval<CqlDateTime> dateTimes => (dateTimes.low?.ToString(), dateTimes.high?.ToString(), dateTimes.lowClosed, dateTimes.highClosed),
+                CqlInterval<CqlQuantity> quantities => (quantities.low?.ToString(), quantities.high?.ToString(), quantities.lowClosed, quantities.highClosed),
+                _ => throw new AssertFailedException($"Expected an interval of DateTime or Quantity, but found {result?.GetType().Name ?? "null"}."),
+            };
+            resultLow.Should().Be(low);
+            resultHigh.Should().Be(high);
+            lowClosed.Should().BeTrue();
+            highClosed.Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void Interval_Selector_Converted_Keeps_The_Errors_Reported_On_It()
+        {
+            CreateCqlToolkit().MakeLibraryFromExpression("Interval[1, 'a'] union Interval[2.0, 3.0]",
+                ["Could not resolve call to operator Interval with signature (Integer, String)*"]);
         }
 
         [TestMethod]
@@ -233,6 +251,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
             var call = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
             call.operand.Should().ContainSingle().Which.Should().BeLiteralInteger(1);
+            // The signature still names the overload called: G(Any).
+            call.signature.Should().ContainSingle().Which.Should().Be(SystemTypes.AnyType);
 
             RunDefinition<bool?>(library, "T").Should().BeFalse();
         }
