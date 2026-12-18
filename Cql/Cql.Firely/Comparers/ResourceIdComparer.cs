@@ -50,8 +50,5 @@ namespace Hl7.Cql.Fhir.Comparers
             [DisallowNull] Resource y,
             string? precision) =>
             AreOfSameType(x, y) && IdComparer.Compare(x.Id, y.Id, precision) == 0;
-
-        protected override int GetHashCodeValue([DisallowNull] Resource value) =>
-            HashCode.Combine(StringComparer.Ordinal.GetHashCode(value.TypeName), base.GetHashCodeValue(value));
     }
 }
