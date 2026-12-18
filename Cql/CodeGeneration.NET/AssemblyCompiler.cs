@@ -133,13 +133,8 @@ namespace Hl7.Cql.CodeGeneration.NET
         /// dependencies are compiled (or failed), at most four at a time.
         /// </summary>
         /// <remarks>
-        /// When more libraries are ready than there are workers, the one with the longest chain of dependents still to
-        /// compile starts first, measured in C# source length. A library that many measures include is then compiled
-        /// early, rather than after every other library that happened to become ready with it.
-        /// <para>
         /// The number of concurrent compilations is capped because each one holds its compilation, its references and
         /// the emitted assembly in memory at once.
-        /// </para>
         /// </remarks>
         private void CompileLibrariesInDependencyOrder(
             LibrarySet librarySet,
@@ -167,7 +162,7 @@ namespace Hl7.Cql.CodeGeneration.NET
             var dependentsByIdentifier = sourceOrder.ToDictionary(
                 identifier => identifier,
                 _ => new List<CqlVersionedLibraryIdentifier>());
-            var unmetDependencyCounts = new Dictionary<CqlVersionedLibraryIdentifier, int>();
+            var sourceDependenciesByIdentifier = new Dictionary<CqlVersionedLibraryIdentifier, CqlVersionedLibraryIdentifier[]>();
             foreach (var identifier in sourceOrder)
             {
                 var dependencies = librarySet.GetLibraryDependencies(identifier)
@@ -179,72 +174,57 @@ namespace Hl7.Cql.CodeGeneration.NET
                 var sourceDependencies = dependencies
                     .Where(sourceByIdentifier.ContainsKey)
                     .ToArray();
-                unmetDependencyCounts[identifier] = sourceDependencies.Length;
+                sourceDependenciesByIdentifier[identifier] = sourceDependencies;
                 foreach (var dependency in sourceDependencies)
                     dependentsByIdentifier[dependency].Add(identifier);
             }
 
-            var priorities = ComputeLongestDependentChains(sourceOrder, sourceByIdentifier, dependentsByIdentifier, unmetDependencyCounts);
-
-            // Highest priority first; ties keep the source order, so the schedule is the same on every run.
-            var ready = new PriorityQueue<CqlVersionedLibraryIdentifier, (long priority, int index)>();
-            for (var index = 0; index < sourceOrder.Length; index++)
+            // Dependencies before dependents (Kahn's algorithm), so each library's task can wait on the tasks of its
+            // dependencies. Libraries on a dependency cycle are left out, and never start.
+            var remaining = sourceOrder.ToDictionary(identifier => identifier, identifier => sourceDependenciesByIdentifier[identifier].Length);
+            var order = sourceOrder.Where(identifier => remaining[identifier] == 0).ToList();
+            for (var i = 0; i < order.Count; i++)
             {
-                if (unmetDependencyCounts[sourceOrder[index]] == 0)
-                    ready.Enqueue(sourceOrder[index], (-priorities[sourceOrder[index]], index));
-            }
-            var indexByIdentifier = sourceOrder
-                .Select((identifier, index) => (identifier, index))
-                .ToDictionary(t => t.identifier, t => t.index);
-
-            var gate = new object();
-            var completed = new HashSet<CqlVersionedLibraryIdentifier>();
-            var running = 0;
-            var stopped = false;
-            var workerCount = Math.Min(4, Environment.ProcessorCount);
-
-            Parallel.For(0, workerCount, new ParallelOptions { MaxDegreeOfParallelism = workerCount }, _ =>
-            {
-                while (true)
+                foreach (var dependent in dependentsByIdentifier[order[i]])
                 {
-                    CqlVersionedLibraryIdentifier identifier;
-                    lock (gate)
-                    {
-                        // Wait only while another worker is compiling: its completion is the only thing that can make
-                        // a library ready. That also keeps a worker from waiting on itself if workers run in sequence.
-                        while (ready.Count == 0 && running > 0 && !stopped)
-                            Monitor.Wait(gate);
+                    if (--remaining[dependent] == 0)
+                        order.Add(dependent);
+                }
+            }
 
-                        if (stopped || ready.Count == 0)
+            using var slots = new SemaphoreSlim(Math.Min(4, Environment.ProcessorCount));
+            using var stop = new CancellationTokenSource();
+            var tasks = new Dictionary<CqlVersionedLibraryIdentifier, Task>();
+            foreach (var identifier in order)
+            {
+                var dependencyTasks = sourceDependenciesByIdentifier[identifier].Select(dependency => tasks[dependency]).ToArray();
+                tasks[identifier] = Task.Run(async () =>
+                {
+                    await Task.WhenAll(dependencyTasks).ConfigureAwait(false);
+                    await slots.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        if (stop.IsCancellationRequested)
                             return;
 
-                        identifier = ready.Dequeue();
-                        running++;
+                        CompileLibrary(identifier);
+                        if (continuation != BatchProcessExceptionContinuation.Continue
+                            && concurrentFailures.ContainsKey(identifier))
+                        {
+                            stop.Cancel();
+                        }
                     }
-
-                    CompileLibrary(identifier);
-
-                    lock (gate)
+                    finally
                     {
-                        running--;
-                        completed.Add(identifier);
-                        if (concurrentFailures.ContainsKey(identifier)
-                            && continuation != BatchProcessExceptionContinuation.Continue)
-                        {
-                            stopped = true;
-                        }
-                        else
-                        {
-                            foreach (var dependent in dependentsByIdentifier[identifier])
-                            {
-                                if (--unmetDependencyCounts[dependent] == 0)
-                                    ready.Enqueue(dependent, (-priorities[dependent], indexByIdentifier[dependent]));
-                            }
-                        }
-                        Monitor.PulseAll(gate);
+                        slots.Release();
                     }
-                }
-            });
+                });
+            }
+            Task.WaitAll(tasks.Values);
+
+            var stopped = stop.IsCancellationRequested;
+            bool isCompleted(CqlVersionedLibraryIdentifier identifier) =>
+                concurrentResults.ContainsKey(identifier) || concurrentFailures.ContainsKey(identifier);
 
             if (stopped)
             {
@@ -258,15 +238,15 @@ namespace Hl7.Cql.CodeGeneration.NET
 
                 foreach (var identifier in sourceOrder)
                 {
-                    if (!completed.Contains(identifier))
+                    if (!isCompleted(identifier))
                         concurrentFailures.TryAdd(identifier, firstFailure!);
                 }
                 return;
             }
 
-            if (completed.Count < sourceOrder.Length)
+            if (!sourceOrder.All(isCompleted))
                 throw new InvalidOperationException(
-                    $"Circular dependency detected involving one of: {string.Join(", ", sourceOrder.Where(id => !completed.Contains(id)))}.");
+                    $"Circular dependency detected involving one of: {string.Join(", ", sourceOrder.Where(id => !isCompleted(id)))}.");
 
             void CompileLibrary(CqlVersionedLibraryIdentifier identifier)
             {
@@ -302,42 +282,6 @@ namespace Hl7.Cql.CodeGeneration.NET
                     concurrentFailures[identifier] = ExceptionDispatchInfo.Capture(ex);
                 }
             }
-        }
-
-        /// <summary>
-        /// For each library, the C# source length of the longest chain from that library through the libraries that
-        /// depend on it, the library itself included. Libraries on a dependency cycle get 0; they never become ready.
-        /// </summary>
-        internal static Dictionary<CqlVersionedLibraryIdentifier, long> ComputeLongestDependentChains(
-            CqlVersionedLibraryIdentifier[] sourceOrder,
-            Dictionary<CqlVersionedLibraryIdentifier, (ElmLibrary library, string csharp)> sourceByIdentifier,
-            Dictionary<CqlVersionedLibraryIdentifier, List<CqlVersionedLibraryIdentifier>> dependentsByIdentifier,
-            Dictionary<CqlVersionedLibraryIdentifier, int> unmetDependencyCounts)
-        {
-            // Dependencies before dependents (Kahn's algorithm), then walked backwards so each library's dependents
-            // already have their chain length.
-            var remaining = new Dictionary<CqlVersionedLibraryIdentifier, int>(unmetDependencyCounts);
-            var order = new List<CqlVersionedLibraryIdentifier>(sourceOrder.Length);
-            order.AddRange(sourceOrder.Where(identifier => remaining[identifier] == 0));
-            for (var i = 0; i < order.Count; i++)
-            {
-                foreach (var dependent in dependentsByIdentifier[order[i]])
-                {
-                    if (--remaining[dependent] == 0)
-                        order.Add(dependent);
-                }
-            }
-
-            var chains = sourceOrder.ToDictionary(identifier => identifier, _ => 0L);
-            for (var i = order.Count - 1; i >= 0; i--)
-            {
-                var identifier = order[i];
-                var longestDependentChain = 0L;
-                foreach (var dependent in dependentsByIdentifier[identifier])
-                    longestDependentChain = Math.Max(longestDependentChain, chains[dependent]);
-                chains[identifier] = sourceByIdentifier[identifier].csharp.Length + longestDependentChain;
-            }
-            return chains;
         }
 
         private static AssemblyBinaryWithSourceCode GetResultOrThrow(

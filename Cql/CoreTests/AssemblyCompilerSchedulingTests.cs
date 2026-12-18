@@ -19,8 +19,8 @@ using Hl7.Cql.Runtime;
 namespace CoreTests;
 
 /// <summary>
-/// <see cref="AssemblyCompiler"/> compiles each library once its dependencies are compiled, longest chain of dependents
-/// first, and passes a dependency's failure on to every library that includes it.
+/// <see cref="AssemblyCompiler"/> compiles each library once its dependencies are compiled, and passes a dependency's
+/// failure on to every library that includes it.
 /// </summary>
 [TestClass]
 public class AssemblyCompilerSchedulingTests
@@ -79,38 +79,6 @@ public class AssemblyCompilerSchedulingTests
         var compile = () => Compile(sources, BatchProcessExceptionContinuation.Throw, failures: null);
 
         compile.Should().Throw<Exception>().Which.Message.Should().Contain("CS").And.NotContain("has not been compiled");
-    }
-
-    [TestMethod]
-    public void LongestDependentChains_AddTheSourceLengthsAlongTheLongestChainOfDependents()
-    {
-        // Bottom <- Middle <- Top, and Alone on its own.
-        var sources = new[]
-        {
-            Source("Bottom", new string('x', 10)),
-            Source("Middle", new string('x', 100), "Bottom"),
-            Source("Top", new string('x', 5), "Middle"),
-            Source("Alone", new string('x', 50)),
-        };
-        var sourceByIdentifier = sources.ToDictionary(s => s.library.VersionedLibraryIdentifier, s => s);
-        var sourceOrder = sourceByIdentifier.Keys.ToArray();
-        var dependents = sourceOrder.ToDictionary(id => id, _ => new List<CqlVersionedLibraryIdentifier>());
-        var unmet = sourceOrder.ToDictionary(id => id, _ => 0);
-        foreach (var (library, _) in sources)
-        {
-            foreach (var include in library.includes ?? [])
-            {
-                dependents[Identifier(include.path)].Add(library.VersionedLibraryIdentifier);
-                unmet[library.VersionedLibraryIdentifier]++;
-            }
-        }
-
-        var chains = AssemblyCompiler.ComputeLongestDependentChains(sourceOrder, sourceByIdentifier, dependents, unmet);
-
-        chains[Identifier("Top")].Should().Be(5);
-        chains[Identifier("Middle")].Should().Be(105);
-        chains[Identifier("Bottom")].Should().Be(115);
-        chains[Identifier("Alone")].Should().Be(50);
     }
 
     private static List<(Library library, AssemblyBinaryWithSourceCode assemblyBinaryWithSourceCode)> Compile(
