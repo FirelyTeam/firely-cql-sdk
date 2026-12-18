@@ -503,6 +503,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (!LibraryBuilder.CurrentScope.TryResolveFunction(funcName, out symbolDef))
                     return unresolved();
 
+                // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
+                // invoked as functions, and translate as those do, unless the call resolves to a function of the
+                // library's own or is ambiguous over one.
+                if (functionSetOperator(funcName) is { } setOperator && paramList.Length == 2
+                    && !resolvesToLibraryFunction(symbolDef, paramList))
+                    return setOperation(setOperator, paramList[0], paramList[1], locator);
             }
             else if (libraryName is not null)
             {
@@ -609,6 +615,25 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "exclude"   => SystemLibrary.Except,
                 _           => null
             };
+
+            static OverloadedFunctionDef? functionSetOperator(string function) => function switch
+            {
+                "Union"     => SystemLibrary.Union,
+                "Intersect" => SystemLibrary.Intersect,
+                "Except"    => SystemLibrary.Except,
+                _           => null
+            };
+
+            // Whether a call of the functions of this name resolves to one that is not a System operator, or is
+            // ambiguous while a library defines a function of this name.
+            bool resolvesToLibraryFunction(IFunctionElement functions, Expression[] arguments) =>
+                matchCandidate(functions, arguments) switch
+                {
+                    { IsAmbiguous: true } => functions is not OverloadedFunctionDef overloads
+                                             || overloads.Functions.Any(function => function is not SystemFunction),
+                    { Compatible: true } result => result.Function is not SystemFunction,
+                    _ => false,
+                };
         }
 
         // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the

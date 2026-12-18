@@ -244,14 +244,5 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("{1, 2}.union({2}, {3})", "Could not resolve call to operator union with signature (List<Integer>, List<Integer>, List<Integer>).")]
         public void Other_Methods_Do_Not_Resolve(string expression, string error) =>
             Statement(Translate($"define Method: {expression}", error), "Method").Should().BeOfType<FunctionRef>();
-
-        // The function-call forms are unchanged: they resolve by plain overload resolution, which takes lists of one
-        // element type, as the reference translator does; only the infix operators and the methods cast to a choice.
-        [TestMethod]
-        [DataRow("Union")]
-        [DataRow("Intersect")]
-        [DataRow("Except")]
-        public void Function_Call_Over_Different_Element_Types_Does_Not_Resolve(string function) =>
-            Translate($$"""define Function: {{function}}({1, 2}, {'a'})""", $"Could not resolve call to operator {function} with signature (List<Integer>, List<String>).");
     }
 }
