@@ -569,19 +569,18 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [DataTestMethod]
-        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "within 3 days of", true, DisplayName = "W30: inside the widened interval")]
-        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-09T00:00:00.000Z]", "within 3 days of", true, DisplayName = "W30: equal to the widened interval")]
-        [DataRow("Interval[@2020-01-01T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "within 3 days of", false, DisplayName = "W30: starting before the widened interval")]
-        [DataRow("Interval[@2020-01-03T00:00:00.000Z, @2020-01-07T00:00:00.000Z]", "properly within 3 days of start", true, DisplayName = "W51: inside the open widened interval")]
-        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "properly within 3 days of start", false, DisplayName = "W51: on its excluded boundary")]
-        public void An_Interval_Within_An_Interval_Is_Included_In_It(string interval, string phrase, bool expected)
+        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "within 3 days of", true, typeof(End), true, DisplayName = "W30: inside the widened interval")]
+        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-09T00:00:00.000Z]", "within 3 days of", true, typeof(End), true, DisplayName = "W30: equal to the widened interval")]
+        [DataRow("Interval[@2020-01-01T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "within 3 days of", true, typeof(End), false, DisplayName = "W30: starting before the widened interval")]
+        [DataRow("Interval[@2020-01-03T00:00:00.000Z, @2020-01-07T00:00:00.000Z]", "properly within 3 days of start", false, typeof(Start), true, DisplayName = "W51: inside the open widened interval")]
+        [DataRow("Interval[@2020-01-02T00:00:00.000Z, @2020-01-04T00:00:00.000Z]", "properly within 3 days of start", false, typeof(Start), false, DisplayName = "W51: on its excluded boundary")]
+        public void An_Interval_Within_An_Interval_Is_Included_In_It(string interval, string phrase, bool closed, Type highPoint, bool expected)
         {
             // 'properly' opens the widened interval, as it does for a point; it does not make the inclusion proper.
-            var properly = phrase.StartsWith("properly");
             var library = CreateCqlToolkit().MakeLibraryFromExpression($"{interval} {phrase} {FifthToSixth}");
             var includedIn = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<IncludedIn>();
             includedIn.operand[0].Should().BeOfType<Elm.Interval>();
-            ShouldBeWidened(includedIn.operand[1], closed: !properly, typeof(Start), properly ? typeof(Start) : typeof(End));
+            ShouldBeWidened(includedIn.operand[1], closed, typeof(Start), highPoint);
             Run<bool?>(includedIn, library).Should().Be(expected);
         }
 
@@ -609,6 +608,16 @@ namespace Hl7.Cql.CqlToElm.Test
             var @in = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<In>();
             @in.operand[0].Should().BeOfType<Start>();
             Run<bool?>(@in, library).Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void A_List_Within_A_Point_Is_Not_Taken_As_An_Interval()
+        {
+            // W62: a list on the left is demoted to its single element, a point, so membership stays In.
+            var library = CreateCqlToolkit().MakeLibraryFromExpression("{ @2020-01-04T00:00:00.000Z } within 3 days of @2020-01-05T00:00:00.000Z");
+            var and = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<And>();
+            and.operand[0].Should().BeOfType<In>().Which.operand[0].Should().BeOfType<SingletonFrom>();
+            Run<bool?>(and, library).Should().BeTrue();
         }
 
         #endregion
