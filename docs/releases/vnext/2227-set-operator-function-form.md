@@ -9,4 +9,5 @@
   instead of casting it to `Integer` (giving null), and `Intersect({1} union {'a'}, {2})` is a list of `Integer`
   instead of the choice. The reference translator treats the function form differently from the infix form here. A
   function of the library's own that the call resolves to is still called instead.
-  ([#2191](https://github.com/FirelyTeam/firely-cql-sdk/issues/2191))
+  ([#2227](https://github.com/FirelyTeam/firely-cql-sdk/pull/2227),
+  [#2191](https://github.com/FirelyTeam/firely-cql-sdk/issues/2191))
