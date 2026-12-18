@@ -66,7 +66,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define private Properly_Within_Start: Interval[@2023, @2030] properly within 1 year of start Interval[@2022, @2030]
                 """);
-            var @in = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<In>();
+            // An interval on the left without 'starts' or 'ends' is included in the widened interval.
+            library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<IncludedIn>();
         }
 
         [TestMethod]
@@ -121,13 +122,15 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var occurs = library.statements.Single(s => s.name == "Occurs").expression;
             var plain = library.statements.Single(s => s.name == "Plain").expression;
+            // An interval on the left without 'starts' or 'ends' is included in the widened interval.
+            var membership = left.StartsWith("Interval") ? typeof(IncludedIn) : typeof(In);
 
             // The spec defines a closed 'within' of a point B as "... in [B - Q, B + Q] and B is not null".
             if (guardedAgainstNullPoint)
             {
                 var and = occurs.Should().BeOfType<And>().Subject;
                 and.operand.Should().HaveCount(2);
-                and.operand[0].Should().BeOfType<In>();
+                and.operand[0].Should().BeOfType(membership);
                 var not = and.operand[1].Should().BeOfType<Not>().Subject;
                 var isNull = not.operand.Should().BeOfType<IsNull>().Subject;
                 // IsNull takes Any, so the point may arrive cast to it.
@@ -136,7 +139,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 point.Should().HaveType(SystemTypes.DateType);
             }
             else
-                occurs.Should().BeOfType<In>();
+                occurs.Should().BeOfType(membership);
 
             var occursJson = WithoutIdsAndLocators(occurs);
             var plainJson = WithoutIdsAndLocators(plain);
