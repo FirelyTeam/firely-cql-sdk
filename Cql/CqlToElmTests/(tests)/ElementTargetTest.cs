@@ -141,8 +141,9 @@ namespace Hl7.Cql.CqlToElm.Test
         public void An_Element_Of_A_Choice_That_Is_One_Primitive_In_One_Alternative_And_A_List_In_Another_Is_Not_Read_As_A_Value()
         {
             // Task.instantiatesCanonical is one System.String, CarePlan.instantiatesCanonical a list of them, both with
-            // the target %value.value. A value property on top would read the value of a list, so the value is not read
-            // (the per-alternative read belongs to #407).
+            // the target %value.value. A value property on top would read the value of a list, so the value is not read.
+            // This pins what is written, not what is right: the property holds FHIR canonicals typed as System strings.
+            // Reading such a choice per alternative belongs to the target interpretation of #407.
             var library = QICoreLibrary(CreateQICoreToolkit(), """
                 define function "Canonicals"(x Choice<Task, CarePlan>):
                   x.instantiatesCanonical
@@ -150,7 +151,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var canonicals = library.ShouldDefine<FunctionDef>("Canonicals").expression.Should().BeOfType<Property>().Subject;
             canonicals.path.Should().Be("instantiatesCanonical");
-            canonicals.resultTypeSpecifier.Should().BeOfType<ChoiceTypeSpecifier>();
+            canonicals.resultTypeSpecifier.Should().BeOfType<ChoiceTypeSpecifier>().Which.choice.Should()
+                .BeEquivalentTo(new TypeSpecifier[] { SystemTypes.StringType, SystemTypes.StringType.ToListType() });
             canonicals.source.Should().BeOfType<OperandRef>();
         }
 
@@ -209,6 +211,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "Given": Patient.name.given
                 define "Canonicals": First([CarePlan]).instantiatesCanonical
                 define "BirthDate": Patient.birthDate
+                define function "Canonicals Of"(x Choice<CarePlan, ServiceRequest>): x.instantiatesCanonical
+                define "Canonicals Of A Choice": "Canonicals Of"(First([CarePlan]))
                 """);
 
             var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
@@ -254,6 +258,8 @@ namespace Hl7.Cql.CqlToElm.Test
             invoker.InvokeLibraryDefinition(context, id, "Canonicals").Should().BeAssignableTo<IEnumerable<string>>()
                 .Which.Should().Equal("http://example.org/plan");
             invoker.InvokeLibraryDefinition(context, id, "BirthDate").Should().Be(new CqlDate(2000, 6, 1));
+            invoker.InvokeLibraryDefinition(context, id, "Canonicals Of A Choice").Should().BeAssignableTo<IEnumerable<string>>()
+                .Which.Should().Equal("http://example.org/plan");
         }
     }
 }
