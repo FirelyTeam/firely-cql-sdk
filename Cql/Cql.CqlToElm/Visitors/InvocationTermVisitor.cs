@@ -266,19 +266,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             // Where every alternative that has the member holds it in the value of a primitive, the member is read as
             // that value, as on any one of them.
-            var target = errors.Length == 0
-                         && members.Select(probed => targetOf(probed.alternative, memberName)).Distinct().ToArray() is [var shared]
-                ? shared
-                : null;
-            return readElement(prop, target, memberType);
+            var targets = members.Select(probed => classElementOf(probed.alternative, memberName)?.target).Distinct().ToArray();
+            return readElement(prop, errors.Length == 0 && targets.Length == 1 ? targets[0] : null, memberType);
         }
 
-        // The target the model gives the member of a class type, if any.
-        private string? targetOf(Elm.TypeSpecifier type, string memberName) =>
+        // The element the model declares for the member of a class type, if any.
+        private ClassInfoElement? classElementOf(Elm.TypeSpecifier type, string memberName) =>
             type is Elm.NamedTypeSpecifier nts
             && ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
             && ModelProvider.TryGetElement(ci, memberName, out var element)
-                ? element!.target
+                ? element
                 : null;
 
         // Navigates into a type on a stand-in reference, so that the "member not found" errors of the
@@ -308,8 +305,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// </summary>
         private bool declaresMember(Elm.TypeSpecifier type, string memberName) => type switch
         {
-            Elm.NamedTypeSpecifier nts => ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
-                                          && ModelProvider.TryGetElement(ci, memberName, out _),
+            Elm.NamedTypeSpecifier => classElementOf(type, memberName) is not null,
             Elm.TupleTypeSpecifier tts => tts.element.Any(e => e.name == memberName),
             _ => false,
         };
@@ -433,13 +429,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// primitive of the model mapped onto, is not typed, as in the reference ELM. Every other <c>target</c> is not
         /// interpreted (#407).
         /// </summary>
-        private static Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
+        private Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
             if (target != PrimitiveValueTarget)
                 return element.WithResultType(elementType);
 
             if (elementType is not Elm.ListTypeSpecifier list)
-                return valueOf(element).WithResultType(elementType);
+                return makeProp(element, "value").WithResultType(elementType);
 
             const string alias = "$this";
             return new Query
@@ -447,12 +443,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 source = [new AliasedQuerySource { expression = element, alias = alias }],
                 @return = new ReturnClause
                 {
-                    expression = valueOf(new AliasRef { name = alias }).WithResultType(list.elementType),
+                    expression = makeProp(new AliasRef { name = alias }, "value").WithResultType(list.elementType),
                     distinct = false,
                 },
             }.WithResultType(list);
-
-            static Property valueOf(Expression primitive) => new() { source = primitive, path = "value" };
         }
 
         // : referentialIdentifier             #memberInvocation
@@ -694,20 +688,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return ElmFactory.Null(SystemTypes.DateType)
                     .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(source.resultTypeSpecifier));
 
-            // The path is resolved one element at a time for its type; the errors of each step are those of the path.
-            var members = element.Split('.');
+            // An element of the class itself is read as any element is, its target included: QICore's birthDate is the
+            // value of a FHIR.date, as in the reference ELM.
+            if (!element.Contains('.'))
+                return navigateIntoType(source, element);
+
+            // A longer path is resolved one element at a time for its type; the errors of each step are those of the path.
             var birthDate = makeProp(source, element);
             Expression step = source;
-            foreach (var member in members)
+            foreach (var member in element.Split('.'))
             {
                 step = navigateIntoType(step, member);
                 foreach (var error in navigationErrors(step))
                     birthDate.AddError(error);
             }
-
-            // An element of the class itself is read as any element is, its target included: QICore's birthDate is the
-            // value of a FHIR.date, as in the reference ELM.
-            return members.Length == 1 ? step : birthDate.WithResultType(step.resultTypeSpecifier);
+            return birthDate.WithResultType(step.resultTypeSpecifier);
         }
 
         // paramList : expression(',' expression)*

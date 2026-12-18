@@ -257,7 +257,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // The birth date of QICore and US Core as the reference translator writes it: their birthDate is a System.Date
         // with the target %value.value, so it is the value property of the FHIR.date element, which is not typed.
-        private static void ShouldReadTheValueOfTheBirthDate(Expression birthDate, Action<Expression>? patient = null)
+        // Returns what the birth date is read from; by default it must be the Patient definition.
+        private static Expression ShouldReadTheValueOfTheBirthDate(Expression birthDate, bool ofThePatientDefinition = true)
         {
             var value = birthDate.Should().BeOfType<Property>().Subject;
             value.path.Should().Be("value");
@@ -266,7 +267,9 @@ namespace Hl7.Cql.CqlToElm.Test
             element.path.Should().Be("birthDate");
             element.resultTypeSpecifier.Should().BeNull();
             element.resultTypeName.Should().BeNull();
-            (patient ?? ShouldBeThePatient)(element.source);
+            if (ofThePatientDefinition)
+                ShouldBeThePatient(element.source);
+            return element.source;
         }
 
         // The birth date converted to a DateTime with the System operator, not with a model conversion.
@@ -422,11 +425,11 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, QICoreModels);
 
             var alias = Defined(library, "Alias").Should().BeOfType<Query>().Subject;
-            ShouldReadTheValueOfTheBirthDate(alias.@return.expression.Should().BeOfType<CalculateAge>().Subject.operand,
-                patient => patient.Should().BeOfType<AliasRef>().Which.name.Should().Be("Patient"));
+            ShouldReadTheValueOfTheBirthDate(alias.@return.expression.Should().BeOfType<CalculateAge>().Subject.operand, false)
+                .Should().BeOfType<AliasRef>().Which.name.Should().Be("Patient");
             var operand = library.ShouldDefine<FunctionDef>("Operand").expression.Should().BeOfType<CalculateAgeAt>().Subject;
-            ShouldReadTheValueOfTheBirthDate(operand.operand[0],
-                patient => patient.Should().BeOfType<OperandRef>().Which.name.Should().Be("Patient"));
+            ShouldReadTheValueOfTheBirthDate(operand.operand[0], false)
+                .Should().BeOfType<OperandRef>().Which.name.Should().Be("Patient");
             ShouldReadTheValueOfTheBirthDate(Defined(library, "Later Context").Should().BeOfType<CalculateAge>().Subject.operand);
         }
 
