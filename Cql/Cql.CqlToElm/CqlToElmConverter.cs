@@ -62,6 +62,9 @@ namespace Hl7.Cql.CqlToElm
         /// <exception cref="ArgumentException">if <paramref name="cql"/> is empty.</exception>
         public Library ConvertLibrary(string cql)
         {
+            if (cql.Length == 0)
+                throw new ArgumentException(@"The provided text reader is empty and cannot be read.", nameof(cql));
+
             using var scope = Services.CreateScope();
             var libraryVisitorScoped = scope.GetLibraryVisitorScoped();
             var libraryBuilder = GetBuilder(libraryVisitorScoped, cql);
@@ -71,26 +74,38 @@ namespace Hl7.Cql.CqlToElm
             return lib;
         }
 
-        internal LibraryBuilder GetBuilder(LibraryVisitor libraryVisitor, string cql)
+        /// <summary>
+        /// Builds the library in <paramref name="cql"/>. A library with syntax errors is built from its errors alone (see
+        /// <see cref="LibraryVisitor.CreateSyntaxErrorBuilder"/>).
+        /// </summary>
+        /// <param name="libraryVisitor">The visitor that builds the library.</param>
+        /// <param name="cql">The CQL of the library, which may be empty.</param>
+        /// <param name="identifier">The identifier of the library when it has no <c>library</c> declaration, or one with a
+        /// syntax error.</param>
+        internal LibraryBuilder GetBuilder(LibraryVisitor libraryVisitor, string cql, VersionedIdentifier? identifier = null)
         {
             using var cqlLibrary = new StringReader(cql);
-            return GetBuilder(libraryVisitor, cqlLibrary);
+            return GetBuilder(libraryVisitor, cqlLibrary, identifier);
         }
 
-        internal LibraryBuilder GetBuilder(LibraryVisitor libraryVisitor, TextReader cqlReader)
+        internal LibraryBuilder GetBuilder(LibraryVisitor libraryVisitor, TextReader cqlReader, VersionedIdentifier? identifier = null)
         {
-            var libraryContext = ParseLibrary(cqlReader);
-            var libraryBuilder = libraryVisitor.Visit(libraryContext);
+            var libraryContext = ParseLibrary(cqlReader, Services.GetRequiredService<MessageProvider>(), out var syntaxErrors);
+            if (syntaxErrors.Count > 0)
+                return libraryVisitor.CreateSyntaxErrorBuilder(libraryContext, syntaxErrors, identifier);
+
+            var libraryBuilder = libraryVisitor.VisitLibrary(libraryContext, identifier);
             return libraryBuilder;
         }
 
 
-        internal static cqlParser.LibraryContext ParseLibrary(TextReader cqlLibrary)
+        /// <summary>
+        /// Parses <paramref name="cqlLibrary"/>, returning the syntax errors the lexer and the parser report in
+        /// <paramref name="syntaxErrors"/>, each located at the input it reports.
+        /// </summary>
+        internal static cqlParser.LibraryContext ParseLibrary(TextReader cqlLibrary, MessageProvider messaging, out IReadOnlyList<CqlToElmError> syntaxErrors)
         {
-            if (cqlLibrary.Peek() < 0)
-                throw new ArgumentException(@"The provided text reader is empty and cannot be read.", nameof(cqlLibrary));
-
-            var errorListener = new ThrowingErrorListener();
+            var errorListener = new CollectingErrorListener(messaging);
 
             var antlStream = new AntlrInputStream(cqlLibrary);
             var lexer = new cqlLexer(antlStream);
@@ -101,20 +116,37 @@ namespace Hl7.Cql.CqlToElm
             parser.RemoveErrorListeners();
             parser.AddErrorListener(errorListener);
 
-            return parser.library();
+            var library = parser.library();
+            syntaxErrors = errorListener.Errors;
+            return library;
         }
 
 
-        private class ThrowingErrorListener : IAntlrErrorListener<int>, IAntlrErrorListener<IToken>
+        /// <summary>
+        /// Collects the syntax errors of the lexer and the parser as translation errors. The lexer reports a character it
+        /// cannot read, located at that character; the parser reports a token, located at that token.
+        /// </summary>
+        private sealed class CollectingErrorListener(MessageProvider messaging) : IAntlrErrorListener<int>, IAntlrErrorListener<IToken>
         {
-            public void SyntaxError(TextWriter output, IRecognizer recognizer, int offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e)
-            {
-                throw new InvalidOperationException($"Syntax error on line {line} position {charPositionInLine}: {msg}");
-            }
+            public List<CqlToElmError> Errors { get; } = [];
 
-            public void SyntaxError(TextWriter output, IRecognizer recognizer, IToken offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e)
+            public void SyntaxError(TextWriter output, IRecognizer recognizer, int offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e) =>
+                Add(msg, Extensions.FormatLocator(line, charPositionInLine + 1, line, charPositionInLine + 1));
+
+            public void SyntaxError(TextWriter output, IRecognizer recognizer, IToken offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e) =>
+                Add(msg, offendingSymbol?.Locator() ?? Extensions.FormatLocator(line, charPositionInLine + 1, line, charPositionInLine + 1));
+
+            private void Add(string msg, string locator)
             {
-                throw new InvalidOperationException($"Syntax error on line {line} position {charPositionInLine}: {msg}");
+                var error = new CqlToElmError
+                {
+                    message = messaging.SyntaxError(msg),
+                    errorSeverity = ErrorSeverity.error,
+                    errorSeveritySpecified = true,
+                    errorType = ErrorType.syntax,
+                };
+                error.TrySetPosition(locator);
+                Errors.Add(error);
             }
         }
     }

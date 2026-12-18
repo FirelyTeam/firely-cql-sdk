@@ -285,6 +285,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Syntax error: {0}.
+        /// </summary>
+        internal static string SyntaxError {
+            get {
+                return ResourceManager.GetString("SyntaxError", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Expression of type &apos;{0}&apos; cannot be cast as a value of type &apos;{1}&apos;..
         /// </summary>
         internal static string TypeCannotBeCast {

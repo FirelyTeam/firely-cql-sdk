@@ -7,6 +7,7 @@
  */
 
 using System.Collections.Immutable;
+using Hl7.Cql.Elm;
 using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.CqlToElm.Toolkit.Internal;
@@ -82,7 +83,9 @@ internal sealed class LibraryBuilderProvider(
         _librariesBeingParsed.Add(libVer);
         try
         {
-            libraryBuilder = CqlToElmTranslatorServices.CqlToElmConverter.GetBuilder(CqlToElmTranslatorServices.LibraryVisitor, elmTranslation.SourceCqlLibrary.Cql);
+            // The identifier the library was added under names it when its CQL has no library declaration it can read.
+            var identifier = new VersionedIdentifier { id = libVer.Identifier.ToString(), version = libVer.Version?.ToString() };
+            libraryBuilder = CqlToElmTranslatorServices.CqlToElmConverter.GetBuilder(CqlToElmTranslatorServices.LibraryVisitor, elmTranslation.SourceCqlLibrary.Cql, identifier);
         }
         finally
         {
