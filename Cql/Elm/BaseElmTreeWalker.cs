@@ -43,23 +43,23 @@ internal abstract class BaseElmTreeWalker
     /// </summary>
     protected abstract bool Process(object node);
 
-    private readonly List<(object node, string? name, int index, int count)> _parents = new();
+    /// <summary>
+    /// A node on the path from the root, with the property it was reached through and, for an array item, its position.
+    /// </summary>
+    private readonly record struct Frame(object Node, string? Name, int Index, int Count)
+    {
+        public string? Path => Count > 0 ? $"{Name}[{Index + 1} of {Count}]" : Name;
+    }
+
+    private readonly List<Frame> _parents = new();
     private readonly Dictionary<Type, PropertyInfo[]> _relevantProperties = new();
 
-    private static string? PathOf((object node, string? name, int index, int count) frame) =>
-        frame.count > 0 ? $"{frame.name}[{frame.index + 1} of {frame.count}]" : frame.name;
-
     protected (object node, string? path)[] GetContextStack() =>
-        _parents.Select(f => (f.node, PathOf(f))).ToArray();
+        _parents.Select(f => (f.Node, f.Path)).ToArray();
 
     public string ContextStackString => string.Join(
         "\n->",
-        _parents
-            .Select(f => (f.node, path: PathOf(f)) switch
-            {
-                ({} o, null) => $"{o}",
-                ({} o, {} p) => $"{p}({o})",
-            }));
+        _parents.Select(f => f.Path is { } path ? $"{path}({f.Node})" : $"{f.Node}"));
 
     private PropertyInfo[] RelevantProperties(Type type)
     {
@@ -74,6 +74,17 @@ internal abstract class BaseElmTreeWalker
         return properties;
     }
 
+    private bool IsOnPath(object node)
+    {
+        foreach (var frame in _parents)
+        {
+            if (ReferenceEquals(frame.Node, node))
+                return true;
+        }
+
+        return false;
+    }
+
     private void Walk(object? node, string? name, int index = 0, int count = 0)
     {
         if (node is null)
@@ -82,13 +93,10 @@ internal abstract class BaseElmTreeWalker
         if (!IsRelevant(node.GetType()))
             return;
 
-        for (int i = 0; i < _parents.Count; i++)
-        {
-            if (ReferenceEquals(_parents[i].node, node))
-                throw new InvalidOperationException("Cycle in ELM graph detected.");
-        }
+        if (IsOnPath(node))
+            throw new InvalidOperationException("Cycle in ELM graph detected.");
 
-        _parents.Add((node, name, index, count));
+        _parents.Add(new(node, name, index, count));
         try
         {
             if (Process(node))

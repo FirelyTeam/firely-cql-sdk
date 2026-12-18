@@ -17,7 +17,6 @@ using Hl7.Cql.Compiler;
 using Hl7.Cql.Compiler.Preprocessing;
 using Hl7.Cql.Runtime;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ElmLibrary = Hl7.Cql.Elm.Library;
 
@@ -56,16 +55,10 @@ public class ElmToAssemblyBenchmarks
     public void Setup()
     {
         _elmDirectory = FindElmDirectory();
-        _serviceProvider = ElmToolkitServices
-            .AddCqlCompilerServices(new ServiceCollection()
-                .AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance)
-                .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>)))
-            .AddSingleton<TypeToCSharpConverter>()
-            .AddSingleton<LibrarySetCSharpCodeGenerator>()
-            .AddSingleton<AssemblyCompiler>()
-            .BuildServiceProvider();
-        _assemblyCompiler = _serviceProvider.GetRequiredService<AssemblyCompiler>();
-        _cSharpGenerator = _serviceProvider.GetRequiredService<LibrarySetCSharpCodeGenerator>();
+        var services = ElmToolkitServices.Create(NullLoggerFactory.Instance, ElmToolkitConfig.Default);
+        _serviceProvider = services.ServiceProvider;
+        _assemblyCompiler = services.AssemblyCompiler;
+        _cSharpGenerator = services.LibrarySetCSharpCodeGenerator;
 
         if (TopLibrary == AllLibraries)
         {
@@ -124,25 +117,23 @@ public class ElmToAssemblyBenchmarks
     private LibrarySet ReadLibraries()
     {
         var librarySet = new LibrarySet();
-        if (TopLibrary == AllLibraries)
+        if (TopLibrary != AllLibraries)
         {
-            var libraries = librarySet.LoadLibraries(_elmDirectory.GetFiles("*.json"));
-            if (_compilableLibraries is not null)
-                return new LibrarySet("", libraries.Where(library => _compilableLibraries.Contains(library.VersionedLibraryIdentifier)).ToArray());
-        }
-        else
             librarySet.LoadLibraryAndDependencies(_elmDirectory, TopLibrary);
-        return librarySet;
+            return librarySet;
+        }
+
+        var libraries = librarySet.LoadLibraries(_elmDirectory.GetFiles("*.json"));
+        return _compilableLibraries is null
+            ? librarySet
+            : new LibrarySet("", libraries.Where(library => _compilableLibraries.Contains(library.VersionedLibraryIdentifier)).ToArray());
     }
 
     private CqlDefinitionDictionary BuildDefinitions(LibrarySet librarySet)
     {
         using var scope = _serviceProvider.CreateScope();
         var definitions = new CqlDefinitionDictionary();
-        foreach (var _ in scope.ServiceProvider.GetRequiredService<LibrarySetCodeBuilder>().BuildEachLibraryDefinitions(librarySet, definitions))
-        {
-        }
-
+        _ = scope.ServiceProvider.GetRequiredService<LibrarySetCodeBuilder>().BuildEachLibraryDefinitions(librarySet, definitions).Count();
         return definitions;
     }
 
