@@ -83,11 +83,11 @@ public class AssemblyCompilerSchedulingTests
     [TestMethod]
     public void Compile_BreakAfterAFailure_StartsNoFurtherLibrary()
     {
-        // The failing library comes first and depends on nothing, so it starts at once. Many more independent
-        // libraries than there are compilation slots follow it; those still waiting when it fails must not start, and
-        // report its failure instead.
+        // The failing library comes first and depends on nothing, so its task is queued first and takes one of the first
+        // four slots. A hundred independent libraries follow it: they cannot all compile in the time it takes to fail,
+        // so some are still waiting then. Those must not start, and report its failure instead.
         var sources = new[] { Source("Broken", Invalid) }
-            .Concat(Enumerable.Range(1, 40).Select(i =>
+            .Concat(Enumerable.Range(1, 100).Select(i =>
                 Source($"Independent{i}", $"public static class Independent{i} {{ public static int Value => {i}; }}")))
             .ToArray();
         var failures = new ConcurrentDictionary<string, Exception>();
