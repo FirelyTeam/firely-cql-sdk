@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Scopes;
 using Hl7.Cql.Elm;
 
@@ -27,27 +26,15 @@ namespace Hl7.Cql.CqlToElm
             Symbols = symbols;
         }
         public VersionedIdentifier Id { get; }
-        public ISymbolScope Symbols { get; }
+        public SymbolTable Symbols { get; }
 
         /// <summary>
-        /// The functions of this name that the included library defines itself. The System operators that its
-        /// <see cref="Symbols"/> resolve through their parent scope are left out: a call qualified by the library searches
-        /// only that library, and a fluent call reaches the System operators through the calling library.
+        /// The functions of this name that the included library defines itself, without the System operators that its
+        /// <see cref="Symbols"/> resolve through their parent scope: a call qualified by the library searches only that
+        /// library, and a fluent call reaches the System operators through the calling library.
         /// </summary>
-        public bool TryResolveOwnFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? functions)
-        {
-            functions = Symbols.TryResolveFunction(identifier, out var resolved)
-                ? resolved switch
-                {
-                    OverloadedFunctionDef overloads when overloads.Functions.Where(f => f is not SystemFunction).ToArray() is { Length: > 0 } own
-                        => OverloadedFunctionDef.Create(own),
-                    OverloadedFunctionDef => null,
-                    SystemFunction => null,
-                    _ => resolved,
-                }
-                : null;
-            return functions is not null;
-        }
+        public bool TryResolveOwnFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? functions) =>
+            Symbols.TryResolveLocalFunction(identifier, out functions);
 
         public Expression ToRef(string? _) => new IncludeRef(this);
     }

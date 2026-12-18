@@ -149,6 +149,15 @@ namespace Hl7.Cql.CqlToElm.Scopes
             }
         }
 
+        /// <summary>
+        /// The functions of this name defined in this scope itself, without those its parent scopes define.
+        /// </summary>
+        public bool TryResolveLocalFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
+        {
+            symbol = LocalSymbols.TryGetValue(identifier, out var local) ? local as IFunctionElement : null;
+            return symbol is not null;
+        }
+
         public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier)
         {
             // The functions of this library come first, then the system functions, then the included libraries: an
