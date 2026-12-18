@@ -8,6 +8,7 @@
 
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Compiler;
@@ -108,7 +109,7 @@ namespace Hl7.Cql.CodeGeneration.NET
             // and varies per process, not insertion-stable).
             var sourceByIdentifier = materialized.ToDictionary(t => t.library.VersionedLibraryIdentifier, t => t);
 
-            CompileLibrariesInDependencyWaves(librarySet, assemblyReferences, debugSymbolsFormat, sourceByIdentifier, buildExceptionHandlingStrategy, out var results, out var failures);
+            CompileLibrariesInDependencyOrder(librarySet, assemblyReferences, debugSymbolsFormat, sourceByIdentifier, buildExceptionHandlingStrategy, out var results, out var failures);
 
             return materialized
                 .TrySelect(
@@ -128,19 +129,19 @@ namespace Hl7.Cql.CodeGeneration.NET
         }
 
         /// <summary>
-        /// Compiles all libraries in <paramref name="sourceByIdentifier"/> to assemblies, level by
-        /// level in dependency order: within a level, libraries whose dependencies have all
-        /// already been compiled (or failed) are compiled concurrently via <see cref="Parallel.ForEach{TSource}(IEnumerable{TSource},Action{TSource})"/>.
+        /// Compiles all libraries in <paramref name="sourceByIdentifier"/> to assemblies, each one as soon as all of its
+        /// dependencies are compiled (or failed), at most four at a time.
         /// </summary>
         /// <remarks>
-        /// Roslyn's <c>Compilation.Emit(...)</c>
-        /// is CPU-bound and each library's compilation is otherwise independent once its
-        /// dependencies are compiled. Large library sets (e.g. hundreds of HEDIS measure/shared
-        /// libraries) previously compiled one library at a time via recursive memoization, which
-        /// made this step dominate the overall build time; compiling independent libraries in
-        /// parallel lets it scale with available cores instead.
+        /// When more libraries are ready than there are workers, the one with the longest chain of dependents still to
+        /// compile starts first, measured in C# source length. A library that many measures include is then compiled
+        /// early, rather than after every other library that happened to become ready with it.
+        /// <para>
+        /// The number of concurrent compilations is capped because each one holds its compilation, its references and
+        /// the emitted assembly in memory at once.
+        /// </para>
         /// </remarks>
-        private void CompileLibrariesInDependencyWaves(
+        private void CompileLibrariesInDependencyOrder(
             LibrarySet librarySet,
             Assembly[] assemblyReferences,
             DebugSymbolsFormat debugSymbolsFormat,
@@ -157,11 +158,8 @@ namespace Hl7.Cql.CodeGeneration.NET
             results = concurrentResults;
             failures = concurrentFailures;
 
-            // Determine the configured continuation policy up front so wave scheduling can honor
-            // Throw/Break by not starting further waves once a failure occurs, instead of
-            // compiling the entire graph regardless and only applying the policy afterward in
-            // TrySelect (which would contradict the documented stop-on-error behavior and waste
-            // substantial work on independent, later waves).
+            // Under Throw and Break, no library starts after a failure; the policy is otherwise only applied
+            // afterwards, in TrySelect, after compiling everything that could still be compiled.
             var continuation = (buildExceptionHandlingStrategy?.Invoke(default) ?? default).ExceptionContinuation;
 
             var sourceOrder = sourceByIdentifier.Keys.ToArray();
@@ -186,96 +184,160 @@ namespace Hl7.Cql.CodeGeneration.NET
                     dependentsByIdentifier[dependency].Add(identifier);
             }
 
-            var ready = sourceOrder
-                .Where(identifier => unmetDependencyCounts[identifier] == 0)
-                .ToList();
+            var priorities = ComputeLongestDependentChains(sourceOrder, sourceByIdentifier, dependentsByIdentifier, unmetDependencyCounts);
+
+            // Highest priority first; ties keep the source order, so the schedule is the same on every run.
+            var ready = new PriorityQueue<CqlVersionedLibraryIdentifier, (long priority, int index)>();
+            for (var index = 0; index < sourceOrder.Length; index++)
+            {
+                if (unmetDependencyCounts[sourceOrder[index]] == 0)
+                    ready.Enqueue(sourceOrder[index], (-priorities[sourceOrder[index]], index));
+            }
+            var indexByIdentifier = sourceOrder
+                .Select((identifier, index) => (identifier, index))
+                .ToDictionary(t => t.identifier, t => t.index);
+
+            var gate = new object();
             var completed = new HashSet<CqlVersionedLibraryIdentifier>();
-            var parallelOptions = new ParallelOptions
-            {
-                MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount)
-            };
+            var running = 0;
+            var stopped = false;
+            var workerCount = Math.Min(4, Environment.ProcessorCount);
 
-            while (ready.Count > 0)
+            Parallel.For(0, workerCount, new ParallelOptions { MaxDegreeOfParallelism = workerCount }, _ =>
             {
-                Parallel.ForEach(ready, parallelOptions, identifier =>
+                while (true)
                 {
-                    foreach (var dependency in dependenciesByIdentifier[identifier])
+                    CqlVersionedLibraryIdentifier identifier;
+                    lock (gate)
                     {
-                        if (!sourceByIdentifier.ContainsKey(dependency))
-                        {
-                            concurrentFailures[identifier] = ExceptionDispatchInfo.Capture(
-                                new InvalidOperationException(
-                                    $"No C# source was generated for library '{dependency}', but it's a declared dependency of another library."));
+                        // Wait only while another worker is compiling: its completion is the only thing that can make
+                        // a library ready. That also keeps a worker from waiting on itself if workers run in sequence.
+                        while (ready.Count == 0 && running > 0 && !stopped)
+                            Monitor.Wait(gate);
+
+                        if (stopped || ready.Count == 0)
                             return;
-                        }
+
+                        identifier = ready.Dequeue();
+                        running++;
                     }
 
-                    CqlVersionedLibraryIdentifier? failedDependency = null;
-                    foreach (var dependency in dependenciesByIdentifier[identifier])
+                    CompileLibrary(identifier);
+
+                    lock (gate)
                     {
-                        if (concurrentFailures.ContainsKey(dependency))
+                        running--;
+                        completed.Add(identifier);
+                        if (concurrentFailures.ContainsKey(identifier)
+                            && continuation != BatchProcessExceptionContinuation.Continue)
                         {
-                            failedDependency = dependency;
-                            break;
+                            stopped = true;
                         }
-                    }
-                    if (failedDependency is { } failedId)
-                    {
-                        concurrentFailures[identifier] = concurrentFailures[failedId];
-                        return;
-                    }
-
-                    try
-                    {
-                        var self = sourceByIdentifier[identifier];
-                        var compiled = CompileNode(self.csharp, libraryReferences, librarySet, self.library, assemblyReferences, debugSymbolsFormat);
-                        libraryReferences[identifier] = MetadataReference.CreateFromImage(compiled.AssemblyBytes!);
-                        concurrentResults[identifier] = compiled;
-                    }
-                    catch (Exception ex)
-                    {
-                        concurrentFailures[identifier] = ExceptionDispatchInfo.Capture(ex);
-                    }
-                });
-
-                var nextReady = new List<CqlVersionedLibraryIdentifier>();
-                foreach (var identifier in ready)
-                {
-                    completed.Add(identifier);
-                    foreach (var dependent in dependentsByIdentifier[identifier])
-                    {
-                        if (--unmetDependencyCounts[dependent] == 0)
-                            nextReady.Add(dependent);
+                        else
+                        {
+                            foreach (var dependent in dependentsByIdentifier[identifier])
+                            {
+                                if (--unmetDependencyCounts[dependent] == 0)
+                                    ready.Enqueue(dependent, (-priorities[dependent], indexByIdentifier[dependent]));
+                            }
+                        }
+                        Monitor.PulseAll(gate);
                     }
                 }
+            });
 
-                // Stop scheduling further waves for Throw/Break, but keep the original failure
-                // associated with skipped libraries so TrySelect cannot mask its diagnostics.
-                if (continuation != BatchProcessExceptionContinuation.Continue
-                    && ready.Any(concurrentFailures.ContainsKey)
-                    && completed.Count < sourceOrder.Length)
+            if (stopped)
+            {
+                // Libraries that never started keep the original failure, so TrySelect cannot mask its diagnostics.
+                ExceptionDispatchInfo? firstFailure = null;
+                foreach (var identifier in sourceOrder)
                 {
-                    ExceptionDispatchInfo? firstFailure = null;
-                    foreach (var identifier in sourceOrder)
-                    {
-                        if (concurrentFailures.TryGetValue(identifier, out firstFailure))
-                            break;
-                    }
-
-                    foreach (var identifier in sourceOrder)
-                    {
-                        if (!completed.Contains(identifier))
-                            concurrentFailures.TryAdd(identifier, firstFailure!);
-                    }
-                    break;
+                    if (concurrentFailures.TryGetValue(identifier, out firstFailure))
+                        break;
                 }
 
-                ready = nextReady;
+                foreach (var identifier in sourceOrder)
+                {
+                    if (!completed.Contains(identifier))
+                        concurrentFailures.TryAdd(identifier, firstFailure!);
+                }
+                return;
             }
 
-            if (completed.Count < sourceOrder.Length && ready.Count == 0)
+            if (completed.Count < sourceOrder.Length)
                 throw new InvalidOperationException(
                     $"Circular dependency detected involving one of: {string.Join(", ", sourceOrder.Where(id => !completed.Contains(id)))}.");
+
+            void CompileLibrary(CqlVersionedLibraryIdentifier identifier)
+            {
+                foreach (var dependency in dependenciesByIdentifier[identifier])
+                {
+                    if (!sourceByIdentifier.ContainsKey(dependency))
+                    {
+                        concurrentFailures[identifier] = ExceptionDispatchInfo.Capture(
+                            new InvalidOperationException(
+                                $"No C# source was generated for library '{dependency}', but it's a declared dependency of another library."));
+                        return;
+                    }
+                }
+
+                foreach (var dependency in dependenciesByIdentifier[identifier])
+                {
+                    if (concurrentFailures.TryGetValue(dependency, out var dependencyFailure))
+                    {
+                        concurrentFailures[identifier] = dependencyFailure;
+                        return;
+                    }
+                }
+
+                try
+                {
+                    var self = sourceByIdentifier[identifier];
+                    var compiled = CompileNode(self.csharp, libraryReferences, librarySet, self.library, assemblyReferences, debugSymbolsFormat);
+                    libraryReferences[identifier] = MetadataReference.CreateFromImage(compiled.AssemblyBytes!);
+                    concurrentResults[identifier] = compiled;
+                }
+                catch (Exception ex)
+                {
+                    concurrentFailures[identifier] = ExceptionDispatchInfo.Capture(ex);
+                }
+            }
+        }
+
+        /// <summary>
+        /// For each library, the C# source length of the longest chain from that library through the libraries that
+        /// depend on it, the library itself included. Libraries on a dependency cycle get 0; they never become ready.
+        /// </summary>
+        internal static Dictionary<CqlVersionedLibraryIdentifier, long> ComputeLongestDependentChains(
+            CqlVersionedLibraryIdentifier[] sourceOrder,
+            Dictionary<CqlVersionedLibraryIdentifier, (ElmLibrary library, string csharp)> sourceByIdentifier,
+            Dictionary<CqlVersionedLibraryIdentifier, List<CqlVersionedLibraryIdentifier>> dependentsByIdentifier,
+            Dictionary<CqlVersionedLibraryIdentifier, int> unmetDependencyCounts)
+        {
+            // Dependencies before dependents (Kahn's algorithm), then walked backwards so each library's dependents
+            // already have their chain length.
+            var remaining = new Dictionary<CqlVersionedLibraryIdentifier, int>(unmetDependencyCounts);
+            var order = new List<CqlVersionedLibraryIdentifier>(sourceOrder.Length);
+            order.AddRange(sourceOrder.Where(identifier => remaining[identifier] == 0));
+            for (var i = 0; i < order.Count; i++)
+            {
+                foreach (var dependent in dependentsByIdentifier[order[i]])
+                {
+                    if (--remaining[dependent] == 0)
+                        order.Add(dependent);
+                }
+            }
+
+            var chains = sourceOrder.ToDictionary(identifier => identifier, _ => 0L);
+            for (var i = order.Count - 1; i >= 0; i--)
+            {
+                var identifier = order[i];
+                var longestDependentChain = 0L;
+                foreach (var dependent in dependentsByIdentifier[identifier])
+                    longestDependentChain = Math.Max(longestDependentChain, chains[dependent]);
+                chains[identifier] = sourceByIdentifier[identifier].csharp.Length + longestDependentChain;
+            }
+            return chains;
         }
 
         private static AssemblyBinaryWithSourceCode GetResultOrThrow(
@@ -332,11 +394,10 @@ namespace Hl7.Cql.CodeGeneration.NET
                 else
                 {
                     // Should be structurally unreachable: CompileEachLibraryToAssemblies compiles
-                    // dependencies before dependents by scheduling libraries in dependency-order
-                    // waves (CompileLibrariesInDependencyWaves), not by trusting a pre-computed
-                    // enumeration order. Fail loudly rather than silently drop the reference
-                    // (which used to surface later as a confusing unrelated CS0103 -- see
-                    // firely-cql-sdk#1373).
+                    // dependencies before dependents (CompileLibrariesInDependencyOrder), not by
+                    // trusting a pre-computed enumeration order. Fail loudly rather than silently
+                    // drop the reference (which used to surface later as a confusing unrelated
+                    // CS0103 -- see firely-cql-sdk#1373).
                     throw new InvalidOperationException(
                         $"Library '{libraryVersionedIdentifier}' depends on '{libraryDependency.VersionedLibraryIdentifier}', " +
                         "which has not been compiled yet.");
