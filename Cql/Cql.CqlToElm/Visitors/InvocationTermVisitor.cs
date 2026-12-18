@@ -504,8 +504,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return unresolved();
 
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
-                // invoked as functions, and translate as those do, unless the call resolves to a function of the
-                // library's own or is ambiguous over one.
+                // invoked as functions, and translate as those do, unless the library defines a function of that name and
+                // the call resolves to it or is ambiguous.
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2
                     && !resolvesToLibraryFunction(symbolDef, paramList))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);

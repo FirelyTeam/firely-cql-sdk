@@ -8,7 +8,6 @@
 
 using System.Collections;
 using System.Text.Json.Nodes;
-using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -106,6 +105,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Infix: [Condition] {infix} [Procedure]
                 """));
 
+        // FHIR.string converts implicitly to String, so neither form forms a choice.
         [TestMethod]
         [DataRow("Union", "union")]
         [DataRow("Intersect", "intersect")]
@@ -132,6 +132,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Intersect({1, 2}, {'a'})", new object[] { })]
         [DataRow("Except({1, 2, 3}, {2})", new object[] { 1, 3 })]
         [DataRow("Except({1, 2}, {'a'})", new object[] { 1, 2 })]
+        // A choice on the right: the union keeps the elements of every alternative.
+        [DataRow("Union({2}, {1} union {'a'})", new object[] { 2, 1, "a" })]
         public void Function_Evaluates_As_The_Infix_Operator(string expression, object[] expected)
         {
             var result = Statement(Translate($"define Function: {expression}"), "Function");
@@ -160,6 +162,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Intersect", "List<String>", "{'a'}")]
         [DataRow("Except", "List<String>", "{'a'}")]
         [DataRow("Union", "List<Integer>", "{3}")]
+        [DataRow("Intersect", "List<Integer>", "{3}")]
         [DataRow("Except", "List<Integer>", "{3}")]
         public void A_Function_Of_The_Library_With_The_Exact_Signature_Is_Called_Instead(string function, string rightType, string right)
         {
@@ -199,6 +202,21 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, error, error);
 
             ShouldBeTheSameElm(Statement(library, "Function"), Statement(library, "Infix"));
+        }
+
+        // A call that is ambiguous over the library's functions of the name is reported as ambiguous, as a call of any
+        // other name is, rather than left to the set operator.
+        [TestMethod]
+        public void Functions_Of_The_Library_That_Are_Ambiguous_Are_Reported()
+        {
+            var library = Translate("""
+                define function Union(a List<Integer>, b List<Choice<String, Boolean>>): a
+                define function Union(a List<Choice<Integer, Boolean>>, b List<String>): b
+                define Function: Union({1, 2}, {'a'})
+                """,
+                "Call to operator Union(*) is ambiguous*");
+
+            Statement(library, "Function").Should().BeOfType<FunctionRef>().Which.name.Should().Be("Union");
         }
 
         [TestMethod]
