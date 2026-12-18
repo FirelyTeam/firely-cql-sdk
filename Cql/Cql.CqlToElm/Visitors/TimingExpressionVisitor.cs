@@ -120,8 +120,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                            rhsClosed,
                                            rhsClosed);
 
-            var @in = (In)InvocationBuilder.Invoke(SystemLibrary.In, lhs, rhs);
-            @in = @in
+            // The spec defines within as interval membership of a point. An interval on the left, which 'starts' or
+            // 'ends' did not reduce to a point, lies within the widened interval when it is included in it, as
+            // 'during' reads an interval on the left. 'properly' only opens the widened interval, as for a point.
+            // A model value that converts to an interval, such as a FHIR Period, is an interval here too.
+            var lhsIsInterval = lhs.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(lhs.resultTypeSpecifier);
+            var @in = InvocationBuilder.Invoke(lhsIsInterval ? SystemLibrary.IncludedIn : SystemLibrary.In, lhs, rhs)
                 .WithId()
                 .WithLocator(context.Locator());
 
