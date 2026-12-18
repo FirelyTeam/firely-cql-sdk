@@ -3537,10 +3537,12 @@ Hospice-6.18.000|valueset:Hospice Care Ambulatory
 Hospice-6.18.000|valueset:Hospice Diagnosis
 Hospice-6.18.000|valueset:Hospice Encounter
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|(library)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|CheckIP(Encounter)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Encounters
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Get Locations from IP Encounters in Measurement Period
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(String)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(string)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetLocation(Reference)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Initial Population
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Patient
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|SDE Medication Administration
