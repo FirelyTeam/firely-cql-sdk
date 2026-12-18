@@ -500,8 +500,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             .AddError(MessagingProvider.CouldNotResolveInCurrent(identifier))
                             .WithLocator(context.Locator())
                             .WithResultType(SystemTypes.AnyType);
-                    // Only a sort declares its $this as an IdentifierRef (see QueryExpressionVisitor.handleSort); a
-                    // query alias or a FHIRPath iteration declares an AliasRef.
+                    // A sort declares its $this as an IdentifierRef (see QueryExpressionVisitor.handleSort).
                     else if (thisRef is IdentifierRef sortedElement && !hasErrors)
                         return readSortedElement(propertyExpression, sortedElement);
                     else

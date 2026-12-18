@@ -20,8 +20,9 @@ namespace Hl7.Cql.CqlToElm.Test
     /// An element of the value being sorted, named in a <c>sort by</c> item, is written as the reference translator
     /// writes it: a bare name as a <c>ByColumn</c>, and a name inside a larger expression as an <c>IdentifierRef</c>,
     /// the ELM for "an attribute in an unambiguous iteration scope such as Sort". An element that a profiled model maps
-    /// onto the value of a primitive (target <c>%value.value</c>) is a <c>ByExpression</c> reading that value. Every
-    /// sort is also compiled and evaluated, ascending and descending.
+    /// onto the value of a primitive (target <c>%value.value</c>) is a <c>ByExpression</c> reading that value, and so is a
+    /// bare name when the sorted value is of a choice type. The sorts of these shapes are also compiled and evaluated,
+    /// ascending and descending.
     /// </summary>
     [TestClass]
     public class SortByNameTest : Base
@@ -51,7 +52,7 @@ namespace Hl7.Cql.CqlToElm.Test
         private static T[] InDirection<T>(string direction, params T[] ascending) =>
             direction == "asc" ? ascending : ascending.Reverse().ToArray();
 
-        // Probes Q10N19, Q10N20, Q10N22 and Q10N62 of the spec expert's report on #2169.
+        // A function of the same name, with or without operands, does not hide the element.
         [DataTestMethod]
         [DataRow("define function F(x Integer): x", "F")]
         [DataRow("define function Z(): 1", "Z")]
@@ -98,8 +99,7 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
-        // Probes Q10N58 and Q10N59 of the spec expert's report on #2169: a function named like the element does not
-        // hide it.
+        // A function named like the element does not hide it.
         [DataTestMethod]
         [DataRow("define function id(x Integer): x")]
         [DataRow("")]
@@ -126,8 +126,50 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
-        // Under QICore, Encounter.status has the target %value.value, as in the reference ELM of the dqm-content-qicore-2025
-        // corpus (see #2212): the value of the primitive, read from an untyped IdentifierRef.
+        [TestMethod]
+        public void A_Bare_Element_Name_Of_A_Choice_Sorts_By_Expression()
+        {
+            var bundle = new Bundle { Type = Bundle.BundleType.Collection };
+            bundle.Entry.Add(new() { Resource = new Encounter { Id = "b", Status = Encounter.EncounterStatus.Finished } });
+            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Condition { Id = "c" } });
+            bundle.Entry.Add(new() { Resource = new Encounter { Id = "a", Status = Encounter.EncounterStatus.Finished } });
+
+            foreach (var direction in Directions)
+            {
+                var toolkit = CreateCqlToolkit();
+                var library = Translate(toolkit, "using FHIR version '4.0.1'", $"""
+                    define "Sorted": ([Encounter] union [Condition]) X sort by id {direction}
+                    """);
+
+                var element = SortItem(library).Should().BeOfType<ByExpression>().Subject
+                    .expression.Should().BeOfType<IdentifierRef>().Subject;
+                element.name.Should().Be("id");
+
+                Evaluate(toolkit, library, "Sorted", FhirCqlContext.ForBundle(bundle)).Should().BeAssignableTo<IEnumerable<object>>()
+                    .Which.Cast<Hl7.Fhir.Model.Resource>().Select(r => r.Id).Should().Equal(InDirection(direction, "a", "b", "c"));
+            }
+        }
+
+        [TestMethod]
+        public void A_Bare_Element_Name_Of_A_Choice_Of_Tuples_Sorts_By_Expression()
+        {
+            foreach (var direction in Directions)
+            {
+                var toolkit = CreateCqlToolkit();
+                var library = Translate(toolkit, "", $$"""
+                    define "Sorted": (({ Tuple { a: 2, b: 1 } }) union ({ Tuple { a: 1, c: 'x' } }) union ({ Tuple { a: 3, b: 2 } })) X sort by a {{direction}}
+                    define "Keys": "Sorted" S return all S.a
+                    """);
+
+                SortItem(library).Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<IdentifierRef>();
+
+                Evaluate(toolkit, library, "Keys").Should().BeAssignableTo<IEnumerable<int?>>()
+                    .Which.Should().Equal(InDirection<int?>(direction, 1, 2, 3));
+            }
+        }
+
+        // Under QICore, Encounter.status has the target %value.value: the item reads the value of the primitive, from an
+        // untyped IdentifierRef.
         [TestMethod]
         public void A_Bare_Element_Name_With_A_Value_Target_Sorts_By_The_Value_It_Reads()
         {
@@ -164,7 +206,7 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
-        // Probe Q5B14 of the spec expert's report on #1996, and a system operator over an element.
+        // A fluent call on an element, and a system operator over an element.
         [DataTestMethod]
         [DataRow("a.F()", true)]
         [DataRow("Abs(a)", false)]
@@ -175,7 +217,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 var toolkit = CreateCqlToolkit();
                 var library = Translate(toolkit, "", $$"""
                     define fluent function F(x Integer): -x
-                    define "Sorted": ({ Tuple { a: 2 }, Tuple { a: -1 }, Tuple { a: 3 } }) X sort by {{sortExpression}} {{direction}}
+                    define "Sorted": ({ Tuple { a: 2 }, Tuple { a: -1 }, Tuple { a: -3 } }) X sort by {{sortExpression}} {{direction}}
                     define "Keys": "Sorted" S return all S.a
                     """);
 
@@ -188,8 +230,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 element.name.Should().Be("a");
                 element.Should().HaveType(SystemTypes.IntegerType);
 
-                // F negates, so its ascending order is the descending order of a; Abs puts -1 first.
-                int?[] ascending = !callsF ? [-1, 2, 3] : [3, 2, -1];
+                // F negates, so its ascending order is the descending order of a; Abs orders by distance from 0.
+                int?[] ascending = !callsF ? [-1, 2, -3] : [2, -1, -3];
                 Evaluate(toolkit, library, "Keys").Should().BeAssignableTo<IEnumerable<int?>>()
                     .Which.Should().Equal(InDirection(direction, ascending));
             }
@@ -198,17 +240,34 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void A_List_Element_With_A_Value_Target_In_A_Sort_Expression_Is_A_Query_Over_An_IdentifierRef()
         {
-            var library = Translate(CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600]),
-                "using QICore version '6.0.0'", """
-                define "Sorted": [CarePlan] C sort by Count(instantiatesCanonical)
-                """);
+            var bundle = new Bundle { Type = Bundle.BundleType.Collection };
+            foreach (var (id, count) in new[] { ("two", 2), ("none", 0), ("one", 1) })
+                bundle.Entry.Add(new()
+                {
+                    Resource = new Hl7.Fhir.Model.CarePlan
+                    {
+                        Id = id,
+                        InstantiatesCanonical = Enumerable.Range(0, count).Select(i => $"http://example.org/plan/{i}").ToList(),
+                    },
+                });
 
-            var count = SortItem(library).Should().BeOfType<ByExpression>().Subject.expression.Should().BeOfType<Count>().Subject;
-            var query = count.source.Should().BeOfType<Query>().Subject;
-            var element = query.source.Should().ContainSingle().Subject.expression.Should().BeOfType<IdentifierRef>().Subject;
-            element.name.Should().Be("instantiatesCanonical");
-            element.resultTypeSpecifier.Should().BeNull();
-            query.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("value");
+            foreach (var direction in Directions)
+            {
+                var toolkit = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600]);
+                var library = Translate(toolkit, "using QICore version '6.0.0'", $"""
+                    define "Sorted": [CarePlan] C sort by Count(instantiatesCanonical) {direction}
+                    """);
+
+                var count = SortItem(library).Should().BeOfType<ByExpression>().Subject.expression.Should().BeOfType<Count>().Subject;
+                var query = count.source.Should().BeOfType<Query>().Subject;
+                var element = query.source.Should().ContainSingle().Subject.expression.Should().BeOfType<IdentifierRef>().Subject;
+                element.name.Should().Be("instantiatesCanonical");
+                element.resultTypeSpecifier.Should().BeNull();
+                query.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("value");
+
+                Evaluate(toolkit, library, "Sorted", FhirCqlContext.ForBundle(bundle)).Should().BeAssignableTo<IEnumerable<Hl7.Fhir.Model.CarePlan>>()
+                    .Which.Select(c => c.Id).Should().Equal(InDirection(direction, "none", "one", "two"));
+            }
         }
 
         [TestMethod]
