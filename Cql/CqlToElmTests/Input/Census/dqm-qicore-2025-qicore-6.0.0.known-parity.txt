@@ -3536,6 +3536,55 @@ Hospice-6.18.000|valueset:Encounter Inpatient
 Hospice-6.18.000|valueset:Hospice Care Ambulatory
 Hospice-6.18.000|valueset:Hospice Diagnosis
 Hospice-6.18.000|valueset:Hospice Encounter
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|(library)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Encounters
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Get Locations from IP Encounters in Measurement Period
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(String)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(string)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Initial Population
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Patient
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|SDE Medication Administration
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|SDE Medication Request
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|SDE Service Request
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Cardiology
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Diagnostic procedure
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Imaging
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Laboratory procedure
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Pathology
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Radiology
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:Surgical procedure
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:active
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:emergency
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:encounter-diagnosis
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:imaging
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:inpatient
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:laboratory
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:observation encounter
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:outpatient
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:procedure
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:social-history
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:survey
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|code:vital-signs
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:ActCode
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:Condition Category
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:Condition Clinical Status
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:LOINC
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:MedicationRequest Category
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:Observation Category
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:SNOMEDCT
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|codesystem:US Core Condition Category
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|context:Patient
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|include:CQMCommon
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|include:FHIRHelpers
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|include:QICoreCommon
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|parameter:Measurement Period
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|using:QICore
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|using:System
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|valueset:Emergency Department Visit
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|valueset:Encounter Inpatient
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|valueset:Inpatient, Emergency, and Observation Locations
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|valueset:NHSN Inpatient Encounter Class Codes
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|valueset:Observation Services
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|(library)
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Antidiabetic Drugs Administered or Ordered
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Conditions

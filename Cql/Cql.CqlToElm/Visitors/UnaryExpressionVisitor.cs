@@ -181,6 +181,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         .WithId()
                         .WithLocator(context.Locator()),
                 }.WithResultType(SystemTypes.BooleanType);
+
+                // The tested type is not in the ELM, so the messages on it are carried by the expression instead.
+                foreach (var error in typeSpecifier.GetErrors())
+                    expression.AddError(error);
             }
             else if (@operator == "is")
             {

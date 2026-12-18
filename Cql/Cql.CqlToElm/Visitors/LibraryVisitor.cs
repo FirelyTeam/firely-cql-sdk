@@ -397,7 +397,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             // An operand type that could not be resolved falls back to Any, so a clash of a function with
                             // such an operand says nothing about a redefinition, unless its operand types are written
                             // the same as those of a function defined before it.
-                            var clashesOnlyThroughUnresolvedTypes = isFunction && operandErrors.Length > 0 && !isWrittenTheSame;
+                            var clashesOnlyThroughUnresolvedTypes = isFunction
+                                && operandErrors.Any(e => e.errorSeverity == ErrorSeverity.error)
+                                && !isWrittenTheSame;
                             if (!clashesOnlyThroughUnresolvedTypes)
                             {
                                 var message = isFunction
@@ -612,7 +614,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var contextTypes = usings.Select(ud => contextType(ud, identifier)).OfType<ModelType>().ToList();
                         if (contextTypes is [var declaredContextType])
                             resultType = declaredContextType.ToNamedType();
-                        else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out var _))
+                        // A context name is not a type name: the warning for a type name more than one used model
+                        // declares does not apply to it.
+                        else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out _, out _))
                             resultType = modelType.ToNamedType();
                         else
                         {
