@@ -2669,9 +2669,11 @@ CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Payer
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Race
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|SDE Sex
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Retention Diagnosis Starts Within 1 Year After Initial BPH Diagnosis
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score 6 to 12 Months After Initial BPH Diagnosis
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Assessment
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Change
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Improvement Greater Than or Equal To 3
+CMS771FHIRUrinarySymptomScoreBPH-1.0.000|Urinary Symptom Score Within 1 Month After Initial BPH Diagnosis
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:American Urological Association Symptom Index [AUASI]
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:Benign prostatic hyperplasia with lower urinary tract symptoms
 CMS771FHIRUrinarySymptomScoreBPH-1.0.000|code:If you were to spend the rest of your life with your urinary condition just the way it is now, how would you feel about that [IPSS]

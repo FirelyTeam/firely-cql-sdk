@@ -360,6 +360,7 @@ DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent Elevated HbA1
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has Most Recent HbA1c Without Result
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Has No Record Of HbA1c
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Initial Population
+DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Most Recent HbA1c
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Numerator
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|Patient
 DiabetesHemoglobinA1cHbA1cPoorControl9FHIR-0.0.015|SDE Ethnicity
@@ -968,6 +969,9 @@ HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:Observation Services
 HospitalHarmSevereHypoglycemiaFHIR-0.0.012|valueset:birth date
 HybridHWMFHIR-0.102.005|(library)
 HybridHWMFHIR-0.102.005|CalendarAgeInYearsAt(DateTime, DateTime)
+HybridHWMFHIR-0.102.005|FirstLabTestWithEncounterId(List<Observation>, String)
+HybridHWMFHIR-0.102.005|FirstPhysicalExamWithEncounterId(List<Observation>, String)
+HybridHWMFHIR-0.102.005|HospitalizationWithObservation(Encounter)
 HybridHWMFHIR-0.102.005|HospitalizationWithObservationLengthofStay(Encounter)
 HybridHWMFHIR-0.102.005|Initial Population
 HybridHWMFHIR-0.102.005|Inpatient Encounters
@@ -1009,6 +1013,10 @@ HybridHWMFHIR-0.102.005|valueset:Sodium lab test
 HybridHWMFHIR-0.102.005|valueset:White blood cells count lab test
 HybridHWRFHIR-1.3.005|(library)
 HybridHWRFHIR-1.3.005|CalendarAgeInYearsAt(DateTime, DateTime)
+HybridHWRFHIR-1.3.005|FirstLabTestWithEncounterId(List<Observation>, String)
+HybridHWRFHIR-1.3.005|FirstPhysicalExamWithEncounterId(List<Observation>, String)
+HybridHWRFHIR-1.3.005|FirstPhysicalExamWithEncounterIdUsingLabTiming(List<Observation>, String)
+HybridHWRFHIR-1.3.005|HospitalizationWithObservation(Encounter)
 HybridHWRFHIR-1.3.005|HospitalizationWithObservationLengthofStay(Encounter)
 HybridHWRFHIR-1.3.005|Initial Population
 HybridHWRFHIR-1.3.005|Inpatient Encounters
@@ -1054,6 +1062,7 @@ HybridHWRFHIR-1.3.005|valueset:White blood cells count lab test
 MATGlobalCommonFunctionsFHIR4-6.1.000|(library)
 MATGlobalCommonFunctionsFHIR4-6.1.000|BaseExtension(Element, String)
 MATGlobalCommonFunctionsFHIR4-6.1.000|BaseExtensions(Element, String)
+MATGlobalCommonFunctionsFHIR4-6.1.000|ED Visit(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Earliest(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
 MATGlobalCommonFunctionsFHIR4-6.1.000|EncounterDiagnosis(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|GetBaseExtension(DomainResource, String)
@@ -1069,10 +1078,12 @@ MATGlobalCommonFunctionsFHIR4-6.1.000|GetMedicationCode(MedicationRequest)
 MATGlobalCommonFunctionsFHIR4-6.1.000|HasEnd(Interval<DateTime>)
 MATGlobalCommonFunctionsFHIR4-6.1.000|HasStart(Interval<DateTime>)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Hospital Admission Time(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|Hospital Arrival Time(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Hospital Discharge Time(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization Length of Stay(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization Locations(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Hospitalization(Encounter)
+MATGlobalCommonFunctionsFHIR4-6.1.000|HospitalizationWithObservation(Encounter)
 MATGlobalCommonFunctionsFHIR4-6.1.000|Inpatient Encounter
 MATGlobalCommonFunctionsFHIR4-6.1.000|Latest(Choice<Age, Period, Range, Timing, dateTime, instant, string>)
 MATGlobalCommonFunctionsFHIR4-6.1.000|LengthInDays(Interval<DateTime>)
@@ -1174,6 +1185,8 @@ NCQACQLBase-1.0.0|Date Interval Gaps Relative to Base Interval Stats(Interval<Da
 NCQACQLBase-1.0.0|DateTime Interval Covering Relative to Base Interval Stats(Interval<DateTime>, List<Interval<DateTime>>)
 NCQACQLBase-1.0.0|DateTime Interval Covering Relative to Base Interval(Interval<DateTime>, List<Interval<DateTime>>)
 NCQACQLBase-1.0.0|DateTime Interval Gaps Relative to Base Interval Stats(Interval<DateTime>, List<Interval<DateTime>>)
+NCQACQLBase-1.0.0|Sort Date Intervals(List<Interval<Date>>)
+NCQACQLBase-1.0.0|Sort DateTime Intervals(List<Interval<DateTime>>)
 NCQACQLBase-1.0.0|using:FHIR
 NCQACQLBase-1.0.0|using:System
 NCQAClaims-1.0.0|(library)
@@ -1458,6 +1471,7 @@ TJCOverallFHIR-1.8.000|valueset:Ticagrelor Therapy
 VTEFHIR4-4.8.000|(library)
 VTEFHIR4-4.8.000|CalendarDayOfOrDayAfter(DateTime)
 VTEFHIR4-4.8.000|FirstICULocationPeriod(Encounter)
+VTEFHIR4-4.8.000|FirstInpatientIntensiveCareUnit(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterAdmission(Encounter)
 VTEFHIR4-4.8.000|FromDayOfStartOfHospitalizationToDayAfterFirstICU(Encounter)
 VTEFHIR4-4.8.000|Patient
