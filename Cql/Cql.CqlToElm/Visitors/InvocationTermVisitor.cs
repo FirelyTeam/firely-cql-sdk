@@ -487,7 +487,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
                 // the spec defines as X union Y, X intersect Y and X except Y. A call that is ambiguous over the
                 // functions of that name is reported as a call of any other name is.
-                if (fhirPathSetOperator(funcName) is { } setOperator && paramList.Length == 2
+                if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
                     && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
@@ -506,7 +506,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
                 // invoked as functions, and translate as those do, unless the call resolves to a function of the
                 // library's own or is ambiguous over one.
-                if (functionSetOperator(funcName) is { } setOperator && paramList.Length == 2
+                if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2
                     && !resolvesToLibraryFunction(symbolDef, paramList))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
             }
@@ -608,32 +608,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 };
             }
 
-            static OverloadedFunctionDef? fhirPathSetOperator(string method) => method switch
+            // The set operator a call of this name stands for: the FHIRPath method when fluent, the operator invoked
+            // as a function when not.
+            static OverloadedFunctionDef? setOperatorNamed(string name, bool fluent) => (name, fluent) switch
             {
-                "union"     => SystemLibrary.Union,
-                "intersect" => SystemLibrary.Intersect,
-                "exclude"   => SystemLibrary.Except,
-                _           => null
+                ("union", true) or ("Union", false)         => SystemLibrary.Union,
+                ("intersect", true) or ("Intersect", false) => SystemLibrary.Intersect,
+                ("exclude", true) or ("Except", false)      => SystemLibrary.Except,
+                _                                           => null
             };
 
-            static OverloadedFunctionDef? functionSetOperator(string function) => function switch
-            {
-                "Union"     => SystemLibrary.Union,
-                "Intersect" => SystemLibrary.Intersect,
-                "Except"    => SystemLibrary.Except,
-                _           => null
-            };
-
-            // Whether a call of the functions of this name resolves to one that is not a System operator, or is
-            // ambiguous while a library defines a function of this name.
+            // Whether a library defines a function of this name, and the call resolves to one that is not a System
+            // operator or is ambiguous.
             bool resolvesToLibraryFunction(IFunctionElement functions, Expression[] arguments) =>
-                matchCandidate(functions, arguments) switch
-                {
-                    { IsAmbiguous: true } => functions is not OverloadedFunctionDef overloads
-                                             || overloads.Functions.Any(function => function is not SystemFunction),
-                    { Compatible: true } result => result.Function is not SystemFunction,
-                    _ => false,
-                };
+                (functions is not OverloadedFunctionDef overloads || overloads.Functions.Any(function => function is not SystemFunction))
+                && matchCandidate(functions, arguments) is { IsAmbiguous: true } or { Compatible: true, Function: not SystemFunction };
         }
 
         // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the

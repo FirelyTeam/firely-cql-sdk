@@ -49,6 +49,11 @@ namespace Hl7.Cql.CqlToElm.Test
             // A warning, such as the one on an intersect of lists without a common type, is compared with the ELM.
             function.GetErrors().Should().NotContain(e => e.errorSeverity == ErrorSeverity.error);
             infix.GetErrors().Should().NotContain(e => e.errorSeverity == ErrorSeverity.error);
+            ShouldBeTheSameElm(function, infix);
+        }
+
+        private static void ShouldBeTheSameElm(Expression function, Expression infix)
+        {
             var functionJson = WithoutIdsAndLocators(function);
             var infixJson = WithoutIdsAndLocators(infix);
             JsonNode.DeepEquals(functionJson, infixJson).Should().BeTrue(
@@ -193,8 +198,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Infix: {1, 2} {{infix}} Interval[1, 2]
                 """, error, error);
 
-            JsonNode.DeepEquals(WithoutIdsAndLocators(Statement(library, "Function")), WithoutIdsAndLocators(Statement(library, "Infix")))
-                .Should().BeTrue("the function is the infix operator");
+            ShouldBeTheSameElm(Statement(library, "Function"), Statement(library, "Infix"));
         }
 
         [TestMethod]
