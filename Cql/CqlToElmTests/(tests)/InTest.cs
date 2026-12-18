@@ -78,10 +78,47 @@ namespace Hl7.Cql.CqlToElm.Test
             Assert.IsTrue(result);
         }
 
+        [TestMethod]
         public void NullContains5()
         {
             var lib = CreateCqlToolkit().MakeLibraryFromExpression("null contains 5");
-            var @in = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Contains>();
+            var contains = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Contains>();
+            Assert.IsFalse(Run<bool?>(contains, lib));
+        }
+
+        [TestMethod]
+        [DataRow("null contains 4", DisplayName = "null contains Integer")]
+        [DataRow("null contains @2024-01-01", DisplayName = "null contains Date")]
+        [DataRow("5 in null", DisplayName = "Integer in null")]
+        [DataRow("@T10:00 in null", DisplayName = "Time in null")]
+        public void UntypedNullCollection_ResolvesToListOverload(string expression)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var statement = lib.statements[0].expression;
+            var (collection, element) = statement switch
+            {
+                Contains contains => (contains.operand[0], contains.operand[1]),
+                In @in => (@in.operand[1], @in.operand[0]),
+                _ => throw new AssertFailedException($"Expected Contains or In, got {statement.GetType().Name}."),
+            };
+            lib.GetErrors().Should().BeEmpty();
+            var list = collection.resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>().Subject;
+            Assert.AreEqual(element.resultTypeSpecifier, list.elementType);
+            Assert.IsFalse(Run<bool?>(statement, lib));
+        }
+
+        [TestMethod]
+        [DataRow("null contains 'a'", false)]
+        [DataRow("(null as List<Integer>) contains 4", false)]
+        [DataRow("(null as Interval<Integer>) contains 4", false)]
+        [DataRow("5 in (null as Interval<Integer>)", false)]
+        [DataRow("null in { 1, null }", true)]
+        public void NullCollections_Unchanged(string expression, bool expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var statement = lib.statements[0].expression;
+            lib.GetErrors().Should().BeEmpty();
+            Assert.AreEqual(expected, Run<bool?>(statement, lib));
         }
 
         [TestMethod]
