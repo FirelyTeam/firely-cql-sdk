@@ -103,7 +103,7 @@ namespace Hl7.Cql.CqlToElm
         /// Parses <paramref name="cqlLibrary"/>, returning the syntax errors the lexer and the parser report in
         /// <paramref name="syntaxErrors"/>, each located at the input it reports.
         /// </summary>
-        internal static cqlParser.LibraryContext ParseLibrary(TextReader cqlLibrary, MessageProvider messaging, out IReadOnlyList<CqlToElmError> syntaxErrors)
+        internal static cqlParser.LibraryContext ParseLibrary(TextReader cqlLibrary, MessageProvider messaging, out IReadOnlyList<(string Message, string Locator)> syntaxErrors)
         {
             var errorListener = new CollectingErrorListener(messaging);
 
@@ -123,31 +123,18 @@ namespace Hl7.Cql.CqlToElm
 
 
         /// <summary>
-        /// Collects the syntax errors of the lexer and the parser as translation errors. The lexer reports a character it
+        /// Collects the messages and locators of the syntax errors of the lexer and the parser. The lexer reports a character it
         /// cannot read, located at that character; the parser reports a token, located at that token.
         /// </summary>
         private sealed class CollectingErrorListener(MessageProvider messaging) : IAntlrErrorListener<int>, IAntlrErrorListener<IToken>
         {
-            public List<CqlToElmError> Errors { get; } = [];
+            public List<(string Message, string Locator)> Errors { get; } = [];
 
             public void SyntaxError(TextWriter output, IRecognizer recognizer, int offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e) =>
-                Add(msg, Extensions.FormatLocator(line, charPositionInLine + 1, line, charPositionInLine + 1));
+                Errors.Add((messaging.SyntaxError(msg), Extensions.PointLocator(line, charPositionInLine)));
 
             public void SyntaxError(TextWriter output, IRecognizer recognizer, IToken offendingSymbol, int line, int charPositionInLine, string msg, RecognitionException e) =>
-                Add(msg, offendingSymbol?.Locator() ?? Extensions.FormatLocator(line, charPositionInLine + 1, line, charPositionInLine + 1));
-
-            private void Add(string msg, string locator)
-            {
-                var error = new CqlToElmError
-                {
-                    message = messaging.SyntaxError(msg),
-                    errorSeverity = ErrorSeverity.error,
-                    errorSeveritySpecified = true,
-                    errorType = ErrorType.syntax,
-                };
-                error.TrySetPosition(locator);
-                Errors.Add(error);
-            }
+                Errors.Add((messaging.SyntaxError(msg), offendingSymbol?.Locator() ?? Extensions.PointLocator(line, charPositionInLine)));
         }
     }
 }

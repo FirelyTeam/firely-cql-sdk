@@ -99,11 +99,16 @@ namespace Hl7.Cql.CqlToElm
         public static string Locator(this IToken token)
         {
             if (token.Type == TokenConstants.EOF)
-                return FormatLocator(token.Line, token.Column + 1, token.Line, token.Column + 1);
+                return PointLocator(token.Line, token.Column);
 
             var (endLine, endChar) = EndOf(token);
             return FormatLocator(token.Line, token.Column + 1, endLine, endChar);
         }
+
+        /// <summary>
+        /// The locator of the single character at <paramref name="line"/> and the 0-based <paramref name="column"/>.
+        /// </summary>
+        public static string PointLocator(int line, int column) => FormatLocator(line, column + 1, line, column + 1);
 
     }
 }

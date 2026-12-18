@@ -66,7 +66,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// syntax error.</param>
         internal LibraryBuilder CreateSyntaxErrorBuilder(
             cqlParser.LibraryContext context,
-            IEnumerable<CqlToElmError> syntaxErrors,
+            IEnumerable<(string Message, string Locator)> syntaxErrors,
             VersionedIdentifier? identifier)
         {
             var declaration = context.libraryDefinition();
@@ -74,8 +74,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ? declaration.Parse()
                 : identifier ?? new VersionedIdentifier();
             var libraryBuilder = new LibraryBuilder(libraryIdentifier, SystemLibrary, LocalIdentifierProvider, ModelProvider);
-            foreach (var error in syntaxErrors)
-                libraryBuilder.AddError(error);
+            foreach (var (message, locator) in syntaxErrors)
+                libraryBuilder.AddError(message, ErrorType.syntax, locator);
             return libraryBuilder;
 
             // A rule the parser could not match has an exception, and a token it had to make up or skip is an error node.
