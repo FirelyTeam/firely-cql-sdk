@@ -222,7 +222,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // Any element of any alternative of a choice can be accessed. The alternatives that do not
         // have the element are dropped; when the remaining ones disagree on the element's type, the
         // result is a choice of those types.
-        private Property navigateIntoChoice(Expression source, Elm.ChoiceTypeSpecifier cts, string memberName)
+        private Expression navigateIntoChoice(Expression source, Elm.ChoiceTypeSpecifier cts, string memberName)
         {
             // A nested choice is flattened first, so that every alternative is judged on its own.
             var alternatives = ElmFactory.FlattenChoice(cts).ToArray();
@@ -254,14 +254,32 @@ namespace Hl7.Cql.CqlToElm.Visitors
             foreach (var error in errors)
                 prop.AddError(error);
 
-            return memberTypes switch
+            if (members.Length == 0)
+                return prop.AddError($"Type {cts} has no members.");
+
+            Elm.TypeSpecifier memberType = memberTypes switch
             {
-                [] when members.Length == 0 => prop.AddError($"Type {cts} has no members."),
-                [] => prop.WithResultType(SystemTypes.AnyType),
-                [var single] => prop.WithResultType(single),
-                _ => prop.WithResultType(new Elm.ChoiceTypeSpecifier(memberTypes)),
+                [] => SystemTypes.AnyType,
+                [var single] => single,
+                _ => new Elm.ChoiceTypeSpecifier(memberTypes),
             };
+
+            // Where every alternative that has the member holds it in the value of a primitive, the member is read as
+            // that value, as on any one of them.
+            var target = errors.Length == 0
+                         && members.Select(probed => targetOf(probed.alternative, memberName)).Distinct().ToArray() is [var shared]
+                ? shared
+                : null;
+            return readElement(prop, target, memberType);
         }
+
+        // The target the model gives the member of a class type, if any.
+        private string? targetOf(Elm.TypeSpecifier type, string memberName) =>
+            type is Elm.NamedTypeSpecifier nts
+            && ModelProvider.FindTypeInfoByNamedType(nts).Type is ClassInfo ci
+            && ModelProvider.TryGetElement(ci, memberName, out var element)
+                ? element!.target
+                : null;
 
         // Navigates into a type on a stand-in reference, so that the "member not found" errors of the
         // alternatives of a choice that lack the member stay off the resulting Property.
@@ -392,7 +410,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (type is ClassInfo ci && ModelProvider.TryGetElement(ci, memberName, out var elementInfo))
             {
                 return elementInfo!.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var error)
-                    ? readElement(prop, elementInfo!, elementType)
+                    ? readElement(prop, elementInfo!.target, elementType)
                     : prop.AddError(error).WithResultType(SystemTypes.AnyType);
             }
             else
@@ -408,15 +426,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private const string PrimitiveValueTarget = "%value.value";
 
         /// <summary>
-        /// The read of an element whose property is <paramref name="element"/>, typed as the model declares it. An element
-        /// whose <c>target</c> is <c>%value.value</c> is read as the reference translator reads it: the value of the
-        /// primitive the element holds, a <c>Property value</c> on top of the element, and for a list of primitives a
-        /// query that returns the value of each. The element itself, a primitive of the model mapped onto, is not typed,
-        /// as in the reference ELM. Every other <c>target</c> is not interpreted (#407).
+        /// The read of an element whose property is <paramref name="element"/>, of the type the model declares for it,
+        /// <paramref name="elementType"/>. An element whose <paramref name="target"/> is <c>%value.value</c> is read as
+        /// the reference translator reads it: the value of the primitive the element holds, a <c>Property value</c> on
+        /// top of the element, and for a list of primitives a query that returns the value of each. The element itself, a
+        /// primitive of the model mapped onto, is not typed, as in the reference ELM. Every other <c>target</c> is not
+        /// interpreted (#407).
         /// </summary>
-        private static Expression readElement(Property element, ClassInfoElement elementInfo, Elm.TypeSpecifier elementType)
+        private static Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
-            if (elementInfo.target != PrimitiveValueTarget)
+            if (target != PrimitiveValueTarget)
                 return element.WithResultType(elementType);
 
             if (elementType is not Elm.ListTypeSpecifier list)

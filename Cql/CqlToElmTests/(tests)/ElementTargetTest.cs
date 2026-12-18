@@ -107,6 +107,34 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void An_Element_Of_A_Choice_Whose_Alternatives_Share_The_Target_Is_The_Value_Of_Its_Primitive()
+        {
+            var library = QICoreLibrary(CreateQICoreToolkit(), """
+                define function "Recorded"(condition Choice<ConditionEncounterDiagnosis, ConditionProblemsHealthConcerns>):
+                  condition.recordedDate
+                """);
+
+            var recorded = library.ShouldDefine<FunctionDef>("Recorded").expression;
+            ShouldReadTheValueOf(recorded, "recordedDate", SystemTypes.DateTimeType)
+                .Should().BeOfType<OperandRef>().Which.name.Should().Be("condition");
+        }
+
+        [TestMethod]
+        public void An_Element_Of_A_Choice_Whose_Alternatives_Disagree_On_The_Target_Is_Read_As_Before()
+        {
+            // The tuple's birthDate has no target, the Patient's has %value.value.
+            var library = QICoreLibrary(CreateQICoreToolkit(), """
+                define function "Born"(born Choice<Patient, Tuple { birthDate Date }>):
+                  born.birthDate
+                """);
+
+            var born = library.ShouldDefine<FunctionDef>("Born").expression.Should().BeOfType<Property>().Subject;
+            born.path.Should().Be("birthDate");
+            born.Should().HaveType(SystemTypes.DateType);
+            born.source.Should().BeOfType<OperandRef>();
+        }
+
+        [TestMethod]
         public void An_Element_With_Another_Target_Is_Read_As_Before()
         {
             // Only %value.value is interpreted; FHIRHelpers.ToInterval(%value) is not (#407).
