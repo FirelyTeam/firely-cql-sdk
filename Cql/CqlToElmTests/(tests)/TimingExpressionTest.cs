@@ -616,7 +616,10 @@ namespace Hl7.Cql.CqlToElm.Test
             // W62: a list on the left is demoted to its single element, a point, so membership stays In.
             var library = CreateCqlToolkit().MakeLibraryFromExpression("{ @2020-01-04T00:00:00.000Z } within 3 days of @2020-01-05T00:00:00.000Z");
             var and = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<And>();
-            and.operand[0].Should().BeOfType<In>().Which.operand[0].Should().BeOfType<SingletonFrom>();
+            var @in = and.operand[0].Should().BeOfType<In>().Subject;
+            @in.operand[0].Should().BeOfType<SingletonFrom>();
+            ShouldBeWidened(@in.operand[1], closed: true, typeof(Elm.DateTime), typeof(Elm.DateTime));
+            and.operand[1].Should().BeOfType<Not>().Which.operand.Should().BeOfType<IsNull>();
             Run<bool?>(and, library).Should().BeTrue();
         }
 
