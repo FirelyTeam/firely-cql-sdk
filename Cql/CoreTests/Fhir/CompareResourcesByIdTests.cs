@@ -10,6 +10,7 @@
 
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Fhir;
+using Hl7.Cql.Fhir.Comparers;
 using Hl7.Cql.Fhir.Extensions;
 using Hl7.Fhir.Model;
 
@@ -263,6 +264,32 @@ public class CompareResourcesByIdTests
 
         // Resources of one type still compare by id alone.
         Assert.AreEqual(true, comparers.Equals(encounter, new Encounter { Id = "1", Status = Encounter.EncounterStatus.Finished }, null));
+    }
+
+    /// <summary>
+    /// The resource comparer used on its own, without the dispatcher that first asks whether it can compare the
+    /// pair, still treats resources of different types as different resources.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ResourceIdComparer_UsedDirectly_TreatsResourcesOfDifferentTypesAsDifferent(bool ignoreCase)
+    {
+        ICqlComparer<Resource> comparer = new ResourceIdCqlComparer(
+            new StringCqlComparer(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal));
+
+        Resource encounter = new Encounter { Id = "1" };
+        Resource observation = new Observation { Id = "1" };
+
+        foreach (var (x, y) in new[] { (encounter, observation), (observation, encounter) })
+        {
+            Assert.AreEqual(false, comparer.Equals(x, y, null));
+            Assert.IsFalse(comparer.Equivalent(x, y, null));
+            Assert.IsNull(comparer.Compare(x, y, null));
+        }
+
+        Assert.AreEqual(true, comparer.Equals(encounter, new Encounter { Id = "1" }, null));
+        Assert.AreEqual(0, comparer.Compare(encounter, new Encounter { Id = "1" }, null));
     }
 
     /// <summary>
