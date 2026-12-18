@@ -637,7 +637,7 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void Multisource_sort_by_expression()
+        public void Multisource_sort_by_column_of_return()
         {
             var lib = CreateCqlToolkit().MakeLibrary("""
                 library MultisourceSort version '1.0.0'
@@ -656,8 +656,9 @@ namespace Hl7.Cql.CqlToElm.Test
             expression.source.Should().HaveCount(2);
             expression.sort.Should().NotBeNull();
             expression.sort.by.Should().HaveCount(1);
-            var byExpression = expression.sort.by[0].Should().BeOfType<ByExpression>().Subject;
-            byExpression.direction.Should().Be(SortDirection.desc);
+            var byColumn = expression.sort.by[0].Should().BeOfType<ByColumn>().Subject;
+            byColumn.path.Should().Be("sum");
+            byColumn.direction.Should().Be(SortDirection.desc);
         }
 
         private const string SortRows = """

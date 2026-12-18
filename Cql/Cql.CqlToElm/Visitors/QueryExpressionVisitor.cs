@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -202,19 +202,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             var termExpression = Visit(ctx.expressionTerm());
                             // An item that is only an element of the sorted value sorts by that column, as the
                             // reference translator writes it; any other item sorts by its expression.
-                            SortByItem byExpression = termExpression is IdentifierRef { name: not "$this" } column
+                            SortByItem item = termExpression is IdentifierRef { name: not "$this" } column
                                                       && !(column.GetErrors()?.Length > 0)
                                 ? new ByColumn { path = column.name }.WithResultType(column.resultTypeSpecifier)
                                 : new ByExpression { expression = termExpression };
                             var sd = ctx.sortDirection()?.GetText() ?? "asc";
                             if (Enum.TryParse<SortDirection>(sd, out var direction))
                             {
-                                byExpression.direction = direction;
-                                byExpression.directionSpecified = true;
+                                item.direction = direction;
+                                item.directionSpecified = true;
                             }
                             else
-                                byExpression.AddError($"Sort direction {ctx.sortDirection().GetText()} not recognized");
-                            return byExpression
+                                item.AddError($"Sort direction {ctx.sortDirection().GetText()} not recognized");
+                            return item
                                 .WithLocator(ctx.Locator());
                         }
                     })
