@@ -180,7 +180,7 @@ namespace Hl7.Cql.CqlToElm.Test
             expressions.Should().HaveCount(1);
             var query = expressions[0].expression.Should().BeOfType<Query>().Subject;
             query.sort.Should().NotBeNull();
-            var byExpression = query.sort.by.Should().BeOfType<ByExpression[]>().Subject;
+            var byExpression = query.sort.by.Should().AllBeOfType<ByExpression>().Which.ToArray();
             byExpression.Should().HaveCount(1);
             var funcRef = byExpression[0].expression.Should().BeOfType<FunctionRef>().Subject;
             funcRef.name.Should().Be("foo");
@@ -208,7 +208,7 @@ namespace Hl7.Cql.CqlToElm.Test
             expressions.Should().HaveCount(1);
             var query = expressions[0].expression.Should().BeOfType<Query>().Subject;
             query.sort.Should().NotBeNull();
-            var byExpression = query.sort.by.Should().BeOfType<ByExpression[]>().Subject;
+            var byExpression = query.sort.by.Should().AllBeOfType<ByExpression>().Which.ToArray();
             byExpression.Should().HaveCount(1);
             var funcRef = byExpression[0].expression.Should().BeOfType<FunctionRef>().Subject;
             funcRef.name.Should().Be("foo");
@@ -239,7 +239,7 @@ namespace Hl7.Cql.CqlToElm.Test
             expressions.Should().HaveCount(1);
             var query = expressions[0].expression.Should().BeOfType<Query>().Subject;
             query.sort.Should().NotBeNull();
-            var byExpression = query.sort.by.Should().BeOfType<ByExpression[]>().Subject;
+            var byExpression = query.sort.by.Should().AllBeOfType<ByExpression>().Which.ToArray();
             byExpression.Should().HaveCount(1);
             var funcRef = byExpression[0].expression.Should().BeOfType<FunctionRef>().Subject;
             funcRef.name.Should().Be("foo");
@@ -677,23 +677,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var lib = CreateCqlToolkit().MakeLibraryFromExpression(
                 $"(({SortRows}) T {sort}) S return S.id");
             var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
-            var sorted = (Query)query.source[0].expression;
-            // This translator emits ByExpression for a column name; other translators emit ByColumn,
-            // as in published measure ELM. Rewrite the items so the ByColumn path is compiled.
-            sorted.sort.by = sorted.sort.by
-                .Select(by =>
-                {
-                    var property = by.Should().BeOfType<ByExpression>().Subject
-                        .expression.Should().BeOfType<Property>().Subject;
-                    return (SortByItem)new ByColumn
-                    {
-                        path = property.path,
-                        direction = by.direction,
-                        resultTypeName = property.resultTypeName,
-                        resultTypeSpecifier = property.resultTypeSpecifier,
-                    };
-                })
-                .ToArray();
+            ((Query)query.source[0].expression).sort.by.Should().AllBeOfType<ByColumn>();
             Run<IEnumerable<int?>>(query, lib).Should().Equal(expectedIds.Cast<int?>());
         }
 

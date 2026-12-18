@@ -450,6 +450,40 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }.WithResultType(list);
         }
 
+        /// <summary>
+        /// The read of an element of the value being sorted, <paramref name="read"/>, built as a <c>Property</c> of
+        /// <paramref name="sortedElement"/> (the <c>$this</c> of a sort), with that <c>Property</c> written as an
+        /// <c>IdentifierRef</c> naming the element: the ELM for "an attribute in an unambiguous iteration scope such as
+        /// Sort", as the reference translator writes it. It keeps the type of the <c>Property</c>, so the element under a
+        /// <c>%value.value</c> read stays untyped (see <see cref="readElement"/>). A read with errors is left as it is.
+        /// </summary>
+        private static Expression readSortedElement(Expression read, IdentifierRef sortedElement)
+        {
+            if (read.GetErrors()?.Length > 0)
+                return read;
+
+            switch (read)
+            {
+                case Property element when element.source == sortedElement:
+                    return asIdentifierRef(element);
+                case Property { source: Property element } value when element.source == sortedElement:
+                    value.source = asIdentifierRef(element);
+                    return value;
+                case Query { source: [{ expression: Property element } source] } values when element.source == sortedElement:
+                    source.expression = asIdentifierRef(element);
+                    return values;
+                default:
+                    return read;
+            }
+
+            static IdentifierRef asIdentifierRef(Property element) => new()
+            {
+                name = element.path,
+                resultTypeName = element.resultTypeName,
+                resultTypeSpecifier = element.resultTypeSpecifier,
+            };
+        }
+
         // : referentialIdentifier             #memberInvocation
         public override Expression VisitMemberInvocation([NotNull] cqlParser.MemberInvocationContext context)
         {
@@ -470,6 +504,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             .AddError(MessagingProvider.CouldNotResolveInCurrent(identifier))
                             .WithLocator(context.Locator())
                             .WithResultType(SystemTypes.AnyType);
+                    else if (thisRef is IdentifierRef sortedElement)
+                        return readSortedElement(propertyExpression, sortedElement);
                     else
                         return propertyExpression;
                 }
