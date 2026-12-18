@@ -650,7 +650,7 @@ namespace Hl7.Cql.CqlToElm.Test
             // AgeInHoursAt, CalculateAgeInHours and the rest take a DateTime only (09-b), and CalculateAgeAt on Dates
             // allows no precision below Day (04), so a Date argument and the birth date are converted to DateTime. The
             // reference translator writes CalculateAgeAt(Date, Date) with precision Hour here instead: a deliberate
-            // difference, decided on #2213.
+            // difference.
             var toolkit = CreateCqlToolkit();
             var library = toolkit.MakeLibrary("""
                 library AgeInHoursAtDate version '1.0.0'
@@ -690,13 +690,12 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void AgeIn_In_Unfiltered_Context_After_A_Patient_Context_Reads_The_Patient_Definition()
+        public void Patient_In_Unfiltered_Context_After_A_Patient_Context_Is_A_Single_Patient()
         {
             // The spec makes a reference from Unfiltered context to a Patient-context definition a list (02, Context),
             // and the reference translator types Patient so here. This translator types it as the definition's own
             // type, as it does every cross-context reference, so the AgeIn… operators and Patient.birthDate read a
-            // single patient. That is a known difference, kept until cross-context references are typed as lists
-            // (decided on #2213; the reference fails on the FHIR AgeIn… forms here).
+            // single patient. A known difference until cross-context references are typed as lists: tracked in #2256.
             var toolkit = CreateCqlToolkit();
             var library = toolkit.MakeLibrary("""
                 library AgeInUnfiltered version '1.0.0'
@@ -714,17 +713,22 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReadTheBirthDate(Defined(library, "YearsAt").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], "birthDate.value");
             var birthDate = Defined(library, "BirthDate").Should().BeOfType<Property>().Subject;
             birthDate.path.Should().Be("birthDate");
+            birthDate.Should().HaveType(new System.Xml.XmlQualifiedName("{http://hl7.org/fhir}date").ToNamedType());
             ShouldBeThePatient(birthDate.source);
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
             var context = ContextOfPatientBornOn2000_06_01();
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Years").Should().Be(25);
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "YearsAt").Should().Be(23);
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "BirthDate")
+                .Should().BeOfType<Hl7.Fhir.Model.Date>().Which.Value.Should().Be("2000-06-01");
         }
 
         [TestMethod]
         public void AgeIn_In_Unfiltered_Context_After_A_Patient_Context_On_QICore_Reads_The_Value_Of_The_BirthDate()
         {
+            // A single patient, as on FHIR; the reference translator writes SingletonFrom over a literal %value.value
+            // path here. Tracked in #2256 with the typing of cross-context references.
             var library = AgeLibrary("""
                 using QICore version '6.0.0'
 
@@ -743,7 +747,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // The birth date element is the one the model of Patient's type declares; a tuple has no model. The
             // reference translator reads the first model's birthDate.value from the tuple instead: a deliberate
-            // difference, decided on #2213.
+            // difference.
             CreateCqlToolkit().MakeLibrary("""
                 library AgeTest version '1.0.0'
 
