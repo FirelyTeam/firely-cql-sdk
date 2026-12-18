@@ -204,6 +204,21 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldBeTheSameElm(Statement(library, "Function"), Statement(library, "Infix"));
         }
 
+        // A call that is ambiguous over the System overloads alone is the infix operator, reported as ambiguous as that is.
+        [TestMethod]
+        public void Function_Ambiguous_Over_The_System_Overloads_Translates_As_The_Infix_Operator()
+        {
+            var library = Translate("""
+                define Function: Union(null, null)
+                define Infix: null union null
+                """,
+                "Call to operator Union(*) is ambiguous*",
+                "Call to operator Union(*) is ambiguous*");
+
+            Statement(library, "Function").Should().BeOfType<Union>();
+            ShouldBeTheSameElm(Statement(library, "Function"), Statement(library, "Infix"));
+        }
+
         // A call that is ambiguous over the library's functions of the name is reported as ambiguous, as a call of any
         // other name is, rather than left to the set operator.
         [TestMethod]
