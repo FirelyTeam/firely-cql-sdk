@@ -692,9 +692,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void AgeIn_In_Unfiltered_Context_After_A_Patient_Context_Reads_The_Patient_Definition()
         {
-            // The reference translator fails on the AgeIn… operators here, or reads a literal %value.value path on
-            // QICore; this translator reads the birth date of the Patient definition as in Patient context. A
-            // deliberate difference, decided on #2213.
+            // The spec makes a reference from Unfiltered context to a Patient-context definition a list (02, Context),
+            // and the reference translator types Patient so here. This translator types it as the definition's own
+            // type, as it does every cross-context reference, so the AgeIn… operators and Patient.birthDate read a
+            // single patient. That is a known difference, kept until cross-context references are typed as lists
+            // (decided on #2213; the reference fails on the FHIR AgeIn… forms here).
             var toolkit = CreateCqlToolkit();
             var library = toolkit.MakeLibrary("""
                 library AgeInUnfiltered version '1.0.0'
@@ -704,11 +706,15 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Unfiltered
                 define "Years": AgeInYears()
                 define "YearsAt": AgeInYearsAt(@2024-01-01)
+                define "BirthDate": Patient.birthDate
                 """);
 
             library.ShouldDefine<ExpressionDef>("Years").context.Should().Be("Unfiltered");
             ShouldReadTheBirthDate(Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand, "birthDate.value");
             ShouldReadTheBirthDate(Defined(library, "YearsAt").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], "birthDate.value");
+            var birthDate = Defined(library, "BirthDate").Should().BeOfType<Property>().Subject;
+            birthDate.path.Should().Be("birthDate");
+            ShouldBeThePatient(birthDate.source);
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
             var context = ContextOfPatientBornOn2000_06_01();
