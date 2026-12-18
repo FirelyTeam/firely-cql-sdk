@@ -522,8 +522,8 @@ namespace Hl7.Cql.CqlToElm.Test
             bounds.low.Should().BeOfType<Subtract>().Which.operand[0].Should().BeOfType(pointType);
             bounds.high.Should().BeOfType<Add>().Which.operand[0].Should().BeOfType(pointType);
             var isNull = and.operand[1].Should().BeOfType<Not>().Which.operand.Should().BeOfType<IsNull>().Subject;
-            // IsNull takes Any, so the point may arrive cast to it.
-            (isNull.operand is As { operand: { } cast } ? cast : isNull.operand).Should().BeOfType(pointType);
+            // IsNull takes Any, so the point is passed to it as it is, without a cast.
+            isNull.operand.Should().BeOfType(pointType);
             // A null start or end gives null, inclusive boundaries, which membership reads as unbounded: the guard
             // makes the phrase false.
             Run<bool?>(and, library).Should().Be(expected);

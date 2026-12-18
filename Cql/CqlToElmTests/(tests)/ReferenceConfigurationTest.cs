@@ -152,7 +152,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var pointInterval = library.statements.Single(s => s.name == "OnOrAfter").expression.Should().BeOfType<SameOrAfter>()
                                        .Which.operand[1].Should().BeOfType<If>().Subject;
             pointInterval.resultTypeSpecifier.ToString().Should().Be("Interval<Decimal>");
-            pointInterval.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<As>().Which.operand.Should().BeOfType<ToDecimal>();
+            pointInterval.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<ToDecimal>();
             pointInterval.then.Should().BeOfType<Null>();
             var interval = pointInterval.@else.Should().BeOfType<Interval>().Subject;
             interval.low.Should().BeOfType<ToDecimal>();

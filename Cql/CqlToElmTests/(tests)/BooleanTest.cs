@@ -37,9 +37,8 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = CreateCqlToolkit().MakeLibraryFromExpression("true is null");
             var isNull = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<IsNull>();
-            var @as = isNull.operand.Should().BeOfType<As>().Subject;
-            @as.Should().HaveType(SystemTypes.AnyType);
-            @as.operand.Should().BeLiteralBool(true);
+            // IsNull takes Any, so its operand is passed as it is, without a cast.
+            isNull.operand.Should().BeLiteralBool(true);
             AssertResult(isNull, false);
         }
 
