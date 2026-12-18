@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Operators;
+using Hl7.Cql.Operators.Errors;
 
 namespace Hl7.Cql.Runtime
 {
@@ -87,6 +88,59 @@ namespace Hl7.Cql.Runtime
             add => Operators.MessageReceived += value;
             remove => Operators.MessageReceived -= value;
         }
+
+        /// <summary>
+        /// Whether the evaluation over this context reported a CQL <c>Message</c> of severity <c>Error</c>.
+        /// </summary>
+        /// <remarks>
+        /// <para>The CQL specification (§9.B, Message) has such a message stop the evaluation. This SDK does not
+        /// interrupt it: no exception is thrown and definitions still return a value. The error is handed to the
+        /// calling environment through this property and <see cref="MessageErrors"/> instead, and the host
+        /// treats the results as failed when this property is <see langword="true"/>.</para>
+        /// <para>Read it once the results have been read to the end: a list result can be computed while it is
+        /// enumerated, as the result of a <c>sort</c> is, and its messages are only reported then.</para>
+        /// <para>The severity is compared without regard to casing. An operand of <c>and</c>, <c>or</c> or
+        /// <c>implies</c> can be evaluated even where the other operand decides the result, and a <c>Message</c>
+        /// in it is then reported; the branches of <c>if</c> and <c>case</c> that are not taken report nothing.</para>
+        /// <para>The errors stay until <see cref="ClearMessageErrors"/> is called. Replacing or disabling the
+        /// definition cache does not forget them, so an error that has not been read is never lost.</para>
+        /// <para>Only a context created by the SDK, such as those of <c>FhirCqlContext</c>, records errors. One
+        /// built over another <see cref="ICqlOperators"/> implementation reports none.</para>
+        /// </remarks>
+        public bool HasMessageErrors => Operators is CqlOperators { HasMessageErrors: true };
+
+        /// <summary>
+        /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context reported,
+        /// in the order they were reported. Each read takes a snapshot.
+        /// </summary>
+        /// <remarks>
+        /// <para>The number of entries says little about the number of failures. A <c>Message</c> inside a query
+        /// is reported for each element that reaches it; identical calls within one expression can be reported
+        /// once; a definition whose result is cached reports its messages once, and one that is evaluated again,
+        /// by a second thread or without a cache, reports them again. At most
+        /// <see cref="MaxRecordedMessageErrors"/> errors are kept, and those reported after that are dropped.
+        /// Use <see cref="HasMessageErrors"/> for the decision and this list for the explanation.</para>
+        /// <para>Each entry refers to the <c>source</c> value of its call, which stays alive as long as the
+        /// entry does.</para>
+        /// </remarks>
+        public IReadOnlyCollection<CqlMessageError> MessageErrors =>
+            Operators is CqlOperators operators ? operators.MessageErrors : [];
+
+        /// <summary>
+        /// The largest number of errors <see cref="MessageErrors"/> keeps.
+        /// </summary>
+        public static int MaxRecordedMessageErrors => CqlOperators.MaxRecordedMessageErrors;
+
+        /// <summary>
+        /// Forgets the errors in <see cref="MessageErrors"/>.
+        /// </summary>
+        /// <remarks>
+        /// To use a context for another evaluation, call this method together with
+        /// <see cref="UseNewCache(int)"/>: a definition whose result is still cached is not evaluated again and
+        /// so does not report its messages again. Call it only while no evaluation runs over the context: an
+        /// error reported during the call can be lost.
+        /// </remarks>
+        public void ClearMessageErrors() => (Operators as CqlOperators)?.ClearMessageErrors();
 
         /// <summary>
         /// Notifies subscribers when a generic event is raised in the engine.

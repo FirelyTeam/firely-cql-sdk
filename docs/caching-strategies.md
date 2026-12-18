@@ -74,7 +74,7 @@ Use `EvaluationCacheProfile.Concurrent` instead only when several threads evalua
 
 `EvaluationCacheProfile.Sequential` is the default shape; `EvaluationCacheProfile.Concurrent` sizes the cache for one writer per processor. `ConcurrencyLevel` only affects how many internal locks cache *writes* spread over — reads are lock-free at any level — so raise it when several threads evaluate over one context, and leave it alone otherwise. It is not free: the level is passed straight to `new ConcurrentDictionary<long, object?>(concurrencyLevel, …)`, which allocates a lock array of that size, so `Concurrent` on a 64-core host costs 64 locks per context.
 
-**Scope and lifetime.** The cache belongs to the `CqlContext`, so it lives exactly as long as that context, and two contexts never share cached results. `DontUseCaching()` disables it; calling `UseNewCache()` again replaces it, which is how you invalidate.
+**Scope and lifetime.** The cache belongs to the `CqlContext`, so it lives exactly as long as that context, and two contexts never share cached results. `DontUseCaching()` disables it; calling `UseNewCache()` again replaces it, which is how you invalidate. Neither forgets the errors of CQL `Message` calls recorded in `CqlContext.MessageErrors`; a context that is evaluated again is also reset with `ClearMessageErrors()`.
 
 **A cached context is a snapshot.** Results are computed against the data the context was created with, so only enable this for a context whose data does not change while it is being evaluated.
 
