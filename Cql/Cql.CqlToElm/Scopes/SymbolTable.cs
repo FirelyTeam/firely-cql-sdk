@@ -182,27 +182,10 @@ namespace Hl7.Cql.CqlToElm.Scopes
                 // then A cannot resolve fluents in lib C.
                 // If we used ResolveFluentFunctionCandidates here, we'd get that behavior.
                 // So, don't.
-                if (refLib.Symbols.TryResolveFunction(identifier, out var refOverload))
-                {
-                    // system functions will be in reference scope through their parent symbol table
-                    // don't include those, as they're already in scope through this library's locals.
-                    IFunctionElement? rf = null;
-                    if (refOverload is OverloadedFunctionDef ov)
-                    {
-                        var nonSystemFunctions = ov.Functions.Where(f => f is not SystemFunction)
-                            .ToArray();
-                        if (nonSystemFunctions.Length > 0)
-                        {
-                            rf = OverloadedFunctionDef.Create(nonSystemFunctions);
-                        }
-                    }
-                    else if (refOverload is not SystemFunction)
-                    {
-                        rf = refOverload;
-                    }
-                    if (rf is not null)
-                        yield return (refLib.localIdentifier, rf);
-                }
+                // system functions will be in reference scope through their parent symbol table
+                // don't include those, as they're already in scope through this library's locals.
+                if (refLib.TryResolveOwnFunction(identifier, out var rf))
+                    yield return (refLib.localIdentifier, rf);
             }
         }
 
