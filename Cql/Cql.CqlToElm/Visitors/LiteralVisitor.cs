@@ -401,18 +401,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         .WithLocator(context.Locator())
                         .WithResultType(literal.resultTypeSpecifier);
                     literal.value = signed;
-                    // An error of the literal, such as a number out of range, is about the signed number, so it is
-                    // located at the sign as well.
-                    foreach (var error in literal.annotation?.OfType<CqlToElmError>() ?? [])
-                        error.TrySetPosition(context.Locator());
-                    return literal;
+                    return locateErrorsAtSign(literal);
                 }
                 else if (sign == "-")
                 {
                     if (expression is Quantity quantity)
                     {
                         quantity.value *= -1;
-                        return quantity;
+                        return locateErrorsAtSign(quantity);
                     }
                     else
                     {
@@ -425,6 +421,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                 }
                 else return expression;
+
+                // An error of a literal, such as a number out of range, is about the signed number, so it is located
+                // at the sign as well.
+                T locateErrorsAtSign<T>(T signed) where T : Element
+                {
+                    foreach (var error in signed.annotation?.OfType<CqlToElmError>() ?? [])
+                        error.TrySetPosition(context.Locator());
+                    return signed;
+                }
 
                 string apply(string polarity, string number)
                 {

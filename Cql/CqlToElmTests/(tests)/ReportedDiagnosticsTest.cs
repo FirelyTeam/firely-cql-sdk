@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -50,6 +48,32 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function F(x Integer): x
                 define X: {expression}
                 """, "Unparseable numeric literal '3000000000'.");
+        }
+
+        [TestMethod]
+        public void A_Wrong_Number_Of_Arguments_Is_Still_Reported_Beside_A_Number_Out_Of_Range()
+        {
+            CreateCqlToolkit().MakeLibrary("""
+                library OperandOutOfRangeArity version '1.0.0'
+
+                define function G(x Integer): x
+                define function G(x String): x
+                define X: G(3000000000, 1)
+                """,
+                "Could not resolve call to operator G with signature ((missing), Integer).",
+                "Unparseable numeric literal '3000000000'.");
+        }
+
+        [TestMethod]
+        public void The_Error_Of_A_Negative_Quantity_Covers_Its_Sign()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library NegativeQuantity version '1.0.0'
+
+                define X: -1.00000000000000000000000000001 'mg'
+                """, "Quantity values must be representable exactly*");
+
+            ShouldBeAt(library.GetErrors().Single(), 3, 11, 3, 47);
         }
 
         [TestMethod]
@@ -216,7 +240,9 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("H.x")]
+        [DataRow("H.x.y")]
         [DataRow("from H.x X return X")]
+        [DataRow("from H.x.y X return X")]
         public void A_Member_Of_A_Function_Name_Is_Reported_Once(string expression)
         {
             CreateCqlToolkit().MakeLibrary($"""

@@ -61,7 +61,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     case var point and ("starts" or "ends"):
                         lhs = InvocationBuilder.Invoke(point == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
                                                .WithLocator(keyword.Locator()!);
-                        if (HasOwnError(lhs))
+                        if (lhs.HasOwnError())
                             return UnresolvedIn(context, lhs, rhs, quantity);
                         break;
                     // 'start of'/'end of' takes the point of the right operand, so a right operand without a start
@@ -70,7 +70,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     case var point and ("start" or "end") when rhs.resultTypeSpecifier is IntervalTypeSpecifier || !ConvertsToInterval(rhs.resultTypeSpecifier):
                         rhs = InvocationBuilder.Invoke(point == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
                                                .WithLocator(keyword.Locator()!);
-                        if (HasOwnError(rhs))
+                        if (rhs.HasOwnError())
                             return UnresolvedIn(context, lhs, rhs, quantity);
                         break;
                     case "properly":
@@ -168,7 +168,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // (FHIRHelpers.ToInterval), is converted first, as the reference translator does.
                 lhs = InvocationBuilder.Invoke(firstToken == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
                                        .WithLocator(context.GetChild(0).Locator()!);
-                if (HasOwnError(lhs))
+                if (lhs.HasOwnError())
                     return UnresolvedIn(context, lhs, rhs);
             }
             else if (firstToken == "properly")
@@ -227,11 +227,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithId()
                 .WithLocator(context.Locator());
         }
-        /// <summary>
-        /// Whether <paramref name="expression"/> itself carries an error, not counting the errors already in its
-        /// operands (<c>GetErrors</c> walks the subtree).
-        /// </summary>
-        private static bool HasOwnError(Expression expression) => expression.HasOwnError();
 
         /// <summary>
         /// The <c>In</c> a timing phrase stands for when one of its operands could not be resolved, so the
@@ -362,7 +357,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     left = point;
                 else
                     right = point;
-                if (HasOwnError(point))
+                if (point.HasOwnError())
                     return UnresolvedIn(context, left, right,
                         context.quantityOffset() is { } offset ? ParseQuantity(offset.quantity()) : null);
             }

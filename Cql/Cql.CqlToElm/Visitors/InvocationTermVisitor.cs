@@ -84,12 +84,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        // An identifier that did not resolve already has its error, so a member of it is not looked for.
+        // An identifier that did not resolve already has its error, so a member of it, or of one of its members, is not
+        // looked for.
         private Expression accessMember(Expression source, string memberName) => source switch
         {
             IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
-            IdentifierRef unresolved when unresolved.HasOwnError() => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
+            _ when isMemberOfUnresolved(source) => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
             _ => navigateIntoType(source, memberName),
+        };
+
+        private static bool isMemberOfUnresolved(Expression source) => source switch
+        {
+            IdentifierRef unresolved => unresolved.HasOwnError(),
+            Property { source: { } inner } property when !property.HasOwnError() => isMemberOfUnresolved(inner),
+            _ => false,
         };
 
         public override Expression VisitInstanceSelector([NotNull] cqlParser.InstanceSelectorContext context)
@@ -641,7 +649,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator);
-                    if (!arguments.Any(IsUntypedWithError))
+                    // A wrong number of arguments is a mistake of its own, which the untyped argument does not explain.
+                    if (!arguments.Any(IsUntypedWithError)
+                        || !function.Functions.Any(overload => InvocationBuilder.MatchSignature(overload, arguments)
+                                                                   is { HasTooFewArguments: false, HasTooManyArguments: false }))
                         functionRef.AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
                     return functionRef;
                 }

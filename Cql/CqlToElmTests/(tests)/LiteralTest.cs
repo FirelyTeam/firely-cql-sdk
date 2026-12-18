@@ -2043,8 +2043,12 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, "Quantity values must be representable exactly: *");
 
             var error = library.GetErrors().Should().ContainSingle().Subject;
-            var column = $"define private Quantity_Expression: {expression}".IndexOf("123456789012345678901234567890", StringComparison.Ordinal) + 1;
-            (error.startLine, error.startChar).Should().Be((3, column));
+            // The error is at the number, and at its sign when it has one.
+            var line = $"define private Quantity_Expression: {expression}";
+            var index = line.IndexOf("123456789012345678901234567890", StringComparison.Ordinal);
+            if (line[index - 1] == '-')
+                index--;
+            (error.startLine, error.startChar).Should().Be((3, index + 1));
         }
 
         [DataTestMethod]
