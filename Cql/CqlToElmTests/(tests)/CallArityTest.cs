@@ -138,7 +138,7 @@ public class CallArityTest
         var expression = Translate($"define ref: ({{ Tuple {{ {name}: 2 }}, Tuple {{ {name}: 1 }} }}) X sort by {name}");
 
         expression.Should().BeOfType<Query>().Which.sort.by.Single()
-            .Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<Property>().Which.path.Should().Be(name);
+            .Should().BeOfType<ByColumn>().Which.path.Should().Be(name);
     }
 
     [TestMethod]

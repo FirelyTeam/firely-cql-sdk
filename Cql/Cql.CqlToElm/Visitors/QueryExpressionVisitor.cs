@@ -200,19 +200,24 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             var @this = new IdentifierRef { name = "$this" }.WithResultType(thisType);
                             scope.TryAdd(@this);
                             var termExpression = Visit(ctx.expressionTerm());
-                            var byExpression = new ByExpression()
-                            {
-                                expression = termExpression,
-                            };
+                            // An item that is only an element of the sorted value sorts by that column, as the
+                            // reference translator writes it; any other item sorts by its expression. A value of a
+                            // choice type sorts by the expression, where the reference writes a column, since the
+                            // ELM-to-C# backend cannot compile a column over a choice of different types.
+                            SortByItem item = termExpression is IdentifierRef { name: not "$this" } column
+                                                      && !(column.GetErrors()?.Length > 0)
+                                                      && thisType is not ChoiceTypeSpecifier
+                                ? new ByColumn { path = column.name }.WithResultType(column.resultTypeSpecifier)
+                                : new ByExpression { expression = termExpression };
                             var sd = ctx.sortDirection()?.GetText() ?? "asc";
                             if (Enum.TryParse<SortDirection>(sd, out var direction))
                             {
-                                byExpression.direction = direction;
-                                byExpression.directionSpecified = true;
+                                item.direction = direction;
+                                item.directionSpecified = true;
                             }
                             else
-                                byExpression.AddError($"Sort direction {ctx.sortDirection().GetText()} not recognized");
-                            return byExpression
+                                item.AddError($"Sort direction {ctx.sortDirection().GetText()} not recognized");
+                            return item
                                 .WithLocator(ctx.Locator());
                         }
                     })

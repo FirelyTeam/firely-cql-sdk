@@ -428,7 +428,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// the reference translator reads it: the value of the primitive the element holds, a <c>Property value</c> on
         /// top of the element, and for a list of primitives a query that returns the value of each. The element itself, a
         /// primitive of the model mapped onto, is not typed, as in the reference ELM. Every other <c>target</c> is not
-        /// interpreted (#407).
+        /// interpreted (#407). In a sort, <see cref="readSortedElement"/> rewrites the element in each shape this returns,
+        /// so a new shape needs a case there too.
         /// </summary>
         private Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
@@ -450,6 +451,34 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }.WithResultType(list);
         }
 
+        /// <summary>
+        /// The read of an element of the value being sorted, <paramref name="read"/>, built as a <c>Property</c> of
+        /// <paramref name="sortedElement"/> (the <c>$this</c> of a sort), with that <c>Property</c> written as an
+        /// <c>IdentifierRef</c> naming the element: the ELM for "an attribute in an unambiguous iteration scope such as
+        /// Sort", as the reference translator writes it. It keeps the type of the <c>Property</c>, so the element under a
+        /// <c>%value.value</c> read stays untyped (see <see cref="readElement"/>). The cases are the shapes
+        /// <see cref="readElement"/> returns; any other read, such as navigation into a list, is left as it is.
+        /// </summary>
+        private static Expression readSortedElement(Expression read, IdentifierRef sortedElement)
+        {
+            switch (read)
+            {
+                case Property element when element.source == sortedElement:
+                    return asIdentifierRef(element);
+                case Property { source: Property element } value when element.source == sortedElement:
+                    value.source = asIdentifierRef(element);
+                    return value;
+                case Query { source: [{ expression: Property element } source] } values when element.source == sortedElement:
+                    source.expression = asIdentifierRef(element);
+                    return values;
+                default:
+                    return read;
+            }
+
+            static IdentifierRef asIdentifierRef(Property element) =>
+                new IdentifierRef { name = element.path }.WithResultType(element.resultTypeSpecifier);
+        }
+
         // : referentialIdentifier             #memberInvocation
         public override Expression VisitMemberInvocation([NotNull] cqlParser.MemberInvocationContext context)
         {
@@ -461,15 +490,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     var thisRef = @this!.ToRef(null);
                     var propertyExpression = navigateIntoType(thisRef, identifier);
+                    var hasErrors = propertyExpression.GetErrors()?.Length > 0;
                     // in a query context, when a property doesn't exist on $this, a could not resolve
                     // error is issued instead of a "member not found" error. A property that exists, but
                     // whose type cannot be resolved, keeps its own error.
-                    if (@this.Name == "$this" && propertyExpression.GetErrors()?.Length > 0
+                    if (@this.Name == "$this" && hasErrors
                         && (thisRef.resultTypeSpecifier is not { } thisType || !hasMember(thisType, identifier)))
                         return new AliasRef { name = identifier }
                             .AddError(MessagingProvider.CouldNotResolveInCurrent(identifier))
                             .WithLocator(context.Locator())
                             .WithResultType(SystemTypes.AnyType);
+                    // A sort declares its $this as an IdentifierRef (see QueryExpressionVisitor.handleSort).
+                    else if (thisRef is IdentifierRef sortedElement && !hasErrors)
+                        return readSortedElement(propertyExpression, sortedElement);
                     else
                         return propertyExpression;
                 }
