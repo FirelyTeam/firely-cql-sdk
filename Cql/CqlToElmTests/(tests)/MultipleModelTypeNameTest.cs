@@ -47,6 +47,76 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("using QICore version '6.0.0'\nusing USCore version '6.1.0'", "QICore", "USCore")]
+        [DataRow("using USCore version '6.1.0'\nusing QICore version '6.0.0'", "USCore", "QICore")]
+        public void A_Name_Both_Models_Declare_Warns_On_The_Type_Name(string usings, string first, string second)
+        {
+            var library = Translate(usings, "define Allergies: [AllergyIntolerance]");
+
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", first, second));
+            // The position of the type name inside the retrieve brackets.
+            $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be("5:20-5:37");
+        }
+
+        [TestMethod]
+        [DataRow("define function F(x AllergyIntolerance): x")]
+        [DataRow("define function F(x Choice<Integer, AllergyIntolerance>): x")]
+        [DataRow("define F: null is AllergyIntolerance")]
+        [DataRow("define F: null as AllergyIntolerance")]
+        [DataRow("define F: cast null as AllergyIntolerance")]
+        [DataRow("define F: List<AllergyIntolerance> { }")]
+        [DataRow("define F: AllergyIntolerance { clinicalStatus: null }")]
+        public void A_Name_Both_Models_Declare_Warns_Wherever_It_Is_Used(string body)
+        {
+            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'", body);
+
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+        }
+
+        [TestMethod]
+        public void A_Name_Both_Models_Declare_Warns_In_A_Parameter_Type()
+        {
+            var library = CreateToolkit().MakeLibrary("""
+                library MultipleModels version '1.0.0'
+                using QICore version '6.0.0'
+                using USCore version '6.1.0'
+                parameter P AllergyIntolerance
+                """);
+
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+        }
+
+        [TestMethod]
+        public void A_Name_Only_One_Model_And_System_Declare_Does_Not_Warn()
+        {
+            // QICore and System both declare Quantity: AmbiguousTypeBehavior decides that, without a warning.
+            var library = Translate("using QICore version '6.0.0'", "define function F(x Quantity): x");
+
+            library.GetErrors().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void A_Qualified_Name_Both_Models_Declare_Does_Not_Warn()
+        {
+            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",
+                "define Allergies: [QICore.AllergyIntolerance]");
+
+            library.GetErrors().Should().BeEmpty();
+        }
+
+        private static string AmbiguityWarning(string typeName, string first, string second) =>
+            $"The type name {typeName} is declared by more than one model this library uses: {first}.{typeName}, {second}.{typeName}. " +
+            $"{first}.{typeName} was taken, from the first model the library declares, but the specification requires a " +
+            "qualifier on a type name that more than one used model declares.";
+
+        [TestMethod]
         public void A_Qualified_Name_Resolves_To_Its_Model()
         {
             var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",

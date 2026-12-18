@@ -87,11 +87,15 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.IdentifierIsPrivate, identifier, library);
         public string IntersectIsAlwaysEmpty(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
             string.Format(Culture, Messages.IntersectIsAlwaysEmpty, leftElementType, rightElementType);
+        public string ModelResolvedThroughUsedModel(string modelName, string typeName, string usedModel, string modelUrl) =>
+            string.Format(Culture, Messages.ModelResolvedThroughUsedModel, modelName, typeName, usedModel, modelUrl);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);
         public string TypeFoundIsNotExpected(TypeSpecifier found, TypeSpecifier expected) =>
             string.Format(Culture, Messages.TypeFoundIsNotExpected, expected, found);
+        public string TypeNameDeclaredByMultipleModels(string typeName, IEnumerable<string> declaredBy, string taken) =>
+            string.Format(Culture, Messages.TypeNameDeclaredByMultipleModels, typeName, string.Join(", ", declaredBy), taken);
         public string UnexpectedLibraryReference() =>
             Messages.UnexpectedLibraryReference;
         public string UnexpectedTypeReference() =>

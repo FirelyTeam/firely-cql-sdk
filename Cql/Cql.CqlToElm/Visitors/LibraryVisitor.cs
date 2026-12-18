@@ -612,7 +612,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var contextTypes = usings.Select(ud => contextType(ud, identifier)).OfType<ModelType>().ToList();
                         if (contextTypes is [var declaredContextType])
                             resultType = declaredContextType.ToNamedType();
-                        else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out var _))
+                        else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out _, out _))
                             resultType = modelType.ToNamedType();
                         else
                         {

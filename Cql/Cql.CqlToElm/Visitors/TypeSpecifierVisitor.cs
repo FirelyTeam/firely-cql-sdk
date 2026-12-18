@@ -16,6 +16,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         LibraryBuilder libraryBuilder,
         // Services
         IOptions<CqlToElmOptions> cqlToElmOptions,
+        IModelProvider modelProvider,
         MessageProvider messageProvider)
         : Visitor<TypeSpecifier>
     {
@@ -79,7 +80,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var typeName = string.Join(".", qualifiers.Skip(1).Append(context.referentialOrTypeNameIdentifier().Parse()));
 
             TryResolveNamedTypeSpecifier(LibraryBuilder.SymbolTable,
-                libraryName, typeName, out var result, out var error);
+                libraryName, typeName, out var result, out var error, out var warning);
 
             //TODO: Might need ErrorTypeSpecifier here
             if (result is null)
@@ -93,6 +94,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             if (error is not null)
                 result.AddError(error);
+            if (warning is not null)
+                result.AddError(warning, ErrorType.semantic, ErrorSeverity.warning);
 
             return result.WithLocator(context.Locator());
         }
@@ -101,9 +104,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             string? libraryName,
             string typeName,
             out NamedTypeSpecifier? namedType,
-            out string? error)
+            out string? error,
+            out string? warning)
         {
-            var success = TryResolveType(scope, libraryName, typeName, out var result, out error);
+            var success = TryResolveType(scope, libraryName, typeName, out var result, out error, out warning);
             namedType = result?.ToNamedType();
             return success;
         }
@@ -117,11 +121,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             string? libraryName,
             string typeName,
             out ModelType? result,
-            out string? error)
+            out string? error,
+            out string? warning)
         {
             // If the typename is qualified with a library name, only look in the specified model library.
             if (libraryName is not null)
             {
+                warning = null;
                 if (scope.TryResolveSymbol(libraryName, out var model))
                 {
                     if (model is UsingDefSymbol usingDef)
@@ -136,6 +142,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         (result, error) = (null, $"{libraryName} is not a reference to an model library.");
                     }
                 }
+                else if (TryResolveThroughUsedModel(scope, libraryName, typeName, out result, out warning))
+                    error = null;
                 else
                     (result, error) = (null, MessageProvider.CouldNotResolveModel(libraryName));
 
@@ -144,24 +152,74 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             var usings = scope.OfType<UsingDefSymbol>();
             // Else, go over all used models to find it. This could mean we find an ambiguous match.
-            return TryGetMatchingTypes(usings, typeName, out result, out error);
+            return TryGetMatchingTypes(usings, typeName, out result, out error, out warning);
+        }
+
+        /// <summary>
+        /// Resolves a type qualified with the name of a model the library does not use, when a model it does use
+        /// maps onto that model: its <c>targetUrl</c> is that model's URL, as QICore and US Core map onto FHIR. The
+        /// type is taken from the named model, so the ELM names it in the namespace the used model maps to, as the
+        /// reference translator does. The specification requires a <c>using</c> for every model a library names, so
+        /// this comes with a warning.
+        /// </summary>
+        private bool TryResolveThroughUsedModel(ISymbolScope scope,
+            string modelName,
+            string typeName,
+            [NotNullWhen(true)] out ModelType? result,
+            out string? warning)
+        {
+            foreach (var usingDef in scope.OfType<UsingDefSymbol>())
+            {
+                if (usingDef.Model.targetUrl is { Length: > 0 } targetUrl
+                    && modelProvider.TryGetModelFromUri(targetUrl, out var targetModel,
+                        string.IsNullOrEmpty(usingDef.Model.targetVersion) ? null : usingDef.Model.targetVersion)
+                    && targetModel.name == modelName
+                    && targetModel.TryGetTypeInfoFor(typeName, out var typeInfo))
+                {
+                    result = new ModelType(targetModel, typeInfo!);
+                    warning = MessageProvider.ModelResolvedThroughUsedModel(modelName, typeName, usingDef.localIdentifier, targetUrl);
+                    return true;
+                }
+            }
+
+            (result, warning) = (null, null);
+            return false;
         }
 
         internal bool TryGetMatchingTypes(IEnumerable<UsingDefSymbol> usingDefs,
-            string typeName, [NotNullWhen(true)] out ModelType? result, out string? error)
+            string typeName, [NotNullWhen(true)] out ModelType? result, out string? error, out string? warning)
+        {
+            var success = TryGetMatchingTypes(usingDefs, typeName, out result, out error, out UsingDefSymbol? defaultModel, out var declaredBy);
+
+            // The specification calls the name ambiguous; the reference translator takes the default model's type,
+            // and so does this one, but it tells the author.
+            warning = success && defaultModel is not null && result!.Model == defaultModel.Model
+                ? MessageProvider.TypeNameDeclaredByMultipleModels(typeName,
+                    declaredBy.Select(u => $"{u.Model.name}.{typeName}"), $"{defaultModel.Model.name}.{typeName}")
+                : null;
+            return success;
+        }
+
+        private bool TryGetMatchingTypes(IEnumerable<UsingDefSymbol> usingDefs,
+            string typeName, [NotNullWhen(true)] out ModelType? result, out string? error,
+            out UsingDefSymbol? defaultModel, out UsingDefSymbol[] declaredBy)
         {
             var usings = usingDefs.ToList();
             var matches = usings.Select(include => (include, modelType: GetModelType(include, typeName)))
                     .Where(r => r.modelType is not null).ToList();
+            defaultModel = null;
+            declaredBy = [];
 
             // When more than one declared model has the name, the first model the library declares, its default
             // model, takes it if it is one of them, as in the reference translator. The System matches stay, so
             // AmbiguousTypeBehavior still decides between System and that model.
             if (matches.Count(m => !isSystem(m.include)) > 1
-                && usings.FirstOrDefault(u => !isSystem(u)) is { } defaultModel
-                && matches.Any(m => m.include == defaultModel))
+                && usings.FirstOrDefault(u => !isSystem(u)) is { } firstModel
+                && matches.Any(m => m.include == firstModel))
             {
-                matches = matches.Where(m => isSystem(m.include) || m.include == defaultModel).ToList();
+                defaultModel = firstModel;
+                declaredBy = matches.Select(m => m.include).Where(u => !isSystem(u)).ToArray();
+                matches = matches.Where(m => isSystem(m.include) || m.include == firstModel).ToList();
             }
 
             if (matches.Count == 1)

@@ -204,6 +204,10 @@
     <value>The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold.</value>
     <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
   </data>
+  <data name="ModelResolvedThroughUsedModel" xml:space="preserve">
+    <value>{0} is not a model this library uses. The type {0}.{1} was resolved through {2}, a model the library uses in the namespace {3}, but the specification requires a using declaration for {0}.</value>
+    <comment>{0} = the qualifier, a model name, {1} = unquoted type name, {2} = the local identifier of the used model, {3} = the namespace (URL) of the model named by the qualifier</comment>
+  </data>
   <data name="NamedTypeRequiredInContext" xml:space="preserve">
     <value>A named type is required in this context.</value>
   </data>
@@ -214,6 +218,10 @@
   <data name="TypeFoundIsNotExpected" xml:space="preserve">
     <value>Expected an expression of type '{0}', but found an expression of type '{1}'.</value>
     <comment>{0} = expected type specifier, {1} = found type specifier</comment>
+  </data>
+  <data name="TypeNameDeclaredByMultipleModels" xml:space="preserve">
+    <value>The type name {0} is declared by more than one model this library uses: {1}. {2} was taken, from the first model the library declares, but the specification requires a qualifier on a type name that more than one used model declares.</value>
+    <comment>{0} = unquoted type name, {1} = comma separated qualified names e.g. Model.Type, {2} = the qualified name taken</comment>
   </data>
   <data name="UnableToResolveLibrary" xml:space="preserve">
     <value>Unable to resolve library: {0} version '{1}'. Are you sure this library version exists and that you have access?</value>
