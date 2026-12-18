@@ -189,39 +189,39 @@ namespace Hl7.Cql.CqlToElm.Visitors
         internal bool TryGetMatchingTypes(IEnumerable<UsingDefSymbol> usingDefs,
             string typeName, [NotNullWhen(true)] out ModelType? result, out string? error, out string? warning)
         {
-            var success = TryGetMatchingTypes(usingDefs, typeName, out result, out error, out UsingDefSymbol? defaultModel, out var declaredBy);
-
-            // The specification calls the name ambiguous; the reference translator takes the default model's type,
-            // and so does this one, but it tells the author.
-            warning = success && defaultModel is not null && result!.Model == defaultModel.Model
-                ? MessageProvider.TypeNameDeclaredByMultipleModels(typeName,
-                    declaredBy.Select(u => $"{u.Model.name}.{typeName}"), $"{defaultModel.Model.name}.{typeName}")
-                : null;
-            return success;
-        }
-
-        private bool TryGetMatchingTypes(IEnumerable<UsingDefSymbol> usingDefs,
-            string typeName, [NotNullWhen(true)] out ModelType? result, out string? error,
-            out UsingDefSymbol? defaultModel, out UsingDefSymbol[] declaredBy)
-        {
             var usings = usingDefs.ToList();
             var matches = usings.Select(include => (include, modelType: GetModelType(include, typeName)))
                     .Where(r => r.modelType is not null).ToList();
-            defaultModel = null;
-            declaredBy = [];
+            Model.ModelInfo? defaultModel = null;
+            string? ambiguity = null;
 
             // When more than one declared model has the name, the first model the library declares, its default
             // model, takes it if it is one of them, as in the reference translator. The System matches stay, so
             // AmbiguousTypeBehavior still decides between System and that model.
-            if (matches.Count(m => !isSystem(m.include)) > 1
-                && usings.FirstOrDefault(u => !isSystem(u)) is { } firstModel
+            if (matches.Count(m => !IsSystem(m.include)) > 1
+                && usings.FirstOrDefault(u => !IsSystem(u)) is { } firstModel
                 && matches.Any(m => m.include == firstModel))
             {
-                defaultModel = firstModel;
-                declaredBy = matches.Select(m => m.include).Where(u => !isSystem(u)).ToArray();
-                matches = matches.Where(m => isSystem(m.include) || m.include == firstModel).ToList();
+                defaultModel = firstModel.Model;
+                ambiguity = MessageProvider.TypeNameDeclaredByMultipleModels(typeName,
+                    matches.Where(m => !IsSystem(m.include)).Select(m => $"{m.include.Model.name}.{typeName}"),
+                    $"{defaultModel.name}.{typeName}");
+                matches = matches.Where(m => IsSystem(m.include) || m.include == firstModel).ToList();
             }
 
+            var success = TrySelectMatch(matches, typeName, out result, out error);
+
+            // The specification calls the name ambiguous; the reference translator takes the default model's type,
+            // and so does this one, but it tells the author.
+            warning = success && result!.Model == defaultModel ? ambiguity : null;
+            return success;
+        }
+
+        private static bool IsSystem(UsingDefSymbol usingDef) => usingDef.Model.name == "System";
+
+        private bool TrySelectMatch(List<(UsingDefSymbol include, ModelType? modelType)> matches,
+            string typeName, [NotNullWhen(true)] out ModelType? result, out string? error)
+        {
             if (matches.Count == 1)
             {
                 result = matches[0].modelType!;
@@ -280,8 +280,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 error = MessageProvider.NamedTypeRequiredInContext();
                 return false;
             }
-
-            static bool isSystem(UsingDefSymbol usingDef) => usingDef.Model.name == "System";
         }
     }
 }

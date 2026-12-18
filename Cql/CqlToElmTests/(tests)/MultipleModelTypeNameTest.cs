@@ -53,12 +53,9 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = Translate(usings, "define Allergies: [AllergyIntolerance]");
 
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.errorType.Should().Be(ErrorType.semantic);
-            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", first, second));
+            var warning = library.ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", first, second));
             // The position of the type name inside the retrieve brackets.
-            $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be("5:20-5:37");
+            warning.Span().Should().Be("5:20-5:37");
         }
 
         [TestMethod]
@@ -71,26 +68,19 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("define F: AllergyIntolerance { clinicalStatus: null }")]
         public void A_Name_Both_Models_Declare_Warns_Wherever_It_Is_Used(string body)
         {
-            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'", body);
-
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+            Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'", body)
+                .ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
         }
 
         [TestMethod]
         public void A_Name_Both_Models_Declare_Warns_In_A_Parameter_Type()
         {
-            var library = CreateToolkit().MakeLibrary("""
+            CreateToolkit().MakeLibrary("""
                 library MultipleModels version '1.0.0'
                 using QICore version '6.0.0'
                 using USCore version '6.1.0'
                 parameter P AllergyIntolerance
-                """);
-
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.message.Should().Be(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+                """).ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
         }
 
         [TestMethod]

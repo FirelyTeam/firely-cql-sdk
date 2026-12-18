@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.CqlToElm.Toolkit;
+using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -33,21 +34,22 @@ namespace Hl7.Cql.CqlToElm.Test
         private static OperandDef OperandOf(Library library, string function) =>
             library.statements.OfType<FunctionDef>().Single(f => f.name == function).operand.Single();
 
+        private static string FhirWarning(string usedModel) =>
+            $"FHIR is not a model this library uses. The type FHIR.string was resolved through {usedModel}, a model the " +
+            "library uses in the namespace http://hl7.org/fhir, but the specification requires a using declaration for FHIR.";
+
         [TestMethod]
         [DataRow("using QICore version '6.0.0'", "QICore")]
         [DataRow("using USCore version '6.1.0'", "USCore")]
         public void A_FHIR_Type_Resolves_Through_A_Used_Model_In_The_FHIR_Namespace(string usings, string usedModel)
         {
+            // The library includes no library that uses FHIR. The Java translator, as run by the spec expert (#2180),
+            // reports an error here; this translator follows the decision on #2180 and resolves the type with a warning.
             var library = Translate(usings, "define function GetId(uri FHIR.string): uri");
 
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.errorType.Should().Be(ErrorType.semantic);
-            warning.message.Should().Be(
-                $"FHIR is not a model this library uses. The type FHIR.string was resolved through {usedModel}, a model the " +
-                "library uses in the namespace http://hl7.org/fhir, but the specification requires a using declaration for FHIR.");
+            var warning = library.ShouldHaveSingleWarning(FhirWarning(usedModel));
             // The position of the type name in the operand.
-            $"{warning.startLine}:{warning.startChar}-{warning.endLine}:{warning.endChar}".Should().Be("4:27-4:37");
+            warning.Span().Should().Be("4:27-4:37");
 
             OperandOf(library, "GetId").operandTypeSpecifier.Should().BeOfType<NamedTypeSpecifier>()
                 .Which.name.Name.Should().Be("{http://hl7.org/fhir}string");
@@ -79,6 +81,25 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             CreateToolkit().MakeLibrary("""
                 library UnusedModel version '1.0.0'
+                define function GetId(uri FHIR.string): uri
+                """, "Could not resolve model name FHIR");
+        }
+
+        [TestMethod]
+        public void A_FHIR_Type_In_A_Library_That_Only_Includes_A_Library_Using_FHIR_Is_An_Error()
+        {
+            // Models are not included from referenced libraries, so an include that uses FHIR does not make the name
+            // available. The Java translator, as run by the spec expert (#2180), translates this library; this
+            // translator follows the decision on #2180 and keeps the error.
+            var helpers = CqlLibraryString.Parse("""
+                library FhirUser version '1.0.0'
+                using FHIR version '4.0.1'
+                define function Id(s FHIR.string): s
+                """);
+
+            CreateToolkit().AddCqlLibraries(helpers).MakeLibrary("""
+                library UnusedModel version '1.0.0'
+                include FhirUser version '1.0.0'
                 define function GetId(uri FHIR.string): uri
                 """, "Could not resolve model name FHIR");
         }
