@@ -179,8 +179,7 @@ namespace Hl7.Cql.CodeGeneration.NET
                     dependentsByIdentifier[dependency].Add(identifier);
             }
 
-            // Dependencies before dependents (Kahn's algorithm), so each library's task can wait on the tasks of its
-            // dependencies. Libraries on a dependency cycle are left out, and never start.
+            // Libraries on a dependency cycle never become ready (Kahn's algorithm), so they are left out and never start.
             var remaining = sourceOrder.ToDictionary(identifier => identifier, identifier => sourceDependenciesByIdentifier[identifier].Length);
             var order = sourceOrder.Where(identifier => remaining[identifier] == 0).ToList();
             for (var i = 0; i < order.Count; i++)
@@ -194,33 +193,43 @@ namespace Hl7.Cql.CodeGeneration.NET
 
             using var slots = new SemaphoreSlim(Math.Min(4, Environment.ProcessorCount));
             using var stop = new CancellationTokenSource();
-            var tasks = new Dictionary<CqlVersionedLibraryIdentifier, Task>();
-            foreach (var identifier in order)
-            {
-                var dependencyTasks = sourceDependenciesByIdentifier[identifier].Select(dependency => tasks[dependency]).ToArray();
-                tasks[identifier] = Task.Run(async () =>
+            // A library's dependents resume on threads of their own when it finishes, not one after another on the
+            // thread that compiled it.
+            var finished = order.ToDictionary(
+                identifier => identifier,
+                _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+            var tasks = order
+                .Select(identifier => Task.Run(async () =>
                 {
-                    await Task.WhenAll(dependencyTasks).ConfigureAwait(false);
-                    await slots.WaitAsync().ConfigureAwait(false);
                     try
                     {
-                        if (stop.IsCancellationRequested)
-                            return;
-
-                        CompileLibrary(identifier);
-                        if (continuation != BatchProcessExceptionContinuation.Continue
-                            && concurrentFailures.ContainsKey(identifier))
+                        await Task.WhenAll(sourceDependenciesByIdentifier[identifier].Select(dependency => finished[dependency].Task))
+                            .ConfigureAwait(false);
+                        await slots.WaitAsync().ConfigureAwait(false);
+                        try
                         {
-                            stop.Cancel();
+                            if (stop.IsCancellationRequested)
+                                return;
+
+                            CompileLibrary(identifier);
+                            if (continuation != BatchProcessExceptionContinuation.Continue
+                                && concurrentFailures.ContainsKey(identifier))
+                            {
+                                stop.Cancel();
+                            }
+                        }
+                        finally
+                        {
+                            slots.Release();
                         }
                     }
                     finally
                     {
-                        slots.Release();
+                        finished[identifier].SetResult();
                     }
-                });
-            }
-            Task.WaitAll(tasks.Values);
+                }))
+                .ToArray();
+            Task.WaitAll(tasks);
 
             var stopped = stop.IsCancellationRequested;
             bool isCompleted(CqlVersionedLibraryIdentifier identifier) =>
