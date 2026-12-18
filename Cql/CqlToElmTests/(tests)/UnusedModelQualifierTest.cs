@@ -14,8 +14,9 @@ namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
     /// A type qualified with the name of a model the library does not use, such as <c>FHIR.string</c> in a library
-    /// that uses only QICore, resolves when a used model maps onto that model, as in the reference translator, with a
-    /// warning, because the specification requires a <c>using</c> for it. Otherwise it stays an error.
+    /// that uses only QICore, resolves when a model the library itself uses maps onto that model, with a warning,
+    /// because the specification requires a <c>using</c> for it, and the ELM names the type as the reference ELM does.
+    /// Otherwise it stays an error.
     /// </summary>
     [TestClass]
     public class UnusedModelQualifierTest : Base
@@ -43,8 +44,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("using USCore version '6.1.0'", "USCore")]
         public void A_FHIR_Type_Resolves_Through_A_Used_Model_In_The_FHIR_Namespace(string usings, string usedModel)
         {
-            // The library includes no library that uses FHIR. The Java translator, as run by the spec expert (#2180),
-            // reports an error here; this translator follows the decision on #2180 and resolves the type with a warning.
+            // The library includes no library that uses FHIR: the model it uses is enough.
             var library = Translate(usings, "define function GetId(uri FHIR.string): uri");
 
             var warning = library.ShouldHaveSingleWarning(FhirWarning(usedModel));
@@ -89,8 +89,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_FHIR_Type_In_A_Library_That_Only_Includes_A_Library_Using_FHIR_Is_An_Error()
         {
             // Models are not included from referenced libraries, so an include that uses FHIR does not make the name
-            // available. The Java translator, as run by the spec expert (#2180), translates this library; this
-            // translator follows the decision on #2180 and keeps the error.
+            // available.
             var helpers = CqlLibraryString.Parse("""
                 library FhirUser version '1.0.0'
                 using FHIR version '4.0.1'

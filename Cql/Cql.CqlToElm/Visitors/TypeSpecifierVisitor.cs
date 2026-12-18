@@ -158,9 +158,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// <summary>
         /// Resolves a type qualified with the name of a model the library does not use, when a model it does use
         /// maps onto that model: its <c>targetUrl</c> is that model's URL, as QICore and US Core map onto FHIR. The
-        /// type is taken from the named model, so the ELM names it in the namespace the used model maps to, as the
-        /// reference translator does. The specification requires a <c>using</c> for every model a library names, so
-        /// this comes with a warning.
+        /// type is taken from the named model, so the ELM names it in the namespace the used model's <c>using</c> is
+        /// written with, and the library needs no <c>using</c> of its own for it in the ELM. The specification requires a
+        /// <c>using</c> for every model a library names, so this comes with a warning. A model used only by an
+        /// included library does not count: models are not included from referenced libraries.
         /// </summary>
         private bool TryResolveThroughUsedModel(ISymbolScope scope,
             string modelName,
