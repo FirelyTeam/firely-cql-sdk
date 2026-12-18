@@ -383,7 +383,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return prop;
         }
 
-        private Property navigateIntoNamedType(Expression source, Elm.NamedTypeSpecifier nts, string memberName)
+        private Expression navigateIntoNamedType(Expression source, Elm.NamedTypeSpecifier nts, string memberName)
         {
             var (_, type) = ModelProvider.FindTypeInfoByNamedType(nts);
 
@@ -392,7 +392,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (type is ClassInfo ci && ModelProvider.TryGetElement(ci, memberName, out var elementInfo))
             {
                 return elementInfo!.TryGetTypeSpecifierForElement(ModelProvider, out var elementType, out var error)
-                    ? prop.WithResultType(elementType)
+                    ? readElement(prop, elementInfo!, elementType)
                     : prop.AddError(error).WithResultType(SystemTypes.AnyType);
             }
             else
@@ -403,7 +403,38 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
         }
 
+        // The target of an element that a model, such as QICore, maps onto the value of a primitive of the model it maps
+        // onto: QICore declares Patient.birthDate a System.Date, and FHIR holds it in the value of a FHIR.date.
+        private const string PrimitiveValueTarget = "%value.value";
 
+        /// <summary>
+        /// The read of an element whose property is <paramref name="element"/>, typed as the model declares it. An element
+        /// whose <c>target</c> is <c>%value.value</c> is read as the reference translator reads it: the value of the
+        /// primitive the element holds, a <c>Property value</c> on top of the element, and for a list of primitives a
+        /// query that returns the value of each. The element itself, a primitive of the model mapped onto, is not typed,
+        /// as in the reference ELM. Every other <c>target</c> is not interpreted (#407).
+        /// </summary>
+        private static Expression readElement(Property element, ClassInfoElement elementInfo, Elm.TypeSpecifier elementType)
+        {
+            if (elementInfo.target != PrimitiveValueTarget)
+                return element.WithResultType(elementType);
+
+            if (elementType is not Elm.ListTypeSpecifier list)
+                return valueOf(element).WithResultType(elementType);
+
+            const string alias = "$this";
+            return new Query
+            {
+                source = [new AliasedQuerySource { expression = element, alias = alias }],
+                @return = new ReturnClause
+                {
+                    expression = valueOf(new AliasRef { name = alias }).WithResultType(list.elementType),
+                    distinct = false,
+                },
+            }.WithResultType(list);
+
+            static Property valueOf(Expression primitive) => new() { source = primitive, path = "value" };
+        }
 
         // : referentialIdentifier             #memberInvocation
         public override Expression VisitMemberInvocation([NotNull] cqlParser.MemberInvocationContext context)
@@ -620,7 +651,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// The birth date of the patient, as the <c>AgeIn…</c> operators read it: the element that the model of the type
         /// of <c>Patient</c> declares for it, the <c>birthDateElement</c> of its <c>Patient</c> context info or else its
         /// <c>patientBirthDatePropertyName</c>, read from <c>Patient</c> as one property with the element's path, as
-        /// the reference translator writes it. Its type is the type the model gives the element, so it is converted only
+        /// the reference translator writes it. An element of the class itself is read as any element is, so a QICore
+        /// <c>birthDate</c> is the <c>value</c> of its FHIR primitive. Its type is the type the model gives the element, so it is converted only
         /// where that type needs it. Without a <c>Patient</c> definition, or a birth date element, the result is a null
         /// date that carries the error. <c>Patient</c> is resolved as any identifier is, so an operand, alias or let of
         /// that name is read instead of the <c>Patient</c> definition, as the reference translator does.
@@ -644,15 +676,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .AddError(MessagingProvider.CouldNotDetermineBirthDateElement(source.resultTypeSpecifier));
 
             // The path is resolved one element at a time for its type; the errors of each step are those of the path.
+            var members = element.Split('.');
             var birthDate = makeProp(source, element);
             Expression step = source;
-            foreach (var member in element.Split('.'))
+            foreach (var member in members)
             {
                 step = navigateIntoType(step, member);
                 foreach (var error in navigationErrors(step))
                     birthDate.AddError(error);
             }
-            return birthDate.WithResultType(step.resultTypeSpecifier);
+
+            // An element of the class itself is read as any element is, its target included: QICore's birthDate is the
+            // value of a FHIR.date, as in the reference ELM.
+            return members.Length == 1 ? step : birthDate.WithResultType(step.resultTypeSpecifier);
         }
 
         // paramList : expression(',' expression)*
