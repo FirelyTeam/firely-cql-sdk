@@ -151,6 +151,9 @@ namespace Hl7.Cql.CodeGeneration.NET
         {
             var concurrentResults = new ConcurrentDictionary<CqlVersionedLibraryIdentifier, AssemblyBinaryWithSourceCode>();
             var concurrentFailures = new ConcurrentDictionary<CqlVersionedLibraryIdentifier, ExceptionDispatchInfo>();
+            // One reference per compiled library, shared by every library that includes it, so its
+            // assembly is read once rather than once per dependent.
+            var libraryReferences = new ConcurrentDictionary<CqlVersionedLibraryIdentifier, MetadataReference>();
             results = concurrentResults;
             failures = concurrentFailures;
 
@@ -225,7 +228,8 @@ namespace Hl7.Cql.CodeGeneration.NET
                     try
                     {
                         var self = sourceByIdentifier[identifier];
-                        var compiled = CompileNode(self.csharp, concurrentResults, librarySet, self.library, assemblyReferences, debugSymbolsFormat);
+                        var compiled = CompileNode(self.csharp, libraryReferences, librarySet, self.library, assemblyReferences, debugSymbolsFormat);
+                        libraryReferences[identifier] = MetadataReference.CreateFromImage(compiled.AssemblyBytes!);
                         concurrentResults[identifier] = compiled;
                     }
                     catch (Exception ex)
@@ -295,7 +299,7 @@ namespace Hl7.Cql.CodeGeneration.NET
 
         private AssemblyBinaryWithSourceCode CompileNode(
             string librarySourceString,
-            IReadOnlyDictionary<CqlVersionedLibraryIdentifier, AssemblyBinaryWithSourceCode> assemblies,
+            IReadOnlyDictionary<CqlVersionedLibraryIdentifier, MetadataReference> libraryReferences,
             LibrarySet librarySet,
             ElmLibrary library,
             IEnumerable<Assembly> assemblyReferences,
@@ -321,9 +325,9 @@ namespace Hl7.Cql.CodeGeneration.NET
 
             foreach (var libraryDependency in librarySet.GetLibraryDependencies(libraryVersionedIdentifier!))
             {
-                if (assemblies.TryGetValue(libraryDependency.VersionedLibraryIdentifier, out var referencedDll))
+                if (libraryReferences.TryGetValue(libraryDependency.VersionedLibraryIdentifier, out var libraryReference))
                 {
-                    metadataReferences.Add(MetadataReference.CreateFromImage(referencedDll.AssemblyBytes!));
+                    metadataReferences.Add(libraryReference);
                 }
                 else
                 {

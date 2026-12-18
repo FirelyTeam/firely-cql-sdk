@@ -33,7 +33,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     element.GetType().ToString(),
                     resultTypeName,
                     element.locator,
-                    self.ContextStackString);
+                    logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "");
                 element.resultTypeSpecifier = new NamedTypeSpecifier { name = resultTypeName };
             }
         }
@@ -50,7 +50,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     "Setting missing ReturnClause.resultTypeSpecifier to ListTypeSpecifier.elementType to '{resultType}' on Query @ {locator}.\n{expressionKey}",
                     elementType,
                     query.locator,
-                    self.ContextStackString);
+                    logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "");
                 returnClause.resultTypeSpecifier = elementType;
             }
         }
@@ -67,7 +67,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     "Setting missing Tuple.resultTypeSpecifier to TupleTypeSpecifier to '{resultType}' on ReturnClause @ {locator}.\n{expressionKey}",
                     tupleTypeSpecifier,
                     clause.locator,
-                    self.ContextStackString);
+                    logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "");
                 tuple.resultTypeSpecifier = tupleTypeSpecifier;
             }
         }
@@ -80,7 +80,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                 logger.LogDebug(
                     "Setting missing Tuple.element.value.resultTypeSpecifier from TupleTypeSpecifier on Tuple @ {locator}.\n{expressionKey}",
                     tuple.locator,
-                    self.ContextStackString);
+                    logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "");
                 foreach (var (index, tupleElement) in elements.Select((v, i) => (i, v)))
                 {
                     tupleElement.value.resultTypeSpecifier ??= tupleTypeSpecifier.element[index].elementType;
