@@ -26,6 +26,12 @@ namespace Hl7.Cql.CqlToElm
 
     internal static class Extensions
     {
+        /// <summary>
+        /// Whether <paramref name="element"/> itself carries an error, not counting the elements below it; a warning
+        /// does not count.
+        /// </summary>
+        public static bool HasOwnError(this Hl7.Cql.Elm.Element element) =>
+            element.annotation?.OfType<Hl7.Cql.Elm.CqlToElmError>().Any(e => e.errorSeverity == Hl7.Cql.Elm.ErrorSeverity.error) == true;
 
         /// <summary>
         /// The locator of the source text spanned by <paramref name="context"/>: <c>line:char-line:char</c>, with

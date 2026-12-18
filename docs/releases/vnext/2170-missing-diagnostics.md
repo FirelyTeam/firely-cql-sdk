@@ -9,8 +9,9 @@
 
 - **CQL to ELM translation** — Diagnostics that were lost, repeated or mislabelled
   ([#2170](https://github.com/FirelyTeam/firely-cql-sdk/issues/2170)):
-  - a number out of range keeps its own error inside an `Interval` selector, or a call of an overloaded function such
-    as `Coalesce`, that does not resolve, and the selector or call adds no second error about the untyped argument;
+  - a number out of range keeps its own error inside an `Interval` selector, an `in` or `contains`, or a call of an
+    overloaded function such as `Coalesce`, that does not resolve, and these add no second error about the untyped
+    argument (an operator such as `+` still does);
   - an Integer or Long out of range is a semantic error rather than a syntax error, the Long message quotes the value,
     and the error of a negative number covers its sign;
   - the minimum Integer and Long are recognised by their value, so `-02147483648` and `-(9223372036854775808L)` are

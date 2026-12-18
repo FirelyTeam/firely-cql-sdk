@@ -135,7 +135,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         if (GetModelType(usingDef, typeName) is { } modelType)
                             (result, error) = (modelType, null);
                         else
-                            (result, error) = (null, $"There is no type named '{typeName}' in model library {libraryName}.");
+                            (result, error) = (null, noSuchType());
                     }
                     else
                     {
@@ -145,11 +145,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 else if (TryResolveThroughUsedModel(scope, libraryName, typeName, out result, out warning, out var modelFound))
                     error = null;
                 else if (modelFound)
-                    (result, error) = (null, $"There is no type named '{typeName}' in model library {libraryName}.");
+                    (result, error) = (null, noSuchType());
                 else
                     (result, error) = (null, MessageProvider.CouldNotResolveModel(libraryName));
 
                 return error is null;
+
+                string noSuchType() => $"There is no type named '{typeName}' in model library {libraryName}.";
             }
 
             var usings = scope.OfType<UsingDefSymbol>();

@@ -129,7 +129,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// that one.
         /// </summary>
         private static bool IsUntypedWithError(Expression argument) =>
-            argument.resultTypeSpecifier is null && argument.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error);
+            argument.resultTypeSpecifier is null && argument.HasOwnError();
 
         // : ('List' ('<' typeSpecifier '>')?)? '{' (expression (',' expression)*)? '}'
         public override Expression VisitListSelector([Antlr4.Runtime.Misc.NotNull] cqlParser.ListSelectorContext context)

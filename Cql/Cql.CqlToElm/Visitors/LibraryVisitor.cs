@@ -397,7 +397,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     reference.AddError(MessagingProvider.CouldNotResolveInCurrent(name));
                 else if (!scope.TryResolveSymbol(libraryName, out var library) || library is not ReferencedLibrary referencedLibrary)
                     reference.AddError(MessagingProvider.CouldNotResolveInLibrary(name, libraryName));
-                else if (referencedLibrary.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) != true)
+                else if (!referencedLibrary.HasOwnError())
                     reference.AddError(MessagingProvider.CouldNotResolveInLibrary(name, referencedLibrary.path));
             }
 

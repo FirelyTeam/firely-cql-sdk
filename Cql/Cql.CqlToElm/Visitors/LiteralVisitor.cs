@@ -377,14 +377,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitPolarityExpressionTerm([Antlr4.Runtime.Misc.NotNull] cqlParser.PolarityExpressionTermContext context)
         {
             var text = context.GetText();
-            if (context.GetChild(0).GetText() == "-" && NegatedMinimum(context.expressionTerm()) is { } minimum)
+            var sign = context.GetChild(0).GetText();
+            if (sign == "-" && NegatedMinimum(context.expressionTerm()) is { } minimum)
                 return minimum.WithLocator(context.Locator());
             else if (text == "-99999999999999999999.99999999")
                 return ElmFactory.Literal(-99999999999999999999.99999999m)
                                  .WithLocator(context.Locator());
             else
             {
-                var sign = context.GetChild(0).GetText();
                 var expression = Visit(context.expressionTerm());
 
                 if (expression is Literal literal)
@@ -478,14 +478,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                      && value == long.MinValue
                                 => ElmFactory.Literal(long.MinValue),
                             cqlParser.NumberLiteralContext number
-                                when int.TryParse("-" + number.GetText(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
-                                     && value == int.MinValue
-                                => ElmFactory.Literal(int.MinValue),
-                            cqlParser.NumberLiteralContext number
-                                when !(CqlToElmOptions.LongsRequireSuffix ?? true)
-                                     && long.TryParse("-" + number.GetText(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
-                                     && value == long.MinValue
-                                => ElmFactory.Literal(long.MinValue),
+                                when long.TryParse("-" + number.GetText(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+                                => value switch
+                                {
+                                    int.MinValue => ElmFactory.Literal(int.MinValue),
+                                    long.MinValue when !(CqlToElmOptions.LongsRequireSuffix ?? true) => ElmFactory.Literal(long.MinValue),
+                                    _ => null,
+                                },
                             _ => null,
                         };
                     default:

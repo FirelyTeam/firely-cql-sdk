@@ -231,8 +231,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// Whether <paramref name="expression"/> itself carries an error, not counting the errors already in its
         /// operands (<c>GetErrors</c> walks the subtree).
         /// </summary>
-        private static bool HasOwnError(Expression expression) =>
-            expression.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true;
+        private static bool HasOwnError(Expression expression) => expression.HasOwnError();
 
         /// <summary>
         /// The <c>In</c> a timing phrase stands for when one of its operands could not be resolved, so the

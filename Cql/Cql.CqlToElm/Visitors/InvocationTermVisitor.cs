@@ -88,8 +88,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private Expression accessMember(Expression source, string memberName) => source switch
         {
             IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
-            IdentifierRef unresolved when unresolved.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true
-                => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
+            IdentifierRef unresolved when unresolved.HasOwnError() => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
             _ => navigateIntoType(source, memberName),
         };
 
