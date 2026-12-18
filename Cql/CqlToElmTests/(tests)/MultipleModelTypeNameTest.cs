@@ -47,6 +47,114 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("using QICore version '6.0.0'\nusing USCore version '6.1.0'", "QICore", "USCore")]
+        [DataRow("using USCore version '6.1.0'\nusing QICore version '6.0.0'", "USCore", "QICore")]
+        public void A_Name_Both_Models_Declare_Warns_On_The_Type_Name(string usings, string first, string second)
+        {
+            var library = Translate(usings, "define Allergies: [AllergyIntolerance]");
+
+            var warning = library.ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", first, second));
+            // The position of the type name inside the retrieve brackets.
+            warning.Span().Should().Be("5:20-5:37");
+        }
+
+        [TestMethod]
+        [DataRow("define function F(x AllergyIntolerance): x")]
+        [DataRow("define function F(x Choice<Integer, AllergyIntolerance>): x")]
+        [DataRow("define F: null is AllergyIntolerance")]
+        [DataRow("define F: null as AllergyIntolerance")]
+        [DataRow("define F: cast null as AllergyIntolerance")]
+        [DataRow("define F: List<AllergyIntolerance> { }")]
+        [DataRow("define F: AllergyIntolerance { clinicalStatus: null }")]
+        public void A_Name_Both_Models_Declare_Warns_Wherever_It_Is_Used(string body)
+        {
+            Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'", body)
+                .ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+        }
+
+        [TestMethod]
+        public void A_Name_Both_Models_Declare_Warns_In_A_Parameter_Type()
+        {
+            CreateToolkit().MakeLibrary("""
+                library MultipleModels version '1.0.0'
+                using QICore version '6.0.0'
+                using USCore version '6.1.0'
+                parameter P AllergyIntolerance
+                """).ShouldHaveSingleWarning(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+        }
+
+        [TestMethod]
+        public void A_Name_Only_One_Model_And_System_Declare_Does_Not_Warn()
+        {
+            // FHIR and System both declare Quantity: AmbiguousTypeBehavior decides that, without a warning.
+            var library = Translate("using FHIR version '4.0.1'", "define function F(x Quantity): x");
+
+            library.GetErrors().Should().BeEmpty();
+            library.statements.OfType<FunctionDef>().Single().operand.Single().operandTypeSpecifier
+                .Should().BeOfType<NamedTypeSpecifier>().Which.name.Name.Should().Be("{http://hl7.org/fhir}Quantity");
+        }
+
+        [TestMethod]
+        public void A_Name_Both_Models_Declare_Warns_In_An_Is_That_Only_Tests_For_Null()
+        {
+            // The operand is a proper subtype of the tested type, so the is becomes a test for null and the type is not
+            // written into the ELM; the warning stays.
+            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",
+                "define function G(x QICore.AllergyIntolerance): x is DomainResource");
+
+            library.ShouldHaveSingleWarning(AmbiguityWarning("DomainResource", "QICore", "USCore"));
+            library.statements.OfType<FunctionDef>().Single().expression.Should().BeOfType<Not>()
+                .Which.operand.Should().BeOfType<IsNull>();
+        }
+
+        [TestMethod]
+        public void An_Unresolved_Type_In_An_Is_That_Only_Tests_For_Null_Is_An_Error()
+        {
+            // An unresolved type falls back to Any, of which every type is a subtype, so the is becomes a test for null.
+            CreateToolkit().MakeLibrary("""
+                library MultipleModels version '1.0.0'
+                define G: 5 is Foo.Bar
+                """, "Could not resolve model name Foo");
+        }
+
+        [TestMethod]
+        [DataRow("QICore.AllergyIntolerance", "AllergyIntolerance")]
+        [DataRow("AllergyIntolerance", "QICore.AllergyIntolerance")]
+        public void A_Function_Redefined_With_A_Name_Both_Models_Declare_Is_An_Error(string first, string second)
+        {
+            var cql = CqlLibraryString.Parse($"""
+                library MultipleModels version '1.0.0'
+                using QICore version '6.0.0'
+                using USCore version '6.1.0'
+                context Patient
+                define function F(x {first}): x
+                define function F(x {second}): x
+                """);
+            var library = CreateToolkit().AddCqlLibraries(cql).TranslateToElm().ArtifactsById[cql].ResultElmLibrary!;
+
+            library.statements.OfType<FunctionDef>().Should().ContainSingle(f => f.name == "F");
+            var errors = library.GetErrors();
+            errors.Should().ContainSingle(e => e.errorSeverity == ErrorSeverity.error)
+                .Which.message.Should().Be("A function named F with the same type of arguments is already defined in this library.");
+            errors.Should().ContainSingle(e => e.errorSeverity == ErrorSeverity.warning)
+                .Which.message.Should().Be(AmbiguityWarning("AllergyIntolerance", "QICore", "USCore"));
+        }
+
+        [TestMethod]
+        public void A_Qualified_Name_Both_Models_Declare_Does_Not_Warn()
+        {
+            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",
+                "define Allergies: [QICore.AllergyIntolerance]");
+
+            library.GetErrors().Should().BeEmpty();
+        }
+
+        private static string AmbiguityWarning(string typeName, string first, string second) =>
+            $"The type name {typeName} is declared by more than one model this library uses: {first}.{typeName}, {second}.{typeName}. " +
+            $"{first}.{typeName} was taken, from the first model the library declares, but the specification requires a " +
+            "qualifier on a type name that more than one used model declares.";
+
+        [TestMethod]
         public void A_Qualified_Name_Resolves_To_Its_Model()
         {
             var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",

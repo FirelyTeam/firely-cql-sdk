@@ -83,6 +83,7 @@ CQMCommon-4.1.000
 CumulativeMedicationDuration-6.0.000
 FHIRHelpers-4.4.000
 Hospice-6.18.000
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003
 NHSNHelpers-0.1.000
 PCMaternal-5.25.000

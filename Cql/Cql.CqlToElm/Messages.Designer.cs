@@ -267,6 +267,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} is not a model this library uses. The type {0}.{1} was resolved through {2}, a model the library uses in the namespace {3}, but the specification requires a using declaration for {0}..
+        /// </summary>
+        internal static string ModelResolvedThroughUsedModel {
+            get {
+                return ResourceManager.GetString("ModelResolvedThroughUsedModel", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to A named type is required in this context..
         /// </summary>
         internal static string NamedTypeRequiredInContext {
@@ -292,7 +301,16 @@ namespace Hl7.Cql.CqlToElm {
                 return ResourceManager.GetString("TypeFoundIsNotExpected", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to The type name {0} is declared by more than one model this library uses: {1}. {2} was taken, from the first model the library declares, but the specification requires a qualifier on a type name that more than one used model declares..
+        /// </summary>
+        internal static string TypeNameDeclaredByMultipleModels {
+            get {
+                return ResourceManager.GetString("TypeNameDeclaredByMultipleModels", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Unable to resolve library: {0} version &apos;{1}&apos;. Are you sure this library version exists and that you have access?.
         /// </summary>

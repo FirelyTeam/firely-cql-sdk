@@ -114,6 +114,25 @@ namespace Hl7.Cql.CqlToElm.Test
             return e;
         }
 
+        /// <summary>
+        /// Asserts that <paramref name="e"/> carries exactly one message, a semantic warning with the given text, and
+        /// returns it.
+        /// </summary>
+        public static CqlToElmError ShouldHaveSingleWarning(this Element e, string message)
+        {
+            var warning = e.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be(message);
+            return warning;
+        }
+
+        /// <summary>
+        /// The source span of a message, in the form of a locator: <c>startLine:startChar-endLine:endChar</c>.
+        /// </summary>
+        public static string Span(this CqlToElmError error) =>
+            $"{error.startLine}:{error.startChar}-{error.endLine}:{error.endChar}";
+
         public static T ShouldSucceed<T>(this T e) where T : Element
         {
             var errors = e.GetErrors()
