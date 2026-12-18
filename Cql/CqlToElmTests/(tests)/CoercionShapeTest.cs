@@ -257,6 +257,25 @@ namespace Hl7.Cql.CqlToElm.Test
             RunDefinition<bool?>(library, "T").Should().BeFalse();
         }
 
+        [TestMethod]
+        public void Overloaded_Function_With_An_Operand_Declared_Any_Is_Called_By_Its_Signature()
+        {
+            // An Integer does not convert to a String, so G(1) calls G(Any); the signature names it, so that the
+            // compiler picks that overload, not the one the argument's own type would suggest.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library AnyOverload version '1.0.0'
+
+                define function G(x Any): 'any'
+                define function G(x String): 'string'
+                define T: G(1)
+                """);
+            var call = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            call.operand.Should().ContainSingle().Which.Should().BeLiteralInteger(1);
+            call.signature.Should().ContainSingle().Which.Should().Be(SystemTypes.AnyType);
+
+            RunDefinition<string>(library, "T").Should().Be("any");
+        }
+
         #endregion
 
         // The number of nodes of an ELM type in the JSON of an expression.
