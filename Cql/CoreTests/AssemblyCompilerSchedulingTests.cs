@@ -9,7 +9,6 @@
 #nullable enable
 
 using System.Collections.Concurrent;
-using Hl7.Cql.Abstractions;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
@@ -19,8 +18,8 @@ using Hl7.Cql.Runtime;
 namespace CoreTests;
 
 /// <summary>
-/// <see cref="AssemblyCompiler"/> compiles each library once its dependencies are compiled, and passes a dependency's
-/// failure on to every library that includes it.
+/// <see cref="AssemblyCompiler"/> compiles each library once its dependencies are compiled, passes a dependency's
+/// failure on to every library that includes it, and under <c>Throw</c> and <c>Break</c> starts nothing after a failure.
 /// </summary>
 [TestClass]
 public class AssemblyCompilerSchedulingTests
@@ -81,10 +80,49 @@ public class AssemblyCompilerSchedulingTests
         compile.Should().Throw<Exception>().Which.Message.Should().Contain("CS").And.NotContain("has not been compiled");
     }
 
+    [TestMethod]
+    public void Compile_BreakAfterAFailure_StartsNoFurtherLibrary()
+    {
+        // The failing library comes first and depends on nothing, so it starts at once. Many more independent
+        // libraries than there are compilation slots follow it; those still waiting when it fails must not start, and
+        // report its failure instead.
+        var sources = new[] { Source("Broken", Invalid) }
+            .Concat(Enumerable.Range(1, 40).Select(i =>
+                Source($"Independent{i}", $"public static class Independent{i} {{ public static int Value => {i}; }}")))
+            .ToArray();
+        var failures = new ConcurrentDictionary<string, Exception>();
+
+        var compiled = Compile(sources, BatchProcessExceptionContinuation.Break, failures, allowInvalidCSharp: true);
+
+        var notCompiled = compiled
+            .Where(c => c.assemblyBinaryWithSourceCode.AssemblyBytes == null)
+            .Select(c => c.library.identifier.id)
+            .ToList();
+        notCompiled.Should().Contain("Broken").And.HaveCountGreaterThan(1, "the independent libraries still waiting must not start");
+        failures.Keys.Should().BeEquivalentTo(notCompiled);
+        failures.Values.Should().OnlyContain(failure => ReferenceEquals(failure, failures["Broken"]));
+    }
+
+    [TestMethod]
+    public void Compile_LibrariesThatIncludeEachOther_ReportTheCycle()
+    {
+        var sources = new[]
+        {
+            Source("First", "public static class First { }", "Second"),
+            Source("Second", "public static class Second { }", "First"),
+            Source("Alone", "public static class Alone { }"),
+        };
+
+        var compile = () => Compile(sources, BatchProcessExceptionContinuation.Continue, failures: null);
+
+        compile.Should().Throw<InvalidOperationException>().WithMessage("Circular dependency*");
+    }
+
     private static List<(Library library, AssemblyBinaryWithSourceCode assemblyBinaryWithSourceCode)> Compile(
         (Library library, string csharp)[] sources,
         BatchProcessExceptionContinuation continuation,
-        ConcurrentDictionary<string, Exception>? failures)
+        ConcurrentDictionary<string, Exception>? failures,
+        bool allowInvalidCSharp = false)
     {
         var librarySet = new LibrarySet("", sources.Select(s => s.library).ToArray());
         var compiler = new AssemblyCompiler(FhirTypeResolver.Default);
@@ -92,6 +130,7 @@ public class AssemblyCompilerSchedulingTests
             .CompileEachLibraryToAssemblies(
                 sources,
                 librarySet,
+                allowInvalidCSharp: allowInvalidCSharp,
                 buildExceptionHandlingStrategy: _ => new(
                     continuation,
                     (source, exception, _) => failures?.TryAdd(source.library.identifier.id, exception)))
@@ -107,7 +146,4 @@ public class AssemblyCompilerSchedulingTests
                 ? null
                 : includes.Select(include => new IncludeDef { localIdentifier = include, path = include, version = "1.0.0" }).ToArray(),
         }, csharp);
-
-    private static CqlVersionedLibraryIdentifier Identifier(string name) =>
-        CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(name, "1.0.0");
 }
