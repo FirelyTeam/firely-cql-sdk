@@ -166,9 +166,9 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // Probe Q5B14 of the spec expert's report on #1996, and a system operator over an element.
         [DataTestMethod]
-        [DataRow("a.F()", "F")]
-        [DataRow("Abs(a)", null)]
-        public void An_Element_Name_In_A_Sort_Expression_Is_An_IdentifierRef(string sortExpression, string? function)
+        [DataRow("a.F()", true)]
+        [DataRow("Abs(a)", false)]
+        public void An_Element_Name_In_A_Sort_Expression_Is_An_IdentifierRef(string sortExpression, bool callsF)
         {
             foreach (var direction in Directions)
             {
@@ -181,7 +181,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 var by = SortItem(library).Should().BeOfType<ByExpression>().Subject;
                 by.direction.Should().Be(Direction(direction));
-                var operands = function is null
+                var operands = !callsF
                     ? new[] { by.expression.Should().BeOfType<Abs>().Subject.operand }
                     : by.expression.Should().BeOfType<FunctionRef>().Which.operand;
                 var element = operands.Should().ContainSingle().Which.Should().BeOfType<IdentifierRef>().Subject;
@@ -189,10 +189,26 @@ namespace Hl7.Cql.CqlToElm.Test
                 element.Should().HaveType(SystemTypes.IntegerType);
 
                 // F negates, so its ascending order is the descending order of a; Abs puts -1 first.
-                int?[] ascending = function is null ? [-1, 2, 3] : [3, 2, -1];
+                int?[] ascending = !callsF ? [-1, 2, 3] : [3, 2, -1];
                 Evaluate(toolkit, library, "Keys").Should().BeAssignableTo<IEnumerable<int?>>()
                     .Which.Should().Equal(InDirection(direction, ascending));
             }
+        }
+
+        [TestMethod]
+        public void A_List_Element_With_A_Value_Target_In_A_Sort_Expression_Is_A_Query_Over_An_IdentifierRef()
+        {
+            var library = Translate(CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600]),
+                "using QICore version '6.0.0'", """
+                define "Sorted": [CarePlan] C sort by Count(instantiatesCanonical)
+                """);
+
+            var count = SortItem(library).Should().BeOfType<ByExpression>().Subject.expression.Should().BeOfType<Count>().Subject;
+            var query = count.source.Should().BeOfType<Query>().Subject;
+            var element = query.source.Should().ContainSingle().Subject.expression.Should().BeOfType<IdentifierRef>().Subject;
+            element.name.Should().Be("instantiatesCanonical");
+            element.resultTypeSpecifier.Should().BeNull();
+            query.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("value");
         }
 
         [TestMethod]
