@@ -257,8 +257,8 @@ namespace Hl7.Cql.CqlToElm
                 var highClosed = new Property { source = expression, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
                 var interval = new Elm.Interval
                 {
-                    low = Coerce(low, toInterval.pointType).Result,
-                    high = Coerce(high, toInterval.pointType).Result,
+                    low = convertBoundary(low),
+                    high = convertBoundary(high),
                     lowClosedExpression = lowClosed,
                     highClosedExpression = highClosed
                 }.WithResultType(toInterval);

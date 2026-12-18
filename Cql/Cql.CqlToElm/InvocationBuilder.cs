@@ -303,11 +303,12 @@ namespace Hl7.Cql.CqlToElm
                 newOperands = new CoercionResult<Expression>[arguments.Length];
                 for (int i = 0; i < arguments.Length; i++)
                 {
-                    newOperands[i] = CoercionProvider.Coerce(arguments[i], operandTypes[i]);
                     // An operand declared Any takes a value of any type as it is, so the argument is passed without
                     // a cast to Any, as the reference translator passes it.
-                    if (operandTypes[i] == SystemTypes.AnyType && newOperands[i].Cost == CoercionCost.Subtype)
-                        newOperands[i] = newOperands[i] with { Result = arguments[i] };
+                    newOperands[i] = operandTypes[i] == SystemTypes.AnyType
+                                     && CoercionProvider.GetCoercionCost(arguments[i].resultTypeSpecifier, operandTypes[i]) == CoercionCost.Subtype
+                        ? new(arguments[i], CoercionCost.Subtype)
+                        : CoercionProvider.Coerce(arguments[i], operandTypes[i]);
                 }
 
                 // An argument that is Any, or a list or interval of Any, is compatible with a generic operand

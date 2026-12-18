@@ -8,7 +8,6 @@
 
 using System.Text.RegularExpressions;
 using Hl7.Cql.Elm;
-using Hl7.Cql.Fhir;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -23,11 +22,13 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         #region An interval converted to another point type
 
-        [TestMethod]
-        public void Interval_Selector_Converted_To_Decimal_Converts_Each_Boundary()
+        // Q10O11 and Q10O12: Java writes Union(Interval[ToDecimal(1), ToDecimal(2)], Interval[2.0, 3.0]).
+        [DataTestMethod]
+        [DataRow("Interval[1, 2] union Interval[2.0, 3.0]", DisplayName = "Q10O11: infix")]
+        [DataRow("Union(Interval[1, 2], Interval[2.0, 3.0])", DisplayName = "Q10O12: function syntax")]
+        public void Interval_Selector_Converted_To_Decimal_Converts_Each_Boundary(string expression)
         {
-            // Q10O11: Java writes Union(Interval[ToDecimal(1), ToDecimal(2)], Interval[2.0, 3.0]).
-            var library = CreateCqlToolkit().MakeLibraryFromExpression("Interval[1, 2] union Interval[2.0, 3.0]");
+            var library = CreateCqlToolkit().MakeLibraryFromExpression(expression);
             var union = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Union>();
             var converted = union.operand[0].Should().BeOfType<Elm.Interval>().Subject;
             converted.Should().HaveType(SystemTypes.DecimalType.ToIntervalType());
@@ -43,21 +44,6 @@ namespace Hl7.Cql.CqlToElm.Test
             result.high.Should().Be(3m);
             result.lowClosed.Should().BeTrue();
             result.highClosed.Should().BeTrue();
-        }
-
-        [TestMethod]
-        public void Interval_Selector_Converted_In_Function_Syntax_Converts_Each_Boundary()
-        {
-            // Q10O12: the same in function syntax.
-            var library = CreateCqlToolkit().MakeLibraryFromExpression("Union(Interval[1, 2], Interval[2.0, 3.0])");
-            var union = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Union>();
-            var converted = union.operand[0].Should().BeOfType<Elm.Interval>().Subject;
-            converted.low.Should().BeOfType<ToDecimal>().Which.operand.Should().BeLiteralInteger(1);
-            converted.high.Should().BeOfType<ToDecimal>().Which.operand.Should().BeLiteralInteger(2);
-
-            var result = Run<CqlInterval<decimal?>>(union, library)!;
-            result.low.Should().Be(1m);
-            result.high.Should().Be(3m);
         }
 
         [DataTestMethod]
@@ -166,7 +152,6 @@ namespace Hl7.Cql.CqlToElm.Test
             result.lowClosed.Should().BeTrue();
             result.high.Should().Be(3m);
 
-            var nullUnion = library.statements.Single(d => d.name == "N").expression;
             RunDefinition<CqlInterval<decimal?>>(library, "N").Should().BeNull();
         }
 
@@ -234,7 +219,6 @@ namespace Hl7.Cql.CqlToElm.Test
             var function = library.statements.OfType<FunctionDef>().Single(d => d.name == "F");
             function.expression.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<OperandRef>();
 
-            var call = library.statements.Single(d => d.name == "T").expression;
             RunDefinition<bool?>(library, "T").Should().Be(expected);
         }
 
@@ -254,20 +238,6 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         #endregion
-
-        // Evaluates a definition of a library through the ELM-to-C# backend, with the functions it calls.
-        private static T? RunDefinition<T>(Library library, string definition)
-        {
-            T? result = default;
-            CreateElmToolkit()
-                .AddElmLibraries(library)
-                .UseLibrarySetInvoker(librarySetInvoker =>
-                    result = (T?)librarySetInvoker.InvokeLibraryDefinition(
-                        FhirCqlContext.ForBundle(),
-                        library.VersionedLibraryIdentifier!,
-                        definition));
-            return result;
-        }
 
         // The number of nodes of an ELM type in the JSON of an expression.
         private static int CountNodes(Expression expression, string type) =>
