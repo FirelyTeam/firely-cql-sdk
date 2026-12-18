@@ -36,6 +36,22 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldBeAt(library.GetErrors().Single(), 3, startChar, 3, endChar);
         }
 
+        // An operator such as + still adds a second error (tracked in #2170).
+        [DataTestMethod]
+        [DataRow("3000000000 in { 1 }")]
+        [DataRow("{ 1 } contains 3000000000")]
+        [DataRow("Abs(3000000000)")]
+        [DataRow("F(3000000000)")]
+        public void A_Number_Out_Of_Range_Is_The_Only_Error_Of_A_Membership_Or_Function_Call(string expression)
+        {
+            CreateCqlToolkit().MakeLibrary($"""
+                library OperandOutOfRangeInCall version '1.0.0'
+
+                define function F(x Integer): x
+                define X: {expression}
+                """, "Unparseable numeric literal '3000000000'.");
+        }
+
         [TestMethod]
         public void A_Failed_Interval_Of_Typed_Bounds_Still_Reports_The_Resolution()
         {
@@ -130,6 +146,28 @@ namespace Hl7.Cql.CqlToElm.Test
                 valueset "V": 'http://example.org/vs' codesystems { "Later" }
                 codesystem "Later": 'http://example.org/later'
                 """);
+        }
+
+        [TestMethod]
+        public void A_Code_System_Of_An_Elm_Reference_Library_Resolves()
+        {
+            var referenceLibrary = new Library
+            {
+                identifier = new VersionedIdentifier { id = "Z", version = "1.0.0" },
+                codeSystems = [new CodeSystemDef { name = "CS", id = "http://example.org/cs", accessLevel = AccessModifier.Public }],
+                codes = [new CodeDef { name = "Code", id = "1", codeSystem = new CodeSystemRef { name = "CS" }, accessLevel = AccessModifier.Public }],
+            };
+            var source = CqlLibraryString.Parse("""
+                library UsesElmTerminology version '1.0.0'
+                include Z version '1.0.0'
+                code "C": '1' from Z."CS"
+                concept "K": { Z."Code" }
+                valueset "V": 'http://example.org/vs' codesystems { Z."CS" }
+                """);
+
+            CreateCqlToolkit().AddReferenceLibraries([referenceLibrary]).AddCqlLibraries([source])
+                              .TranslateToElm().ArtifactsById[source].ResultElmLibrary!
+                              .ShouldSucceed();
         }
 
         [TestMethod]
