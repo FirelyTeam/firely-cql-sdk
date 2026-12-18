@@ -125,14 +125,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // 'during' reads an interval on the left. 'properly' only opens the widened interval, as for a point.
             // A model value that converts to an interval, such as a FHIR Period, is an interval here too.
             var lhsIsInterval = lhs.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(lhs.resultTypeSpecifier);
-            var @in = InvocationBuilder.Invoke(lhsIsInterval ? SystemLibrary.IncludedIn : SystemLibrary.In, lhs, rhs)
+            var membership = InvocationBuilder.Invoke(lhsIsInterval ? SystemLibrary.IncludedIn : SystemLibrary.In, lhs, rhs)
                 .WithId()
                 .WithLocator(context.Locator());
 
             if (notNullGuard is null)
-                return @in;
+                return membership;
 
-            return InvocationBuilder.Invoke(SystemLibrary.And, @in, notNullGuard)
+            return InvocationBuilder.Invoke(SystemLibrary.And, membership, notNullGuard)
                 .WithId()
                 .WithLocator(context.Locator());
         }
