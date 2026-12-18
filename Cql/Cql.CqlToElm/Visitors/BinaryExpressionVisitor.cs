@@ -328,8 +328,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return setOperation(function, left, right, context.Locator());
         }
 
-        // The set operator union, intersect or except over two operands, as the infix operators and the FHIRPath methods
-        // that stand for them translate it.
+        // The set operator union, intersect or except over two operands, as the infix operators, the FHIRPath methods and
+        // the functions Union, Intersect and Except that stand for them translate it.
         private Expression setOperation(OverloadedFunctionDef function, Expression left, Expression right, string locator)
         {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
