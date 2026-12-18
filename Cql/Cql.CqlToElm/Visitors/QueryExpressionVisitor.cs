@@ -202,8 +202,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             var termExpression = Visit(ctx.expressionTerm());
                             // An item that is only an element of the sorted value sorts by that column, as the
                             // reference translator writes it; any other item sorts by its expression. A value of a
-                            // choice type sorts by the expression, since the ELM-to-C# backend reads a column only
-                            // from one type.
+                            // choice type sorts by the expression, where the reference writes a column, since the
+                            // ELM-to-C# backend cannot compile a column over a choice of different types.
                             SortByItem item = termExpression is IdentifierRef { name: not "$this" } column
                                                       && !(column.GetErrors()?.Length > 0)
                                                       && thisType is not ChoiceTypeSpecifier

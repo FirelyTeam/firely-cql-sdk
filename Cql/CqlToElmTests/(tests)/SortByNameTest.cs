@@ -52,7 +52,7 @@ namespace Hl7.Cql.CqlToElm.Test
         private static T[] InDirection<T>(string direction, params T[] ascending) =>
             direction == "asc" ? ascending : ascending.Reverse().ToArray();
 
-        // A function of the same name, with or without operands, does not hide the element.
+        // Where a function of the same name is defined, with or without operands, it does not hide the element.
         [DataTestMethod]
         [DataRow("define function F(x Integer): x", "F")]
         [DataRow("define function Z(): 1", "Z")]
