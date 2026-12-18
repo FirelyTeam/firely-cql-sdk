@@ -264,10 +264,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 _ => new Elm.ChoiceTypeSpecifier(memberTypes),
             };
 
-            // Where every alternative that has the member holds it in the value of a primitive, the member is read as
-            // that value, as on any one of them.
+            // Where every alternative that has the member holds it in the value of a primitive, and they agree on whether
+            // it is one primitive or a list of them, the member is read as that value, as on any one of them.
             var targets = members.Select(probed => classElementOf(probed.alternative, memberName)?.target).Distinct().ToArray();
-            return readElement(prop, errors.Length == 0 && targets.Length == 1 ? targets[0] : null, memberType);
+            var oneShape = memberType is Elm.ListTypeSpecifier || !memberTypes.Any(type => type is Elm.ListTypeSpecifier);
+            return readElement(prop, errors.Length == 0 && oneShape && targets.Length == 1 ? targets[0] : null, memberType);
         }
 
         // The element the model declares for the member of a class type, if any.
@@ -663,10 +664,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// <summary>
         /// The birth date of the patient, as the <c>AgeIn…</c> operators read it: the element that the model of the type
         /// of <c>Patient</c> declares for it, the <c>birthDateElement</c> of its <c>Patient</c> context info or else its
-        /// <c>patientBirthDatePropertyName</c>, read from <c>Patient</c> as one property with the element's path, as
-        /// the reference translator writes it. An element of the class itself is read as any element is, so a QICore
-        /// <c>birthDate</c> is the <c>value</c> of its FHIR primitive. Its type is the type the model gives the element, so it is converted only
-        /// where that type needs it. Without a <c>Patient</c> definition, or a birth date element, the result is a null
+        /// <c>patientBirthDatePropertyName</c>, read from <c>Patient</c> as the reference translator writes it: an element
+        /// of the class itself as any element is read, so a QICore <c>birthDate</c> is the <c>value</c> of its FHIR
+        /// primitive, and a longer path, such as FHIR's <c>birthDate.value</c>, as one property with that path. Its type
+        /// is the type the model gives the element, so it is converted only where that type needs it. Without a <c>Patient</c> definition, or a birth date element, the result is a null
         /// date that carries the error. <c>Patient</c> is resolved as any identifier is, so an operand, alias or let of
         /// that name is read instead of the <c>Patient</c> definition, as the reference translator does.
         /// </summary>

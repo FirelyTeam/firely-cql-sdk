@@ -120,9 +120,12 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void An_Element_Of_A_Choice_Whose_Alternatives_Disagree_On_The_Target_Is_Read_As_Before()
+        public void An_Element_Of_A_Choice_Whose_Alternatives_Disagree_On_The_Target_Is_Not_Read_As_A_Value()
         {
-            // The tuple's birthDate has no target, the Patient's has %value.value.
+            // The tuple's birthDate has no target, the Patient's has %value.value. One property cannot read both, so the
+            // value is not read: this pins what is written, not what is right, since for the Patient alternative the
+            // property holds a FHIR.date typed System.Date. Reading such a choice per alternative belongs to the target
+            // interpretation of #407.
             var library = QICoreLibrary(CreateQICoreToolkit(), """
                 define function "Born"(born Choice<Patient, Tuple { birthDate Date }>):
                   born.birthDate
@@ -132,6 +135,39 @@ namespace Hl7.Cql.CqlToElm.Test
             born.path.Should().Be("birthDate");
             born.Should().HaveType(SystemTypes.DateType);
             born.source.Should().BeOfType<OperandRef>();
+        }
+
+        [TestMethod]
+        public void An_Element_Of_A_Choice_That_Is_One_Primitive_In_One_Alternative_And_A_List_In_Another_Is_Not_Read_As_A_Value()
+        {
+            // Task.instantiatesCanonical is one System.String, CarePlan.instantiatesCanonical a list of them, both with
+            // the target %value.value. A value property on top would read the value of a list, so the value is not read
+            // (the per-alternative read belongs to #407).
+            var library = QICoreLibrary(CreateQICoreToolkit(), """
+                define function "Canonicals"(x Choice<Task, CarePlan>):
+                  x.instantiatesCanonical
+                """);
+
+            var canonicals = library.ShouldDefine<FunctionDef>("Canonicals").expression.Should().BeOfType<Property>().Subject;
+            canonicals.path.Should().Be("instantiatesCanonical");
+            canonicals.resultTypeSpecifier.Should().BeOfType<ChoiceTypeSpecifier>();
+            canonicals.source.Should().BeOfType<OperandRef>();
+        }
+
+        [TestMethod]
+        public void A_List_Element_Of_A_Choice_Whose_Alternatives_Share_The_Target_Is_A_Query_Of_The_Values()
+        {
+            var library = QICoreLibrary(CreateQICoreToolkit(), """
+                define function "Canonicals"(x Choice<CarePlan, ServiceRequest>):
+                  x.instantiatesCanonical
+                """);
+
+            var query = library.ShouldDefine<FunctionDef>("Canonicals").expression.Should().BeOfType<Query>().Subject;
+            query.Should().HaveType(SystemTypes.StringType.ToListType());
+            var element = query.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Property>().Subject;
+            element.path.Should().Be("instantiatesCanonical");
+            element.source.Should().BeOfType<OperandRef>();
+            query.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("value");
         }
 
         [TestMethod]
@@ -207,7 +243,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
             var id = library.VersionedLibraryIdentifier!;
-            // The value of a FHIR.EncounterStatus, the type the element is written as.
+            // The value read is typed FHIR.EncounterStatus, as in the reference ELM, and the backend returns a value of
+            // that type: the FHIR code, not the string inside it.
             invoker.InvokeLibraryDefinition(context, id, "Status").Should().BeOfType<Hl7.Fhir.Model.Code<Hl7.Fhir.Model.Encounter.EncounterStatus>>()
                 .Which.Value.Should().Be(Hl7.Fhir.Model.Encounter.EncounterStatus.Finished);
             invoker.InvokeLibraryDefinition(context, id, "Family").Should().BeAssignableTo<IEnumerable<string>>()
