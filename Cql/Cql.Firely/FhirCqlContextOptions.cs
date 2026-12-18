@@ -25,8 +25,8 @@ namespace Hl7.Cql.Fhir
         public static readonly FhirCqlContextOptions Default = new();
 
         /// <summary>
-        /// When not <see langword="null"/>, all FHIR resource types will be compared only by their <see cref="Resource.Id"/> property
-        /// using the value of this property.
+        /// When not <see langword="null"/>, two FHIR resources of the same type will be compared only by their <see cref="Resource.Id"/> property
+        /// using the value of this property. Resources of different types are never equal, whatever their ids.
         /// When <see langword="null"/>, FHIR resources will compared using Tuple equality behavior as defined in the specification.
         /// </summary>
         public StringComparer? ResourceIdComparer { get; init; } = StringComparer.OrdinalIgnoreCase;
