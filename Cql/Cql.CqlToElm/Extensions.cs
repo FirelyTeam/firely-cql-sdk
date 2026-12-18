@@ -92,5 +92,23 @@ namespace Hl7.Cql.CqlToElm
             _ => null,
         };
 
+        /// <summary>
+        /// The locator of the source text spanned by <paramref name="token"/>. The end of the input has no text, so it is
+        /// located at the single character where it starts.
+        /// </summary>
+        public static string Locator(this IToken token)
+        {
+            if (token.Type == TokenConstants.EOF)
+                return PointLocator(token.Line, token.Column);
+
+            var (endLine, endChar) = EndOf(token);
+            return FormatLocator(token.Line, token.Column + 1, endLine, endChar);
+        }
+
+        /// <summary>
+        /// The locator of the single character at <paramref name="line"/> and the 0-based <paramref name="column"/>.
+        /// </summary>
+        public static string PointLocator(int line, int column) => FormatLocator(line, column + 1, line, column + 1);
+
     }
 }
