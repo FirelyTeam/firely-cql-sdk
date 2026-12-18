@@ -7,6 +7,7 @@
 # matching statement that is not listed.
 # Refresh by copying the candidate file the test writes next to its report over this one; see README.md.
 AHAOverall-4.1.000|(library)
+AHAOverall-4.1.000|Is Adult With Two Qualifying Outpatient Encounters and One Heart Failure Outpatient Encounter During the Measurement Period
 AHAOverall-4.1.000|Outpatient Encounter or Patient Provider Interaction
 AHAOverall-4.1.000|Patient
 AHAOverall-4.1.000|code:Left ventricular systolic dysfunction (disorder)
@@ -50,6 +51,8 @@ AdultOutpatientEncounters-4.19.000|valueset:Telephone Visits
 AdultOutpatientEncounters-4.19.000|valueset:Virtual Encounter
 AdvancedIllnessandFrailty-1.27.000|(library)
 AdvancedIllnessandFrailty-1.27.000|Has Advanced Illness in Year Before or During Measurement Period
+AdvancedIllnessandFrailty-1.27.000|Is Age 66 or Older with Advanced Illness and Frailty
+AdvancedIllnessandFrailty-1.27.000|Is Age 66 to 80 with Advanced Illness and Frailty or Is Age 81 or Older with Frailty
 AdvancedIllnessandFrailty-1.27.000|Patient
 AdvancedIllnessandFrailty-1.27.000|code:Housing status
 AdvancedIllnessandFrailty-1.27.000|code:Lives in nursing home (finding)
@@ -148,6 +151,7 @@ CMS1017FHIRHHFI-1.0.000|Denominator
 CMS1017FHIRHHFI-1.0.000|Denominator Exclusions
 CMS1017FHIRHHFI-1.0.000|Denominator Observation(Encounter)
 CMS1017FHIRHHFI-1.0.000|Encounter Where A Fall Occurred
+CMS1017FHIRHHFI-1.0.000|Encounter With A Fall Event
 CMS1017FHIRHHFI-1.0.000|Encounter With A Fall Not Present On Admission
 CMS1017FHIRHHFI-1.0.000|Encounter With A Fall Present On Admission
 CMS1017FHIRHHFI-1.0.000|Initial Population
@@ -173,6 +177,7 @@ CMS1017FHIRHHFI-1.0.000|SDE Race
 CMS1017FHIRHHFI-1.0.000|SDE Sex
 CMS1017FHIRHHFI-1.0.000|codesystem:LOINC
 CMS1017FHIRHHFI-1.0.000|context:Patient
+CMS1017FHIRHHFI-1.0.000|encountersDiagnosis(Encounter)
 CMS1017FHIRHHFI-1.0.000|include:CMD
 CMS1017FHIRHHFI-1.0.000|include:CQMCommon
 CMS1017FHIRHHFI-1.0.000|include:FHIRHelpers
@@ -458,6 +463,7 @@ CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous Thromboembolism
 CMS108FHIRVTEProphylaxis-1.0.000|valueset:Venous foot pumps
 CMS108FHIRVTEProphylaxis-1.0.000|valueset:Warfarin
 CMS1154ScreeningPrediabetesFHIR-1.0.000|(library)
+CMS1154ScreeningPrediabetesFHIR-1.0.000|Aged 35 to 70 at Start of Measurement Period
 CMS1154ScreeningPrediabetesFHIR-1.0.000|Denominator
 CMS1154ScreeningPrediabetesFHIR-1.0.000|Denominator Exclusions
 CMS1154ScreeningPrediabetesFHIR-1.0.000|Diabetes Diagnosis Overlaps 2 Year Look Back Period
@@ -535,6 +541,7 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|Denominator Exclusions
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|Numerator
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|Patient
+CMS1173FHIRDiagnosticDelayVTE-1.0.000|Qualifying VTE Imaging Diagnostic Report
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Ethnicity
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Payer
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|SDE Race
@@ -569,9 +576,12 @@ CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Diagnoses
 CMS1173FHIRDiagnosticDelayVTE-1.0.000|valueset:VTE Symptoms
 CMS117FHIRChildImmunStatus-1.0.000|(library)
 CMS117FHIRChildImmunStatus-1.0.000|DTaP Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Date of First Birthday
 CMS117FHIRChildImmunStatus-1.0.000|Date of First Birthday to Date of Second Birthday
+CMS117FHIRChildImmunStatus-1.0.000|Date of Second Birthday
 CMS117FHIRChildImmunStatus-1.0.000|Denominator
 CMS117FHIRChildImmunStatus-1.0.000|Denominator Exclusions
+CMS117FHIRChildImmunStatus-1.0.000|First Two Years
 CMS117FHIRChildImmunStatus-1.0.000|Four DTaP Vaccinations
 CMS117FHIRChildImmunStatus-1.0.000|Four Pneumococcal Conjugate Vaccinations
 CMS117FHIRChildImmunStatus-1.0.000|Has Appropriate Number of Hib Immunizations
@@ -586,6 +596,7 @@ CMS117FHIRChildImmunStatus-1.0.000|Hepatitis B Numerator Inclusion Conditions
 CMS117FHIRChildImmunStatus-1.0.000|Hib 3 or 4 Dose Immunizations
 CMS117FHIRChildImmunStatus-1.0.000|Hib Numerator Inclusion Conditions
 CMS117FHIRChildImmunStatus-1.0.000|Influenza Numerator Inclusion Conditions
+CMS117FHIRChildImmunStatus-1.0.000|Initial Population
 CMS117FHIRChildImmunStatus-1.0.000|MMR Numerator Inclusion Conditions
 CMS117FHIRChildImmunStatus-1.0.000|Meets HepB Vaccination Requirement
 CMS117FHIRChildImmunStatus-1.0.000|Mumps Indicators
@@ -604,6 +615,8 @@ CMS117FHIRChildImmunStatus-1.0.000|Three Hepatitis B Vaccinations
 CMS117FHIRChildImmunStatus-1.0.000|Three Polio Vaccinations
 CMS117FHIRChildImmunStatus-1.0.000|Two Influenza Vaccinations
 CMS117FHIRChildImmunStatus-1.0.000|Two Influenza Vaccinations Including One LAIV Vaccination
+CMS117FHIRChildImmunStatus-1.0.000|Vaccine Administration Interval - 180 Days up to 2 Years Old
+CMS117FHIRChildImmunStatus-1.0.000|Vaccine Administration Interval - 42 Days up to 2 Years Old
 CMS117FHIRChildImmunStatus-1.0.000|Varicella Zoster Numerator Inclusion Conditions
 CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by rotavirus vaccine (disorder)
 CMS117FHIRChildImmunStatus-1.0.000|code:Anaphylaxis caused by vaccine containing Human alphaherpesvirus 3 antigen (disorder)
@@ -676,6 +689,7 @@ CMS117FHIRChildImmunStatus-1.0.000|valueset:Virtual Encounter
 CMS1188FHIRHIVSTITesting-1.0.000|(library)
 CMS1188FHIRHIVSTITesting-1.0.000|Denominator
 CMS1188FHIRHIVSTITesting-1.0.000|Has HIV Diagnosis Before End of Measurement Period
+CMS1188FHIRHIVSTITesting-1.0.000|Initial Population
 CMS1188FHIRHIVSTITesting-1.0.000|Numerator
 CMS1188FHIRHIVSTITesting-1.0.000|Patient
 CMS1188FHIRHIVSTITesting-1.0.000|SDE Ethnicity
@@ -727,12 +741,35 @@ CMS1206FHIRCTOQR-1.0.000|valueset:Encounter Inpatient
 CMS1218FHIRHHRF-1.0.000|(library)
 CMS1218FHIRHHRF-1.0.000|Denominator
 CMS1218FHIRHHRF-1.0.000|Encounter With Diagnosis Of Acute Respiratory Failure Present On Admission
+CMS1218FHIRHHRF-1.0.000|Encounter With High Risk To Airway Head Neck And Thoracic Surgery
 CMS1218FHIRHHRF-1.0.000|Encounter With Principal Diagnosis Of Acute Respiratory Failure
 CMS1218FHIRHHRF-1.0.000|Encounter With Tracheostomy Present On Admission
 CMS1218FHIRHHRF-1.0.000|Encounter With Tracheostomy Prior To Or On The Same Day Of First OR Procedure
 CMS1218FHIRHHRF-1.0.000|General Anesthesia And MAC
 CMS1218FHIRHHRF-1.0.000|Initial Population
+CMS1218FHIRHHRF-1.0.000|Noninvasive Oxygen Therapy
 CMS1218FHIRHHRF-1.0.000|Patient
+CMS1218FHIRHHRF-1.0.000|Risk Variable First AST In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Albumin In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Arterial pH In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First BMI
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Bicarbonate In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Bilirubin In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Blood Urea Nitrogen In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Body Temperature In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Carbon Dioxide In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Creatinine In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Heart Rate In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Hematocrit In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Hemoglobin In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Leukocyte Count In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Oxygen In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Platelet Count In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Respiratory Rate In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Sodium In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First Systolic Blood Pressure In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable First White Blood Cell Count In Encounter
+CMS1218FHIRHHRF-1.0.000|Risk Variable Latest Smoking Status
 CMS1218FHIRHHRF-1.0.000|SDE Ethnicity
 CMS1218FHIRHHRF-1.0.000|SDE Payer
 CMS1218FHIRHHRF-1.0.000|SDE Race
@@ -749,6 +786,7 @@ CMS1218FHIRHHRF-1.0.000|codesystem:LOINC
 CMS1218FHIRHHRF-1.0.000|codesystem:LocationRoles
 CMS1218FHIRHHRF-1.0.000|codesystem:SNOMEDCT
 CMS1218FHIRHHRF-1.0.000|context:Patient
+CMS1218FHIRHHRF-1.0.000|encounterReason(Encounter)
 CMS1218FHIRHHRF-1.0.000|include:CQMCommon
 CMS1218FHIRHHRF-1.0.000|include:FHIRHelpers
 CMS1218FHIRHHRF-1.0.000|include:QICoreCommon
@@ -835,6 +873,8 @@ CMS1244FHIRECATHOQR-1.0.000|Adult With No Mental Health Diagnosis
 CMS1244FHIRECATHOQR-1.0.000|Decision to Admit Encounter Order
 CMS1244FHIRECATHOQR-1.0.000|Decision to Admit Using Assessment
 CMS1244FHIRECATHOQR-1.0.000|Denominator
+CMS1244FHIRECATHOQR-1.0.000|ED Encounter or Triage of Patients 18 Years and Older
+CMS1244FHIRECATHOQR-1.0.000|ED Encounter or Triage of Patients Less Than 18 Years
 CMS1244FHIRECATHOQR-1.0.000|ED Length of Stay Greater Than 480 Minutes
 CMS1244FHIRECATHOQR-1.0.000|ED Triage and Evaluation Management
 CMS1244FHIRECATHOQR-1.0.000|Initial Population
@@ -914,6 +954,8 @@ CMS125FHIRBreastCancerScreen-1.0.000|SDE Ethnicity
 CMS125FHIRBreastCancerScreen-1.0.000|SDE Payer
 CMS125FHIRBreastCancerScreen-1.0.000|SDE Race
 CMS125FHIRBreastCancerScreen-1.0.000|SDE Sex
+CMS125FHIRBreastCancerScreen-1.0.000|Stratification 1
+CMS125FHIRBreastCancerScreen-1.0.000|Stratification 2
 CMS125FHIRBreastCancerScreen-1.0.000|code:Left (qualifier value)
 CMS125FHIRBreastCancerScreen-1.0.000|code:Right (qualifier value)
 CMS125FHIRBreastCancerScreen-1.0.000|codesystem:SNOMEDCT
@@ -981,6 +1023,7 @@ CMS128FHIRAntidepressantMgmt-1.0.000|Cumulative Medication Duration Greater Than
 CMS128FHIRAntidepressantMgmt-1.0.000|Cumulative Medication Duration Greater Than or Equal to 84 Days
 CMS128FHIRAntidepressantMgmt-1.0.000|Denominator
 CMS128FHIRAntidepressantMgmt-1.0.000|Has IPSD and Major Depression Diagnosis
+CMS128FHIRAntidepressantMgmt-1.0.000|Initial Population
 CMS128FHIRAntidepressantMgmt-1.0.000|Intake Period
 CMS128FHIRAntidepressantMgmt-1.0.000|May 1 of the Year Prior to the Measurement Period
 CMS128FHIRAntidepressantMgmt-1.0.000|Numerator 1
@@ -1049,6 +1092,7 @@ CMS129FHIRProstCaBoneScanUse-1.0.000|valueset:Salvage Therapy
 CMS130FHIRColorectalCancerScrn-1.0.000|(library)
 CMS130FHIRColorectalCancerScrn-1.0.000|Denominator
 CMS130FHIRColorectalCancerScrn-1.0.000|Denominator Exclusions
+CMS130FHIRColorectalCancerScrn-1.0.000|Initial Population
 CMS130FHIRColorectalCancerScrn-1.0.000|Malignant Neoplasm
 CMS130FHIRColorectalCancerScrn-1.0.000|Numerator
 CMS130FHIRColorectalCancerScrn-1.0.000|Patient
@@ -1056,6 +1100,8 @@ CMS130FHIRColorectalCancerScrn-1.0.000|SDE Ethnicity
 CMS130FHIRColorectalCancerScrn-1.0.000|SDE Payer
 CMS130FHIRColorectalCancerScrn-1.0.000|SDE Race
 CMS130FHIRColorectalCancerScrn-1.0.000|SDE Sex
+CMS130FHIRColorectalCancerScrn-1.0.000|Stratification 1
+CMS130FHIRColorectalCancerScrn-1.0.000|Stratification 2
 CMS130FHIRColorectalCancerScrn-1.0.000|context:Patient
 CMS130FHIRColorectalCancerScrn-1.0.000|include:AIFrailLTCF
 CMS130FHIRColorectalCancerScrn-1.0.000|include:AdultOutpatientEncounters
@@ -1119,6 +1165,7 @@ CMS131FHIRDiabetesEyeExam-1.0.000|valueset:Telephone Visits
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|(library)
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|Denominator
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|Denominator Exclusions
+CMS133FHIRCataracts2040BCVA90Days-1.0.000|Initial Population
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|Patient
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Ethnicity
 CMS133FHIRCataracts2040BCVA90Days-1.0.000|SDE Payer
@@ -1233,6 +1280,8 @@ CMS136FHIRChildADHDMedFollowUp-1.0.000|Denominator Exclusions
 CMS136FHIRChildADHDMedFollowUp-1.0.000|First ADHD Medication Prescribed During Intake Period
 CMS136FHIRChildADHDMedFollowUp-1.0.000|Has ADHD Cumulative Medication Duration Greater Than or Equal to 210 Days
 CMS136FHIRChildADHDMedFollowUp-1.0.000|IPSD
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Initial Population 1
+CMS136FHIRChildADHDMedFollowUp-1.0.000|Initial Population 2
 CMS136FHIRChildADHDMedFollowUp-1.0.000|Inpatient Stay with Qualifying Diagnosis
 CMS136FHIRChildADHDMedFollowUp-1.0.000|Intake Period
 CMS136FHIRChildADHDMedFollowUp-1.0.000|Last Calendar Day of February of Measurement Period
@@ -1287,6 +1336,7 @@ CMS137FHIRSUDTxInitEngagement-1.0.000|(library)
 CMS137FHIRSUDTxInitEngagement-1.0.000|Denominator
 CMS137FHIRSUDTxInitEngagement-1.0.000|Denominator Exclusions
 CMS137FHIRSUDTxInitEngagement-1.0.000|Emergency Department or Detoxification Visit
+CMS137FHIRSUDTxInitEngagement-1.0.000|Initial Population
 CMS137FHIRSUDTxInitEngagement-1.0.000|Numerator 1
 CMS137FHIRSUDTxInitEngagement-1.0.000|Numerator 2
 CMS137FHIRSUDTxInitEngagement-1.0.000|Patient
@@ -1294,6 +1344,9 @@ CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Ethnicity
 CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Payer
 CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Race
 CMS137FHIRSUDTxInitEngagement-1.0.000|SDE Sex
+CMS137FHIRSUDTxInitEngagement-1.0.000|Stratification 1
+CMS137FHIRSUDTxInitEngagement-1.0.000|Stratification 2
+CMS137FHIRSUDTxInitEngagement-1.0.000|Stratification 3
 CMS137FHIRSUDTxInitEngagement-1.0.000|context:Patient
 CMS137FHIRSUDTxInitEngagement-1.0.000|include:CQMCommon
 CMS137FHIRSUDTxInitEngagement-1.0.000|include:FHIRHelpers
@@ -1323,6 +1376,7 @@ CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 1
 CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 2
 CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator 3
 CMS138FHIRTobaccoScrnCessation-1.0.000|Denominator Exclusions
+CMS138FHIRTobaccoScrnCessation-1.0.000|Initial Population
 CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 1
 CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 2
 CMS138FHIRTobaccoScrnCessation-1.0.000|Numerator 3
@@ -1376,6 +1430,7 @@ CMS138FHIRTobaccoScrnCessation-1.0.000|valueset:Virtual Encounter
 CMS139FHIRFallRiskScreening-1.0.000|(library)
 CMS139FHIRFallRiskScreening-1.0.000|Denominator
 CMS139FHIRFallRiskScreening-1.0.000|Denominator Exclusions
+CMS139FHIRFallRiskScreening-1.0.000|Initial Population
 CMS139FHIRFallRiskScreening-1.0.000|Patient
 CMS139FHIRFallRiskScreening-1.0.000|SDE Ethnicity
 CMS139FHIRFallRiskScreening-1.0.000|SDE Payer
@@ -1408,6 +1463,7 @@ CMS139FHIRFallRiskScreening-1.0.000|valueset:Virtual Encounter
 CMS142FHIRCommWithDrManagingDiab-1.0.000|(library)
 CMS142FHIRCommWithDrManagingDiab-1.0.000|Denominator
 CMS142FHIRCommWithDrManagingDiab-1.0.000|Denominator Exceptions
+CMS142FHIRCommWithDrManagingDiab-1.0.000|Initial Population
 CMS142FHIRCommWithDrManagingDiab-1.0.000|Numerator
 CMS142FHIRCommWithDrManagingDiab-1.0.000|Patient
 CMS142FHIRCommWithDrManagingDiab-1.0.000|Results of Dilated Macular or Fundus Exam Communicated
@@ -1440,6 +1496,7 @@ CMS142FHIRCommWithDrManagingDiab-1.0.000|valueset:Patient Reason
 CMS143FHIRPOAGOpticNerveEval-1.0.000|(library)
 CMS143FHIRPOAGOpticNerveEval-1.0.000|Denominator
 CMS143FHIRPOAGOpticNerveEval-1.0.000|Denominator Exceptions
+CMS143FHIRPOAGOpticNerveEval-1.0.000|Initial Population
 CMS143FHIRPOAGOpticNerveEval-1.0.000|Numerator
 CMS143FHIRPOAGOpticNerveEval-1.0.000|Patient
 CMS143FHIRPOAGOpticNerveEval-1.0.000|SDE Ethnicity
@@ -1532,6 +1589,7 @@ CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Cardiac Pacer in Situ w
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Diagnosis of Cardiac Pacer in Situ with Qualifying CAD Encounter and Prior MI
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Hypotension with Qualifying CAD Encounter and History of Moderate or Severe LVSD
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Has Hypotension with Qualifying CAD Encounter and Prior MI
+CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Initial Population
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Numerator 1
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Numerator 2
 CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|Patient
@@ -1581,11 +1639,15 @@ CMS145FHIRCADBBlockerTPMIorLVSD-1.0.000|valueset:System Reason
 CMS146FHIRApproTestPharyngitis-1.0.000|(library)
 CMS146FHIRApproTestPharyngitis-1.0.000|Denominator
 CMS146FHIRApproTestPharyngitis-1.0.000|Encounters and Assessments with Hospice Patient
+CMS146FHIRApproTestPharyngitis-1.0.000|Initial Population
 CMS146FHIRApproTestPharyngitis-1.0.000|Patient
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Ethnicity
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Payer
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Race
 CMS146FHIRApproTestPharyngitis-1.0.000|SDE Sex
+CMS146FHIRApproTestPharyngitis-1.0.000|Stratification 1
+CMS146FHIRApproTestPharyngitis-1.0.000|Stratification 2
+CMS146FHIRApproTestPharyngitis-1.0.000|Stratification 3
 CMS146FHIRApproTestPharyngitis-1.0.000|code:Unlisted preventive medicine service
 CMS146FHIRApproTestPharyngitis-1.0.000|codesystem:CPT
 CMS146FHIRApproTestPharyngitis-1.0.000|context:Patient
@@ -1651,11 +1713,16 @@ CMS153FHIRChlamydiaScreening-1.0.000|(library)
 CMS153FHIRChlamydiaScreening-1.0.000|Denominator
 CMS153FHIRChlamydiaScreening-1.0.000|Denominator Exclusions
 CMS153FHIRChlamydiaScreening-1.0.000|Has Diagnoses Identifying Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|Has Diagnostic Studies Identifying Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|Has Laboratory Tests Identifying Sexual Activity
+CMS153FHIRChlamydiaScreening-1.0.000|Has Laboratory Tests Identifying Sexual Activity But Not Pregnancy
 CMS153FHIRChlamydiaScreening-1.0.000|Patient
 CMS153FHIRChlamydiaScreening-1.0.000|SDE Ethnicity
 CMS153FHIRChlamydiaScreening-1.0.000|SDE Payer
 CMS153FHIRChlamydiaScreening-1.0.000|SDE Race
 CMS153FHIRChlamydiaScreening-1.0.000|SDE Sex
+CMS153FHIRChlamydiaScreening-1.0.000|Stratification 1
+CMS153FHIRChlamydiaScreening-1.0.000|Stratification 2
 CMS153FHIRChlamydiaScreening-1.0.000|code:Female (finding)
 CMS153FHIRChlamydiaScreening-1.0.000|code:Have you ever had vaginal intercourse [PhenX]
 CMS153FHIRChlamydiaScreening-1.0.000|code:Yes (qualifier value)
@@ -1694,11 +1761,15 @@ CMS153FHIRChlamydiaScreening-1.0.000|valueset:XRay Study
 CMS154FHIRAppropriateTxforURI-1.0.000|(library)
 CMS154FHIRAppropriateTxforURI-1.0.000|Denominator
 CMS154FHIRAppropriateTxforURI-1.0.000|Encounters and Assessments with Hospice Patient
+CMS154FHIRAppropriateTxforURI-1.0.000|Initial Population
 CMS154FHIRAppropriateTxforURI-1.0.000|Patient
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Ethnicity
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Payer
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Race
 CMS154FHIRAppropriateTxforURI-1.0.000|SDE Sex
+CMS154FHIRAppropriateTxforURI-1.0.000|Stratification 1
+CMS154FHIRAppropriateTxforURI-1.0.000|Stratification 2
+CMS154FHIRAppropriateTxforURI-1.0.000|Stratification 3
 CMS154FHIRAppropriateTxforURI-1.0.000|code:Unlisted preventive medicine service
 CMS154FHIRAppropriateTxforURI-1.0.000|codesystem:CPT
 CMS154FHIRAppropriateTxforURI-1.0.000|context:Patient
@@ -1732,6 +1803,7 @@ CMS154FHIRAppropriateTxforURI-1.0.000|valueset:Virtual Encounter
 CMS155FHIRWgtAssessCounseling-1.0.000|(library)
 CMS155FHIRWgtAssessCounseling-1.0.000|Denominator
 CMS155FHIRWgtAssessCounseling-1.0.000|Denominator Exclusions
+CMS155FHIRWgtAssessCounseling-1.0.000|Initial Population
 CMS155FHIRWgtAssessCounseling-1.0.000|Numerator 1
 CMS155FHIRWgtAssessCounseling-1.0.000|Patient
 CMS155FHIRWgtAssessCounseling-1.0.000|Pregnancy Diagnosis Which Overlaps Measurement Period
@@ -1739,6 +1811,8 @@ CMS155FHIRWgtAssessCounseling-1.0.000|SDE Ethnicity
 CMS155FHIRWgtAssessCounseling-1.0.000|SDE Payer
 CMS155FHIRWgtAssessCounseling-1.0.000|SDE Race
 CMS155FHIRWgtAssessCounseling-1.0.000|SDE Sex
+CMS155FHIRWgtAssessCounseling-1.0.000|Stratification 1
+CMS155FHIRWgtAssessCounseling-1.0.000|Stratification 2
 CMS155FHIRWgtAssessCounseling-1.0.000|context:Patient
 CMS155FHIRWgtAssessCounseling-1.0.000|include:FHIRHelpers
 CMS155FHIRWgtAssessCounseling-1.0.000|include:Hospice
@@ -1764,6 +1838,7 @@ CMS156FHIRHighRiskMedsElderly-1.0.000|Bipolar Disorder Diagnosis
 CMS156FHIRHighRiskMedsElderly-1.0.000|Denominator
 CMS156FHIRHighRiskMedsElderly-1.0.000|Denominator Exclusions
 CMS156FHIRHighRiskMedsElderly-1.0.000|Generalized Anxiety Disorder Diagnosis
+CMS156FHIRHighRiskMedsElderly-1.0.000|Initial Population
 CMS156FHIRHighRiskMedsElderly-1.0.000|Numerator 1
 CMS156FHIRHighRiskMedsElderly-1.0.000|Numerator 3
 CMS156FHIRHighRiskMedsElderly-1.0.000|Patient
@@ -1802,6 +1877,7 @@ CMS156FHIRHighRiskMedsElderly-1.0.000|include:PalliativeCare
 CMS156FHIRHighRiskMedsElderly-1.0.000|include:QICoreCommon
 CMS156FHIRHighRiskMedsElderly-1.0.000|include:SDE
 CMS156FHIRHighRiskMedsElderly-1.0.000|include:Status
+CMS156FHIRHighRiskMedsElderly-1.0.000|moreThanOneOrder(List<MedicationRequest>)
 CMS156FHIRHighRiskMedsElderly-1.0.000|using:QICore
 CMS156FHIRHighRiskMedsElderly-1.0.000|using:System
 CMS156FHIRHighRiskMedsElderly-1.0.000|valueset:Alcohol Withdrawal
@@ -1916,6 +1992,7 @@ CMS165FHIRControllingHighBP-1.0.000|Denominator Exclusions
 CMS165FHIRControllingHighBP-1.0.000|Essential Hypertension Diagnosis
 CMS165FHIRControllingHighBP-1.0.000|Has Diastolic Blood Pressure Less Than 90
 CMS165FHIRControllingHighBP-1.0.000|Has Systolic Blood Pressure Less Than 140
+CMS165FHIRControllingHighBP-1.0.000|Initial Population
 CMS165FHIRControllingHighBP-1.0.000|Most Recent Blood Pressure Day
 CMS165FHIRControllingHighBP-1.0.000|Numerator
 CMS165FHIRControllingHighBP-1.0.000|Patient
@@ -1928,6 +2005,7 @@ CMS165FHIRControllingHighBP-1.0.000|code:Diastolic blood pressure
 CMS165FHIRControllingHighBP-1.0.000|code:Systolic blood pressure
 CMS165FHIRControllingHighBP-1.0.000|codesystem:LOINC
 CMS165FHIRControllingHighBP-1.0.000|context:Patient
+CMS165FHIRControllingHighBP-1.0.000|getEncounter(Reference)
 CMS165FHIRControllingHighBP-1.0.000|include:AIFrailLTCF
 CMS165FHIRControllingHighBP-1.0.000|include:AdultOutpatientEncounters
 CMS165FHIRControllingHighBP-1.0.000|include:FHIRHelpers
@@ -1950,6 +2028,7 @@ CMS165FHIRControllingHighBP-1.0.000|valueset:Kidney Transplant Recipient
 CMS165FHIRControllingHighBP-1.0.000|valueset:Pregnancy
 CMS177FHIRChildMDDSuicideAssmt-1.0.000|(library)
 CMS177FHIRChildMDDSuicideAssmt-1.0.000|Denominator
+CMS177FHIRChildMDDSuicideAssmt-1.0.000|Initial Population
 CMS177FHIRChildMDDSuicideAssmt-1.0.000|Major Depressive Disorder Encounter
 CMS177FHIRChildMDDSuicideAssmt-1.0.000|Numerator
 CMS177FHIRChildMDDSuicideAssmt-1.0.000|Patient
@@ -2037,11 +2116,13 @@ CMS190FHIRVTEProphylaxisICU-1.0.000|valueset:Warfarin
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|(library)
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Denominator
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Denominator Exceptions
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Initial Population
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Patient
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Ethnicity
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Payer
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Race
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|SDE Sex
+CMS22FHIRPCSBPScreeningFollowUp-1.0.000|Second Hypertensive Reading SBP 130 to 139 OR DBP 80 to 89 and Interventions
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:12 lead EKG panel
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:Blood pressure panel with all children optional
 CMS22FHIRPCSBPScreeningFollowUp-1.0.000|code:Diastolic blood pressure
@@ -2079,6 +2160,10 @@ CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Denominator Exclusions
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Initial Population
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Numerator
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient Age 12 Years or Older at Start of Measurement Period
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient Age 12 to 16 Years at Start of Measurement Period
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient Age 17 Years at Start of Measurement Period
+CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|Patient Age 18 Years or Older at Start of Measurement Period
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Ethnicity
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Payer
 CMS2FHIRPCSDepScreenAndFollowUp-1.0.000|SDE Race
@@ -2146,6 +2231,7 @@ CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 3
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator 4
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator Exceptions
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Denominator Exclusions
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Adverse Reaction to Statin
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Diabetes Diagnosis
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Has ESRD Diagnosis
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Has Hepatitis or Liver Disease Diagnosis
@@ -2157,7 +2243,10 @@ CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 3
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Initial Population 4
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Numerator
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Patient
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Patients Age 40 to 75 Years and have a 10 Year CVD Risk of High without ASCVD and High LDL and Diabetes
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Patients Aged 20 to 75 at Start of Measurement Period
 CMS347FHIRStatinPreventionTxCVD-1.0.000|Patients Aged 20 to 75 with LDL Cholesterol Result Greater than or Equal to 190 or Hypercholesterolemia without ASCVD
+CMS347FHIRStatinPreventionTxCVD-1.0.000|Patients Aged 40 to 75 Years with Diabetes without ASCVD or LDL Greater than 190 or Hypercholesterolemia
 CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Ethnicity
 CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Payer
 CMS347FHIRStatinPreventionTxCVD-1.0.000|SDE Race
@@ -2213,6 +2302,7 @@ CMS349FHIRHIVScreening-1.1.000|(library)
 CMS349FHIRHIVScreening-1.1.000|Denominator
 CMS349FHIRHIVScreening-1.1.000|Denominator Exceptions
 CMS349FHIRHIVScreening-1.1.000|Denominator Exclusions
+CMS349FHIRHIVScreening-1.1.000|Initial Population
 CMS349FHIRHIVScreening-1.1.000|Numerator
 CMS349FHIRHIVScreening-1.1.000|Patient
 CMS349FHIRHIVScreening-1.1.000|SDE Ethnicity
@@ -2298,6 +2388,7 @@ CMS56FHIRFuncStatHipReplacement-1.0.000|August 1 Year Prior to the Measurement P
 CMS56FHIRFuncStatHipReplacement-1.0.000|Denominator
 CMS56FHIRFuncStatHipReplacement-1.0.000|Denominator Exclusions
 CMS56FHIRFuncStatHipReplacement-1.0.000|Has Severe Cognitive Impairment
+CMS56FHIRFuncStatHipReplacement-1.0.000|Initial Population
 CMS56FHIRFuncStatHipReplacement-1.0.000|November 1 Two Years Prior to the Measurement Period
 CMS56FHIRFuncStatHipReplacement-1.0.000|Numerator
 CMS56FHIRFuncStatHipReplacement-1.0.000|October 31 Year Prior to the Measurement Period
@@ -2391,6 +2482,7 @@ CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:ActCode
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:ICD10CM
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|codesystem:SNOMEDCT
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|context:Patient
+CMS646FHIRIntravesicalBCGTherapy-1.0.000|getStagingProcedure(Observation)
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:FHIRHelpers
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:QICoreCommon
 CMS646FHIRIntravesicalBCGTherapy-1.0.000|include:SDE
@@ -2520,11 +2612,15 @@ CMS72FHIRSTKAntithromboticDay2-1.0.000|valueset:Thrombolytic tPA Therapy
 CMS74FHIRDentalCariesPrevention-1.0.000|(library)
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator
 CMS74FHIRDentalCariesPrevention-1.0.000|Denominator Exclusions
+CMS74FHIRDentalCariesPrevention-1.0.000|Initial Population
 CMS74FHIRDentalCariesPrevention-1.0.000|Patient
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Ethnicity
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Payer
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Race
 CMS74FHIRDentalCariesPrevention-1.0.000|SDE Sex
+CMS74FHIRDentalCariesPrevention-1.0.000|Stratification 1
+CMS74FHIRDentalCariesPrevention-1.0.000|Stratification 2
+CMS74FHIRDentalCariesPrevention-1.0.000|Stratification 3
 CMS74FHIRDentalCariesPrevention-1.0.000|context:Patient
 CMS74FHIRDentalCariesPrevention-1.0.000|include:FHIRHelpers
 CMS74FHIRDentalCariesPrevention-1.0.000|include:Hospice
@@ -2541,6 +2637,7 @@ CMS74FHIRDentalCariesPrevention-1.0.000|valueset:Fluoride Varnish Application fo
 CMS75FHIRChildrenDentalDecay-1.0.000|(library)
 CMS75FHIRChildrenDentalDecay-1.0.000|Denominator
 CMS75FHIRChildrenDentalDecay-1.0.000|Denominator Exclusions
+CMS75FHIRChildrenDentalDecay-1.0.000|Initial Population
 CMS75FHIRChildrenDentalDecay-1.0.000|Numerator
 CMS75FHIRChildrenDentalDecay-1.0.000|Patient
 CMS75FHIRChildrenDentalDecay-1.0.000|SDE Ethnicity
@@ -2602,6 +2699,7 @@ CMS816FHIRHHHypo-1.0.000|SDE Ethnicity
 CMS816FHIRHHHypo-1.0.000|SDE Payer
 CMS816FHIRHHHypo-1.0.000|SDE Race
 CMS816FHIRHHHypo-1.0.000|SDE Sex
+CMS816FHIRHHHypo-1.0.000|Severe Hypoglycemic Harm Event
 CMS816FHIRHHHypo-1.0.000|context:Patient
 CMS816FHIRHHHypo-1.0.000|include:CQMCommon
 CMS816FHIRHHHypo-1.0.000|include:FHIRHelpers
@@ -2682,6 +2780,10 @@ CMS832FHIRHHAKI-1.0.000|Initial Population
 CMS832FHIRHHAKI-1.0.000|Male Encounter With eGFR Less Than 60
 CMS832FHIRHHAKI-1.0.000|Numerator
 CMS832FHIRHHAKI-1.0.000|Patient
+CMS832FHIRHHAKI-1.0.000|Risk Variable First Heart Rate In Encounter
+CMS832FHIRHHAKI-1.0.000|Risk Variable First Respiratory Rate In Encounter
+CMS832FHIRHHAKI-1.0.000|Risk Variable First Systolic Blood Pressure In Encounter
+CMS832FHIRHHAKI-1.0.000|Risk Variable First Temperature In Encounter
 CMS832FHIRHHAKI-1.0.000|SDE Ethnicity
 CMS832FHIRHHAKI-1.0.000|SDE Payer
 CMS832FHIRHHAKI-1.0.000|SDE Race
@@ -2695,12 +2797,17 @@ CMS832FHIRHHAKI-1.0.000|codesystem:LOINC
 CMS832FHIRHHAKI-1.0.000|codesystem:SNOMEDCT
 CMS832FHIRHHAKI-1.0.000|context:Patient
 CMS832FHIRHHAKI-1.0.000|earliestSerumCreatinineResult(Encounter)
+CMS832FHIRHHAKI-1.0.000|earliestSerumCreatinineTime(Encounter)
+CMS832FHIRHHAKI-1.0.000|earliestSerumCreatinineTimeIn48Hours(Encounter)
 CMS832FHIRHHAKI-1.0.000|firstSerumCreatinineIn48Hours(Encounter)
+CMS832FHIRHHAKI-1.0.000|highestSerumCreatinineResult(Encounter)
 CMS832FHIRHHAKI-1.0.000|include:CQMCommon
 CMS832FHIRHHAKI-1.0.000|include:FHIRHelpers
 CMS832FHIRHHAKI-1.0.000|include:QICoreCommon
 CMS832FHIRHHAKI-1.0.000|include:SDE
 CMS832FHIRHHAKI-1.0.000|indexCreatinine(Encounter)
+CMS832FHIRHHAKI-1.0.000|lowestSerumCreatinineIn24Hours(Encounter)
+CMS832FHIRHHAKI-1.0.000|lowestSerumCreatinineResult(Encounter)
 CMS832FHIRHHAKI-1.0.000|oneAndAHalfIncreaseInCreatinine(Encounter)
 CMS832FHIRHHAKI-1.0.000|using:QICore
 CMS832FHIRHHAKI-1.0.000|using:System
@@ -2716,13 +2823,16 @@ CMS832FHIRHHAKI-1.0.000|valueset:Present on Admission or Clinically Undetermined
 CMS871FHIRHHHyper-1.0.000|(library)
 CMS871FHIRHHHyper-1.0.000|Denominator
 CMS871FHIRHHHyper-1.0.000|Denominator Exclusions
+CMS871FHIRHHHyper-1.0.000|Denominator Observations(Encounter)
 CMS871FHIRHHHyper-1.0.000|Encounter with Early Glucose Greater Than 600 or with Comfort or Hospice Care
 CMS871FHIRHHHyper-1.0.000|Encounter with Hospitalization Period
 CMS871FHIRHHHyper-1.0.000|Encounter with Hyperglycemic Events
+CMS871FHIRHHHyper-1.0.000|Initial Glucose Greater Than 600 within 1 Hour Prior To and 6 Hours After Encounter Start
 CMS871FHIRHHHyper-1.0.000|Initial Population
 CMS871FHIRHHHyper-1.0.000|Measurement Population
 CMS871FHIRHHHyper-1.0.000|Numerator
 CMS871FHIRHHHyper-1.0.000|Numerator Exclusions
+CMS871FHIRHHHyper-1.0.000|Numerator Observations(Encounter)
 CMS871FHIRHHHyper-1.0.000|Patient
 CMS871FHIRHHHyper-1.0.000|SDE Ethnicity
 CMS871FHIRHHHyper-1.0.000|SDE Payer
@@ -2746,6 +2856,7 @@ CMS871FHIRHHHyper-1.0.000|valueset:Hypoglycemics Treatment Medications
 CMS90FHIRFSAforHeartFailure-1.0.000|(library)
 CMS90FHIRFSAforHeartFailure-1.0.000|Denominator
 CMS90FHIRFSAforHeartFailure-1.0.000|Denominator Exclusions
+CMS90FHIRFSAforHeartFailure-1.0.000|Initial Population
 CMS90FHIRFSAforHeartFailure-1.0.000|Numerator
 CMS90FHIRFSAforHeartFailure-1.0.000|Patient
 CMS90FHIRFSAforHeartFailure-1.0.000|SDE Ethnicity
@@ -2798,6 +2909,7 @@ CMS90FHIRFSAforHeartFailure-1.0.000|valueset:Virtual Encounter
 CMS951FHIRKidneyHealthEval-1.0.000|(library)
 CMS951FHIRKidneyHealthEval-1.0.000|Denominator
 CMS951FHIRKidneyHealthEval-1.0.000|Denominator Exclusions
+CMS951FHIRKidneyHealthEval-1.0.000|Initial Population
 CMS951FHIRKidneyHealthEval-1.0.000|Kidney Panel Performed During Measurement Period
 CMS951FHIRKidneyHealthEval-1.0.000|Numerator
 CMS951FHIRKidneyHealthEval-1.0.000|Patient
@@ -3004,6 +3116,8 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Platelet count lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:Sodium lab test
 CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:White blood cells count lab test
 CQMCommon-4.1.000|(library)
+CQMCommon-4.1.000|EncounterDiagnosis(Encounter)
+CQMCommon-4.1.000|GetCondition(Reference)
 CQMCommon-4.1.000|Hospital Admission Time(Encounter)
 CQMCommon-4.1.000|Hospitalization Length of Stay(Encounter)
 CQMCommon-4.1.000|Hospitalization Locations(Encounter)
@@ -3035,6 +3149,8 @@ CQMCommon-4.1.000|codesystem:DiagnosisRole
 CQMCommon-4.1.000|codesystem:Present On Admission Indicators
 CQMCommon-4.1.000|codesystem:Procedure Type
 CQMCommon-4.1.000|context:Patient
+CQMCommon-4.1.000|encounterDiagnosis(Encounter)
+CQMCommon-4.1.000|getCondition(Reference)
 CQMCommon-4.1.000|hospitalAdmissionTime(Encounter)
 CQMCommon-4.1.000|hospitalizationLengthOfStay(Encounter)
 CQMCommon-4.1.000|hospitalizationLocations(Encounter)
@@ -3586,6 +3702,8 @@ QICoreCommon-4.0.000|includesCode(List<Concept>, Code)
 QICoreCommon-4.0.000|latest(Choice<DateTime, Quantity, Interval<DateTime>, Interval<Quantity>>)
 QICoreCommon-4.0.000|references(List<Reference>, Resource)
 QICoreCommon-4.0.000|references(List<Reference>, String)
+QICoreCommon-4.0.000|references(Reference, Resource)
+QICoreCommon-4.0.000|references(Reference, String)
 QICoreCommon-4.0.000|toDayNumbers(Interval<DateTime>)
 QICoreCommon-4.0.000|using:QICore
 QICoreCommon-4.0.000|using:System
@@ -3601,6 +3719,16 @@ Status-1.15.000|codesystem:ConditionVerificationStatusCodes
 Status-1.15.000|codesystem:ObservationCategoryCodes
 Status-1.15.000|context:Patient
 Status-1.15.000|include:FHIRHelpers
+Status-1.15.000|isAssessmentPerformed(List<Observation>)
+Status-1.15.000|isImmunizationAdministered(List<Immunization>)
+Status-1.15.000|isInterventionPerformed(List<Procedure>)
+Status-1.15.000|isLaboratoryTestPerformed(List<Observation>)
+Status-1.15.000|isMedicationActive(List<MedicationRequest>)
+Status-1.15.000|isMedicationDispensed(List<MedicationDispense>)
+Status-1.15.000|isMedicationOrder(List<MedicationRequest>)
+Status-1.15.000|isObservationSmokingStatus(List<Observation>)
+Status-1.15.000|isProcedurePerformed(List<Procedure>)
+Status-1.15.000|isSymptom(List<Observation>)
 Status-1.15.000|using:QICore
 Status-1.15.000|using:System
 SupplementalDataElements-5.1.000|(library)
