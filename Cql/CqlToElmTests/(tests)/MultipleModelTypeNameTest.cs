@@ -99,9 +99,22 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // The operand is a proper subtype of the tested type, so the is becomes a test for null and the type is not
             // written into the ELM; the warning stays.
-            Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",
-                    "define function G(x QICore.AllergyIntolerance): x is DomainResource")
-                .ShouldHaveSingleWarning(AmbiguityWarning("DomainResource", "QICore", "USCore"));
+            var library = Translate("using QICore version '6.0.0'\nusing USCore version '6.1.0'",
+                "define function G(x QICore.AllergyIntolerance): x is DomainResource");
+
+            library.ShouldHaveSingleWarning(AmbiguityWarning("DomainResource", "QICore", "USCore"));
+            library.statements.OfType<FunctionDef>().Single().expression.Should().BeOfType<Not>()
+                .Which.operand.Should().BeOfType<IsNull>();
+        }
+
+        [TestMethod]
+        public void An_Unresolved_Type_In_An_Is_That_Only_Tests_For_Null_Is_An_Error()
+        {
+            // An unresolved type falls back to Any, of which every type is a subtype, so the is becomes a test for null.
+            CreateToolkit().MakeLibrary("""
+                library MultipleModels version '1.0.0'
+                define G: 5 is Foo.Bar
+                """, "Could not resolve model name Foo");
         }
 
         [TestMethod]
@@ -119,6 +132,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
             var library = CreateToolkit().AddCqlLibraries(cql).TranslateToElm().ArtifactsById[cql].ResultElmLibrary!;
 
+            library.statements.OfType<FunctionDef>().Should().ContainSingle(f => f.name == "F");
             var errors = library.GetErrors();
             errors.Should().ContainSingle(e => e.errorSeverity == ErrorSeverity.error)
                 .Which.message.Should().Be("A function named F with the same type of arguments is already defined in this library.");

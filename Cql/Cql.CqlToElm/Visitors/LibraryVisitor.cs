@@ -614,6 +614,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var contextTypes = usings.Select(ud => contextType(ud, identifier)).OfType<ModelType>().ToList();
                         if (contextTypes is [var declaredContextType])
                             resultType = declaredContextType.ToNamedType();
+                        // A context name is not a type name: the warning for a type name more than one used model
+                        // declares does not apply to it.
                         else if (TypeSpecifierVisitor.TryGetMatchingTypes(usings, identifier, out var modelType, out _, out _))
                             resultType = modelType.ToNamedType();
                         else
