@@ -203,6 +203,25 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Within_A_Choice_Property_Passes_It_To_IsNull_Without_A_Cast()
+        {
+            // W72_FhirDtOnsetChoice: Java writes Not(IsNull(Property .onset(C))).
+            var library = CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
+                library WithinChoice version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+
+                context Patient
+
+                define T: [Condition] C where @2020-01-01T00:00:00.000Z within 3 days of C.onset
+                """);
+            var where = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<Query>().Which.where;
+            var isNull = where.Should().BeOfType<And>().Which.operand[1].Should().BeOfType<Not>()
+                .Which.operand.Should().BeOfType<IsNull>().Subject;
+            isNull.operand.Should().NotBeOfType<As>();
+        }
+
+        [TestMethod]
         public void Descendents_Takes_Its_Operand_Without_A_Cast()
         {
             // Q5C02: Java writes Descendents(Tuple(...)).
