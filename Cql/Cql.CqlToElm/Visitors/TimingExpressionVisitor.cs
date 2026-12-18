@@ -56,11 +56,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     continue;
                 switch (keyword.GetText())
                 {
-                    case "starts":
-                        lhs = InvocationBuilder.Invoke(SystemLibrary.Start, lhs);
-                        break;
-                    case "ends":
-                        lhs = InvocationBuilder.Invoke(SystemLibrary.End, lhs);
+                    // 'starts'/'ends' take the point of the left operand, so a left operand without a start or end,
+                    // such as a point, is reported at the keyword, once.
+                    case var point and ("starts" or "ends"):
+                        lhs = InvocationBuilder.Invoke(point == "starts" ? SystemLibrary.Start : SystemLibrary.End, lhs)
+                                               .WithLocator(keyword.Locator()!);
+                        if (HasOwnError(lhs))
+                            return UnresolvedIn(context, lhs, rhs, quantity);
                         break;
                     // 'start of'/'end of' takes the point of the right operand, so a right operand without a start
                     // or end, such as a point, is reported by the invocation builder. TODO(#2164): a model type that
@@ -69,13 +71,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         rhs = InvocationBuilder.Invoke(point == "start" ? SystemLibrary.Start : SystemLibrary.End, rhs)
                                                .WithLocator(keyword.Locator()!);
                         if (HasOwnError(rhs))
-                        {
-                            // The quantity is not in the tree returned, so its own errors are carried by the In.
-                            var unresolved = UnresolvedIn(context, lhs, rhs);
-                            foreach (var error in quantity.GetErrors())
-                                unresolved.AddError(error);
-                            return unresolved;
-                        }
+                            return UnresolvedIn(context, lhs, rhs, quantity);
                         break;
                     case "properly":
                         properly = true;
@@ -240,13 +236,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         /// <summary>
         /// The <c>In</c> a timing phrase stands for when one of its operands could not be resolved, so the
-        /// error is reported once, on that operand, rather than again by overload resolution.
+        /// error is reported once, on that operand, rather than again by overload resolution. The quantity of the
+        /// phrase, if any, is not in the tree returned, so its own errors are carried by the <c>In</c>.
         /// </summary>
-        private static Expression UnresolvedIn(ParserRuleContext context, Expression lhs, Expression rhs) =>
-            new In { operand = [lhs, rhs] }
+        private static Expression UnresolvedIn(ParserRuleContext context, Expression lhs, Expression rhs, Quantity? quantity = null)
+        {
+            var unresolved = new In { operand = [lhs, rhs] }
                 .WithLocator(context.Locator())
                 .WithId()
                 .WithResultType(SystemTypes.BooleanType);
+            foreach (var error in quantity?.GetErrors() ?? [])
+                unresolved.AddError(error);
+            return unresolved;
+        }
 
         private Expression[] CreateArgArray(
             Expression left,
@@ -344,24 +346,26 @@ namespace Hl7.Cql.CqlToElm.Visitors
             bool isBefore = false;
             bool isInclusive = false;
 
-            // Handle point selectors (starts/ends/start/end)
+            // Handle point selectors (starts/ends/start/end). An operand without a start or end, such as a point, is
+            // reported at the keyword, once: the comparison built on it would only add errors of its own.
             foreach (var child in context.children)
             {
-                switch (child.GetText())
-                {
-                    case "starts":
-                        left = InvocationBuilder.Invoke(SystemLibrary.Start, left);
-                        continue;
-                    case "ends":
-                        left = InvocationBuilder.Invoke(SystemLibrary.End, left);
-                        continue;
-                    case "start":
-                        right = InvocationBuilder.Invoke(SystemLibrary.Start, right);
-                        continue;
-                    case "end":
-                        right = InvocationBuilder.Invoke(SystemLibrary.End, right);
-                        continue;
-                }
+                var keyword = child.GetText();
+                if (keyword is not ("starts" or "ends" or "start" or "end"))
+                    continue;
+                var onLeft = keyword is "starts" or "ends";
+                var operand = onLeft ? left : right;
+                var point = (keyword is "starts" or "start"
+                                ? InvocationBuilder.Invoke(SystemLibrary.Start, operand)
+                                : InvocationBuilder.Invoke(SystemLibrary.End, operand))
+                            .WithLocator(child.Locator()!);
+                if (onLeft)
+                    left = point;
+                else
+                    right = point;
+                if (HasOwnError(point))
+                    return UnresolvedIn(context, left, right,
+                        context.quantityOffset() is { } offset ? ParseQuantity(offset.quantity()) : null);
             }
 
             // Parse temporal relationship

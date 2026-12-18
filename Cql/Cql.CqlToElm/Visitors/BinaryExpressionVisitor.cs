@@ -292,7 +292,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         expression = InvocationBuilder.Invoke(match);
                     else
                         expression = new In { operand = new[] { lhs, rhs } }
-                            .AddError(MessagingProvider.CouldNotResolveFunction(SystemLibrary.In.Name, lhs, rhs))
+                            .AddError(UnresolvedMembershipError(match, SystemLibrary.In.Name, lhs, rhs))
                             .WithResultType(SystemTypes.BooleanType);
                 }
             }
@@ -303,7 +303,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     expression = InvocationBuilder.Invoke(match);
                 else
                     expression = new Contains { operand = new[] { lhs, rhs } }
-                        .AddError(MessagingProvider.CouldNotResolveFunction(SystemLibrary.Contains.Name, lhs, rhs))
+                        .AddError(UnresolvedMembershipError(match, SystemLibrary.Contains.Name, lhs, rhs))
                         .WithResultType(SystemTypes.BooleanType);
             }
             return expression
@@ -311,6 +311,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithLocator(context.Locator());
 
         }
+
+        // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not resolve.
+        private string UnresolvedMembershipError(SignatureMatchResult match, string name, Expression lhs, Expression rhs) =>
+            match.IsAmbiguous && match.Error() is { } ambiguity
+                ? ambiguity
+                : MessagingProvider.CouldNotResolveFunction(name, lhs, rhs);
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 
         public override Expression VisitInFixSetExpression([NotNull] cqlParser.InFixSetExpressionContext context)

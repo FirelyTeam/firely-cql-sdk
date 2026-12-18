@@ -244,7 +244,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [DataTestMethod]
         [DataRow("123456789012345678901234567890.0", 33, 64)]  // above decimal.MaxValue
-        [DataRow("-123456789012345678901234567890.0", 34, 65)] // below decimal.MinValue
+        [DataRow("-123456789012345678901234567890.0", 33, 65)] // below decimal.MinValue, located with its sign
         [DataRow("0.12345678901234567890123456789", 33, 63)]   // 29 digits after the decimal point
         public void Without_ValidateLiterals_A_Decimal_That_A_Net_Decimal_Cannot_Hold_Is_Still_A_Located_Error(string value, int startChar, int endChar)
         {
@@ -358,31 +358,35 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReportOneLocatedRangeError(value, startChar, endChar);
 
         [DataTestMethod]
-        [DataRow("-9223372036854775809", 33, 51)]   // below long.MinValue
-        [DataRow("-2147483649", 33, 42)]            // int.MinValue - 1, and Longs require the L suffix
-        [DataRow("-99999999999999999999L", 33, 53)] // below long.MinValue
-        [DataRow("-9223372036854775809L", 33, 52)]  // long.MinValue - 1
-        [DataRow("-9223372036854775808", 33, 51)]   // long.MinValue, but Longs require the L suffix
+        [DataRow("-9223372036854775809", 32, 51)]   // below long.MinValue
+        [DataRow("-2147483649", 32, 42)]            // int.MinValue - 1, and Longs require the L suffix
+        [DataRow("-99999999999999999999L", 32, 53)] // below long.MinValue
+        [DataRow("-9223372036854775809L", 32, 52)]  // long.MinValue - 1
+        [DataRow("-9223372036854775808", 32, 51)]   // long.MinValue, but Longs require the L suffix
+        [DataRow("-09223372036854775808", 32, 52)]  // the same with a leading zero
         public void Without_ValidateLiterals_A_Negative_Integer_Or_Long_That_Does_Not_Fit_Its_Type_Is_Still_A_Located_Error(string value, int startChar, int endChar) =>
             ShouldReportOneLocatedRangeError(value, startChar, endChar);
 
         /// <summary>
         /// Translates <paramref name="value"/> with <see cref="CqlToolkitConfig.ValidateLiterals"/> off, and checks that
-        /// it gets exactly one error, on the unsigned number. A Long literal keeps its type; an unsuffixed number is
-        /// left without one.
+        /// it gets exactly one semantic error, on the number with its sign. A Long literal keeps its type; an unsuffixed
+        /// number is left without one.
         /// </summary>
         private static void ShouldReportOneLocatedRangeError(string value, int startChar, int endChar)
         {
             var isLong = value.EndsWith('L');
+            var unsigned = value.TrimStart('-').TrimEnd('L');
             var library = CreateCqlToolkit(ValidateLiterals: false).MakeLibrary($"""
                 library NumberUncheckedError version '1.0.0'
 
                 define private Number_Literal: {value}
                 define private Other: 1
-                """, isLong ? "Unparseable long literal *." : "Unparseable numeric literal *.");
+                """, isLong ? $"Unparseable long literal '{unsigned}'." : $"Unparseable numeric literal '{unsigned}'.");
 
             var error = library.GetErrors().Should().ContainSingle().Subject;
             (error.startLine, error.startChar, error.endLine, error.endChar).Should().Be((3, startChar, 3, endChar));
+            // The conformance suite classes a number out of range as a semantic error, not a syntax error.
+            error.errorType.Should().Be(ErrorType.semantic);
             var literal = library.ShouldDefine<ExpressionDef>("Number_Literal").expression.Should().BeOfType<Literal>().Subject;
             if (isLong)
             {
@@ -475,6 +479,28 @@ namespace Hl7.Cql.CqlToElm.Test
                    .Which.Should().HaveType(SystemTypes.IntegerType);
             library.ShouldDefine<ExpressionDef>("Long_Minimum").expression.Should().BeOfType<Literal>()
                    .Which.Should().HaveType(SystemTypes.LongType);
+        }
+
+        [DataTestMethod]
+        [DataRow("-02147483648", false, true)]
+        [DataRow("-(2147483648)", false, true)]
+        [DataRow("- ( 02147483648 )", false, true)]
+        [DataRow("-09223372036854775808L", true, true)]
+        [DataRow("-(9223372036854775808L)", true, true)]
+        [DataRow("-09223372036854775808", true, false)]
+        [DataRow("-(9223372036854775808)", true, false)]
+        public void The_Minimum_Integer_Or_Long_Is_A_Literal_However_It_Is_Written(string expression, bool isLong, bool longsRequireSuffix)
+        {
+            var library = CreateCqlToolkit(LongsRequireSuffix: longsRequireSuffix).MakeLibrary($"""
+                library NumberMinimumSpelling version '1.0.0'
+
+                define private Minimum: {expression}
+                """);
+
+            var literal = library.ShouldDefine<ExpressionDef>("Minimum").expression.Should().BeOfType<Literal>().Subject;
+            literal.Should().HaveType(isLong ? SystemTypes.LongType : SystemTypes.IntegerType);
+            literal.value.Should().Be(isLong ? "-9223372036854775808" : "-2147483648");
+            Run(literal, library).Should().Be(isLong ? (object)long.MinValue : int.MinValue);
         }
 
         [TestMethod]

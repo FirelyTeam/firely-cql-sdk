@@ -111,11 +111,25 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(context.Locator());
             }
             else
-                return new Interval()
-                    .AddError(MessagingProvider.CouldNotResolveFunction("Interval", low.resultTypeSpecifier, high.resultTypeSpecifier))
+            {
+                // The bounds stay in the tree, so their own errors, such as a number out of range, are reported too.
+                var interval = new Interval { low = low, high = high, lowClosed = lowClosed, highClosed = highClosed };
+                // A bound left without a type already has its error, which a failed resolution would only repeat.
+                if (!IsUntypedWithError(low) && !IsUntypedWithError(high))
+                    interval.AddError(MessagingProvider.CouldNotResolveFunction("Interval", low.resultTypeSpecifier, high.resultTypeSpecifier));
+                return interval
                     .WithLocator(context.Locator())
-                    .WithResultType(low.resultTypeSpecifier.ToIntervalType());
+                    .WithResultType((low.resultTypeSpecifier ?? high.resultTypeSpecifier ?? SystemTypes.AnyType).ToIntervalType());
+            }
         }
+
+        /// <summary>
+        /// Whether <paramref name="argument"/> was left without a type because of an error of its own, such as a number
+        /// out of range. A call that does not resolve because of it reports no error of its own, which would only repeat
+        /// that one.
+        /// </summary>
+        private static bool IsUntypedWithError(Expression argument) =>
+            argument.resultTypeSpecifier is null && argument.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error);
 
         // : ('List' ('<' typeSpecifier '>')?)? '{' (expression (',' expression)*)? '}'
         public override Expression VisitListSelector([Antlr4.Runtime.Misc.NotNull] cqlParser.ListSelectorContext context)

@@ -84,10 +84,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        private Expression accessMember(Expression source, string memberName) =>
-            source is IncludeRef ir
-                ? LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName)
-                : navigateIntoType(source, memberName);
+        // An identifier that did not resolve already has its error, so a member of it is not looked for.
+        private Expression accessMember(Expression source, string memberName) => source switch
+        {
+            IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
+            IdentifierRef unresolved when unresolved.annotation?.OfType<CqlToElmError>().Any(e => e.errorSeverity == ErrorSeverity.error) == true
+                => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
+            _ => navigateIntoType(source, memberName),
+        };
 
         public override Expression VisitInstanceSelector([NotNull] cqlParser.InstanceSelectorContext context)
         {
@@ -490,7 +494,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     var thisRef = @this!.ToRef(null);
                     var propertyExpression = navigateIntoType(thisRef, identifier);
-                    var hasErrors = propertyExpression.GetErrors()?.Length > 0;
+                    var hasErrors = propertyExpression.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error);
                     // in a query context, when a property doesn't exist on $this, a could not resolve
                     // error is issued instead of a "member not found" error. A property that exists, but
                     // whose type cannot be resolved, keeps its own error.
@@ -628,14 +632,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return expression.WithLocator(locator);
                 }
                 else
-                    return new FunctionRef()
+                {
+                    // The arguments stay in the tree, so their own errors are reported too.
+                    var functionRef = new FunctionRef()
                     {
                         name = function.Name,
                         libraryName = libraryName,
+                        operand = arguments,
                     }
                     .WithResultType(SystemTypes.AnyType)
-                    .WithLocator(locator)
-                    .AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    .WithLocator(locator);
+                    if (!arguments.Any(IsUntypedWithError))
+                        functionRef.AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    return functionRef;
+                }
             }
 
             // The error, if any, of a call that resolved to a function. A private function can only be called from the
