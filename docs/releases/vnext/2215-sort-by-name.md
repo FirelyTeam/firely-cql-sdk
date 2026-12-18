@@ -6,5 +6,7 @@
   `sort by a.F()` or `sort by Abs(a)`, is an `IdentifierRef`, which the ELM specification defines for an attribute in
   an iteration scope such as a sort. With a model that maps the element onto the value of a FHIR primitive (the
   `target` `%value.value`, as `Encounter.status` has in QICore), the item stays a `ByExpression` that reads the `value`
-  of an `IdentifierRef` naming the element. The sort order is unchanged.
+  of an `IdentifierRef` naming the element. A bare name over a sorted value of a choice type, such as
+  `([Encounter] union [Condition]) X sort by id`, is a `ByExpression` over the `IdentifierRef`, since the ELM-to-C#
+  code generator reads a `ByColumn` from one type only. The sort order is unchanged.
   ([#2215](https://github.com/FirelyTeam/firely-cql-sdk/issues/2215))
