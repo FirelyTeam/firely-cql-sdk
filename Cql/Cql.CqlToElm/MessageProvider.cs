@@ -90,6 +90,8 @@ namespace Hl7.Cql.CqlToElm
         public string ModelResolvedThroughUsedModel(string modelName, string typeName, string usedModel, string modelUrl) =>
             string.Format(Culture, Messages.ModelResolvedThroughUsedModel, modelName, typeName, usedModel, modelUrl);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
+        public string SyntaxError(string parserMessage) =>
+            string.Format(Culture, Messages.SyntaxError, parserMessage);
         public string TypeCannotBeCast(TypeSpecifier from, TypeSpecifier to) =>
             string.Format(Culture, Messages.TypeCannotBeCast, from, to);
         public string TypeFoundIsNotExpected(TypeSpecifier found, TypeSpecifier expected) =>

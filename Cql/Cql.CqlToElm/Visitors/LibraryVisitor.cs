@@ -6,6 +6,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Antlr4.Runtime;
+using Antlr4.Runtime.Tree;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Grammar;
 using Hl7.Cql.Elm;
@@ -54,15 +56,51 @@ namespace Hl7.Cql.CqlToElm.Visitors
             out IReadOnlyList<string> conflictingNames) =>
             LibraryBuilder.CreateReference(elmLibrary, SystemLibrary, LocalIdentifierProvider, ModelProvider, out conflictingNames);
 
+        /// <summary>
+        /// Creates the builder of a library whose CQL has syntax errors. The builder holds the errors and no definitions:
+        /// the parse tree the parser recovers from a syntax error can lack any part of a rule, so it is not visited.
+        /// </summary>
+        /// <param name="context">The parse tree of the library.</param>
+        /// <param name="syntaxErrors">The syntax errors, each with its position.</param>
+        /// <param name="identifier">The identifier of the library when its <c>library</c> declaration is missing or has a
+        /// syntax error.</param>
+        internal LibraryBuilder CreateSyntaxErrorBuilder(
+            cqlParser.LibraryContext context,
+            IEnumerable<(string Message, string Locator)> syntaxErrors,
+            VersionedIdentifier? identifier)
+        {
+            var declaration = context.libraryDefinition();
+            var libraryIdentifier = declaration is not null && !HasSyntaxError(declaration)
+                ? declaration.Parse()
+                : identifier ?? new VersionedIdentifier();
+            var libraryBuilder = new LibraryBuilder(libraryIdentifier, SystemLibrary, LocalIdentifierProvider, ModelProvider);
+            foreach (var (message, locator) in syntaxErrors)
+                libraryBuilder.AddError(message, ErrorType.syntax, locator);
+            return libraryBuilder;
+
+            // A rule the parser could not match has an exception, and a token it had to make up or skip is an error node.
+            static bool HasSyntaxError(IParseTree tree) => tree switch
+            {
+                IErrorNode => true,
+                ParserRuleContext { exception: not null } => true,
+                _ => Enumerable.Range(0, tree.ChildCount).Any(i => HasSyntaxError(tree.GetChild(i))),
+            };
+        }
+
         // libraryDefinition? definition* statement* EOF;
         // definition : usingDefinition | includeDefinition | codesystemDefinition  | valuesetDefinition  | codeDefinition
         //     | conceptDefinition | parameterDefinition ;
-        public override LibraryBuilder VisitLibrary([NotNull] cqlParser.LibraryContext context)
+        public override LibraryBuilder VisitLibrary([NotNull] cqlParser.LibraryContext context) => VisitLibrary(context, null);
+
+        /// <param name="context">The parse tree of the library.</param>
+        /// <param name="identifier">The identifier of the library when it has no <c>library</c> declaration.</param>
+        internal LibraryBuilder VisitLibrary(cqlParser.LibraryContext context, VersionedIdentifier? identifier)
         {
 
-            var identifier = context.libraryDefinition()?.Parse()
+            var libraryIdentifier = context.libraryDefinition()?.Parse()
+                ?? identifier
                 ?? throw new InvalidOperationException($"This library does not have an identifier and cannot be processed.");
-            var libraryBuilder = new LibraryBuilder(identifier, SystemLibrary, LocalIdentifierProvider, ModelProvider);
+            var libraryBuilder = new LibraryBuilder(libraryIdentifier, SystemLibrary, LocalIdentifierProvider, ModelProvider);
             // Add the default model, System
             if (GetDefaultSystemModel() is { } systemModel)
                 libraryBuilder.CurrentScope.TryAdd(systemModel);

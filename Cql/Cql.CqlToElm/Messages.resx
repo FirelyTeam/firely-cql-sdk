@@ -211,6 +211,9 @@
   <data name="NamedTypeRequiredInContext" xml:space="preserve">
     <value>A named type is required in this context.</value>
   </data>
+  <data name="SyntaxError" xml:space="preserve">
+    <value>Syntax error: {0}</value>
+  </data>
   <data name="TypeCannotBeCast" xml:space="preserve">
     <value>Expression of type '{0}' cannot be cast as a value of type '{1}'.</value>
     <comment>{0} = from type specifier, {1} = to type specifier</comment>
