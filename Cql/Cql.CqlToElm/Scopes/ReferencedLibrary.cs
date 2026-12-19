@@ -26,7 +26,15 @@ namespace Hl7.Cql.CqlToElm
             Symbols = symbols;
         }
         public VersionedIdentifier Id { get; }
-        public ISymbolScope Symbols { get; }
+        public SymbolTable Symbols { get; }
+
+        /// <summary>
+        /// The functions of this name that the included library defines itself, without the System operators that its
+        /// <see cref="Symbols"/> resolve through their parent scope: a call qualified by the library searches only that
+        /// library, and a fluent call reaches the System operators through the calling library.
+        /// </summary>
+        public bool TryResolveOwnFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? functions) =>
+            Symbols.TryResolveLocalFunction(identifier, out functions);
 
         public Expression ToRef(string? _) => new IncludeRef(this);
     }
