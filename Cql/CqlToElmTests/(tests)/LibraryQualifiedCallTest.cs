@@ -97,7 +97,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 library Middle version '1.0.0'
                 include Inner version '1.0.0' called B
                 """);
-            var library = toolkit.MakeLibrary(Caller("Middle", "L.B.Deep(1)"), "*");
+            var library = toolkit.MakeLibrary(Caller("Middle", "L.B.Deep(1)"),
+                "Could not resolve call to operator Deep with signature (Integer).");
 
             var call = X(library).Should().BeOfType<FunctionRef>().Subject;
             call.name.Should().Be("Deep");

@@ -10,8 +10,7 @@
   interval, such as a FHIR `Period`: the spec's `in` takes a point and an interval or an element and a list. It used to
   translate to an `In` over two intervals that the ELM-to-C# backend cannot bind. `included in` and `during` test
   whether an interval lies within another. The reference translator accepts the phrase and tests whether the left
-  interval equals the right one. ([#2260](https://github.com/FirelyTeam/firely-cql-sdk/issues/2260))
-- **CQL to ELM translation** — A FHIR `Period` in a timing phrase with a quantity offset, such as
-  `E.period 3 days or less before X`, is reduced to its start or end, as an interval is. It used to translate to an
-  `In` over two intervals that the ELM-to-C# backend cannot bind.
+  interval equals the right one. A FHIR `Period` on the left of a timing phrase with a quantity offset and `or less`
+  or `less than`, such as `E.period 3 days or less before X`, is reported for the same reason; what that phrase should
+  give for a Period is tracked in [#2164](https://github.com/FirelyTeam/firely-cql-sdk/issues/2164).
   ([#2260](https://github.com/FirelyTeam/firely-cql-sdk/issues/2260))

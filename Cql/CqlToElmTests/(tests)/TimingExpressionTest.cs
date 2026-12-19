@@ -762,30 +762,6 @@ namespace Hl7.Cql.CqlToElm.Test
             EvaluatePeriodTiming(toolkit, library).Should().Be(expected);
         }
 
-        // A Period in a phrase with a quantity offset is reduced to a point as an interval is: on the left to its end
-        // before, or its start after, the other operand; on the right to its start before, or its end after, it.
-        // In(End(FHIRHelpers.ToInterval(P)), Interval[B - 3 days, B]).
-        [DataTestMethod]
-        [DataRow($"{MarchToMay} 3 days or less before @2020-05-02T00:00:00.000Z", false, true)]
-        [DataRow($"{MarchToMay} less than 3 days before @2020-05-10T00:00:00.000Z", false, false)]
-        [DataRow($"@2020-02-27T00:00:00.000Z 3 days or less before {MarchToMay}", true, true)]
-        [DataRow($"@2020-05-02T00:00:00.000Z less than 3 days after {MarchToMay}", false, true)]
-        public void A_Fhir_Period_With_A_Quantity_Offset_Takes_Its_Start_Or_End(string expression, bool start, bool expected)
-        {
-            var (toolkit, library, result) = TranslatePeriodTiming($"define Result: {expression}");
-
-            var @in = (result is And and ? and.operand[0] : result).Should().BeOfType<In>().Subject;
-            if (expression.StartsWith("FHIR.Period"))
-                ShouldTakeThePointOfTheConvertedPeriod(@in.operand[0], start);
-            else
-            {
-                // The point of the Period is the bound of the interval that the quantity does not move.
-                var interval = @in.operand[1].Should().BeOfType<Interval>().Subject;
-                ShouldTakeThePointOfTheConvertedPeriod(start ? interval.high : interval.low, start);
-            }
-            EvaluatePeriodTiming(toolkit, library).Should().Be(expected);
-        }
-
         [TestMethod]
         public void A_Fhir_Period_Included_In_A_List_Is_An_Element_Of_It()
         {

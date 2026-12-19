@@ -52,6 +52,17 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, "Could not resolve call to operator In with signature (*Period, Interval<DateTime>).")
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
+        // A Period in a timing phrase with a quantity offset is not reduced to its start or end, so it reaches in as an
+        // interval and is reported. What the phrase should give for a Period is tracked in #2164.
+        [TestMethod]
+        public void A_Fhir_Period_With_A_Quantity_Offset_Is_Reported() =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary("""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } 3 days or less before @2020-05-02T00:00:00.000Z
+                """, "Could not resolve call to operator In with signature (*Period, Interval<DateTime>).");
+
         [TestMethod]
         [DataRow("Interval[2, 3] during Interval[1, 4]", true)]
         [DataRow("Interval[2, 3] included in Interval[1, 4]", true)]
