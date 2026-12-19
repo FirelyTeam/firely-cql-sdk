@@ -106,8 +106,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void A_FHIR_Type_The_FHIR_Model_Does_Not_Declare_Is_An_Error()
         {
+            // The FHIR model is found through QICore; it is the type that does not exist.
             Translate("using QICore version '6.0.0'", "define function GetId(uri FHIR.nosuchtype): uri",
-                "Could not resolve model name FHIR");
+                "There is no type named 'nosuchtype' in model library FHIR.");
         }
 
         [TestMethod]

@@ -291,9 +291,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
-                        expression = new In { operand = new[] { lhs, rhs } }
-                            .AddError(MessagingProvider.CouldNotResolveFunction(SystemLibrary.In.Name, lhs, rhs))
-                            .WithResultType(SystemTypes.BooleanType);
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs);
                 }
             }
             else
@@ -302,14 +300,24 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (match.Compatible)
                     expression = InvocationBuilder.Invoke(match);
                 else
-                    expression = new Contains { operand = new[] { lhs, rhs } }
-                        .AddError(MessagingProvider.CouldNotResolveFunction(SystemLibrary.Contains.Name, lhs, rhs))
-                        .WithResultType(SystemTypes.BooleanType);
+                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs);
             }
             return expression
                 .WithId()
                 .WithLocator(context.Locator());
 
+        }
+
+        // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
+        // resolve. An operand left without a type because of its own error already has that error, so none is added.
+        private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs)
+        {
+            membership.operand = [lhs, rhs];
+            if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
+                membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
+                    ? ambiguity
+                    : MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+            return membership.WithResultType(SystemTypes.BooleanType);
         }
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 
