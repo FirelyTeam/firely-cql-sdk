@@ -422,13 +422,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var quantity = ParseQuantity(context.quantityOffset().quantity());
 
             // Adjust left/right for interval types - left and right are points from here on.
-            if (left.resultTypeSpecifier is IntervalTypeSpecifier)
+            // A model value that converts to an interval, such as a FHIR Period, is an interval here too: Start and End,
+            // through the invocation builder, convert it first.
+            if (left.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(left.resultTypeSpecifier))
             {
                 left = isBefore
                            ? InvocationBuilder.Invoke(SystemLibrary.End, left)
                            : InvocationBuilder.Invoke(SystemLibrary.Start, left);
             }
-            if (right.resultTypeSpecifier is IntervalTypeSpecifier)
+            if (right.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(right.resultTypeSpecifier))
             {
                 right = isBefore
                             ? InvocationBuilder.Invoke(SystemLibrary.Start, right)

@@ -13,7 +13,9 @@ namespace Hl7.Cql.CqlToElm.Test
     /// <summary>
     /// The spec's <c>in</c> takes a point and an interval, or an element and a list; no overload takes two intervals.
     /// An interval on the left of <c>in</c>, with or without a precision, is reported at translation time, and
-    /// <c>included in</c> and <c>during</c> are the operators that test whether an interval lies within another.
+    /// <c>included in</c> and <c>during</c> are the operators that test whether an interval lies within another. The
+    /// reference translator accepts the phrase instead, promoting the right interval to a list, so that it tests whether
+    /// the left interval equals the right one.
     /// </summary>
     [TestClass]
     public class IntervalInIntervalTest : Base
@@ -36,6 +38,19 @@ namespace Hl7.Cql.CqlToElm.Test
         public void An_Interval_In_An_Interval_Is_Reported(string expression, string signature) =>
             X(expression, $"Could not resolve call to operator In with signature ({signature}).")
                 .Should().BeOfType<In>();
+
+        // A model value that converts to an interval is an interval here too.
+        [TestMethod]
+        [DataRow("in")]
+        [DataRow("in day of")]
+        public void A_Fhir_Period_In_An_Interval_Is_Reported(string phrase) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } {{phrase}} {{DT2}}
+                """, "Could not resolve call to operator In with signature (*Period, Interval<DateTime>).")
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
         [TestMethod]
         [DataRow("Interval[2, 3] during Interval[1, 4]", true)]

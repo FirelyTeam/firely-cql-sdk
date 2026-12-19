@@ -597,14 +597,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         // Only the library named is searched, as the spec says: a System operator is not called
                         // through it, even when the library defines no function of the name.
                         if (!refLib.TryResolveOwnFunction(funcName, out symbolDef))
-                            return unresolved();
+                            return unresolved(libraryName);
                     }
                     else
                         return unresolved();
                 }
             }
             return invoke(symbolDef, libraryName, paramList, fluent);
-            FunctionRef unresolved() => new FunctionRef { name = funcName, libraryName = libraryName, operand = paramList }
+            // An unresolved call names the library only when it was searched: an include of this library.
+            FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));

@@ -84,6 +84,26 @@ namespace Hl7.Cql.CqlToElm.Test
             call.libraryName.Should().Be("L");
         }
 
+        // An include of an included library is not an include of the caller, so the unresolved call does not name it.
+        [TestMethod]
+        public void A_Call_Through_An_Include_Of_An_Include_Is_Reported_Without_A_Library()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library Inner version '1.0.0'
+                define function Deep(a Integer): a
+                """);
+            toolkit.MakeLibrary("""
+                library Middle version '1.0.0'
+                include Inner version '1.0.0' called B
+                """);
+            var library = toolkit.MakeLibrary(Caller("Middle", "L.B.Deep(1)"), "*");
+
+            var call = X(library).Should().BeOfType<FunctionRef>().Subject;
+            call.name.Should().Be("Deep");
+            call.libraryName.Should().BeNull();
+        }
+
         [TestMethod]
         public void An_Unqualified_Call_Is_The_System_Operator_Although_An_Included_Library_Defines_The_Function()
         {
