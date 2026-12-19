@@ -84,10 +84,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        private Expression accessMember(Expression source, string memberName) =>
-            source is IncludeRef ir
-                ? LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName)
-                : navigateIntoType(source, memberName);
+        // An identifier that did not resolve already has its error, so a member of it, or of one of its members, is not
+        // looked for.
+        private Expression accessMember(Expression source, string memberName) => source switch
+        {
+            IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
+            _ when isMemberOfUnresolved(source) => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
+            _ => navigateIntoType(source, memberName),
+        };
+
+        private static bool isMemberOfUnresolved(Expression source) => source switch
+        {
+            IdentifierRef unresolved => unresolved.HasOwnError(),
+            Property { source: { } inner } property when !property.HasOwnError() => isMemberOfUnresolved(inner),
+            _ => false,
+        };
 
         public override Expression VisitInstanceSelector([NotNull] cqlParser.InstanceSelectorContext context)
         {
@@ -490,7 +501,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     var thisRef = @this!.ToRef(null);
                     var propertyExpression = navigateIntoType(thisRef, identifier);
-                    var hasErrors = propertyExpression.GetErrors()?.Length > 0;
+                    var hasErrors = propertyExpression.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error);
                     // in a query context, when a property doesn't exist on $this, a could not resolve
                     // error is issued instead of a "member not found" error. A property that exists, but
                     // whose type cannot be resolved, keeps its own error.
@@ -631,14 +642,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return expression.WithLocator(locator);
                 }
                 else
-                    return new FunctionRef()
+                {
+                    // The arguments stay in the tree, so their own errors are reported too.
+                    var functionRef = new FunctionRef()
                     {
                         name = function.Name,
                         libraryName = libraryName,
+                        operand = arguments,
                     }
                     .WithResultType(SystemTypes.AnyType)
-                    .WithLocator(locator)
-                    .AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    .WithLocator(locator);
+                    // A wrong number of arguments is a mistake of its own, which the untyped argument does not explain.
+                    if (!arguments.Any(IsUntypedWithError)
+                        || !function.Functions.Any(overload => InvocationBuilder.MatchSignature(overload, arguments)
+                                                                   is { HasTooFewArguments: false, HasTooManyArguments: false }))
+                        functionRef.AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    return functionRef;
+                }
             }
 
             // The error, if any, of a call that resolved to a function. A private function can only be called from the
