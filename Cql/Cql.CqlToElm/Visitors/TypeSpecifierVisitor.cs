@@ -166,9 +166,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// written with, and the library needs no <c>using</c> of its own for it in the ELM. The specification requires a
         /// <c>using</c> for every model a library names, so this comes with a warning. A model used only by an
         /// included library does not count: models are not included from referenced libraries.
+        /// <c>modelFound</c> says whether a used model maps onto the named model, so that the model is found even
+        /// when it has no type of that name.
         /// </summary>
-        /// <param name="modelFound">Whether a used model maps onto the named model, so that the model is found even
-        /// when it has no type of that name.</param>
         private bool TryResolveThroughUsedModel(ISymbolScope scope,
             string modelName,
             string typeName,
