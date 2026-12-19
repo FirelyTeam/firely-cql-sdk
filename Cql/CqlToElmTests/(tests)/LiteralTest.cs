@@ -486,6 +486,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("-(2147483648)", false, true)]
         [DataRow("- ( 02147483648 )", false, true)]
         [DataRow("-(2147483648)", false, false)]   // the minimum Integer, although 2147483648 alone is a Long here
+        [DataRow("-02147483648", false, false)]
         [DataRow("-09223372036854775808L", true, true)]
         [DataRow("-(9223372036854775808L)", true, true)]
         [DataRow("-09223372036854775808", true, false)]
