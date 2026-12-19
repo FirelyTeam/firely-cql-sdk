@@ -236,27 +236,46 @@ namespace Hl7.Cql.CqlToElm
 
             Expression ChangeIntervalType(Expression expression, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval)
             {
+                // An interval selector converts each of its boundaries in place, as the reference translator does, so
+                // that each boundary is still evaluated once. Its closedness carries over unchanged, and so do its
+                // annotations, which hold the errors reported on it.
+                if (expression is Elm.Interval selector)
+                    return new Elm.Interval
+                    {
+                        annotation = selector.annotation,
+                        localId = selector.localId,
+                        low = convertBoundary(selector.low),
+                        lowClosed = selector.lowClosed,
+                        lowClosedExpression = selector.lowClosedExpression,
+                        high = convertBoundary(selector.high),
+                        highClosed = selector.highClosed,
+                        highClosedExpression = selector.highClosedExpression,
+                        locator = selector.locator,
+                    }.WithResultType(toInterval);
+
+                // Any other interval is read through its boundary properties, as the reference translator does.
                 var low = new Property { source = expression, path = "low" }.WithResultType(fromInterval.pointType);
                 var lowClosed = new Property { source = expression, path = "lowClosed" }.WithResultType(SystemTypes.BooleanType);
                 var high = new Property { source = expression, path = "high" }.WithResultType(fromInterval.pointType);
                 var highClosed = new Property { source = expression, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
                 var interval = new Elm.Interval
                 {
-                    low = Coerce(low, toInterval.pointType).Result,
-                    high = Coerce(high, toInterval.pointType).Result,
+                    low = convertBoundary(low),
+                    high = convertBoundary(high),
                     lowClosedExpression = lowClosed,
                     highClosedExpression = highClosed
                 }.WithResultType(toInterval);
-                // An interval selector is never null. Any other interval may be, and the converted interval is then
-                // null too, not an interval with null boundaries.
-                if (expression is Elm.Interval)
-                    return interval;
+                // Such an interval may be null, and the converted interval is then null too, not an interval with null
+                // boundaries.
                 return new If
                 {
                     condition = new IsNull { operand = expression }.WithResultType(SystemTypes.BooleanType),
                     then = As(new Null().WithResultType(SystemTypes.AnyType), toInterval),
                     @else = interval,
                 }.WithResultType(toInterval);
+
+                Expression? convertBoundary(Expression? boundary) =>
+                    boundary is null ? null : Coerce(boundary, toInterval.pointType).Result;
             }
         }
 

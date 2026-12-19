@@ -85,6 +85,23 @@ namespace Hl7.Cql.CqlToElm.Test
             (T?)Run(expression, library, ctx);
 
         /// <summary>
+        /// Evaluates the definition named <paramref name="definition"/> of <paramref name="library"/> through the
+        /// ELM-to-C# backend, together with the rest of the library, such as the functions it calls.
+        /// </summary>
+        protected static T? RunDefinition<T>(Library library, string definition)
+        {
+            T? result = default;
+            CreateElmToolkit()
+                .AddElmLibraries(library)
+                .UseLibrarySetInvoker(librarySetInvoker =>
+                    result = (T?)librarySetInvoker.InvokeLibraryDefinition(
+                        FhirCqlContext.ForBundle(),
+                        library.VersionedLibraryIdentifier!,
+                        definition));
+            return result;
+        }
+
+        /// <summary>
         /// Creates a minimal ELM library to host a single temporary expression when the caller
         /// does not have a real <see cref="Library"/> available (see <see cref="Run(Expression, Library, CqlContext?)"/>).
         /// </summary>
