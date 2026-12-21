@@ -23,7 +23,7 @@ This package is used internally by the CQL packaging pipeline to generate C# sou
 - **Hl7.Cql.CqlToElm**: CQL to ELM conversion
 - **Hl7.Cql.Runtime**: Runtime components
 - **Microsoft.CodeAnalysis.CSharp**: Roslyn C# compiler services
-- **Microsoft.Extensions.Logging**: Logging framework support
+- **Microsoft.Extensions.Logging.Debug** and **Microsoft.Extensions.Logging.Console**: logging providers
 
 ## Further Reading
 

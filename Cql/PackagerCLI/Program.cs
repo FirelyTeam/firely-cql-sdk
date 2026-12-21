@@ -17,16 +17,6 @@ namespace Hl7.Cql.Packager;
 
 public class Program
 {
-    // The latest version number can be found under the releases tab of the CQL to ELM CLI repository
-    // see: https://github.com/cqframework/clinical_quality_language/releases
-    //
-    // If you change the version here, you also need to update it in these places too:
-    // * pom.xml
-    // * Java-Dependencies-Vars.ps1
-    // * Java-Dependencies-Vars.sh
-    // * The Hl7.Cql.Packager.Program.JavaToolVersion for the Packager CLI
-    private const string JavaToolVersion = "5.0.0";
-
     private static readonly string ApplicationName = Process.GetCurrentProcess().ProcessName;
 
     private static readonly string ApplicationVersion =
@@ -53,7 +43,7 @@ public class Program
         NewLine +
         "The cql command is a very early addition and only supports basic cql translation. " +
         "It is not yet production ready. " +
-        $"If you find issues, please start from the ELM produced by the Java v{JavaToolVersion} tooling instead " +
+        "If you find issues, please start from the ELM produced by the Java CQL-to-ELM translator instead " +
         "as input for the elm command.";
 
     private static readonly string ApplicationHeader =

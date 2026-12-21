@@ -9,6 +9,8 @@
 #nullable enable
 
 using Hl7.Cql.Comparers;
+using Hl7.Cql.Fhir;
+using Hl7.Cql.Fhir.Comparers;
 using Hl7.Cql.Fhir.Extensions;
 using Hl7.Fhir.Model;
 
@@ -237,6 +239,83 @@ public class CompareResourcesByIdTests
 
         Assert.IsTrue(comparers.Equivalent(a, b, null));
         Assert.IsFalse(comparers.Equivalent(a, new DerivedPatient { Id = "P1" }, null));
+    }
+
+    /// <summary>
+    /// Resources of different types are never equal or equivalent, even when their ids are the same, and have no
+    /// order: comparing by id stands in for comparing every element, which differs between resource types.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ResourcesOfDifferentTypes_WithTheSameId_AreUnequalAndUnordered(bool ignoreCase)
+    {
+        var comparers = ComparersById(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+        Resource encounter = new Encounter { Id = "1" };
+        Resource observation = new Observation { Id = "1" };
+
+        foreach (var (x, y) in new[] { (encounter, observation), (observation, encounter) })
+        {
+            Assert.AreEqual(false, comparers.Equals(x, y, null));
+            Assert.IsFalse(comparers.Equivalent(x, y, null));
+            Assert.IsNull(comparers.Compare(x, y, null));
+        }
+
+        // Resources of one type still compare by id alone.
+        Assert.AreEqual(true, comparers.Equals(encounter, new Encounter { Id = "1", Status = Encounter.EncounterStatus.Finished }, null));
+    }
+
+    /// <summary>
+    /// The resource comparer used on its own, without the dispatcher that first asks whether it can compare the
+    /// pair, still treats resources of different types as different resources.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ResourceIdComparer_UsedDirectly_TreatsResourcesOfDifferentTypesAsDifferent(bool ignoreCase)
+    {
+        ICqlComparer<Resource> comparer = new ResourceIdCqlComparer(
+            new StringCqlComparer(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal));
+
+        Resource encounter = new Encounter { Id = "1" };
+        Resource observation = new Observation { Id = "1" };
+
+        foreach (var (x, y) in new[] { (encounter, observation), (observation, encounter) })
+        {
+            Assert.AreEqual(false, comparer.Equals(x, y, null));
+            Assert.IsFalse(comparer.Equivalent(x, y, null));
+            Assert.IsNull(comparer.Compare(x, y, null));
+        }
+
+        Assert.AreEqual(true, comparer.Equals(encounter, new Encounter { Id = "1" }, null));
+        Assert.AreEqual(0, comparer.Compare(encounter, new Encounter { Id = "1" }, null));
+    }
+
+    /// <summary>
+    /// The default options of <see cref="FhirCqlContext.ForBundle"/> compare resources by id; lists of resources of
+    /// different types that share an id hold no resource in common.
+    /// </summary>
+    [TestMethod]
+    public void ListOperators_OnResourcesOfDifferentTypesWithTheSameId_TreatThemAsDifferentResources()
+    {
+        var operators = FhirCqlContext.ForBundle(new Bundle()).Operators;
+
+        Resource encounter = new Encounter { Id = "1" };
+        Resource observation = new Observation { Id = "1" };
+        Resource[] encounters = [encounter];
+        Resource[] observations = [observation];
+
+        Assert.AreEqual(0, operators.Intersect(encounters, observations)!.Count());
+        Assert.AreEqual(2, operators.Union(encounters, observations)!.Count());
+        CollectionAssert.AreEqual(encounters, operators.Except(encounters, observations)!.ToArray());
+        Assert.AreEqual(false, operators.In(encounter, observations));
+        Assert.AreEqual(2, operators.Distinct<Resource>([encounter, observation])!.Count());
+        Assert.AreEqual(false, operators.Equal(encounter, observation));
+        Assert.AreEqual(false, operators.Equivalent(encounter, observation));
+
+        // An Encounter of the same id is still the same resource.
+        Assert.AreEqual(1, operators.Intersect(encounters, [new Encounter { Id = "1" }])!.Count());
     }
 
     /// <summary>

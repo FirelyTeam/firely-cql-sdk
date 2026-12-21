@@ -6,4 +6,9 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-new CqlSdkExamples.Program().PickExample(args.ElementAtOrDefault(0));
+// Usage: CqlSdkExamples [<example code>] [--no-explorer]
+// --no-explorer stops the examples from opening Windows Explorer on their output folders.
+var openExplorer = !args.Contains("--no-explorer", StringComparer.OrdinalIgnoreCase);
+var code = args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal));
+
+new CqlSdkExamples.Program { OpenExplorer = openExplorer }.PickExample(code);

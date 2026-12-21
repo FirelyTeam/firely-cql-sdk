@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Diagnostics;
 using Hl7.Cql.Runtime.IO;
 
 namespace CqlSdkExamples;
@@ -40,6 +41,18 @@ internal partial class Program
         // </codegen-switch>
     }
 
+    /// <summary>
+    /// Whether an example opens Windows Explorer on the folder it wrote its output to.
+    /// The command-line argument <c>--no-explorer</c> turns it off.
+    /// </summary>
+    public bool OpenExplorer { get; init; } = true;
+
+    private void OpenOutputInExplorer()
+    {
+        if (OpenExplorer)
+            _ = Process.Start("explorer.exe", "output");
+    }
+
     private void SetCurrentDirectory(string path)
     {
         DirectoryPreparationStrategy.CreateIfNotExists(new DirectoryInfo(path));
@@ -48,32 +61,7 @@ internal partial class Program
 
     private static readonly string InitialCurrentDirectory = Environment.CurrentDirectory;
 
-    private static readonly string LibrarySetsDirectory =
-        (new DirectoryInfo(Environment.CurrentDirectory)
-             .FindParentDirectoryContaining("LibrarySets")
-         ?? throw new DirectoryNotFoundException("Could not find LibrarySets directory in any of the parent directories.")
-        )
-        .CreateSubdirectory("LibrarySets")
-        .FullName;
-}
-
-file static class DirectoryInfoExtensions
-{
-    public static IEnumerable<DirectoryInfo> SelfAndParents(
-        this DirectoryInfo dir)
-    {
-        var current = dir;
-        while (current != null)
-        {
-            yield return current;
-            current = current.Parent;
-        }
-    }
-
-    public static DirectoryInfo? FindParentDirectoryContaining(
-        this DirectoryInfo dir,
-        string searchPattern,
-        SearchOption searchOption = SearchOption.TopDirectoryOnly) =>
-        dir.SelfAndParents()
-           .FirstOrDefault(d => d.EnumerateFileSystemInfos(searchPattern, searchOption).Any());
+    // The BCSEHEDISMY2022 demo measure and the libraries it includes, as CQL and ELM, under input/ in
+    // the directory the examples start in: the project folder, or the output directory, which gets a copy.
+    private static readonly string DemoInputDirectory = Path.Combine(InitialCurrentDirectory, "input", "Demo");
 }

@@ -4,7 +4,7 @@
 #              standalone .mmd source file) to .svg via @mermaid-js/mermaid-cli, so docs can
 #              embed a pre-rendered image instead of relying on the host's inline Mermaid
 #              renderer (GitHub's renderer does not reliably support every Mermaid feature,
-#              e.g. classDiagram `namespace` blocks and multi-target `style` directives).
+#              e.g. `subgraph` grouping, HTML node labels and per-node `style` directives).
 # Usage: ./export-mermaid-svg.ps1 -MarkdownPath <path> [-SourcePath <path>] [-OutputDir <dir>]
 #                                  [-RewriteMarkdown] [-ImageAltPrefix <text>]
 #

@@ -16,6 +16,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 - [1.8. Acceptance Criteria Tracking](#18-acceptance-criteria-tracking)
 - [1.9. PR Review Comment Handling](#19-pr-review-comment-handling)
 - [1.10. PR Review Boundaries and `@copilot` Dispatch](#110-pr-review-boundaries-and-copilot-dispatch)
+- [1.11. Branch Review](#111-branch-review)
 
 ## 1.1. Discuss Before Implementing
 
@@ -35,13 +36,13 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 1.3. Managing Copilot Instructions
 
-1.3.1 When user provides memory-based instructions (e.g., "remember", "never do", "always do"), add them to this copilot instructions file immediately
+1.3.1 When user provides memory-based instructions (e.g., "remember", "never do", "always do"), treat them as a convention change that belongs in these instruction files (or the relevant skill, if it is specific to one workflow), not only in the session's memory. Record it as 1.3.9 prescribes
 
-1.3.2 After updating the instructions, confirm the update by:
+1.3.2 Confirm the outcome by:
 
-1.3.2.1 If the instruction already existed: State "This instruction already exists in section [heading number]"
+1.3.2.1 If the instruction already exists: State "This instruction already exists in section [heading number]"
 
-1.3.2.2 If newly added: State "Added to copilot instructions as section [heading number]"
+1.3.2.2 If it is new: State the issue that carries the change
 
 1.3.3 When making changes to this file, increment the version number according to semantic versioning:
 
@@ -99,6 +100,8 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 1.6.4 Give an issue its kind through its Issue Type (Bug, Enhancement or Task), not through a label. The procedure is in [file-github-issue](../../.claude/skills/file-github-issue/SKILL.md).
 
+1.6.5 When you name a pull request or an issue in a message to the user, or in a document outside GitHub, write it as a Markdown link with the full URL, such as `[#2177](https://github.com/FirelyTeam/firely-cql-sdk/pull/2177)`, every time it is named, in tables and lists as well. Never write a bare `#2177` there. Inside GitHub text (issue bodies, comments, PR descriptions) a bare `#2177` is fine, because GitHub links it.
+
 ## 1.7. Ticket Pickup Workflow
 
 1.7.1 Follow the shared procedure in [pickup-github-ticket](../../.claude/skills/pickup-github-ticket/SKILL.md) for resolving a ticket number/URL to a branch and picking up the work.
@@ -128,3 +131,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 1.10.7 Any `since` filter used for follow-up verification must use the exact timestamp of the triggering event, never a rounded or approximate time.
 
 1.10.8 When picking up a PR for review, report ahead/behind counts from `git rev-list --left-right --count <branch>...origin/<base>` (first count is ahead, second is behind), and report PR mergeability (`mergeable`, plus `mergeStateStatus` when available), then ask whether to merge the base into it before reviewing — do not decide unilaterally. Reviewing a stale branch means reviewing against a world that has moved, but a base merge re-triggers CI and can surface conflicts mid-review, so the call is the user's. If the branch is 0 behind, say so and carry on. When the user agrees, the reviewer may merge it in, by a merge commit or GitHub's 'Update branch' button, as long as there are no conflicts.
+
+## 1.11. Branch Review
+
+1.11.1 To review a branch or pull request, follow the shared procedure in [review-branch](../../.claude/skills/review-branch/SKILL.md): an independent subagent reviews the diff against the issue, and the session that wrote the code does not anchor it.

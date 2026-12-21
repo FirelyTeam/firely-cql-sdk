@@ -27,10 +27,7 @@ using Tuple = Hl7.Cql.Elm.Tuple;
 /// The CodeBuilderContext class maintains scope information for the traversal of ElmPackage statements.
 /// </summary>
 /// <remarks>
-/// Translates ELM nodes into <see cref="CodeExpression"/> trees. The dispatch shape and
-/// per-operator behavior are preserved bug-for-bug from the deleted Linq.Expressions-based
-/// pipeline (see <c>docs/linq-expression-removal-plan.md</c>; its sources remain readable at
-/// that pipeline's final commit, <c>85207efd5</c>).
+/// Translates ELM nodes into <see cref="CodeExpression"/> trees.
 /// </remarks>
 internal partial class CodeBuilderContext
 (

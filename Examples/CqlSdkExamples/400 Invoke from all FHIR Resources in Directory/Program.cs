@@ -6,7 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using System.Diagnostics;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit;
@@ -49,7 +48,7 @@ partial class Program
         packagingToolkit.SaveFhirResourcesToDirectory(new DirectoryInfo("output/fhir"));
 
         // Open Explorer to the output directory
-        _ = Process.Start("explorer.exe", "output");
+        OpenOutputInExplorer();
 
         // Load the packaged resources
         var invocationToolkit = new InvocationToolkit();
@@ -73,7 +72,14 @@ partial class Program
                       .ToList();
 
         if (errors.Count > 0)
-            Console.WriteLine($"There were {errors.Count} definition result(s) that failed.");
+        {
+            Console.WriteLine($"There were {errors.Count} definition result(s) that failed:");
+            foreach (var (definitionInvoker, exception) in errors)
+                Console.WriteLine($"- {definitionInvoker.LibraryIdentifier} '{definitionInvoker.DefinitionName}': {exception.Message}");
+
+            // A failed definition makes the run fail, so a script running the examples can tell.
+            Environment.ExitCode = 1;
+        }
 
         Console.WriteLine($"There were {results.Count} definition result(s) that succeeded.");
     }

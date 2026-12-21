@@ -60,30 +60,27 @@ namespace Hl7.Cql.Elm
         }
 
         /// <summary>
-        /// Gives every <see cref="CqlToElmError"/> in the tree rooted in <paramref name="root"/> that has no position
-        /// yet the position of the closest element, the error's own element or one of its ancestors, that has a
-        /// locator.
+        /// Gives every <see cref="CqlToElmError"/> in the tree rooted in <paramref name="root"/> that
+        /// <paramref name="appliesTo"/> accepts and that has no position yet the position of the closest element, the
+        /// error's own element or one of its ancestors, that has a locator.
         /// </summary>
-        public static void FillMissingErrorPositions(this Element root)
-        {
-            if (root.GetErrors().All(e => e.HasPosition()))
-                return;
+        public static void FillMissingErrorPositions(this Element root, Func<CqlToElmError, bool> appliesTo) =>
+            new ErrorPositionFiller(appliesTo).Start(root);
 
-            new ErrorPositionFiller().Start(root);
-        }
-
-        private sealed class ErrorPositionFiller : BaseElmTreeWalker
+        private sealed class ErrorPositionFiller(Func<CqlToElmError, bool> appliesTo) : BaseElmTreeWalker
         {
             protected override bool Process(object node)
             {
                 if (node is Element { annotation: { } annotations }
-                    && annotations.OfType<CqlToElmError>().Any(e => !e.HasPosition()))
+                    && annotations.OfType<CqlToElmError>().Where(e => !e.HasPosition() && appliesTo(e)).ToArray() is { Length: > 0 } unpositioned)
                 {
                     // The context stack runs from the root to this node.
                     var locator = Enumerable.Reverse(GetContextStack())
                                   .Select(t => (t.node as Element)?.locator)
                                   .FirstOrDefault(l => l is not null);
-                    ((Element)node).FillErrorPositions(locator);
+                    if (locator is not null)
+                        foreach (var error in unpositioned)
+                            error.TrySetPosition(locator);
                 }
 
                 return false;

@@ -1,5 +1,5 @@
 // Source for FhirRatioTest-1.0.0.json. The checked-in ELM is plain translator output: the
-// cql-to-elm CLI as Demo/Cql/Build/CqlTooling.Targets.xml invokes it (-locators true
+// cql-to-elm CLI as tools/CqlTooling/CqlTooling.Targets.xml invokes it (-locators true
 // -result-types true -signatures All, with FHIRHelpers-4.0.1.cql alongside this file), pretty-printed
 // the way that targets file does. No project regenerates Input/ELM/Test automatically. The shape in
 // which a FHIR Ratio reaches a System Ratio parameter without the FHIRHelpers conversion is derived

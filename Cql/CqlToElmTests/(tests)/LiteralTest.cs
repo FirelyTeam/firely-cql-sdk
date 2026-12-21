@@ -102,28 +102,137 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
-        [TestMethod]
-        public void DecimalErrors()
+        [DataTestMethod]
+        [DataRow("0.123456789")]
+        [DataRow("1.23456789012345678")]
+        [DataRow("0.000000001")]
+        public void Decimal_With_More_Than_8_Digits_After_The_Decimal_Point(string value)
         {
-            CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors1 version '1.0.0'
+            // The reference translator accepts more than 8 digits after the decimal point; the specification is not
+            // clear whether they are allowed, so the literal translates with a warning.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalScale version '1.0.0'
 
-                define private Decimal_Literal: 0.123456789
-                """, "Decimal literals cannot have a mantissa longer than 8 digits.");
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle().Which.Should().Match<CqlToElmError>(e =>
+                e.errorSeverity == ErrorSeverity.warning
+                && e.message.StartsWith("Decimal literals with more than 8 digits after the decimal point"));
 
-            // exactly 28 digits
-            CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors2 version '1.0.0'
+            var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
+            literal.valueType.Name.Should().Be($"{{{SystemUri}}}Decimal");
+            literal.value.Should().Be(value);
+            decimal.Parse(literal.value, System.Globalization.CultureInfo.InvariantCulture)
+                   .ToString(System.Globalization.CultureInfo.InvariantCulture).Should().Be(value);
+        }
 
-                define private Decimal_Literal: -12345678901234567890.12345678
-                """).ShouldSucceed();
+        [DataTestMethod]
+        [DataRow("1.0 included in Interval[0.000000001, 2.0]")]
+        [DataRow("1.0 properly included in Interval[0.000000001, 2.0]")]
+        public void A_Decimal_With_More_Than_8_Digits_After_The_Decimal_Point_In_A_Membership_Phrase(string expression)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalScaleIn version '1.0.0'
 
-            // 29 digits
-            CreateCqlToolkit().MakeLibrary("""
-                library DecimalErrors3 version '1.0.0'
+                define private Membership: {expression}
+                """);
+            library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle().Which.errorSeverity.Should().Be(ErrorSeverity.warning);
+        }
 
-                define private Decimal_Literal: -123456789012345678901.12345678
-                """, "Decimal literals cannot be longer than 28 digits.");
+        [DataTestMethod]
+        [DataRow("0.12345678")]
+        [DataRow("1.000000000")] // trailing zeros do not change the value
+        public void Decimal_With_At_Most_8_Significant_Digits_After_The_Decimal_Point_Has_No_Warning(string value)
+        {
+            CreateCqlToolkit().MakeLibrary($"""
+                library DecimalScale8 version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """).GetErrors().Should().BeEmpty();
+        }
+
+        [DataTestMethod]
+        [DataRow("79228162514264337593543950335.0")]         // decimal.MaxValue
+        [DataRow("-123456789012345678901.12345678")]         // 29 significant digits
+        [DataRow("0.0000000000000000000000000001")]          // 28 digits after the decimal point
+        [DataRow("1.0000000000000000000000000000000")]       // trailing zeros do not count
+        [DataRow("000000000012345678901234567890.12345678")] // leading zeros do not count
+        public void Decimal_That_A_Net_Decimal_Holds_Exactly_Translates(string value)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalDigits version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+            var literal = library.statements.Single().expression.Should().BeOfType<Literal>().Subject;
+            decimal.TryParse(literal.value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                   .Should().BeTrue();
+            // Leading zeros before and trailing zeros after the decimal point do not change the value, so they are
+            // dropped from both sides; every other digit written must survive the parse.
+            Canonical(parsed.ToString(System.Globalization.CultureInfo.InvariantCulture)).Should().Be(Canonical(value));
+
+            static string Canonical(string text)
+            {
+                var sign = text.StartsWith('-') ? "-" : "";
+                var parts = text.TrimStart('-').Split('.');
+                var integerPart = parts[0].TrimStart('0');
+                var fractionPart = parts.Length > 1 ? parts[1].TrimEnd('0') : "";
+                return $"{sign}{(integerPart.Length == 0 ? "0" : integerPart)}.{fractionPart}";
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow("100000000000000000000.0")]                // 10^20, the first whole number above the maximum
+        [DataRow("-123456789012345678901.12345678")]        // 21 digits before the decimal point
+        [DataRow("10000000000000000000000000000.00000000")] // 10^28, the upstream Decimal10Pow28 case
+        [DataRow("-10000000000000000000000000000.00000000")] // the upstream DecimalNeg10Pow28 case
+        public void Decimal_Above_The_Specification_Maximum_Translates_With_A_Warning(string value)
+        {
+            // The reference translator accepts a Decimal literal above the specification's maximum
+            // 99999999999999999999.99999999, so it translates with a warning as long as a .NET decimal holds it.
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library DecimalRange version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """);
+            library.ShouldSucceed();
+            library.GetErrors().Should().ContainSingle(e =>
+                e.errorSeverity == ErrorSeverity.warning
+                && e.message.StartsWith("Decimal literals greater than 99999999999999999999.99999999 in magnitude"));
+        }
+
+        [DataTestMethod]
+        [DataRow("99999999999999999999.99999999")]  // the specification maximum
+        [DataRow("-99999999999999999999.99999999")] // the specification minimum
+        [DataRow("0099999999999999999999.999999990")] // leading and trailing zeros do not count
+        public void Decimal_At_The_Specification_Maximum_Has_No_Warning(string value)
+        {
+            CreateCqlToolkit().MakeLibrary($"""
+                library DecimalRange version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """).GetErrors().Should().BeEmpty();
+        }
+
+        [DataTestMethod]
+        [DataRow("79228162514264337593543950336.0")]  // decimal.MaxValue + 1
+        [DataRow("0.00000000000000000000000000001")]  // 29 digits after the decimal point
+        [DataRow("0.12345678901234567890123456789")]  // 29 digits after the decimal point
+        [DataRow("123456789012345678901234567890.0")] // above decimal.MaxValue
+        public void Decimal_That_A_Net_Decimal_Cannot_Hold_Exactly_Is_An_Error(string value)
+        {
+            // decimal.Parse would round or overflow on these; the reference translator accepts them.
+            var parses = decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed);
+            (parses && parsed.ToString(System.Globalization.CultureInfo.InvariantCulture).TrimEnd('0') == value.TrimEnd('0')).Should().BeFalse();
+
+            CreateCqlToolkit().MakeLibrary($"""
+                library DecimalDigits version '1.0.0'
+
+                define private Decimal_Literal: {value}
+                """, "Decimal literals must be representable exactly: *");
         }
 
         #endregion

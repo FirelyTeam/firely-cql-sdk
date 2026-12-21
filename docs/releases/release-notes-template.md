@@ -97,6 +97,7 @@ Use this template when preparing a new Firely CQL SDK release note document or G
 - **The release notes do not discuss the version level at all.** The level and the trigger that forced it are recorded in the version-bump PR description; [versioning.md](../versioning.md) explains what the digits mean. Repeating either in every release document is verbose and drifts.
 - The `### Generated Code Compatibility` section is required **every release, even when nothing moved**. Consumers who check in `*.g.cs`, or who ship packaged FHIR `Library` resources with embedded assemblies, need to know which generator produced their artifacts and whether those artifacts are still inside the invoker's accepted range — and they cannot reconstruct it from earlier notes, since `2.10.0` and `2.12.0` never stated it at all. State the two facts in exactly this one place; the `Common Items To Check` list points here rather than repeating them.
 - Keep the document concise, but allow more detail for breaking changes and migration steps.
+- Every reference to a PR or an issue is a full Markdown link, in the body, the parentheses after a bullet and the tables alike: `[#NNNN](https://github.com/FirelyTeam/firely-cql-sdk/pull/NNNN)` for a PR, `.../issues/NNNN` for an issue. GitHub does not link a bare `#NNNN` in a Markdown file.
 - For public API changes, always mention the exact API names.
 - For dependency version changes, mention both the property name and the old/new version when known.
 - Group changes by product area: CQL SDK, CQL Packager, Demo Projects and Build Tooling.

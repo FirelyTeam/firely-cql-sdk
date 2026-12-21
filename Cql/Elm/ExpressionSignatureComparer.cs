@@ -12,7 +12,7 @@ namespace Hl7.Cql.Compiler;
 
 /// <summary>
 /// Compares two ExpressionDefs by their signature. If they are Expressions, their names are compared, if they
-/// are functions, their names and signatures and fluentness are compared.
+/// are functions, their names and operand types are compared. Fluentness is not compared.
 /// </summary>
 internal class ExpressionSignatureComparer : IEqualityComparer<IDefinitionElement>
 {

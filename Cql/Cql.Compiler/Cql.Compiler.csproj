@@ -6,7 +6,7 @@
 		<AssemblyName>Hl7.Cql.Compiler</AssemblyName>
 		<RootNamespace>Hl7.Cql.Compiler</RootNamespace>
 		<Product>CQL measure compiler</Product>
-		<Description>Support package for Hl7.Cql. Translates ELM into a typed intermediate representation (IR) and emits it as C# source code.</Description>
+		<Description>Support package for Hl7.Cql. Translates ELM into a typed intermediate representation (IR) of C# code constructs.</Description>
 		<Configurations>Debug;Release</Configurations>
 	</PropertyGroup>
 
@@ -24,6 +24,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="Hl7.Cql.CodeGeneration.NET" Key="$(LibraryPKHash)" />
 		<InternalsVisibleTo Include="Hl7.Cql.Packager" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Benchmarks" Key="$(LibraryPKHash)" />
 		<InternalsVisibleTo Include="CoreTests" Key="$(LibraryPKHash)" />
 		<InternalsVisibleTo Include="Hl7.Cql.Packaging" Key="$(LibraryPKHash)" />
 		<InternalsVisibleTo Include="Hl7.Cql" Key="$(LibraryPKHash)" />
