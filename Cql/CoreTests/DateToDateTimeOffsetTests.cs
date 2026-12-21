@@ -156,7 +156,7 @@ public class DateToDateTimeOffsetTests
     }
 
     [TestMethod]
-    public void DifferenceBetween_TwoValuesWithOffset_IsUnchanged()
+    public void DifferenceAndDuration_TwoValuesWithOffset_AreUnchanged()
     {
         var operators = OperatorsAt(EastOfUtc);
         var low = At(new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
