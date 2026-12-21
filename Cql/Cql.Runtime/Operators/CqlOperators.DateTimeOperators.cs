@@ -205,7 +205,15 @@ namespace Hl7.Cql.Operators
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.BoundariesBetween(high, precision);
+
+            // Boundaries are counted on the calendar of one offset. When either value has no offset of its own, that is
+            // the request's offset, the offset such a value is at; otherwise it is UTC.
+            if ((!low.Value.OffsetHour.HasValue || !high.Value.OffsetHour.HasValue)
+                && InEvaluationRequestOffset(low.Value) is { } lowInRequestOffset
+                && InEvaluationRequestOffset(high.Value) is { } highInRequestOffset)
+                return CqlDateTimeMath.BoundariesBetween(lowInRequestOffset, highInRequestOffset, precision);
+
+            return low.BoundariesBetween(high, precision);
         }
 
         public int? DifferenceBetween(CqlTime? low, CqlTime? high, string? precision)
@@ -230,8 +238,46 @@ namespace Hl7.Cql.Operators
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.WholeCalendarPeriodsBetween(high, precision);
+
+            // Each value is read at its own offset, and a value without one is at the request's offset.
+            if ((!low.Value.OffsetHour.HasValue || !high.Value.OffsetHour.HasValue)
+                && AtEvaluationRequestOffsetIfAbsent(low.Value) is { } lowAtOffset
+                && AtEvaluationRequestOffsetIfAbsent(high.Value) is { } highAtOffset)
+                return CqlDateTimeMath.WholeCalendarPeriodsBetween(
+                    lowAtOffset,
+                    highAtOffset,
+                    precision,
+                    (DateTimePrecision)Math.Min((byte)low.Precision, (byte)high.Precision));
+
+            return low.WholeCalendarPeriodsBetween(high, precision);
         }
+
+        // "If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used" (CQL
+        // 1.5.3 Errata 2, Author's Guide, "Date, DateTime, and Time Values"), and ToDateTime gives a Date that offset
+        // (Appendix B, "ToDateTime"). A DateTime stores no offset below hour precision, so a value without one is read
+        // at the request's offset here, as TimezoneOffsetFrom does. Null when that instant lies outside the range of
+        // DateTimeOffset, which leaves the caller to count as if the value were at UTC.
+        private DateTimeOffset? AtEvaluationRequestOffsetIfAbsent(DateTimeIso8601 value)
+        {
+            if (value.OffsetHour.HasValue)
+                return value.DateTimeOffset;
+
+            var offset = NowValue.Value.DateTimeOffset.Offset;
+            var wallClock = value.DateTimeOffset.DateTime;
+            return IsInRange(wallClock.Ticks - offset.Ticks) ? new DateTimeOffset(wallClock, offset) : null;
+        }
+
+        // The value at the request's offset, converted to that offset when it has one of its own.
+        private DateTimeOffset? InEvaluationRequestOffset(DateTimeIso8601 value)
+        {
+            if (AtEvaluationRequestOffsetIfAbsent(value) is not { } instant)
+                return null;
+
+            var offset = NowValue.Value.DateTimeOffset.Offset;
+            return IsInRange(instant.UtcTicks + offset.Ticks) ? instant.ToOffset(offset) : null;
+        }
+
+        private static bool IsInRange(long ticks) => ticks >= System.DateTime.MinValue.Ticks && ticks <= System.DateTime.MaxValue.Ticks;
 
         public int? DurationBetween(CqlTime? low, CqlTime? high, string? precision)
         {
