@@ -26,7 +26,7 @@ internal class PowerResultTypeCorrector(ILogger<PowerResultTypeCorrector> logger
                 power.resultTypeName,
                 SystemTypes.DecimalType,
                 power.locator,
-                self.ContextStackString);
+                logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "");
             power.WithResultType(SystemTypes.DecimalType);
         }
 
