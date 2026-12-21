@@ -16,4 +16,4 @@
   Evaluation at UTC, and durations or differences between two values that both have an offset or both lack one, are
   unchanged. Comparisons, equality, interval membership and `same ... as` are unchanged. Because CQL evaluation results
   change, this forces at least a MESO version bump ([versioning](../../versioning.md)).
-  ([#2259](https://github.com/FirelyTeam/firely-cql-sdk/issues/2259))
+  ([#2273](https://github.com/FirelyTeam/firely-cql-sdk/pull/2273), [#2259](https://github.com/FirelyTeam/firely-cql-sdk/issues/2259))
