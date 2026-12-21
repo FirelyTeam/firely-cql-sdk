@@ -10,9 +10,7 @@
   evaluation is reset with that method together with `UseNewCache`.
   Only contexts created by the SDK record errors. Before, such a message only reached `MessageReceived`
   listeners. (#2097)
-- **Runtime** — `AddMessageLogging` compares the severity of a `Message` without regard to casing, logs `Message`,
-  a missing severity and any severity the specification does not name at `Information`, and writes the message text
-  as it is. Before, only the lowercase forms `error`, `warning`, `information`, `debug` and `trace` were logged, so
-  the specification's `Error`, `Warning`, `Message` and `Trace` were dropped, and a text containing braces was read
-  as a logging template, which fails for an unbalanced or positional brace. The source of the message is no longer
-  passed to the logger. (#2097)
+- **Runtime** — `AddMessageLogging` logs a `Message` with a missing severity, or with a severity the specification
+  does not name, at `Information` instead of not at all, and writes the message text as it is. Before, a text
+  containing braces was read as a logging template, which fails for an unbalanced or positional brace. The source
+  of the message is no longer passed to the logger. (#2097)

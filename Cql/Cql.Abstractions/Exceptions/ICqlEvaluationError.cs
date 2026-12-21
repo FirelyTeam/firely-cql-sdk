@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2026, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
