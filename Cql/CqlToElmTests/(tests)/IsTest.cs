@@ -6,8 +6,11 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.CodeGeneration.NET;
+using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Fhir;
+using Hl7.Cql.Invocation.Toolkit;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -364,6 +367,25 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("(null as Integer) is Integer", false)]
         [DataRow("'abc' is List<Any>", false)]
         [DataRow("(Interval[1, 2] as Any) is Interval<Integer>", true)]
+        [DataRow("(Interval[1, 2] as Any) is Interval<Any>", true)]
+        [DataRow("(Interval[@2014-01-01, @2015-01-01] as Any) is Interval<Any>", true)]
+        [DataRow("(Interval[1, 2] as Any) is Interval<Decimal>", false)]
+        [DataRow("({ 1, 2 } as Any) is List<Any>", true)]
+        [DataRow("({ 1, 2 } as Any) is List<Integer>", true)]
+        [DataRow("({ 1, 2 } as Any) is List<String>", false)]
+        [DataRow("({ Interval[1, 2] } as Any) is List<Interval<Any>>", true)]
+        [DataRow("('abc' as Any) is List<Any>", false)]
+        [DataRow("(5 as Any) is Interval<Any>", false)]
+        [DataRow("(null as Any) is List<Any>", false)]
+        [DataRow("(Interval[1, 2] as Any) is Choice<String, Interval<Any>>", true)]
+        [DataRow("({ 'a' } as Any) is Choice<Integer, List<Integer>>", false)]
+        [DataRow("({ 1.5 } as Any) is List<Choice<Integer, String>>", false)]
+        [DataRow("{ 1.5 } is List<Choice<Integer, String>>", false)]
+        [DataRow("(Interval[1.5, 2.5] as Any) is Interval<Choice<Integer, String>>", false)]
+        [DataRow("((({ 1, 2, 3 }) X where X > 1) as Any) is List<Any>", true)]
+        [DataRow("((({ 1, 2, 3 }) X where X > 1) as Any) is List<Integer>", true)]
+        [DataRow("({} as Any) is List<Any>", true)]
+        [DataRow("(List<Integer>{} as Any) is List<Any>", true)]
         public void Operand_Not_Of_Proper_Subtype_Stays_Is(string cql, bool expected)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
@@ -374,6 +396,74 @@ namespace Hl7.Cql.CqlToElm.Test
             var expression = library.statements[0].expression;
             Assert.IsInstanceOfType(expression, typeof(Is));
             AssertResult(expression, expected);
+        }
+
+        /// <summary>
+        /// An <c>is</c> that guards an <c>if</c> or <c>case</c> gives the same answer as the same <c>is</c> on its own,
+        /// whether it tests a query alias, a <c>let</c> or a function operand.
+        /// </summary>
+        [TestMethod]
+        [DataRow("({ Interval[1, 2] as Any, 5 as Any }) X return X is Interval<Any>", "true, false")]
+        [DataRow("({ Interval[1, 2] as Any, 5 as Any }) X return if X is Interval<Any> then 1 else 0", "1, 0")]
+        [DataRow("({ { 1, 2 } as Any, 5 as Any }) X return case when X is List<Any> then 1 else 0 end", "1, 0")]
+        [DataRow("({ Interval[1, 2] as Any, 5 as Any }) X let Y: X return if Y is Interval<Any> then 1 else 0", "1, 0")]
+        [DataRow("{ IfIntervalOfAny(Interval[1, 2]), IfIntervalOfAny(5) }", "1, 0")]
+        [DataRow("{ CaseListOrInterval({ 1, 2 }), CaseListOrInterval(Interval[1, 2]), CaseListOrInterval(5) }", "1, 2, 0")]
+        [DataRow("{ CaseIntegerFirst(3), CaseIntegerFirst({ 1, 2 }), CaseIntegerFirst('a') }", "3, 1, 0")]
+        [DataRow("{ IfListOfChoice({ 1.5 }), IfListOfChoice(5) }", "0, 0")]
+        public void Is_Guarding_A_Branch_Agrees_With_Is_On_Its_Own(string cql, string expected)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library IsTest version '1.0.0'
+
+                define function IfIntervalOfAny(x Any): if x is Interval<Any> then 1 else 0
+                define function CaseListOrInterval(x Any): case when x is List<Any> then 1 when x is Interval<Any> then 2 else 0 end
+                define function CaseIntegerFirst(x Any): case when x is Integer then 3 when x is List<Any> then 1 else 0 end
+                define function IfListOfChoice(x Any): if x is List<Choice<Integer, String>> then 1 else 0
+
+                define private Guarded: {cql}
+                """);
+            var result = Evaluate(library, "Guarded");
+            Assert.AreEqual(expected, string.Join(", ", ((System.Collections.IEnumerable)result!).Cast<object?>().Select(v => v?.ToString()?.ToLowerInvariant())));
+        }
+
+        [TestMethod]
+        public void Fhir_List_Is_List_Of_Any()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library IsTest version '1.0.0'
+
+                using FHIR version '4.0.1'
+
+                define private Names: (FHIR.Patient { name: { FHIR.HumanName { family: FHIR.string { value: 'a' } } } }).name
+                define private NamesAreListOfAny: (Names as Any) is List<Any>
+                define private NamesAreNotListOfString: (Names as Any) is List<String>
+                """);
+            Assert.AreEqual(true, Evaluate(library, "NamesAreListOfAny"));
+            Assert.AreEqual(false, Evaluate(library, "NamesAreNotListOfString"));
+        }
+
+        private static object? Evaluate(Library library, string definition)
+        {
+            var elmToolkit = CreateElmToolkit();
+            var definitions = elmToolkit.ProcessLibrary(library);
+            LibrarySet librarySet = new("IsTest", library);
+
+            var generated = elmToolkit
+                .GetLibrarySetCSharpCodeGenerator()
+                .GenerateEachLibraryToCSharp(librarySet, definitions)
+                .ToList();
+
+            var compiled = elmToolkit
+                .GetAssemblyCompiler()
+                .CompileEachLibraryToAssemblies(generated, librarySet, elmToolkit.Config.DebugSymbolsFormat)
+                .ToList();
+
+            using var invoker = new InvocationToolkit()
+                .AddAssemblyBinaries(AssemblyBinary.Default with { AssemblyBytes = compiled.Single().assemblyBinaryWithSourceCode.AssemblyBytes })
+                .CreateLibrarySetInvoker();
+
+            return invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier, definition);
         }
 
         private void AssertResult(Expression expression, bool? expected)

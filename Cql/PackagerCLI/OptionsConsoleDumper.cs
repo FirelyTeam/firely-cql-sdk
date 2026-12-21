@@ -15,7 +15,7 @@ namespace Hl7.Cql.Packager;
 
 internal class OptionsConsoleDumper(
     ILogger<OptionsConsoleDumper> logger,
-    IConsole console,
+    PackagerConsole console,
     IOptions<CqlOptions> cqlOptions,
     IOptions<ElmOptions> elmOptions,
     IOptions<PackagingOptions> packagingOptions,
@@ -71,7 +71,7 @@ internal class OptionsConsoleDumper(
             if (sb is not null)
                 sb.AppendLine(s);
             else
-                console.WriteLine(s);
+                console.Out.WriteLine(s);
         }
 
         void TryAddCommandOptionsIfUsed<T>(Dictionary<string, object?> dict, string key) where T : class

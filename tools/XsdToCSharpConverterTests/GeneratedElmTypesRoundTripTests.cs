@@ -31,7 +31,7 @@ public class GeneratedElmTypesRoundTripTests
                        ?? throw new DirectoryNotFoundException("Could not find repository root directory (no .sln or .slnx file found in parent directories)");
 
         var librarySet = "Demo";//"dqm-content-qicore-2025";
-        var librarySetElmDir = Path.Combine(solutionDir.FullName, "LibrarySets", librarySet, "Elm");
+        var librarySetElmDir = Path.Combine(solutionDir.FullName, "Cql", "CoreTests", "Input", "LibrarySets", librarySet, "Elm");
         if (!Directory.Exists(librarySetElmDir))
         {
             throw new DirectoryNotFoundException($"{librarySet} ELM directory not found at: {librarySetElmDir}");

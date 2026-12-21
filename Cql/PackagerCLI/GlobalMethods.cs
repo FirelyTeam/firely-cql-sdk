@@ -14,10 +14,10 @@ namespace Hl7.Cql.Packager;
 
 internal static class GlobalMethods
 {
-    public static Option<T> Option<T>(string name, string description) => new(name, description);
+    public static Option<T> Option<T>(string name, string description) => new(name) { Description = description };
 
     private static IHostBuilder CreateHostBuilder(
-        IConsole console,
+        PackagerConsole console,
         string profile,
         Func<IEnumerable<(object? value, string[] sectionPath)>>? additionalConfiguration = null) =>
         Host.CreateDefaultBuilder()
@@ -32,7 +32,7 @@ internal static class GlobalMethods
             .UseConsoleLifetime();
 
     internal static int RunProgram<TProgram>(
-        IConsole console,
+        PackagerConsole console,
         LoggingCommand loggingCommand,
         GlobalCommand globalCommand,
         Func<IEnumerable<(object? value, string[] sectionPath)>>? additionalConfiguration = null,

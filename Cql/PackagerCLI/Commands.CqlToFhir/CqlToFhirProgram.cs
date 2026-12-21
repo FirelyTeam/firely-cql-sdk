@@ -31,16 +31,12 @@ public class CqlToFhirProgram
     IOptions<CqlToFhirOptions> cqlToElmOptions,
     PdbOptionsValidator pdbOptionsValidator) : IProgram
 {
-    internal static int CommandHandler(
-        IConsole console,
-        LoggingCommand loggingCommand,
-        GlobalCommand globalCommand,
-        CqlToFhirCommand cqlToFhirCommand) =>
+    internal static int CommandHandler(ParseResult parseResult) =>
         RunProgram<CqlToFhirProgram>(
-            console,
-            loggingCommand,
-            globalCommand,
-            cqlToFhirCommand.GetConfigMapping,
+            PackagerConsole.From(parseResult),
+            LoggingCommand.Bind(parseResult),
+            GlobalCommand.Bind(parseResult),
+            CqlToFhirCommand.Bind(parseResult).GetConfigMapping,
             (_, services) =>
                 services.AddAndBindOptions<CqlToFhirOptions>());
 

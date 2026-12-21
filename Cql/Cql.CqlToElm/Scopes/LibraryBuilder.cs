@@ -29,7 +29,9 @@ namespace Hl7.Cql.CqlToElm
         /// the signatures of the definitions, without their expressions. A statement whose ELM declares no result type, or a
         /// function with an operand whose ELM declares no type, cannot be referenced with a type, so it is left out, and a
         /// reference to it does not resolve. The names of definitions that clash with a definition added before them, which
-        /// a reference could not tell apart, are returned in <paramref name="conflictingNames"/>.
+        /// a reference could not tell apart, are returned in <paramref name="conflictingNames"/>; a builder with conflicting
+        /// names must not be used. Otherwise, the errors in <paramref name="library"/> that name no library are named
+        /// after it, as a library that references its definitions can reach them.
         /// </remarks>
         public static LibraryBuilder CreateReference(
             Library library,
@@ -92,6 +94,15 @@ namespace Hl7.Cql.CqlToElm
             {
                 if (CreateReferenceDefinition(statement) is { } definition)
                     AddReferenceDefinition(definition);
+            }
+
+            // The definitions share their types with the ELM, so a library that references them can reach its errors:
+            // an error that names no library is taken to be this library's, and keeps the position the ELM gives it.
+            // A library with conflicting names cannot be referenced, so its ELM is left as it is.
+            if (conflicts.Count == 0)
+            {
+                foreach (var error in library.GetErrors().Where(IsUnclaimed))
+                    SetLibrary(error, library.identifier);
             }
 
             return builder;
@@ -181,9 +192,38 @@ namespace Hl7.Cql.CqlToElm
                 annotation = errors.ToArray()
             };
 
-            // An error on a node that never received a locator of its own takes the closest enclosing one.
-            library.FillMissingErrorPositions();
-            return library;
+            return ClaimErrors(library);
+        }
+
+        /// <summary>
+        /// Names every error in <paramref name="element"/> that names no library yet after this library, and gives those
+        /// of them without a position the position of the closest enclosing element that has a locator.
+        /// </summary>
+        /// <remarks>
+        /// A reference shares its result type with the definition it refers to, so a definition can reach the errors of
+        /// an included library. That library claimed them when it added or resolved its definition, before the reference
+        /// to it was complete, so they keep its name and positions whichever library is built first.
+        /// </remarks>
+        public T ClaimErrors<T>(T element) where T : Element
+        {
+            var unclaimed = element.GetErrors().Where(IsUnclaimed).ToArray();
+            if (unclaimed.Length == 0)
+                return element;
+
+            if (!unclaimed.All(e => e.HasPosition()))
+                element.FillMissingErrorPositions(IsUnclaimed);
+            foreach (var error in unclaimed)
+                SetLibrary(error, Identifier);
+            return element;
+        }
+
+        private static readonly Func<CqlToElmError, bool> IsUnclaimed = error => error.libraryId is null;
+
+        private static void SetLibrary(CqlToElmError error, VersionedIdentifier library)
+        {
+            error.librarySystem = string.IsNullOrEmpty(library.system) ? null : library.system;
+            error.libraryId = library.id;
+            error.libraryVersion = library.version;
         }
 
         private readonly List<CqlToElmError> errors = new();
@@ -201,11 +241,17 @@ namespace Hl7.Cql.CqlToElm
             {
                 message = message,
                 errorSeverity = ErrorSeverity.error,
+                errorSeveritySpecified = true,
                 errorType = errorType
             };
             error.TrySetPosition(locator);
             errors.Add(error);
         }
+
+        /// <summary>
+        /// Adds an error that belongs to the library as a whole, keeping the position it already has.
+        /// </summary>
+        public void AddError(CqlToElmError error) => errors.Add(error);
 
         /// <summary>
         /// Enters a scope that is directly descended from this Library's root scope.
@@ -262,9 +308,9 @@ namespace Hl7.Cql.CqlToElm
                 return CurrentScope.TryAdd(symbol);
             }
 
-            public bool TryResolveFluentFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
+            public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier)
             {
-                return CurrentScope.TryResolveFluentFunction(identifier, out symbol);
+                return CurrentScope.ResolveFluentFunctionCandidates(identifier);
             }
 
             public bool TryResolveFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)

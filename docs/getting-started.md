@@ -23,7 +23,7 @@ This repository contains deeply nested file paths that exceed Windows' default 2
 ### Repository tooling
 
 Building and using the SDK needs nothing but the .NET SDK (the projects target `net10.0`). The
-maintenance scripts under [tools/](../tools/README.md) and [LibrarySets/](../LibrarySets/) are a
+maintenance scripts under [tools/](../tools/README.md) and [Cql/CoreTests/Input/LibrarySets/](../Cql/CoreTests/Input/LibrarySets/) are a
 separate matter, and each brings its own toolchain — none of which is required to build, test or
 consume the SDK itself:
 
@@ -31,33 +31,28 @@ consume the SDK itself:
 |---|---|
 | [tools/condense_spec/](../tools/condense_spec/README.md) — CQL/FHIR spec condensing<br>[tools/dqic_sync/](../tools/dqic_sync/README.md) — conformance-suite comparison | **Python 3**, standard library only — no `pip install` step |
 | [tools/mermaid/](../tools/mermaid/README.md) — rendering diagrams to SVG | **Node.js** (the scripts call `npx -y @mermaid-js/mermaid-cli`, so nothing is installed globally) and **PowerShell** or bash, whichever half of the script pair you run |
-| [LibrarySets/sync-dqm-2025.ps1](../LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
+| [Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1](../Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
 | [tools/XsdToCSharpConverter/](../tools/XsdToCSharpConverter/README.md) — XSD to C# generation | nothing extra; it is a .NET project |
 
 Python was chosen for the scripts that parse or emit structured data — a JSON or XML tool wants a
 parser from its standard library rather than an indentation-shaped text assumption — and it is
 deliberately kept to the standard library so that "install Python 3" is the whole setup.
 
-The integration runner submodule is a **private** repository, so the rest of this note applies only if
-you have access to it. It carries its own tooling with its own prerequisites, documented in that
-repository's README — including a Python script that completes paged VSAC value set expansions, which
-additionally needs a UMLS API key.
-
 ## Repository Structure
 
 ```
 firely-cql-sdk/
 ├── Cql/            # Core SDK source — all Hl7.Cql.* packages and PackagerCLI
-├── Demo/           # Demonstrates the full CQL-to-measure pipeline with real HEDIS/CMS measures
 ├── Examples/       # Runnable C# examples for common SDK scenarios
 │   └── CqlSdkExamples/   # Packaging (200s), Invocation (300s–400s), Extensions (500s)
 ├── docs/           # This documentation
+├── tools/          # Build tooling, including the CQL-to-ELM-to-C# pipeline in CqlTooling/
 └── spec/           # CQL specification reference and conformance reports
 ```
 
 External submodule repositories:
-* `submodules/Firely.Cql.Sdk.Integration.Runner/` — integration test runner for CMS measures. A
-  **private** repository: `git submodule update` only succeeds if you have access, and the
+* `submodules/firely-cql-sdk-test-corpus/` — the HEDIS test corpus and its golden tests. A
+  **private** repository: `git submodule update --init submodules/firely-cql-sdk-test-corpus` only succeeds if you have access, and the
   `Cql-Sdk-All.slnx` solution needs it, which is why `Cql-Sdk.slnf` is the recommended build.
 
 ## Building the SDK
@@ -68,7 +63,7 @@ Build the core SDK using the `Cql-Sdk.slnf` solution filter (recommended):
 dotnet build Cql-Sdk.slnf
 ```
 
-To also build demos and examples, use `Cql-Sdk-Demos-Examples.slnf`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update`).
+To build the examples or the benchmarks, build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update --init submodules/firely-cql-sdk-test-corpus`).
 
 ## Invoking CQL — The Recommended Approach
 
@@ -84,6 +79,7 @@ The primary way to execute CQL from .NET is via the **Invocation Toolkit** (`Hl7
 ### Example: Hello World
 
 ```csharp
+using Hl7.Cql.CqlToElm;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
 using Hl7.Cql.Fhir;
@@ -137,6 +133,11 @@ See the **[Examples project](../Examples/CqlSdkExamples/)** for complete, runnab
 - **400–420**: Loading and invoking from FHIR resource directories, and checking assemblies before loading them
 - **500**: Extending SDK functionality
 
+Run one by passing its number, for example `dotnet run --project Examples/CqlSdkExamples -- 400`; `000` runs them
+all, waiting for Enter after each. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that. To run every example in turn without Explorer, as CI does on Windows and Linux, use
+[`Examples/run-examples.ps1`](../Examples/run-examples.ps1) or [`Examples/run-examples.sh`](../Examples/run-examples.sh); it
+fails when an example exits with a non-zero code, which example 400 does when a definition fails to evaluate.
+
 If you are running the same CQL repeatedly — evaluating a measure over a population, for instance — read
 **[Caching strategies](caching-strategies.md)** before you tune anything. It covers which of the SDK's
 caches to reach for, what each one costs, and how they interact.
@@ -157,23 +158,25 @@ Steps 1–3 are handled automatically by the toolkits when you call `CreateLibra
 
 ## The Demo Projects
 
-The `Demo/` folder demonstrates the complete packaging pipeline for real HEDIS and CMS measures. It uses the Java-based CQL-to-ELM tooling and MSBuild targets to go from CQL source files all the way to packaged FHIR `Library` resources and .NET assemblies.
+The demo projects live in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos). They run real HEDIS and CMS measures through the SDK's NuGet packages, the way a consumer does; that repository's README covers building them, running a measure and adding one.
 
-To build the Demo projects you need:
+## The CQL Build Pipeline
+
+`tools/CqlTooling/` holds the pipeline the SDK's own build uses to regenerate its test ELM and C#. It uses the Java-based CQL-to-ELM tooling and MSBuild targets to go from CQL source files to C#, and on to packaged FHIR `Library` resources and .NET assemblies.
+
+To regenerate ELM with it you need:
 1. JDK (21+)
 2. [Maven](https://maven.apache.org/install.html) (3.9+)
 3. PowerShell Core 7+ (`pwsh`)
 
-Once prerequisites are installed, open `Cql-Sdk-Demos-Examples.slnf` in Visual Studio or run `dotnet build` to build the demo measures.
-
-See the **[Demo Projects](demo-projects.md)** guide for the project structure, pipeline stages, and how to configure your own measure project. The **[CQL Build Pipeline](build-pipeline.md)** document covers the `build.ps1`/`build.sh` scripts, all MSBuild props/targets files, and the Java dependency management in detail. To learn about the individual PackagerCLI commands and options, see the **[CQL Packager Reference](cql-packager.md)**.
+The **[CQL Build Pipeline](build-pipeline.md)** document covers the pipeline stages, the `build.ps1`/`build.sh` scripts, all MSBuild props/targets files, how a project is configured, and the Java dependency management. To learn about the individual PackagerCLI commands and options, see the **[CQL Packager Reference](cql-packager.md)**.
 
 ## Further Reading
 
 * [CQL Engine Architecture](cql-engine-architecture.md) — internal design and key classes
 * [Caching strategies](caching-strategies.md) — which cache to reach for, what each one costs, and how they interact
 * [Toolkit Services Dependency Diagrams](dependency-diagrams.md) — service dependency graphs
-* [Demo Projects](demo-projects.md) — project structure and how to configure a measure project
+* [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos) — the demo projects, on the SDK's NuGet packages
 * [CQL Build Pipeline](build-pipeline.md) — build scripts, Java CQL-to-ELM tooling, PackagerCLI, and MSBuild targets
 * [CQL Packager Reference](cql-packager.md) — all `cql-package` commands, options, and examples
 * [Technical README](technical-readme.md) — target framework, code generation versioning, and CI/CD details (maintainers)

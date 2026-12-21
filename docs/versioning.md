@@ -59,10 +59,10 @@ release candidates.
 
 ## What never affects the version
 
-- Repository-maintenance scripts (for example `LibrarySets/sync-dqm-2025.ps1`).
+- Repository-maintenance scripts (for example `Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1`).
 - Contributor-facing documentation, CI configuration, and build scripts that do not change
   shipped behavior.
-- The private `Firely.Cql.Sdk.Integration.Runner` submodule and its vendored resources.
+- The private `firely-cql-sdk-test-corpus` submodule.
 - `CLAUDE.md`, `.claude/`, and `.github/` instruction files.
 - Tests.
 
@@ -84,7 +84,7 @@ fragment decide.
 
 | Scale | Scheme | Where |
 | --- | --- | --- |
-| SDK package version | EffVer | `VersionPrefix` in `cql-sdk.props`, `Demo/cql-demo.props` |
+| SDK package version | EffVer | `VersionPrefix` in `cql-sdk.props` |
 | Code generator version | SemVer (`major.minor.patch.build`) | `GeneratorToolVersion` in [`_CODE GENERATOR VERSION_.cs`](../Cql/CodeGeneration.NET/_CODE%20GENERATOR%20VERSION_.cs) |
 
 Both are stated in every release note. Do not conflate them: a SemVer-minor generator bump is a
@@ -129,15 +129,15 @@ EffVer describes the three digits only; it says nothing about pre-release identi
 pre-release sorts below the corresponding final release, and is not installed unless the consumer
 explicitly asks for it (`--prerelease`, or an explicit version).
 
-The full version is assembled by MSBuild from two properties in `cql-sdk.props` and
-`Demo/cql-demo.props`:
+The full version is assembled by MSBuild from two properties in `cql-sdk.props`. For example, a prefix of
+`2.15.0` with a suffix of `rc.1` gives `2.15.0-rc.1`:
 
 ```xml
 <VersionPrefix>2.15.0</VersionPrefix>
 <VersionSuffix>rc.1</VersionSuffix>   <!-- commented out for a final release -->
 ```
 
-giving `2.15.0-rc.1`. `VersionSuffix` stays commented out except while a pre-release is in flight.
+`VersionSuffix` stays commented out except while a pre-release is in flight.
 
 | Suffix | Meaning |
 | --- | --- |

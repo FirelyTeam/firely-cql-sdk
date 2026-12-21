@@ -39,6 +39,9 @@ internal partial class CSharpEmitter
 
     private readonly Dictionary<CodeLocal, string> _assignedNames = new(ReferenceEqualityComparer.Instance);
 
+    // What CanPrintFullyInline found for a node, so that a subtree is examined once per emission.
+    private readonly Dictionary<CodeExpression, bool> _canPrintFullyInline = new(ReferenceEqualityComparer.Instance);
+
     /// <param name="typeToCSharpConverter">Renders .NET types as C# type syntax.</param>
     /// <param name="namingConventions">The generated-class naming conventions the printed
     /// bodies must agree with (see <see cref="ICSharpNamingConventions"/>); provided by the
@@ -61,6 +64,7 @@ internal partial class CSharpEmitter
         // Naming is scoped to one definition body: each emission starts fresh, so earlier
         // emissions can neither cause collisions nor grow the maps without bound.
         _assignedNames.Clear();
+        _canPrintFullyInline.Clear();
 
         var scope = Scope.CreateRoot(this, lambda.Parameters);
         var result = scope.Linearize(lambda.Body, tailPosition: true);
@@ -94,6 +98,7 @@ internal partial class CSharpEmitter
     public string? TryEmitExpressionBody(CodeLambda lambda)
     {
         _assignedNames.Clear();
+        _canPrintFullyInline.Clear();
 
         var scope = Scope.CreateRoot(this, lambda.Parameters);
         var result = scope.Linearize(lambda.Body, tailPosition: true);
@@ -110,12 +115,11 @@ internal partial class CSharpEmitter
 
     /// <summary>A linearized subexpression: the C# code of a simple (non-compound)
     /// expression, plus the IR node it denotes (for type-driven peepholes).
-    /// <para><see cref="KeyCode"/> is the code as it would print WITHOUT duplicate
-    /// elimination — a deduplicated local contributes its own (burned) name here, not its
-    /// replacement. Dedup decisions key on it, reproducing the old LocalVariableDeduper's
-    /// single-pass behavior: duplicates whose operands only become identical AFTER
-    /// replacement are NOT collapsed (no fixpoint), and every duplicate still consumed a
-    /// name from the sequence before being removed (the letter gaps in the old output).</para></summary>
+    /// <para><see cref="KeyCode"/> is the code that identifies the expression for duplicate
+    /// elimination. A duplicate reuses the local an earlier hoist of the same code and type
+    /// assigned, so a local's key is its own name, and parent expressions that differ only in
+    /// which duplicate they name collapse in turn. A duplicate consumes no name from the
+    /// naming sequence.</para></summary>
     private sealed record Atom(string Code, string KeyCode, CodeExpression Node)
     {
         public Atom(string code, CodeExpression node) : this(code, code, node) { }

@@ -11,7 +11,7 @@ The SDK targets .NET 10 (LTS) only.
 - **Base configuration**: `cql-base.props` sets `<TargetFrameworks>net10.0</TargetFrameworks>` and pins `<LangVersion>`
 - **SDK projects**: All library projects (Hl7.Cql.*) inherit it
 - **Tool projects**: Executable projects like PackagerCLI inherit it
-- **Example projects**: Set `<TargetFramework>net10.0</TargetFramework>` directly
+- **Example projects**: Set `<TargetFrameworks>net10.0</TargetFrameworks>` directly
 
 `LangVersion` is pinned rather than set to `latest`, because `latest` is compiler-wide rather than
 per-target-framework: it resolves to whatever the installed SDK supports and so can differ between
@@ -98,7 +98,7 @@ dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
 ```
 
 #### CI/CD Testing
-The repository includes `build/build-test-sign.yml`, a dedicated Azure Pipelines template that builds, signs and packages once, then runs the test jobs in parallel against those artifacts.
+The repository includes `build/build-test-sign.yml`, a dedicated Azure Pipelines template that builds and packages once (and signs the packages on release tags), then runs the test jobs in parallel against those artifacts.
 
 **Configuration:**
 Testing is **fully integrated** and runs automatically on every build, in a dedicated stage after the main build stage.
@@ -109,12 +109,10 @@ Testing is **fully integrated** and runs automatically on every build, in a dedi
    - `Cql/CqlToElmTests/CqlToElmTests.csproj` - CQL to ELM conversion tests
 
 2. **Integration Tests**:
-   - `submodules/Firely.Cql.Sdk.Integration.Runner/IntegrationRunner/IntegrationRunner.csproj`
-   - `submodules/Firely.Cql.Sdk.Integration.Runner/Hedis2025.GoldenTests/Hedis2025.GoldenTests.csproj`
+   - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj`
 
 3. **Excluded Tests**:
    - `tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj` - Internal tool tests
-   - `Demo/Test.Measures.Demo/Test.Measures.Demo.csproj` - needs the Demo project to generate resources
 
 **Usage:** See [build/README.md](../build/README.md) for complete documentation and configuration details.
 

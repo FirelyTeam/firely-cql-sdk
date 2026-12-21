@@ -33,7 +33,6 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 <ItemGroup>
     <InternalsVisibleTo Include="Hl7.Cql.Runtime" Key="$(LibraryPKHash)" />
     <InternalsVisibleTo Include="CoreTests" Key="$(LibraryPKHash)" />
-    <InternalsVisibleTo Include="CqlSdkExamplesPreview" Key="$(LibraryPKHash)" />
 </ItemGroup>
 ```
 

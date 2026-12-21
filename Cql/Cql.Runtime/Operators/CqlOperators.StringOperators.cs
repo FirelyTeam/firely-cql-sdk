@@ -113,19 +113,15 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Matches
-        public bool? Matches(string source, string pattern)
-        {
-            if (source == null || pattern == null) return null;
-            else
-            {
-                if (pattern[0].Equals("^") == false) pattern = "^" + pattern;
-                if (pattern[pattern.Length - 1].Equals("$") == false) pattern += "$";
-                Regex rx = new(pattern);
-                MatchCollection matches = rx.Matches(source);
-                if (matches.Count == 1) return true;
-                else return false;
-            }
-        }
+        // §9.B Matches, ReplaceMatches and SplitOnMatches: regular expressions are culture-invariant and use single
+        // line mode, so . also matches a line break. A pattern can opt out of single line mode with (?-s).
+        private const RegexOptions CqlRegexOptions = RegexOptions.Singleline | RegexOptions.CultureInvariant;
+
+        // §9.B Matches: the pattern uses partial matching, and ^ and $ can be used to match the entire string.
+        public bool? Matches(string source, string pattern) =>
+            source == null || pattern == null
+                ? null
+                : Regex.IsMatch(source, pattern, CqlRegexOptions);
 
         #endregion
 
@@ -134,8 +130,7 @@ namespace Hl7.Cql.Operators
         {
             if (source == null || pattern == null || substitution == null)
                 return null;
-            var result = Regex.Replace(source, pattern, substitution);
-            return result;
+            return Regex.Replace(source, pattern, substitution, CqlRegexOptions);
         }
         #endregion
 
@@ -169,10 +164,9 @@ namespace Hl7.Cql.Operators
 
             // Regex.Split would add captured groups to the result, so the parts are cut between matches instead.
             // Empty parts, leading and trailing ones included, are kept, as the CQL reference engine keeps them.
-            // Matching is culture-invariant, as §9.B Matches requires.
             var parts = new List<string>();
             var start = 0;
-            foreach (Match match in Regex.Matches(stringToSplit, separatorPattern, RegexOptions.CultureInvariant))
+            foreach (Match match in Regex.Matches(stringToSplit, separatorPattern, CqlRegexOptions))
             {
                 parts.Add(stringToSplit.Substring(start, match.Index - start));
                 start = match.Index + match.Length;

@@ -11,8 +11,6 @@
 global using System.Collections.Concurrent;
 global using System.Collections.Immutable;
 global using System.CommandLine;
-global using System.CommandLine.IO;
-global using System.CommandLine.NamingConventionBinder;
 global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
