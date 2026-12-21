@@ -10,8 +10,9 @@
     age in days is 1 (it was 0) and in hours 24 (it was 22).
   - `duration between` in days, weeks, hours, minutes, seconds and milliseconds moves the same way. Years and months
     do not change.
-  - `difference between` counts boundaries on the calendar of the request's offset when either value has no offset of
-    its own; it used to count them at UTC.
+  - `difference between`, when either value has no offset of its own, counts hour, minute, second and millisecond
+    boundaries at the request's offset, and year, month, week and day boundaries on each value's calendar at its own
+    offset, as the specification normalizes offsets only at hour precision and finer. It used to count both at UTC.
 
   Evaluation at UTC, and durations or differences between two values that both have an offset or both lack one, are
   unchanged. Comparisons, equality, interval membership and `same ... as` are unchanged. Because CQL evaluation results

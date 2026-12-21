@@ -145,14 +145,30 @@ public class DateToDateTimeOffsetTests
     }
 
     [TestMethod]
-    public void DifferenceBetween_InYears_ReadsTheCalendarAtTheRequestOffset()
+    public void DifferenceBetween_BelowHourPrecision_ReadsEachCalendarAtItsOwnOffset()
     {
-        // Midnight on 1 January at +02:00 is still in the previous year at UTC; the year boundary is not crossed.
-        var operators = OperatorsAt(EastOfUtc);
+        // Offsets are normalized "only when the comparison precision is hours, minutes, seconds, or milliseconds"
+        // (Appendix B, "Difference"). 03:00 on 1 January at +02:00 is 1 January on its own calendar, although it is
+        // 31 December at UTC and at the request's -05:00.
+        var operators = OperatorsAt(WestOfUtc);
         var newYear = operators.ConvertDateToDateTime(new CqlDate(2025, 1, 1));
+        var newYearInTheEast = At(new DateTimeOffset(2025, 1, 1, 3, 0, 0, TimeSpan.FromHours(2)));
 
-        Assert.AreEqual(0, operators.DifferenceBetween(newYear, At(EastOfUtc), "year"));
-        Assert.AreEqual(5, operators.DifferenceBetween(newYear, At(EastOfUtc), "month"));
+        Assert.AreEqual(0, operators.DifferenceBetween(newYear, newYearInTheEast, "year"));
+        Assert.AreEqual(0, operators.DifferenceBetween(newYear, newYearInTheEast, "month"));
+        Assert.AreEqual(0, operators.DifferenceBetween(newYear, newYearInTheEast, "day"));
+        Assert.AreEqual(true, operators.SameAs(newYear, newYearInTheEast, "day"));
+    }
+
+    [TestMethod]
+    public void DifferenceBetween_InHours_NormalizesToTheRequestOffset()
+    {
+        // Midnight on 1 June at -05:00 is 07:00 on 1 June at +02:00: two hours later is 09:00.
+        var operators = OperatorsAt(WestOfUtc);
+        var midnight = operators.ConvertDateToDateTime(BirthDate);
+        var nineInTheEast = At(new DateTimeOffset(2025, 6, 1, 9, 0, 0, TimeSpan.FromHours(2)));
+
+        Assert.AreEqual(2, operators.DifferenceBetween(midnight, nineInTheEast, "hour"));
     }
 
     [TestMethod]
@@ -175,6 +191,29 @@ public class DateToDateTimeOffsetTests
 
         Assert.AreEqual(1, operators.DurationBetween(first, high, "day"));
         Assert.AreEqual(1, operators.DifferenceBetween(first, high, "day"));
+    }
+
+    [TestMethod]
+    public void DurationAndDifference_AtTheEndOfTheCalendar_ReadTheLastDayAtTheRequestOffset()
+    {
+        // Midnight on 31 December 9999 at -05:00 is 05:00 UTC, still within range.
+        var operators = OperatorsAt(WestOfUtc);
+        var last = operators.ConvertDateToDateTime(new CqlDate(9999, 12, 31));
+        var low = At(new DateTimeOffset(9999, 12, 29, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(1, operators.DurationBetween(low, last, "day"));
+        Assert.AreEqual(41, operators.DifferenceBetween(low, last, "hour"));
+    }
+
+    [TestMethod]
+    public void DifferenceBetween_InHours_FallsBackWhenConvertingToTheRequestOffsetLeavesTheRange()
+    {
+        // 23:00 UTC on 31 December 9999 is in year 10000 at +05:00.
+        var operators = OperatorsAt(new DateTimeOffset(2025, 6, 2, 0, 30, 0, TimeSpan.FromHours(5)));
+        var low = operators.ConvertDateToDateTime(new CqlDate(9999, 12, 31));
+        var high = At(new DateTimeOffset(9999, 12, 31, 23, 0, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(23, operators.DifferenceBetween(low, high, "hour"));
     }
 
     [TestMethod]

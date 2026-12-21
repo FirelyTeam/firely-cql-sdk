@@ -205,12 +205,18 @@ namespace Hl7.Cql.Operators
             if (low == null || high == null || precision == null)
                 return null;
 
-            // Boundaries are counted on the calendar of one offset. When either value has no offset of its own, that is
-            // the request's offset, the offset such a value is at; otherwise it is UTC.
-            if ((!low.Value.OffsetHour.HasValue || !high.Value.OffsetHour.HasValue)
-                && ConvertedToRequestOffset(low.Value) is { } lowInRequestOffset
-                && ConvertedToRequestOffset(high.Value) is { } highInRequestOffset)
-                return CqlDateTimeMath.BoundariesBetween(lowInRequestOffset, highInRequestOffset, precision);
+            // When either value has no offset of its own, the offsets are normalized to the request's offset "only when
+            // the comparison precision is hours, minutes, seconds, or milliseconds" (Appendix B, "Difference"); at
+            // coarser precisions each value's calendar is read at its own offset. Otherwise boundaries are counted at UTC.
+            if (!low.Value.OffsetHour.HasValue || !high.Value.OffsetHour.HasValue)
+            {
+                if (precision is "year" or "month" or "week" or "day")
+                    return CqlDateTimeMath.BoundariesBetween(WallClock(low.Value), WallClock(high.Value), precision);
+
+                if (ConvertedToRequestOffset(low.Value) is { } lowInRequestOffset
+                    && ConvertedToRequestOffset(high.Value) is { } highInRequestOffset)
+                    return CqlDateTimeMath.BoundariesBetween(lowInRequestOffset, highInRequestOffset, precision);
+            }
 
             return low.BoundariesBetween(high, precision);
         }
@@ -253,9 +259,10 @@ namespace Hl7.Cql.Operators
 
         // "If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used" (CQL
         // 1.5.3 Errata 2, Author's Guide, "Date, DateTime, and Time Values"), and ToDateTime gives a Date that offset
-        // (Appendix B, "ToDateTime"). A DateTime stores no offset below hour precision, so a value without one is read
-        // at the request's offset here, as TimezoneOffsetFrom does. Null when that instant lies outside the range of
-        // DateTimeOffset, which leaves the caller to count as if the value were at UTC.
+        // (Appendix B, "ToDateTime"). A DateTime that ToDateTime or the DateTime constructor makes below hour precision
+        // stores no offset, so a value without one is read at the request's offset here, as TimezoneOffsetFrom does.
+        // Null when that instant lies outside the range of DateTimeOffset, which leaves the caller to count as if the
+        // value were at UTC.
         private DateTimeOffset? AtOwnOrRequestOffset(DateTimeIso8601 value)
         {
             if (value.OffsetHour.HasValue)
@@ -276,6 +283,9 @@ namespace Hl7.Cql.Operators
             var offset = EvaluationRequestOffset;
             return IsInRange(value.DateTimeOffsetUtc.Ticks + offset.Ticks) ? value.DateTimeOffset.ToOffset(offset) : null;
         }
+
+        // The calendar date and time of day of the value at its own offset, or as written when it has none.
+        private static DateTimeOffset WallClock(DateTimeIso8601 value) => new(value.DateTimeOffset.DateTime, TimeSpan.Zero);
 
         private TimeSpan EvaluationRequestOffset => new(NowValue.Value.OffsetHour ?? 0, NowValue.Value.OffsetMinute ?? 0, 0);
 
