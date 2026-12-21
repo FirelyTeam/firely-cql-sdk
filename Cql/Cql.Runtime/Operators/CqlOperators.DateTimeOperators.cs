@@ -205,17 +205,19 @@ namespace Hl7.Cql.Operators
             if (low == null || high == null || precision == null)
                 return null;
 
-            // When either value has no offset of its own, the offsets are normalized to the request's offset "only when
-            // the comparison precision is hours, minutes, seconds, or milliseconds" (Appendix B, "Difference"); at
-            // coarser precisions each value's calendar is read at its own offset. Otherwise boundaries are counted at UTC.
+            // Boundaries are counted on the calendar of one offset. When either value has no offset of its own, that is
+            // the request's offset, the offset such a value is at; otherwise it is UTC. When the request's offset would
+            // carry a value out of range, they are counted at UTC, still reading a value without an offset at the
+            // request's offset.
             if (!low.Value.OffsetHour.HasValue || !high.Value.OffsetHour.HasValue)
             {
-                if (precision is "year" or "month" or "week" or "day")
-                    return CqlDateTimeMath.BoundariesBetween(WallClock(low.Value), WallClock(high.Value), precision);
-
                 if (ConvertedToRequestOffset(low.Value) is { } lowInRequestOffset
                     && ConvertedToRequestOffset(high.Value) is { } highInRequestOffset)
                     return CqlDateTimeMath.BoundariesBetween(lowInRequestOffset, highInRequestOffset, precision);
+
+                if (AtOwnOrRequestOffset(low.Value) is { } lowAtOffset
+                    && AtOwnOrRequestOffset(high.Value) is { } highAtOffset)
+                    return CqlDateTimeMath.BoundariesBetween(lowAtOffset.ToUniversalTime(), highAtOffset.ToUniversalTime(), precision);
             }
 
             return low.BoundariesBetween(high, precision);
@@ -283,9 +285,6 @@ namespace Hl7.Cql.Operators
             var offset = EvaluationRequestOffset;
             return IsInRange(value.DateTimeOffsetUtc.Ticks + offset.Ticks) ? value.DateTimeOffset.ToOffset(offset) : null;
         }
-
-        // The calendar date and time of day of the value at its own offset, or as written when it has none.
-        private static DateTimeOffset WallClock(DateTimeIso8601 value) => new(value.DateTimeOffset.DateTime, TimeSpan.Zero);
 
         private TimeSpan EvaluationRequestOffset => new(NowValue.Value.OffsetHour ?? 0, NowValue.Value.OffsetMinute ?? 0, 0);
 
