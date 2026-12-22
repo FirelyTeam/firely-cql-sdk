@@ -11,14 +11,16 @@
     - `duration between` in days, weeks, hours, minutes, seconds and milliseconds between such a value and a DateTime
       with an offset moves the same way. Years and months do not change.
   - **`difference between` in days, weeks, months and years reads each value on its own calendar**, without
-    normalizing offsets (Appendix H, "Difference Calculations"). It used to count at UTC. Results change whenever the
-    two values have different offsets, or one has an offset and the other none, also when the request is at UTC. With
+    normalizing offsets (Appendix H, "Difference Calculations"). It used to count at UTC. Results change whenever a
+    value has an offset other than UTC, or one value has an offset and the other none, also when the request is at
+    UTC. With
     a request at +02:00, `difference in days between @2025-06-01T23:30+02:00 and @2025-06-02T00:30+02:00` is 1 (it
     was 0), and `difference in days between ToDateTime(@2025-06-01) and @2025-06-01T23:00-05:00` is 0 (it was 1).
-  - **`difference between` in hours, minutes, seconds and milliseconds reads both values at the request's offset.** It
-    used to count at UTC. Results change for a value without an offset when the request is not at UTC, and for hour
-    boundaries when the request's offset is not a whole number of hours: with a request at +05:30, `difference in hours
-    between @2025-06-01T10:20+05:30 and @2025-06-01T10:40+05:30` is 0 (it was 1).
+  - **`difference between` in hours, minutes, seconds and milliseconds reads two values at the same offset at that
+    offset, and two values at different offsets at the request's offset** (a value without an offset is at the
+    request's). It used to count at UTC. Results change for a value without an offset when the request is not at UTC,
+    and for hour boundaries whenever the offset counted at is not a whole number of hours: `difference in hours between
+    @2025-06-01T10:20+05:30 and @2025-06-01T10:40+05:30` is 0 (it was 1).
 
   `duration between` is unchanged between two values that both have an offset, and both operators are unchanged
   between two values that both lack one. Comparisons, equality, interval membership and `same ... as` are unchanged.

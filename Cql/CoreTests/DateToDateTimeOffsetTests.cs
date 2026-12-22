@@ -23,8 +23,9 @@ namespace CoreTests;
 /// <c>difference</c> follows Appendix H, "Difference Calculations": "When difference is calculated for hours or finer
 /// units, timezone offsets should be normalized prior to truncation [...]. When difference is calculated for days or
 /// coarser units, however, the time components (including timezone offset) should be truncated without normalization".
-/// So at hours and finer both values are read at the request's offset, and at days and coarser each value is read on
-/// its own calendar, whether or not it has an offset.
+/// Normalization applies "if the timezone offsets are not the same". So at hours and finer two values at different
+/// offsets are read at the request's offset, and at days and coarser each value is read on its own calendar, whether or
+/// not it has an offset.
 /// </para>
 /// </summary>
 [TestClass]
@@ -174,6 +175,36 @@ public class DateToDateTimeOffsetTests
         Assert.AreEqual(0, operators.DifferenceBetween(low, high, "hour"));
         Assert.AreEqual(0, operators.DifferenceBetween(
             operators.DateTime(2025, 6, 1, 10, 20, null, null, null), operators.DateTime(2025, 6, 1, 10, 40, null, null, null), "hour"));
+    }
+
+    [TestMethod]
+    public void DifferenceBetween_InHours_ReadsTwoValuesAtTheSameOffsetAtThatOffset()
+    {
+        // Offsets are normalized only "if the timezone offsets are not the same" (Appendix H, "Difference
+        // Calculations"). 04:50 and 05:10 UTC straddle a UTC hour, whatever the request's offset; 10:20 and 10:40 at
+        // +05:30 do not, also when the request is at UTC.
+        var atFiveThirty = OperatorsAt(new DateTimeOffset(2025, 6, 1, 12, 0, 0, new TimeSpan(5, 30, 0)));
+        var atUtc = OperatorsAt(new DateTimeOffset(2025, 6, 1, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.AreEqual(1, atFiveThirty.DifferenceBetween(
+            At(new DateTimeOffset(2025, 6, 1, 4, 50, 0, TimeSpan.Zero)), At(new DateTimeOffset(2025, 6, 1, 5, 10, 0, TimeSpan.Zero)), "hour"));
+        Assert.AreEqual(0, atUtc.DifferenceBetween(
+            At(new DateTimeOffset(2025, 6, 1, 10, 20, 0, new TimeSpan(5, 30, 0))),
+            At(new DateTimeOffset(2025, 6, 1, 10, 40, 0, new TimeSpan(5, 30, 0))),
+            "hour"));
+    }
+
+    [TestMethod]
+    public void DifferenceBetween_InHours_NormalizesTwoDifferentOffsetsToTheRequestOffset()
+    {
+        // 10:20 at +05:30 is 04:50 UTC; with 05:10 UTC the offsets differ, so both are read at the request's +05:30,
+        // 10:20 and 10:40, within one hour.
+        var operators = OperatorsAt(new DateTimeOffset(2025, 6, 1, 12, 0, 0, new TimeSpan(5, 30, 0)));
+
+        Assert.AreEqual(0, operators.DifferenceBetween(
+            At(new DateTimeOffset(2025, 6, 1, 10, 20, 0, new TimeSpan(5, 30, 0))),
+            At(new DateTimeOffset(2025, 6, 1, 5, 10, 0, TimeSpan.Zero)),
+            "hour"));
     }
 
     [TestMethod]

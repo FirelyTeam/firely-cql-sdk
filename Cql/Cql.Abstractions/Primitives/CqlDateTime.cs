@@ -229,18 +229,24 @@ namespace Hl7.Cql.Primitives
         /// truncation to correctly consider real (actual elapsed) time. When difference is calculated for days or
         /// coarser units, however, the time components (including timezone offset) should be truncated without
         /// normalization to correctly reflect the difference in calendar days, months, and years." (CQL Appendix H,
-        /// "Difference Calculations"). So at hours and finer both values are read at <paramref name="requestOffset"/>,
-        /// the offset of the evaluation request, and at days and coarser each value is read on its own calendar. A value
-        /// without an offset is at <paramref name="requestOffset"/>.
+        /// "Difference Calculations"). Normalization there is "adjustment of one or both of the two datetime values used in
+        /// the difference calculation, if the timezone offsets are not the same, to a common timezone offset (namely, the
+        /// timezone offset of the evaluation request timestamp)". So at days and coarser each value is read on its own
+        /// calendar; at hours and finer two values at the same offset are read at that offset, and two values at
+        /// different offsets at <paramref name="requestOffset"/>, the offset of the evaluation request. A value without
+        /// an offset is at <paramref name="requestOffset"/>. When the two values span nearly the whole range of
+        /// <see cref="DateTime"/>, so that they cannot both be read at the request's offset, they are counted at UTC.
         /// </remarks>
         internal int? BoundariesBetween(CqlDateTime high, string precision, TimeSpan requestOffset)
         {
-            if (precision is "year" or "month" or "week" or "day")
+            if (precision is "year" or "month" or "week" or "day" || OffsetOf(Value) == OffsetOf(high.Value))
                 return CqlDateTimeMath.BoundariesBetween(WallClock(Value), WallClock(high.Value), precision);
 
             return CqlDateTimeMath.InRange(AtRequestOffset(Value), AtRequestOffset(high.Value)) is (var low, var highMoment)
                 ? CqlDateTimeMath.BoundariesBetween(low, highMoment, precision)
                 : BoundariesBetween(high, precision);
+
+            TimeSpan OffsetOf(DateTimeIso8601 value) => value.OffsetHour.HasValue ? value.DateTimeOffset.Offset : requestOffset;
 
             // Ticks of the wall clock at the request's offset.
             long AtRequestOffset(DateTimeIso8601 value) => UtcTicks(value, requestOffset) + requestOffset.Ticks;
