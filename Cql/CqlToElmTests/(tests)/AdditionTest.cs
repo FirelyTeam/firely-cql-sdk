@@ -1426,21 +1426,21 @@ namespace Hl7.Cql.CqlToElm.Test
                              library AddDateToQuantity version '1.0.0'
 
                              define private Test: 1 month + @2023-01-01
-                             """, "Could not resolve call to operator Add*");
+                             """, "Could not resolve call to Add*");
 
             CreateCqlToolkit()
                 .MakeLibrary("""
                              library AddTimeToQuantity version '1.0.0'
 
                              define private Test: 1 month + @T01:23:45
-                             """, "Could not resolve call to operator Add*");
+                             """, "Could not resolve call to Add*");
 
             CreateCqlToolkit()
                 .MakeLibrary("""
                              library AddDateTimeToQuantity version '1.0.0'
 
                              define private Test: 1 month + @2023-01-01T01:23:45.300+01:30
-                             """, "Could not resolve call to operator Add*");
+                             """, "Could not resolve call to Add*");
         }
 
         #endregion

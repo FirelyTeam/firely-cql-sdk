@@ -42,8 +42,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private static void ShouldBeTheSameElm(Expression method, Expression infix)
         {
-            var methodJson = WithoutIdsAndLocators(method);
-            var infixJson = WithoutIdsAndLocators(infix);
+            var methodJson = WithoutOperatorName(WithoutIdsAndLocators(method));
+            var infixJson = WithoutOperatorName(WithoutIdsAndLocators(infix));
             JsonNode.DeepEquals(methodJson, infixJson).Should().BeTrue(
                 $"the method is the infix operator.{Environment.NewLine}method: {methodJson}{Environment.NewLine}infix: {infixJson}");
         }
@@ -123,7 +123,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [TestMethod]
         [DataRow("{1, 2}.intersect({'a', 'b'})", "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.")]
-        [DataRow("{1, 2}.exclude({'a', 'b'})", "The operands of except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.")]
+        [DataRow("{1, 2}.exclude({'a', 'b'})", "The operands of exclude, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.")]
         public void Method_Over_Lists_Without_Common_Types_Warns_As_The_Infix_Operator(string expression, string message)
         {
             var library = Translate($"define Method: {expression}");
@@ -192,9 +192,9 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Method: {1, 2}.union({3})
                 define Other: {1, 2}.other({3})
                 """,
-                "Function union hides the FHIRPath method of the same name*",
-                "Call to operator union(*) is ambiguous*",
-                "Call to operator other(*) is ambiguous*");
+                "Function union(*) hides the FHIRPath method union:*",
+                "Call to union(*) is ambiguous*",
+                "Call to other(*) is ambiguous*");
 
             Statement(library, "Method").Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
         }
@@ -220,16 +220,16 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Method: {1, 2}.union({3})
                 define Other: {1, 2}.other({3})
                 """,
-                "Function union hides the FHIRPath method of the same name*",
-                "Call to operator union(List<Integer>, List<Integer>) is ambiguous with:*",
-                "Call to operator other(List<Integer>, List<Integer>) is ambiguous with:*");
+                "Function union(*) hides the FHIRPath method union:*",
+                "Call to union(List<Integer>, List<Integer>) is ambiguous with:*",
+                "Call to other(List<Integer>, List<Integer>) is ambiguous with:*");
         }
 
         // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
         [TestMethod]
-        [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]", "Could not resolve call to operator Union with signature (List<Integer>, Interval<Integer>).")]
-        [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]", "Could not resolve call to operator Intersect with signature (List<Integer>, Interval<Integer>).")]
-        [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]", "Could not resolve call to operator Except with signature (List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]", "Could not resolve call to Union(List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]", "Could not resolve call to Intersect(List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]", "Could not resolve call to Except(List<Integer>, Interval<Integer>).")]
         public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string method, string infix, string error)
         {
             var library = Translate($"""
@@ -242,9 +242,9 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // FHIRPath has no except method, and a set method takes exactly one argument.
         [TestMethod]
-        [DataRow("{1, 2}.except({2})", "Could not resolve call to operator except with signature (List<Integer>, List<Integer>).")]
-        [DataRow("{1, 2}.union()", "Could not resolve call to operator union with signature (List<Integer>).")]
-        [DataRow("{1, 2}.union({2}, {3})", "Could not resolve call to operator union with signature (List<Integer>, List<Integer>, List<Integer>).")]
+        [DataRow("{1, 2}.except({2})", "Could not resolve call to except(List<Integer>, List<Integer>).")]
+        [DataRow("{1, 2}.union()", "Could not resolve call to union(List<Integer>).")]
+        [DataRow("{1, 2}.union({2}, {3})", "Could not resolve call to union(List<Integer>, List<Integer>, List<Integer>).")]
         public void Other_Methods_Do_Not_Resolve(string expression, string error) =>
             Statement(Translate($"define Method: {expression}", error), "Method").Should().BeOfType<FunctionRef>();
     }

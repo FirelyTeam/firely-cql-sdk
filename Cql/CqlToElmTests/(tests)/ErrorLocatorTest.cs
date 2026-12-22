@@ -48,7 +48,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Identifier Duplicate is already in use in this library.",
                 "Model Unknown version 1.0.0 is not available.",
                 "Could not resolve identifier NoSuchThing in the current library.",
-                "Could not resolve call to operator Length with signature (Integer, Integer).",
+                "Could not resolve call to Length(Integer, Integer).",
                 // Left loose: this message currently names the expected and found types the wrong way round and ends
                 // in a stray quote; the test is about its position, not its text.
                 "Expected an expression of type *",
@@ -65,7 +65,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             ShouldBeAt(errors, "Model Unknown*", 3, 1, 3, 29);
             ShouldBeAt(errors, "*NoSuchThing*", 5, 33, 5, 43);
-            ShouldBeAt(errors, "*operator Length*", 7, 31, 7, 42);
+            ShouldBeAt(errors, "*call to Length(*", 7, 31, 7, 42);
             ShouldBeAt(errors, "Expected an expression*", 11, 5, 11, 19);
             ShouldBeAt(errors, "*NoSuchDefine*", 15, 29, 15, 40);
             ShouldBeAt(errors, "*Duplicate*", 19, 1, 19, 21);
@@ -347,7 +347,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define Y: 1 + 'a'
                 """,
-                "Could not resolve call to operator Add with signature (Integer, String).");
+                "Could not resolve call to Add(Integer, String).");
 
             library.identifier.system.Should().NotBeNullOrEmpty();
             library.GetErrors().Should().AllSatisfy(e =>
@@ -461,12 +461,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "Includes End": Interval[1, 10] includes end 5
                 """,
-                "Could not resolve call to operator Start with signature (Integer).",
-                "Could not resolve call to operator End with signature (Integer).");
+                "Could not resolve call to Start(Integer).",
+                "Could not resolve call to End(Integer).");
 
             var errors = library.GetErrors();
-            ShouldBeAt(errors, "*operator Start*", 3, 20, 3, 25);
-            ShouldBeAt(errors, "*operator End*", 5, 49, 5, 51);
+            ShouldBeAt(errors, "*call to Start(*", 3, 20, 3, 25);
+            ShouldBeAt(errors, "*call to End(*", 5, 49, 5, 51);
         }
 
         private static void ShouldBeAt(CqlToElmError[] errors, string messagePattern,

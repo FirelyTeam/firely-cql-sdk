@@ -77,7 +77,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = Toolkit(included == "WithUnion" ? WithUnion : WithoutUnion).MakeLibrary(
                 Caller(included, expression),
-                $"Could not resolve call to operator {name} with signature ({signature}).");
+                $"Could not resolve call to {name}({signature}).");
 
             var call = X(library).Should().BeOfType<FunctionRef>().Subject;
             call.name.Should().Be(name);
@@ -98,7 +98,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 include Inner version '1.0.0' called B
                 """);
             var library = toolkit.MakeLibrary(Caller("Middle", "L.B.Deep(1)"),
-                "Could not resolve call to operator Deep with signature (Integer).");
+                "Could not resolve call to Deep(Integer).");
 
             var call = X(library).Should().BeOfType<FunctionRef>().Subject;
             call.name.Should().Be("Deep");

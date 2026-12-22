@@ -580,7 +580,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
                     && !candidates().Any(c => fluentOverloads(c.Functions) is { } overloads
                                               && InvocationBuilder.MatchSignature(overloads, paramList).IsAmbiguous))
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call as ambiguous over the fluent functions of the first candidate where it
                 // is, else against the first candidate that takes the arguments in a function that is not fluent, else
@@ -612,7 +612,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
                 // invoked as functions, and translate as those do.
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2)
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
 
                 // Then the System function, as the System library defines it: an own function with the same operands as
                 // a System overload, which replaces it in the functions in scope, does not hide it where it does not apply.
@@ -697,7 +697,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return MessagingProvider.IdentifierIsPrivate(function.Name,
                         LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(libraryName, out var name) ? name! : libraryName);
                 if (fluent && !definedFluent)
-                    return $"Function '{function.Name}' is called fluently, but its definition is not marked as fluent.";
+                    return MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments);
                 if (!fluent && definedFluent)
                     return MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(function.Name, arguments);
                 return null;

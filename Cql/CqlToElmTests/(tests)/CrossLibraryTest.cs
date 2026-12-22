@@ -97,7 +97,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                                define G: foo.DoesNotExist()
                                """,
-                               "Could not resolve call to operator DoesNotExist with signature ().");
+                               "Could not resolve call to DoesNotExist().");
         }
 
         [TestMethod]

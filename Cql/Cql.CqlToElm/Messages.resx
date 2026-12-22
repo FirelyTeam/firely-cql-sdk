@@ -122,8 +122,8 @@
     <comment>{0} = unquoted type name, {1} comma separated qualified name e.g. Model.Type</comment>
   </data>
   <data name="CallIsAmbiguous" xml:space="preserve">
-    <value>Call to operator {0}({1}) is ambiguous with:</value>
-    <comment>{0} = operator name, {1} = comma delimited type names</comment>
+    <value>Call to {0}({1}) is ambiguous with:</value>
+    <comment>{0} = unquoted, unqualified name of the operator or function called, {1} = comma delimited type names</comment>
   </data>
   <data name="CannotResolveCircularReference" xml:space="preserve">
     <value>Cannot resolve reference to expression or function a because it results in a circular reference.</value>
@@ -145,7 +145,7 @@
     <comment>{0} = name of context, {1} comma separated list of models declared, excluding System</comment>
   </data>
   <data name="CouldNotResolveFunction" xml:space="preserve">
-    <value>Could not resolve call to operator {0} with signature ({1}).</value>
+    <value>Could not resolve call to {0}({1}).</value>
     <comment>{0} = unquoted, unqualified function name (no library name), {1} = comma-separated type names of signature</comment>
   </data>
   <data name="CouldNotResolveInCurrent" xml:space="preserve">
@@ -165,8 +165,8 @@
     <comment>{0} = the type of the retrieve</comment>
   </data>
   <data name="ExceptRemovesNothing" xml:space="preserve">
-    <value>The operands of except, lists of {0} and of {1}, have no type in common, so nothing but null elements can be removed from the left operand.</value>
-    <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
+    <value>The operands of {0}, lists of {1} and of {2}, have no type in common, so nothing but null elements can be removed from the left operand.</value>
+    <comment>{0} = the operator as the author wrote it (except, Except or exclude), {1} = element type of the left operand, {2} = element type of the right operand</comment>
   </data>
   <data name="ExpressionCannotBeLibraryRef" xml:space="preserve">
     <value>Identifier {0} is a library and cannot be used as an expression.</value>
@@ -177,8 +177,12 @@
     <comment>{0} = library name</comment>
   </data>
   <data name="FluentFunctionCalledWithoutFluentSyntax" xml:space="preserve">
-    <value>Function {0} with signature ({1}) is a fluent function and can only be invoked with fluent syntax.</value>
+    <value>Function {0}({1}) is a fluent function and can only be invoked with fluent syntax.</value>
     <comment>{0} = unquoted identifier, {1} = the argument types of the call</comment>
+  </data>
+  <data name="FunctionCalledFluentlyIsNotFluent" xml:space="preserve">
+    <value>Call to {0}({1}) uses fluent syntax, but its definition is not marked as fluent.</value>
+    <comment>{0} = unquoted identifier, {1} = the argument types of the call, the target first</comment>
   </data>
   <data name="FunctionRedefined" xml:space="preserve">
     <value>A function named {0} with the same type of arguments is already defined in this library.</value>
@@ -189,8 +193,8 @@
     <comment>{0} = unquoted identifier, {1} = the operand types as declared, {2} = the operand types as written in ELM</comment>
   </data>
   <data name="FunctionHidesSystemFunction" xml:space="preserve">
-    <value>Function {0} hides {1} of the same name: a call to {0} goes to this function wherever this function applies, and to {1} only where it does not.</value>
-    <comment>{0} = unquoted identifier, {1} = what is hidden: the System function or the FHIRPath method</comment>
+    <value>Function {0}({1}) hides {2}: a call to {0} goes to this function wherever this function applies, and to {3} only where it does not.</value>
+    <comment>{0} = unquoted identifier, {1} = the operand types of the function, {2} = what is hidden: the System operator {0}(operand types) or the FHIRPath method {0}, {3} = the same without its name: the System operator or the FHIRPath method</comment>
   </data>
   <data name="IdentifierAlreadyInScope" xml:space="preserve">
     <value>Identifier {0} is already in use in this scope.</value>
@@ -204,9 +208,13 @@
     <value>Identifier {0} in library {1} is marked private and cannot be referenced from another library.</value>
     <comment>{0} = unquoted identifier, {1} = the library: for a function the name of the library that defines it, otherwise the library as the reference names it</comment>
   </data>
+  <data name="IntervalInIntervalSuggestsIncludedIn" xml:space="preserve">
+    <value>{0} The left operand of in must be a point; to test whether an interval lies within another, write '{1}'.</value>
+    <comment>{0} = the CouldNotResolveFunction message of the call, {1} = the phrase to write instead: included in, with the precision the author wrote, such as included in day of</comment>
+  </data>
   <data name="IntersectIsAlwaysEmpty" xml:space="preserve">
-    <value>The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold.</value>
-    <comment>{0} = element type of the left operand, {1} = element type of the right operand</comment>
+    <value>The operands of {0}, lists of {1} and of {2}, have no type in common, so the result is always empty, apart from a null element both hold.</value>
+    <comment>{0} = the operator as the author wrote it (intersect or Intersect), {1} = element type of the left operand, {2} = element type of the right operand</comment>
   </data>
   <data name="ModelResolvedThroughUsedModel" xml:space="preserve">
     <value>{0} is not a model this library uses. The type {0}.{1} was resolved through {2}, a model the library uses in the namespace {3}, but the specification requires a using declaration for {0}.</value>

@@ -78,7 +78,7 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Call to operator {0}({1}) is ambiguous with:.
+        ///   Looks up a localized string similar to Call to {0}({1}) is ambiguous with:.
         /// </summary>
         internal static string CallIsAmbiguous {
             get {
@@ -132,7 +132,7 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Could not resolve call to operator {0} with signature ({1})..
+        ///   Looks up a localized string similar to Could not resolve call to {0}({1})..
         /// </summary>
         internal static string CouldNotResolveFunction {
             get {
@@ -177,7 +177,7 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The operands of except, lists of {0} and of {1}, have no type in common, so nothing but null elements can be removed from the left operand..
+        ///   Looks up a localized string similar to The operands of {0}, lists of {1} and of {2}, have no type in common, so nothing but null elements can be removed from the left operand..
         /// </summary>
         internal static string ExceptRemovesNothing {
             get {
@@ -195,7 +195,7 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Function {0} with signature ({1}) is a fluent function and can only be invoked with fluent syntax..
+        ///   Looks up a localized string similar to Function {0}({1}) is a fluent function and can only be invoked with fluent syntax..
         /// </summary>
         internal static string FluentFunctionCalledWithoutFluentSyntax {
             get {
@@ -222,7 +222,16 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Function {0} hides {1} of the same name: a call to {0} goes to this function wherever this function applies, and to {1} only where it does not..
+        ///   Looks up a localized string similar to Call to {0}({1}) uses fluent syntax, but its definition is not marked as fluent..
+        /// </summary>
+        internal static string FunctionCalledFluentlyIsNotFluent {
+            get {
+                return ResourceManager.GetString("FunctionCalledFluentlyIsNotFluent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Function {0}({1}) hides {2}: a call to {0} goes to this function wherever this function applies, and to {3} only where it does not..
         /// </summary>
         internal static string FunctionHidesSystemFunction {
             get {
@@ -267,7 +276,16 @@ namespace Hl7.Cql.CqlToElm {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The operands of intersect, lists of {0} and of {1}, have no type in common, so the result is always empty, apart from a null element both hold..
+        ///   Looks up a localized string similar to {0} The left operand of in must be a point; to test whether an interval lies within another, write &apos;{1}&apos;..
+        /// </summary>
+        internal static string IntervalInIntervalSuggestsIncludedIn {
+            get {
+                return ResourceManager.GetString("IntervalInIntervalSuggestsIncludedIn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The operands of {0}, lists of {1} and of {2}, have no type in common, so the result is always empty, apart from a null element both hold..
         /// </summary>
         internal static string IntersectIsAlwaysEmpty {
             get {

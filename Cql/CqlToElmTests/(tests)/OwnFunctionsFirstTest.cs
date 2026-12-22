@@ -7,6 +7,7 @@
  */
 
 using System.Collections;
+using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.Elm;
@@ -19,7 +20,7 @@ namespace Hl7.Cql.CqlToElm.Test
     /// in the library's own functions first (local, or in the named library for a qualified call), and a System function
     /// or method comes into view only when no own function applies: the name matches case-sensitively, the arguments fit,
     /// through an implicit conversion if need be, and in method syntax the function is defined as fluent. An infix
-    /// operator always means the System operator. A function that hides a System function or FHIRPath method of its
+    /// operator always means the System operator. A function that hides a System operator or FHIRPath method of its
     /// name is reported with a warning. The probes are those of the spec expert's report on the fluent functions.
     /// </summary>
     [TestClass]
@@ -52,12 +53,20 @@ namespace Hl7.Cql.CqlToElm.Test
         private static Expression Statement(Library library, string name = "T") =>
             library.ShouldDefine<ExpressionDef>(name).expression;
 
-        private static string Warning(string name, string hidden) =>
-            $"Function {name} hides {hidden} of the same name: a call to {name} goes to this function wherever this function applies, and to {hidden} only where it does not.";
+        // A warning that a function hides the System operator or FHIRPath method of its name, as Warnings writes it.
+        private static string Warning(string name, string hidden) => $"{name} hides {hidden}";
 
-        // The warnings of a library, which every probe that defines a function of a hidden name carries.
+        // The same warning, as a pattern for the expected errors of a translation.
+        private static string WarningPattern(string name, string hidden) => $"Function {name}(*) hides {hidden}*";
+
+        // The warnings of a library, which every probe that defines a function of a hidden name carries: a warning that a
+        // function hides something is written as Warning writes it, without the operand types.
         private static string[] Warnings(Library library) =>
-            library.GetErrors().Where(e => e.errorSeverity == ErrorSeverity.warning).Select(e => e.message).ToArray();
+            library.GetErrors().Where(e => e.errorSeverity == ErrorSeverity.warning)
+                .Select(e => Regex.Match(e.message, @"^Function (\w+)\(.*?\) hides (the System operator|the FHIRPath method)") is { Success: true } match
+                    ? Warning(match.Groups[1].Value, match.Groups[2].Value)
+                    : e.message)
+                .ToArray();
 
         private static object? Evaluate(string definition, params Library[] libraries)
         {
@@ -154,7 +163,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var expression = Statement(library);
             expression.GetErrors().Should().BeEmpty();
-            Warnings(library).Should().Equal(hides is null ? [] : [Warning(hides, "the System function")]);
+            Warnings(library).Should().Equal(hides is null ? [] : [Warning(hides, "the System operator")]);
             ShouldBeTheSameElm(expression, Statement(library, "Infix"));
             Evaluate("T", library).Should().BeAssignableTo<IEnumerable>();
         }
@@ -170,7 +179,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             ShouldCallOwnFunction(Statement(library, "H"), "Union", null, "List<Integer>", "List<Integer>");
             Statement(library).Should().BeOfType<Union>();
-            Warnings(library).Should().Equal(Warning("Union", "the System function"));
+            Warnings(library).Should().Equal(Warning("Union", "the System operator"));
             EvaluateList("H", library).Should().Equal(3);
             EvaluateList("T", library).Should().Equal(1, 2);
         }
@@ -185,12 +194,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Q5D22_An_Own_First_That_Is_Not_Fluent_Leaves_The_Call_As_It_Is_Without_It()
         {
-            const string error = "Could not resolve call to operator first with signature (List<Integer>).";
+            const string error = "Could not resolve call to first(List<Integer>).";
             var without = Translate("define T: {1}.first()", error);
             var with = Translate("""
                 define function First(L List<Integer>): 42
                 define T: {1}.first()
-                """, Warning("First", "the System function"), error);
+                """, WarningPattern("First", "the System operator"), error);
 
             ShouldBeTheSameElm(Statement(with), Statement(without));
         }
@@ -206,8 +215,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define fluent function union(a List<Long>, b List<Long>): a
                 define T: {1}.union({2})
                 """,
-                Warning("union", "the FHIRPath method"),
-                "Call to operator union(List<Integer>, List<Integer>) is ambiguous with:*");
+                WarningPattern("union", "the FHIRPath method"),
+                "Call to union(List<Integer>, List<Integer>) is ambiguous with:*");
 
             Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
         }
@@ -269,7 +278,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
 
             ShouldCallOwnFunction(Statement(library), name, null, "List<Decimal>");
-            Warnings(library).Should().Equal(Warning(name, "the System function"));
+            Warnings(library).Should().Equal(Warning(name, "the System operator"));
             Evaluate("T", library).Should().Be(42);
         }
 
@@ -284,7 +293,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             Statement(library).Should().BeOfType<First>();
             // First({'a'}) would go to the own function.
-            Warnings(library).Should().Equal(Warning("First", "the System function"));
+            Warnings(library).Should().Equal(Warning("First", "the System operator"));
             Evaluate("T", library).Should().Be(1);
         }
 
@@ -355,8 +364,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function Truncate(x Integer): x
                 define T: 1.Truncate()
                 """,
-                Warning("Truncate", "the System function"),
-                "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
+                WarningPattern("Truncate", "the System operator"),
+                "Call to Truncate(Integer) uses fluent syntax, but its definition is not marked as fluent.");
 
         // A call in method syntax that is ambiguous over the fluent functions of the library is reported as such, also where
         // a System function of the name takes the arguments.
@@ -367,7 +376,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define fluent function Truncate(x Decimal): 2
                 define T: 1.Truncate()
                 """,
-                "Call to operator Truncate(Integer) is ambiguous with:*");
+                "Call to Truncate(Integer) is ambiguous with:*");
 
         // A qualified call goes to a fluent function of the named library only in method syntax: in function syntax,
         // a function of that library that is not fluent and takes the arguments is called.
@@ -411,18 +420,18 @@ namespace Hl7.Cql.CqlToElm.Test
             var warning = library.GetErrors().Should().ContainSingle().Subject;
             warning.errorSeverity.Should().Be(ErrorSeverity.warning);
             warning.errorType.Should().Be(ErrorType.semantic);
-            warning.message.Should().Be(Warning("First", "the System function"));
+            warning.message.Should().Be("Function First(List<Decimal>) hides the System operator First(List<T>): a call to First goes to this function wherever this function applies, and to the System operator only where it does not.");
             $"{warning.startLine}:{warning.startChar}".Should().Be("2:1");
         }
 
         [TestMethod]
         [DataRow("define fluent function union(a List<Integer>, b List<Integer>): a", "the FHIRPath method")]
-        [DataRow("define function Count(L List<Decimal>): 42", "the System function")]
+        [DataRow("define function Count(L List<Decimal>): 42", "the System operator")]
         // Integer converts to Decimal, so Ln(1) goes to the own function, although Ln(1.0) does not.
-        [DataRow("define function Ln(x Integer): 42.0", "the System function")]
-        [DataRow("define function Ceiling(x Long): 42", "the System function")]
+        [DataRow("define function Ln(x Integer): 42.0", "the System operator")]
+        [DataRow("define function Ceiling(x Long): 42", "the System operator")]
         // The set operators take any two lists.
-        [DataRow("define function Union(a Any, b Any): a", "the System function")]
+        [DataRow("define function Union(a Any, b Any): a", "the System operator")]
         public void A_Function_That_Hides_Is_Reported(string function, string hidden)
         {
             var library = Translate(function);
