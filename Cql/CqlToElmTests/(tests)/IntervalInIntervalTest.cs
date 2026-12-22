@@ -101,6 +101,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any")]
         [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
         [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
+        // Included in takes a choice on the left as a point, so it is not told to write included in.
+        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>")]
         [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>")]
         public void Other_Operands_In_Does_Not_Take_Are_Reported_Without_A_Suggestion(string expression, string signature) =>
             X(expression, $"Could not resolve call to In({signature}).");

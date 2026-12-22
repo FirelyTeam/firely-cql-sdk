@@ -327,19 +327,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // precision written, which tests whether the left interval lies within the right one. Null for other operands.
         private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
         {
-            if (!args.Take(2).All(operand => isInterval(operand.resultTypeSpecifier))
+            if (!isInterval(args[0].resultTypeSpecifier, choice: false) || !isInterval(args[1].resultTypeSpecifier, choice: true)
                 || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
                 return null;
             var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
             return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
 
-            // An operand is an interval when it is one, is a model value, such as a FHIR Period, that converts to one,
-            // or is a choice with such an alternative; a list or a null is not, though included in would demote or
-            // cast it.
-            bool isInterval(TypeSpecifier? type) => type switch
+            // An operand is an interval when it is one or is a model value, such as a FHIR Period, that converts to one;
+            // a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
+            // alternative is one too, as included in takes it; on the left, included in takes a choice as a point.
+            bool isInterval(TypeSpecifier? type, bool choice) => type switch
             {
                 IntervalTypeSpecifier => true,
-                ChoiceTypeSpecifier choice => (choice.choice ?? []).Any(isInterval),
+                ChoiceTypeSpecifier choiceType => choice && (choiceType.choice ?? []).Any(alternative => isInterval(alternative, choice)),
                 { } other => ConvertsToInterval(other),
                 null => false,
             };
