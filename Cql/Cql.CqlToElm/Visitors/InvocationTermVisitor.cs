@@ -582,9 +582,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                               && InvocationBuilder.MatchSignature(overloads, paramList).IsAmbiguous))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
-                // None is applicable: report the call against the first candidate that takes the arguments but is not
-                // fluent, else against the only candidate, or as unresolved when there are none or several.
-                if (candidates().FirstOrDefault(c => matches(c.Functions, paramList) is { Compatible: true }) is { Functions: not null } takesArguments)
+                // None is applicable: report the call as ambiguous over the fluent functions of the first candidate where it
+                // is, else against the first candidate that takes the arguments in a function that is not fluent, else
+                // against the only candidate, or as unresolved when there are none or several.
+                if (candidates().Select(c => (c.LibraryName, Fluent: fluentOverloads(c.Functions)))
+                        .FirstOrDefault(c => c.Fluent is { } overloads && InvocationBuilder.MatchSignature(overloads, paramList).IsAmbiguous)
+                    is { Fluent: { } ambiguous } ambiguousCandidate)
+                    return invoke(ambiguous, ambiguousCandidate.LibraryName, paramList, fluent: true);
+                if (candidates().FirstOrDefault(c => overloadsWhere(c.Functions, function => !function.Fluent) is { } notFluent
+                                                     && InvocationBuilder.MatchSignature(notFluent, paramList).Compatible)
+                    is { Functions: not null } takesArguments)
                     (libraryName, symbolDef) = takesArguments;
                 else if (candidates().Count == 1)
                     (libraryName, symbolDef) = candidates()[0];
@@ -623,6 +630,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         // through it, even when the library defines no function of the name.
                         if (!refLib.TryResolveOwnFunction(funcName, out symbolDef))
                             return unresolved(libraryName);
+
+                        // As in the library itself, a fluent function applies only in method syntax.
+                        if (ownOverloads(symbolDef) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
+                            return invoke(own, libraryName, paramList, fluent: false);
                     }
                     else
                         return unresolved();

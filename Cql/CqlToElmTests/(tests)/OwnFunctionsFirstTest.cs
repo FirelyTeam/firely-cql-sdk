@@ -358,14 +358,42 @@ namespace Hl7.Cql.CqlToElm.Test
                 Warning("Truncate", "the System function"),
                 "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
 
-        // A call without a target in a sort is a call on $this only where a fluent function takes it.
+        // A call in method syntax that is ambiguous over the fluent functions of the library is reported as such, also where
+        // a System function of the name takes the arguments.
+        [TestMethod]
+        public void A_Call_In_Method_Syntax_Ambiguous_Over_Own_Fluent_Functions_Is_Reported_As_Ambiguous() =>
+            Translate("""
+                define fluent function Truncate(x Long): 1
+                define fluent function Truncate(x Decimal): 2
+                define T: 1.Truncate()
+                """,
+                "Call to operator Truncate(Integer) is ambiguous with:*");
+
+        // A qualified call goes to a fluent function of the named library only in method syntax: in function syntax,
+        // a function of that library that is not fluent and takes the arguments is called.
+        [TestMethod]
+        public void A_Qualified_Call_Does_Not_Go_To_A_Fluent_Function()
+        {
+            var (included, library) = TranslateWithInclude("""
+                define fluent function F(x Integer): 'fluent'
+                define function F(x Decimal): 'not fluent'
+                """, """
+                define T: Included.F(1)
+                """);
+
+            ShouldCallOwnFunction(Statement(library), "F", "Included", "Decimal");
+            Evaluate("T", included, library).Should().Be("not fluent");
+        }
+
+        // A call without a target in a sort is a call on $this only where a fluent function takes it: Round(2) here is the
+        // constant 2, which leaves the order as it is.
         [TestMethod]
         public void A_Call_In_A_Sort_Is_On_This_Only_For_A_Fluent_Function()
         {
-            var library = Translate("define T: ({1.5, 2.5}) X sort by Round(2)");
+            var library = Translate("define T: ({2.5, 1.5}) X sort by Round(2)");
 
             library.GetErrors().Should().BeEmpty();
-            EvaluateList("T", library).Should().Equal(1.5m, 2.5m);
+            EvaluateList("T", library).Should().Equal(2.5m, 1.5m);
         }
 
         #endregion

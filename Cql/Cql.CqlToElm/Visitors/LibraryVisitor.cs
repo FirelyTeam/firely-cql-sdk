@@ -543,7 +543,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     var hidesFhirPathMethod = function.Fluent && SystemLibrary.FhirPathMethodNames.Contains(function.Name)
                         && (SystemLibrary.FhirPathMethod(function.Name) is not { } method || sharesACallWith(function, method));
                     if ((hidesSystemFunction || hidesFhirPathMethod) && hidingNamesReported.Add(function.Name))
-                        LibraryBuilder.AddError(MessagingProvider.FunctionHidesSystemFunction(function.Name, hidesSystemFunction, hidesFhirPathMethod),
+                        LibraryBuilder.AddError(MessagingProvider.FunctionHidesSystemFunction(function.Name, hidesFhirPathMethod),
                             ErrorType.semantic, locator, ErrorSeverity.warning);
                 }
 

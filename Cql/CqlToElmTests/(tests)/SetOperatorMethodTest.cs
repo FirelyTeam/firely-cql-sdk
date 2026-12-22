@@ -199,9 +199,10 @@ namespace Hl7.Cql.CqlToElm.Test
             Statement(library, "Method").Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
         }
 
-        // With more than one library defining the name, such a call is unresolved, again as for any other name.
+        // With more than one library defining the name, such a call is reported as ambiguous over the functions of the first
+        // library where it is, again as for any other name.
         [TestMethod]
-        public void Fluent_Functions_Of_The_Same_Name_In_Two_Libraries_That_Are_Ambiguous_Leave_The_Call_Unresolved()
+        public void Fluent_Functions_Of_The_Same_Name_In_Two_Libraries_That_Are_Ambiguous_Are_Reported()
         {
             var toolkit = CreateCqlToolkit();
             toolkit.MakeLibrary("""
@@ -220,8 +221,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Other: {1, 2}.other({3})
                 """,
                 "Function union hides the FHIRPath method of the same name*",
-                "Could not resolve call to operator union with signature (List<Integer>, List<Integer>).",
-                "Could not resolve call to operator other with signature (List<Integer>, List<Integer>).");
+                "Call to operator union(List<Integer>, List<Integer>) is ambiguous with:*",
+                "Call to operator other(List<Integer>, List<Integer>) is ambiguous with:*");
         }
 
         // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
