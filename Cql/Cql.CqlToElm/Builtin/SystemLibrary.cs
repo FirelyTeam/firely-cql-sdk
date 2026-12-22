@@ -85,6 +85,19 @@ namespace Hl7.Cql.CqlToElm.Builtin
             "truncate", "union", "upper", "where",
         };
 
+        /// <summary>
+        /// The System operator a FHIRPath method translates to, for the methods this translator implements:
+        /// <c>X.union(Y)</c>, <c>X.intersect(Y)</c> and <c>X.exclude(Y)</c>, which the spec defines as <c>X union Y</c>,
+        /// <c>X intersect Y</c> and <c>X except Y</c>; null for any other name.
+        /// </summary>
+        public static OverloadedFunctionDef? FhirPathMethod(string name) => name switch
+        {
+            "union" => Union,
+            "intersect" => Intersect,
+            "exclude" => Except,
+            _ => null,
+        };
+
         private static SystemFunction<T> nullary<T>(TypeSpecifier result, string? name = null) where T : Expression =>
             new(EmptyOperands, result, name ?? typeof(T).Name);
         private static SystemFunction<T> unary<T>(TypeSpecifier argument, TypeSpecifier result, string? name = null,

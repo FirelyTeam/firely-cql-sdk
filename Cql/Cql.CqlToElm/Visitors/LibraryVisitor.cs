@@ -499,7 +499,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         }
 
                         if (added)
-                            reportHiding(name, fluent, fdCtx.Locator());
+                            reportHiding(dd, fdCtx.Locator());
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)
                     {
@@ -528,16 +528,71 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             "Encountered unknown statement type in statement rule.");
                 }
 
-                // A call resolves to the library's own functions before the System ones, so a function named like a System
-                // function hides it in function syntax wherever the function applies, and a fluent one named like a
-                // FHIRPath method hides that method in method syntax. Reported once per name, at its first definition.
-                void reportHiding(string name, bool fluent, string locator)
+                // A call resolves to the library's own functions before the System ones, so a function that can take a call
+                // a System function of its name takes hides that function in function syntax, and a fluent one that can take
+                // a call the FHIRPath method of its name takes hides that method in method syntax. A FHIRPath method this
+                // translator does not implement yet has no signature to compare, so there the name alone hides it.
+                // Reported once per name, at the first definition that hides.
+                void reportHiding(DeferredFunctionDef function, string locator)
                 {
-                    var hidesSystemFunction = table.Parent?.TryResolveFunction(name, out _) == true;
-                    var hidesFhirPathMethod = fluent && SystemLibrary.FhirPathMethodNames.Contains(name);
-                    if ((hidesSystemFunction || hidesFhirPathMethod) && hidingNamesReported.Add(name))
-                        LibraryBuilder.AddError(MessagingProvider.FunctionHidesSystemFunction(name, hidesSystemFunction, hidesFhirPathMethod),
+                    if (hidingNamesReported.Contains(function.Name))
+                        return;
+                    var hidesSystemFunction = table.Parent?.TryResolveFunction(function.Name, out var system) == true
+                        && canTakeACallOf(function, system!);
+                    var hidesFhirPathMethod = function.Fluent && SystemLibrary.FhirPathMethodNames.Contains(function.Name)
+                        && (SystemLibrary.FhirPathMethod(function.Name) is not { } method || canTakeACallOf(function, method));
+                    if ((hidesSystemFunction || hidesFhirPathMethod) && hidingNamesReported.Add(function.Name))
+                        LibraryBuilder.AddError(MessagingProvider.FunctionHidesSystemFunction(function.Name, hidesSystemFunction, hidesFhirPathMethod),
                             ErrorType.semantic, locator, ErrorSeverity.warning);
+                }
+
+                // Whether a function can take a call that an overload of system takes: one with as many arguments as the
+                // function has operands, each of whose operand types fits the function's operand. A generic operand type
+                // is no type a call can have, so a generic overload is matched the other way round, against a call with
+                // the function's operand types.
+                bool canTakeACallOf(IHasSignature function, IFunctionElement system)
+                {
+                    var functionTypes = function.Operands.Select(operand => operand.GetTypeSpecifier()).ToArray();
+                    if (functionTypes.Any(type => type is null))
+                        return false;
+
+                    // The set operators take any two lists or any two intervals, casting lists of different element types to
+                    // a list of their choice, which their signatures do not show.
+                    if (system == SystemLibrary.Union || system == SystemLibrary.Intersect || system == SystemLibrary.Except)
+                        return functionTypes is [ListTypeSpecifier, ListTypeSpecifier] or [IntervalTypeSpecifier, IntervalTypeSpecifier];
+
+                    IEnumerable<IHasSignature> overloads = system switch
+                    {
+                        OverloadedFunctionDef overloaded => overloaded.Functions,
+                        IHasSignature single => [single],
+                        _ => [],
+                    };
+                    return overloads.Any(overload =>
+                    {
+                        // An overload with optional operands, such as a precision, takes a call without them.
+                        var required = overload is SystemFunction { RequiredParameterCount: { } count } ? count : overload.Operands.Count();
+                        var systemTypes = overload.Operands.Select(operand => operand.GetTypeSpecifier()).ToArray();
+                        if (functionTypes.Length < required || functionTypes.Length > systemTypes.Length)
+                            return false;
+                        systemTypes = systemTypes[..functionTypes.Length];
+                        if (systemTypes.Any(type => type is null))
+                            return false;
+                        return systemTypes.Any(isGeneric)
+                            ? InvocationBuilder.MatchSignature(overload, callWith(functionTypes!)).Compatible
+                            : InvocationBuilder.MatchSignature(function, callWith(systemTypes!)).Compatible;
+                    });
+
+                    static bool isGeneric(TypeSpecifier? type) => type switch
+                    {
+                        ParameterTypeSpecifier => true,
+                        ListTypeSpecifier list => isGeneric(list.elementType),
+                        IntervalTypeSpecifier interval => isGeneric(interval.pointType),
+                        _ => false,
+                    };
+
+                    // Arguments of the given types and nothing else, standing for a call.
+                    static Expression[] callWith(TypeSpecifier[] types) =>
+                        types.Select(type => (Expression)new AliasRef { name = "$argument" }.WithResultType(type)).ToArray();
                 }
 
                 // The operand types of function as the ELM writes them, when an overload defined before it is written

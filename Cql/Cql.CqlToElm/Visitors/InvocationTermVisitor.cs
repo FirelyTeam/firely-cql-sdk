@@ -732,10 +732,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // as a function when not.
             static OverloadedFunctionDef? setOperatorNamed(string name, bool fluent) => (name, fluent) switch
             {
-                ("union", true) or ("Union", false)         => SystemLibrary.Union,
-                ("intersect", true) or ("Intersect", false) => SystemLibrary.Intersect,
-                ("exclude", true) or ("Except", false)      => SystemLibrary.Except,
-                _                                           => null
+                (_, true)            => SystemLibrary.FhirPathMethod(name),
+                ("Union", false)     => SystemLibrary.Union,
+                ("Intersect", false) => SystemLibrary.Intersect,
+                ("Except", false)    => SystemLibrary.Except,
+                _                    => null
             };
         }
 

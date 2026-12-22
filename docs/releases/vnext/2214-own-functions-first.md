@@ -8,5 +8,6 @@
   takes a call such as `{1}.union({2})` from the FHIRPath method, which used to report that the function is not marked
   as fluent, and a fluent function of an included library is now called where a System function of the same name
   used to be found first and reported as not fluent. A function that hides a System function or FHIRPath method of its
-  name is reported with a warning at its first definition.
+  name, by taking a call that the System function or method also takes, is reported with a warning at the first
+  definition that does.
   ([#2214](https://github.com/FirelyTeam/firely-cql-sdk/issues/2214))

@@ -340,8 +340,12 @@ namespace Hl7.Cql.CqlToElm.Test
             Warnings(library).Should().Equal(Warning(name, hidden));
         }
 
-        // A function that is not fluent hides no FHIRPath method, and a name that differs in case hides nothing.
+        // A function that is not fluent hides no FHIRPath method, a name that differs in case hides nothing, and a function
+        // that can take no call the System function or FHIRPath method of its name takes hides neither: Abs takes numbers
+        // and quantities, and the FHIRPath method union takes two operands.
         [TestMethod]
+        [DataRow("define function Abs(x String): x")]
+        [DataRow("define fluent function union(a String): a")]
         [DataRow("define function where(a List<Integer>, b Boolean): a")]
         [DataRow("define function first(L List<Integer>): 42")]
         [DataRow("define fluent function First2(L List<Integer>): 42")]
