@@ -74,6 +74,12 @@ namespace Hl7.Cql.CqlToElm.Test
         // operands in does not take are reported as any call that does not resolve.
         [TestMethod]
         [DataRow("Interval[2, 3] in {1, 2}", "Interval<Integer>, List<Integer>")]
+        // Included in would take a list of intervals or a null as an interval, but neither is one.
+        [DataRow($"{DT1} in day of {{ {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
+        [DataRow($"{DT1} in day of {{ {DT2}, {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
+        [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any")]
+        [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
+        [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
         [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>")]
         public void Other_Operands_In_Does_Not_Take_Are_Reported_Without_A_Suggestion(string expression, string signature) =>
             X(expression, $"Could not resolve call to In({signature}).");
