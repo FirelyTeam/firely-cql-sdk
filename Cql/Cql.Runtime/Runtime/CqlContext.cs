@@ -96,14 +96,23 @@ namespace Hl7.Cql.Runtime
         /// </summary>
         /// <remarks>
         /// <para>By default such a message stops the evaluation, as the CQL specification (§9.B, Message) has
-        /// it: the definition being invoked throws a <see cref="CqlException{TError}"/> of
-        /// <see cref="CqlMessageError"/>. The severity is compared without regard to casing.</para>
+        /// it: a <see cref="CqlException{TError}"/> of <see cref="CqlMessageError"/> is thrown from the
+        /// <c>Message</c> call, through the definition being invoked. The severity is compared without regard to
+        /// casing.</para>
+        /// <para>A list result can be computed while it is enumerated, as the result of a <c>sort</c> is. A
+        /// <c>Message</c> in its sort key is only reached then, so the exception is thrown from the enumeration
+        /// and not from the invocation; read a result to the end inside the same error handling as the
+        /// invocation.</para>
+        /// <para>A definition that was stopped has no cached result. Each further read of it evaluates it again,
+        /// reports the message to the <see cref="MessageReceived"/> listeners again and throws again.</para>
         /// <para>Set this property to <see langword="true"/> for a host that wants the results of an evaluation
         /// together with the errors its logic reported. Nothing is thrown then and definitions still return a
         /// value; the host reads <see cref="HasMessageErrors"/> and <see cref="MessageErrors"/> afterwards and
         /// decides what the results are worth.</para>
-        /// <para>Set it before the evaluation starts. Only a context created by the SDK, such as those of
-        /// <c>FhirCqlContext</c>, can record errors.</para>
+        /// <para>Set it before the evaluation starts, and leave it as it is while the context is in use: results
+        /// that were cached while errors were recorded stay cached. Only a context created by the SDK, such as
+        /// those of <c>FhirCqlContext</c>, can record errors; what an <c>Error</c> message does on a context
+        /// built over another <see cref="ICqlOperators"/> implementation is up to that implementation.</para>
         /// </remarks>
         /// <exception cref="NotSupportedException">The property is set to <see langword="true"/> on a context
         /// built over an <see cref="ICqlOperators"/> implementation that is not the SDK's own.</exception>
@@ -121,8 +130,8 @@ namespace Hl7.Cql.Runtime
         }
 
         /// <summary>
-        /// Whether the evaluation over this context recorded a CQL <c>Message</c> of severity <c>Error</c>. It can
-        /// only be <see langword="true"/> with <see cref="RecordMessageErrors"/> set.
+        /// Whether the evaluation over this context recorded a CQL <c>Message</c> of severity <c>Error</c>.
+        /// Errors are only recorded while <see cref="RecordMessageErrors"/> is set.
         /// </summary>
         /// <remarks>
         /// <para>Read it once the results have been read to the end: a list result can be computed while it is
@@ -137,7 +146,7 @@ namespace Hl7.Cql.Runtime
 
         /// <summary>
         /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context recorded,
-        /// in the order they were reported. Each read takes a snapshot. It is empty unless
+        /// in the order they were reported. Each read takes a snapshot. Errors are only recorded while
         /// <see cref="RecordMessageErrors"/> is set.
         /// </summary>
         /// <remarks>

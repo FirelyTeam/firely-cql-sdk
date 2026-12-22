@@ -68,6 +68,18 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void Error_InASortKey_ByDefault_IsThrownWhenTheResultIsRead()
+        {
+            var (result, _) = Evaluate(
+                "({ 3, 1, 2 }) N sort by Message($this, $this > 2, 'big', 'Error', 'too big')",
+                recordMessageErrors: false);
+
+            var read = () => ((IEnumerable<int?>)result!).ToArray();
+
+            read.Should().ThrowExactly<CqlException<CqlMessageError>>().Which.Error.Code.Should().Be("big");
+        }
+
+        [TestMethod]
         public void Error_IsRecorded_AndSourceIsReturned()
         {
             var (result, context) = Evaluate("Message(3 + 1, true, '400', 'Error', 'This is an error!')");

@@ -117,6 +117,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         [DataRow("ConvertsToQuantity(FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } })")]
         [DataRow("ConvertsToQuantity(FHIR.Observation { value: FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } } }.value)")]
+        [DataRow("ConvertsToString(FHIR.Observation { value: FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } } }.value)")]
+        [DataRow("ConvertsToInteger(FHIR.Observation { value: FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } } }.value)")]
         public void ConvertsTo_does_not_catch_an_Error_message_of_the_model_conversion(string expression)
         {
             var evaluate = () => EvaluateWithFhir(expression);

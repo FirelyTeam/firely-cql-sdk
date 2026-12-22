@@ -41,7 +41,11 @@ public readonly record struct CqlMessageError : ICqlEvaluationError
 
     /// <inheritdoc/>
     public string GetMessage() =>
-        string.IsNullOrEmpty(Code) ? Message ?? string.Empty
-        : string.IsNullOrEmpty(Message) ? Code
-        : $"{Code}: {Message}";
+        (string.IsNullOrEmpty(Code), string.IsNullOrEmpty(Message)) switch
+        {
+            (true, true) => "A CQL Message of severity Error was reported without a code or a message.",
+            (true, false) => Message!,
+            (false, true) => Code!,
+            (false, false) => $"{Code}: {Message}",
+        };
 }

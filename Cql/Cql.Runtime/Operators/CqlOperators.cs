@@ -173,7 +173,9 @@ namespace Hl7.Cql.Operators
         public T Message<T>(T source, string code, string severity, string message)
         {
             var isError = string.Equals(severity, ErrorSeverity, StringComparison.OrdinalIgnoreCase);
-            if (isError && RecordMessageErrors)
+            // Read once, so that an error is either recorded or thrown even when the setting changes meanwhile.
+            var record = isError && RecordMessageErrors;
+            if (record)
                 RecordMessageError(new CqlMessageError(source, code, message));
 
             var handler = MessageReceived;
@@ -183,7 +185,7 @@ namespace Hl7.Cql.Operators
                 handler(this, args);
             }
 
-            if (isError && !RecordMessageErrors)
+            if (isError && !record)
                 throw new CqlMessageError(source, code, message).ToException();
 
             return source;

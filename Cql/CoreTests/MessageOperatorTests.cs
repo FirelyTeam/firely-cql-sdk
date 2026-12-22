@@ -101,6 +101,36 @@ public class MessageOperatorTests
     }
 
     [TestMethod]
+    public void RecordedErrors_StayReadable_AfterRecordingIsSwitchedOff()
+    {
+        var context = Context();
+        context.Operators.Message(1, "first", "Error", "a");
+
+        context.RecordMessageErrors = false;
+
+        Assert.AreEqual("first", context.MessageErrors.Single().Code);
+    }
+
+    [TestMethod]
+    public void StoppedDefinition_IsNotCached_AndIsEvaluatedAgain()
+    {
+        var context = DefaultContext();
+        context.UseNewCache();
+        ICqlContextInternals internals = context;
+        var evaluations = 0;
+        int Guard() => internals.GetOrCompute(42L, c =>
+        {
+            evaluations++;
+            return c.Operators.Message(4, "guard", "Error", "bad data");
+        });
+
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(() => Guard());
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(() => Guard());
+
+        Assert.AreEqual(2, evaluations);
+    }
+
+    [TestMethod]
     public void RecordMessageErrors_CanBeSwitchedOffAgain()
     {
         var context = Context();
@@ -273,7 +303,7 @@ public class MessageOperatorTests
     [DataRow(null, "no code", "no code")]
     [DataRow("400", null, "400")]
     [DataRow("400", "", "400")]
-    [DataRow(null, null, "")]
+    [DataRow(null, null, "A CQL Message of severity Error was reported without a code or a message.")]
     public void GetMessage_LeavesOutAMissingCode(string? code, string? message, string expected)
     {
         var context = Context();
