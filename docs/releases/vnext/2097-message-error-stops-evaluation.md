@@ -11,6 +11,9 @@
     `Observation.value > 3 'mg'`, and every `ConvertsTo…` function over a choice that holds one, including the
     guard `where ConvertsToQuantity(O.value)`. Common helpers that turn a FHIR `Timing` or a string into an
     interval report those values the same way.
+    Two test cases of CMS69 in the CMS 2025 content (dqm-content-qicore-2025) hold a BMI whose system is
+    `https://ucum.org` instead of `http://unitsofmeasure.org`: their `Numerator` and the BMI definitions now
+    fail, while the other populations evaluate as before.
   - An operand of `and`, `or` or `implies` can be evaluated where the other operand already decides the result,
     and an `Error` message in it stops the evaluation as well.
   - A list result that is computed while it is enumerated, as the result of a `sort` is, throws from the
