@@ -291,17 +291,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
-                    {
-                        // An interval on the left, with an interval on the right, is reported with the phrase that
-                        // tests whether it lies within the right one, with the precision written: included in.
-                        var includedIn = rhs.resultTypeSpecifier is IntervalTypeSpecifier
-                            && InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible
-                                ? context.dateTimePrecisionSpecifier() is { } specifier
-                                    ? $"included in {specifier.dateTimePrecision().GetText()} of"
-                                    : "included in"
-                                : null;
-                        expression = UnresolvedMembership(new In(), match, lhs, rhs, includedIn);
-                    }
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs,
+                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier()));
                 }
             }
             else
@@ -319,19 +310,28 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
-        // resolve, which suggests includedIn, if given, instead. An operand left without a type because of its own error
-        // already has that error, so none is added.
+        // resolve, worded by unresolvedError where that gives a message. An operand left without a type because of its
+        // own error already has that error, so none is added.
         private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs,
-            string? includedIn = null)
+            Func<string?>? unresolvedError = null)
         {
             membership.operand = [lhs, rhs];
             if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
                 membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
                     ? ambiguity
-                    : includedIn is not null
-                        ? MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, lhs, rhs)
-                        : MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+                    : unresolvedError?.Invoke() ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
             return membership.WithResultType(SystemTypes.BooleanType);
+        }
+
+        // The error on an interval on the left of in, with an interval on the right: it suggests included in, with the
+        // precision written, which tests whether the left interval lies within the right one. Null for other operands.
+        private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
+        {
+            if (args[1].resultTypeSpecifier is not IntervalTypeSpecifier
+                || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
+                return null;
+            var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
+            return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
         }
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 

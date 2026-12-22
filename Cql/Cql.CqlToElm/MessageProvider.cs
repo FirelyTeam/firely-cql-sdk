@@ -29,11 +29,16 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         private static string TypeName(TypeSpecifier? type) => type?.ToString() ?? "(missing)";
 
+        /// <summary>
+        /// Renders the types of the arguments of a call, as a message writes them between the parentheses of Name(types).
+        /// </summary>
+        private static string ArgumentTypes(Expression[] arguments) => string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
+
         public string AmbiguousType(string name, params string[] modelNames)
             => string.Format(Culture, Messages.AmbiguousTypeName, name, string.Join(", ", modelNames));
 
         public string CallIsAmbiguous(string name, Expression[] arguments, SignatureMatchResult[] others) {
-            var argTypeString = string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
+            var argTypeString = ArgumentTypes(arguments);
             // The call, then one line per overload it is ambiguous with, each written as the call is: Name(types).
             var errorSb = new StringBuilder();
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
@@ -56,7 +61,7 @@ namespace Hl7.Cql.CqlToElm
         public string CouldNotResolveContextName(string contextName, params string[] modelNames) =>
             string.Format(Culture, Messages.CouldNotResolveContextName, contextName, string.Join(", ", modelNames));
         public string CouldNotResolveFunction(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
+            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, ArgumentTypes(arguments));
         public string CouldNotResolveFunction(string functionName, params TypeSpecifier?[] types) =>
             string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", types.Select(TypeName)));
         public string CouldNotResolveInLibrary(string identifier, string library) =>
@@ -74,9 +79,9 @@ namespace Hl7.Cql.CqlToElm
         public string DataTypeNotRetrievable(object type) =>
             string.Format(Culture, Messages.DataTypeNotRetrievable, type);
         public string FluentFunctionCalledWithoutFluentSyntax(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.FluentFunctionCalledWithoutFluentSyntax, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
+            string.Format(Culture, Messages.FluentFunctionCalledWithoutFluentSyntax, functionName, ArgumentTypes(arguments));
         public string FunctionCalledFluentlyIsNotFluent(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
+            string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, ArgumentTypes(arguments));
         public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
             string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
         public string FunctionRedefined(string name) =>

@@ -8,7 +8,6 @@
 
 using System.Collections;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -59,10 +58,6 @@ namespace Hl7.Cql.CqlToElm.Test
             JsonNode.DeepEquals(functionJson, infixJson).Should().BeTrue(
                 $"the function is the infix operator.{Environment.NewLine}function: {functionJson}{Environment.NewLine}infix: {infixJson}");
         }
-
-        // A warning names the operator as the author wrote it, so that name is the one place the two forms may differ.
-        private static JsonNode WithoutOperatorName(JsonNode node) =>
-            JsonNode.Parse(Regex.Replace(node.ToJsonString(), "The operands of \\w+,", "The operands of the operator,"))!;
 
         [TestMethod]
         // Different element types: both operands are cast to a list of the choice, and intersect and except narrow it.
