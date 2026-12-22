@@ -275,7 +275,9 @@ namespace Hl7.Cql.Primitives
         /// </summary>
         /// <remarks>
         /// Years and months are counted on each value's own calendar, as <see cref="WholeCalendarPeriodsBetween(CqlDateTime, string)"/>
-        /// describes. Weeks and finer are elapsed time between the two moments.
+        /// describes. Weeks and finer are elapsed time between the two moments. When the two values span nearly the whole
+        /// range of <see cref="DateTime"/>, so that they cannot both be read with <paramref name="absentOffset"/>, a value
+        /// without an offset is read at UTC.
         /// </remarks>
         internal int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision, TimeSpan absentOffset)
         {

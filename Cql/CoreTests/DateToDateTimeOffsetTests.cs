@@ -23,9 +23,10 @@ namespace CoreTests;
 /// <c>difference</c> follows Appendix H, "Difference Calculations": "When difference is calculated for hours or finer
 /// units, timezone offsets should be normalized prior to truncation [...]. When difference is calculated for days or
 /// coarser units, however, the time components (including timezone offset) should be truncated without normalization".
-/// Normalization applies "if the timezone offsets are not the same". So at hours and finer two values at different
-/// offsets are read at the request's offset, and at days and coarser each value is read on its own calendar, whether or
-/// not it has an offset.
+/// Normalization applies "if the timezone offsets are not the same". So at hours and finer two values at the same offset
+/// are read at that offset and two values at different offsets at the request's offset, and at days and coarser each
+/// value is read on its own calendar, whether or not it has an offset. A value without an offset is at the request's
+/// offset.
 /// </para>
 /// </summary>
 [TestClass]
@@ -164,10 +165,11 @@ public class DateToDateTimeOffsetTests
     }
 
     [TestMethod]
-    public void DifferenceBetween_InHours_CountsHourBoundariesAtTheRequestOffset()
+    public void DifferenceBetween_InHours_CountsHourBoundariesAtAHalfHourOffset()
     {
         // At +05:30 the hour boundaries fall at half past the UTC hour: 10:20 and 10:40 at +05:30 lie within one hour,
-        // although 04:50 and 05:10 UTC straddle a UTC hour.
+        // although 04:50 and 05:10 UTC straddle a UTC hour. DateTime() gives the request's +05:30 to a value with an
+        // hour.
         var operators = OperatorsAt(new DateTimeOffset(2025, 6, 1, 12, 0, 0, new TimeSpan(5, 30, 0)));
         var low = At(new DateTimeOffset(2025, 6, 1, 10, 20, 0, new TimeSpan(5, 30, 0)));
         var high = At(new DateTimeOffset(2025, 6, 1, 10, 40, 0, new TimeSpan(5, 30, 0)));

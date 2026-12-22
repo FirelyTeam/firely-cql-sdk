@@ -12,8 +12,7 @@
       with an offset moves the same way. Years and months do not change.
   - **`difference between` in days, weeks, months and years reads each value on its own calendar**, without
     normalizing offsets (Appendix H, "Difference Calculations"). It used to count at UTC. Results change whenever a
-    value has an offset other than UTC, or one value has an offset and the other none, also when the request is at
-    UTC. With
+    value has an offset other than UTC, also when the request is at UTC. With
     a request at +02:00, `difference in days between @2025-06-01T23:30+02:00 and @2025-06-02T00:30+02:00` is 1 (it
     was 0), and `difference in days between ToDateTime(@2025-06-01) and @2025-06-01T23:00-05:00` is 0 (it was 1).
   - **`difference between` in hours, minutes, seconds and milliseconds reads two values at the same offset at that
