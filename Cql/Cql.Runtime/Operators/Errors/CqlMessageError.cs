@@ -16,11 +16,10 @@ namespace Hl7.Cql.Operators.Errors;
 /// </summary>
 /// <remarks>
 /// Per the CQL specification (§9.B, Message), a message of severity <c>Error</c> "produces a run-time error and
-/// return the message to the calling environment. This is the only severity that stops evaluation." This SDK
-/// returns the message to the calling environment without stopping the evaluation: the error is never thrown, so
-/// no <see cref="CqlException{TError}"/> carries it. It is recorded on the evaluation's
-/// <see cref="Hl7.Cql.Runtime.CqlContext"/>, and the calling environment reads it from
-/// <see cref="Hl7.Cql.Runtime.CqlContext.MessageErrors"/> to decide what to do with the results.
+/// return the message to the calling environment. This is the only severity that stops evaluation." It is thrown
+/// as a <see cref="CqlException{TError}"/> of this type. On a context with
+/// <see cref="Hl7.Cql.Runtime.CqlContext.RecordMessageErrors"/> set it is not thrown: the context records it, and
+/// the calling environment reads it from <see cref="Hl7.Cql.Runtime.CqlContext.MessageErrors"/>.
 /// </remarks>
 public readonly record struct CqlMessageError : ICqlEvaluationError
 {

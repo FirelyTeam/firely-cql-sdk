@@ -17,13 +17,98 @@ namespace CoreTests;
 
 /// <summary>
 /// Tests for the run-time side of the CQL <c>Message</c> operator (spec §9.B, Message): a message of severity
-/// <c>Error</c> is recorded on the context without being thrown, and every message reaches the listeners.
+/// <c>Error</c> is thrown, or recorded on a context that asks for that, and every message reaches the listeners.
 /// </summary>
 [TestClass]
 [TestCategory("UnitTest")]
 public class MessageOperatorTests
 {
-    private static CqlContext Context() => FhirCqlContext.WithDataSource();
+    /// <summary>A context that records <c>Error</c> messages instead of throwing them.</summary>
+    private static CqlContext Context()
+    {
+        var context = FhirCqlContext.WithDataSource();
+        context.RecordMessageErrors = true;
+        return context;
+    }
+
+    /// <summary>A context as the SDK creates it: an <c>Error</c> message stops the evaluation.</summary>
+    private static CqlContext DefaultContext() => FhirCqlContext.WithDataSource();
+
+    [TestMethod]
+    public void NewContext_DoesNotRecordMessageErrors()
+    {
+        Assert.IsFalse(DefaultContext().RecordMessageErrors);
+    }
+
+    [TestMethod]
+    [DataRow("Error")]
+    [DataRow("error")]
+    [DataRow("ERROR")]
+    public void ErrorSeverity_ByDefault_IsThrownAndNotRecorded(string severity)
+    {
+        var context = DefaultContext();
+
+        var exception = Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(4, "400", severity, "This is an error!"));
+
+        Assert.AreEqual(4, exception.Error.Source);
+        Assert.AreEqual("400", exception.Error.Code);
+        Assert.AreEqual("This is an error!", exception.Error.Message);
+        Assert.AreEqual("400: This is an error!", exception.Message);
+        Assert.IsInstanceOfType<ICqlEvaluationError>(((CqlException)exception).Error);
+        Assert.IsFalse(context.HasMessageErrors);
+        Assert.AreEqual(0, context.MessageErrors.Count);
+    }
+
+    [TestMethod]
+    [DataRow("Warning")]
+    [DataRow("Message")]
+    [DataRow("Trace")]
+    [DataRow("information")]
+    [DataRow(" Error")]
+    [DataRow("")]
+    [DataRow(null)]
+    public void OtherSeverity_ByDefault_ReturnsSource(string? severity)
+    {
+        var context = DefaultContext();
+
+        Assert.AreEqual("source", context.Operators.Message("source", "100", severity!, "text"));
+    }
+
+    [TestMethod]
+    public void ErrorSeverity_ByDefault_TellsTheListenersBeforeItIsThrown()
+    {
+        var context = DefaultContext();
+        var received = new List<MessageEventArgs>();
+        context.MessageReceived += (_, e) => received.Add(e);
+
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(4, "400", "Error", "This is an error!"));
+
+        Assert.AreEqual("400", received.Single().Code);
+    }
+
+    [TestMethod]
+    public void ErrorSeverity_ByDefault_IsLoggedBeforeItIsThrown()
+    {
+        var logger = new RecordingLogger();
+        var context = DefaultContext().AddMessageLogging(logger);
+
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(4, "400", "Error", "This is an error!"));
+
+        CollectionAssert.AreEqual(new[] { LogLevel.Error }, logger.Levels);
+    }
+
+    [TestMethod]
+    public void RecordMessageErrors_CanBeSwitchedOffAgain()
+    {
+        var context = Context();
+        context.RecordMessageErrors = false;
+
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(4, "400", "Error", "This is an error!"));
+    }
 
     [TestMethod]
     public void NewContext_HasNoMessageErrors()

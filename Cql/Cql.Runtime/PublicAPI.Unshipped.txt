@@ -8,6 +8,8 @@ Hl7.Cql.Operators.Errors.CqlMessageError.Message.get -> string?
 Hl7.Cql.Operators.Errors.CqlMessageError.Source.get -> object?
 Hl7.Cql.Runtime.CqlContext.ClearMessageErrors() -> void
 Hl7.Cql.Runtime.CqlContext.HasMessageErrors.get -> bool
+Hl7.Cql.Runtime.CqlContext.RecordMessageErrors.get -> bool
+Hl7.Cql.Runtime.CqlContext.RecordMessageErrors.set -> void
 Hl7.Cql.Runtime.CqlContext.MessageErrors.get -> System.Collections.Generic.IReadOnlyCollection<Hl7.Cql.Operators.Errors.CqlMessageError>!
 static Hl7.Cql.Runtime.CqlContext.MaxRecordedMessageErrors.get -> int
 override Hl7.Cql.Operators.Errors.CqlMessageError.GetHashCode() -> int

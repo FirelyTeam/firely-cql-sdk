@@ -7,7 +7,9 @@
  */
 
 using Hl7.Cql.Elm;
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
+using Hl7.Cql.Operators.Errors;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -106,11 +108,22 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("ConvertsToInteger(FHIR.Observation { status: FHIR.ObservationStatus { value: 'final' } }.value)", null)]
         // A model value that has no System value does not convert.
         [DataRow("ConvertsToInteger(FHIR.string { id: 'no-value' })", false)]
-        [DataRow("ConvertsToQuantity(FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } })", false)]
-        [DataRow("ConvertsToQuantity(FHIR.Observation { value: FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } } }.value)", false)]
         [DataRow("ConvertsToString(FHIR.Observation { value: FHIR.string { id: 'no-value' } }.value)", false)]
         public void ConvertsTo_converts_a_model_value_to_its_System_value_first(string expression, bool? expected) =>
             EvaluateWithFhir(expression).Should().Be(expected);
+
+        // FHIRHelpers.ToQuantity reports a quantity outside UCUM with a Message of severity Error, which stops the
+        // evaluation before ConvertsToQuantity sees a value.
+        [TestMethod]
+        [DataRow("ConvertsToQuantity(FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } })")]
+        [DataRow("ConvertsToQuantity(FHIR.Observation { value: FHIR.Quantity { value: FHIR.decimal { value: 5.0 }, system: FHIR.uri { value: 'http://snomed.info/sct' }, code: FHIR.code { value: '258682000' } } }.value)")]
+        public void ConvertsTo_does_not_catch_an_Error_message_of_the_model_conversion(string expression)
+        {
+            var evaluate = () => EvaluateWithFhir(expression);
+
+            evaluate.Should().ThrowExactly<CqlException<CqlMessageError>>()
+                .Which.Error.Code.Should().Be("FHIRHelpers.ToQuantity.InvalidFHIRQuantity");
+        }
 
         [TestMethod]
         [DataRow("FHIR.string { value: '12' }", true)]

@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Operators.Errors;
 
@@ -90,28 +91,54 @@ namespace Hl7.Cql.Runtime
         }
 
         /// <summary>
-        /// Whether the evaluation over this context reported a CQL <c>Message</c> of severity <c>Error</c>.
+        /// Whether a CQL <c>Message</c> of severity <c>Error</c> is recorded on this context instead of stopping
+        /// the evaluation. The default is <see langword="false"/>.
         /// </summary>
         /// <remarks>
-        /// <para>The CQL specification (§9.B, Message) has such a message stop the evaluation. This SDK does not
-        /// interrupt it: no exception is thrown and definitions still return a value. The error is handed to the
-        /// calling environment through this property and <see cref="MessageErrors"/> instead, and the host
-        /// treats the results as failed when this property is <see langword="true"/>.</para>
+        /// <para>By default such a message stops the evaluation, as the CQL specification (§9.B, Message) has
+        /// it: the definition being invoked throws a <see cref="CqlException{TError}"/> of
+        /// <see cref="CqlMessageError"/>. The severity is compared without regard to casing.</para>
+        /// <para>Set this property to <see langword="true"/> for a host that wants the results of an evaluation
+        /// together with the errors its logic reported. Nothing is thrown then and definitions still return a
+        /// value; the host reads <see cref="HasMessageErrors"/> and <see cref="MessageErrors"/> afterwards and
+        /// decides what the results are worth.</para>
+        /// <para>Set it before the evaluation starts. Only a context created by the SDK, such as those of
+        /// <c>FhirCqlContext</c>, can record errors.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The property is set to <see langword="true"/> on a context
+        /// built over an <see cref="ICqlOperators"/> implementation that is not the SDK's own.</exception>
+        public bool RecordMessageErrors
+        {
+            get => Operators is CqlOperators { RecordMessageErrors: true };
+            set
+            {
+                if (Operators is CqlOperators operators)
+                    operators.RecordMessageErrors = value;
+                else if (value)
+                    throw new NotSupportedException(
+                        "Message errors can only be recorded on a context whose operators are the SDK's own.");
+            }
+        }
+
+        /// <summary>
+        /// Whether the evaluation over this context recorded a CQL <c>Message</c> of severity <c>Error</c>. It can
+        /// only be <see langword="true"/> with <see cref="RecordMessageErrors"/> set.
+        /// </summary>
+        /// <remarks>
         /// <para>Read it once the results have been read to the end: a list result can be computed while it is
         /// enumerated, as the result of a <c>sort</c> is, and its messages are only reported then.</para>
-        /// <para>The severity is compared without regard to casing. An operand of <c>and</c>, <c>or</c> or
-        /// <c>implies</c> can be evaluated even where the other operand decides the result, and a <c>Message</c>
-        /// in it is then reported; the branches of <c>if</c> and <c>case</c> that are not taken report nothing.</para>
+        /// <para>An operand of <c>and</c>, <c>or</c> or <c>implies</c> can be evaluated even where the other
+        /// operand decides the result, and a <c>Message</c> in it is then reported; the branches of <c>if</c> and
+        /// <c>case</c> that are not taken report nothing.</para>
         /// <para>The errors stay until <see cref="ClearMessageErrors"/> is called. Replacing or disabling the
         /// definition cache does not forget them, so an error that has not been read is never lost.</para>
-        /// <para>Only a context created by the SDK, such as those of <c>FhirCqlContext</c>, records errors. One
-        /// built over another <see cref="ICqlOperators"/> implementation reports none.</para>
         /// </remarks>
         public bool HasMessageErrors => Operators is CqlOperators { HasMessageErrors: true };
 
         /// <summary>
-        /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context reported,
-        /// in the order they were reported. Each read takes a snapshot.
+        /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context recorded,
+        /// in the order they were reported. Each read takes a snapshot. It is empty unless
+        /// <see cref="RecordMessageErrors"/> is set.
         /// </summary>
         /// <remarks>
         /// <para>The number of entries says little about the number of failures. A <c>Message</c> inside a query

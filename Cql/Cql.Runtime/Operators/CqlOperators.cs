@@ -11,6 +11,7 @@ using Fhir.Metrics;
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
@@ -135,6 +136,12 @@ namespace Hl7.Cql.Operators
         private MessageErrorStore? _messageErrors;
 
         /// <summary>
+        /// Whether a <c>Message</c> of severity <c>Error</c> is recorded in <see cref="MessageErrors"/> instead of
+        /// being thrown.
+        /// </summary>
+        internal bool RecordMessageErrors { get; set; }
+
+        /// <summary>
         /// Whether a <c>Message</c> of severity <c>Error</c> was reported through these operators.
         /// </summary>
         internal bool HasMessageErrors => Volatile.Read(ref _messageErrors) is { Errors.IsEmpty: false };
@@ -156,13 +163,17 @@ namespace Hl7.Cql.Operators
         /// <see cref="MessageReceived"/> and returns <paramref name="source"/>.
         /// </summary>
         /// <remarks>
-        /// A message whose severity is <c>Error</c>, in any casing, is also recorded in <see cref="MessageErrors"/>.
-        /// It is not thrown, so the evaluation runs on; the calling environment reads the recorded errors once the
-        /// evaluation returns.
+        /// A message whose severity is <c>Error</c>, in any casing, stops the evaluation (spec §9.B, Message): once
+        /// the listeners have been told, it is thrown as a <see cref="CqlException{TError}"/> of
+        /// <see cref="CqlMessageError"/>. With <see cref="RecordMessageErrors"/> set it is recorded in
+        /// <see cref="MessageErrors"/> instead, and the evaluation runs on.
         /// </remarks>
+        /// <exception cref="CqlException{TError}">The severity is <c>Error</c> and
+        /// <see cref="RecordMessageErrors"/> is not set.</exception>
         public T Message<T>(T source, string code, string severity, string message)
         {
-            if (string.Equals(severity, ErrorSeverity, StringComparison.OrdinalIgnoreCase))
+            var isError = string.Equals(severity, ErrorSeverity, StringComparison.OrdinalIgnoreCase);
+            if (isError && RecordMessageErrors)
                 RecordMessageError(new CqlMessageError(source, code, message));
 
             var handler = MessageReceived;
@@ -171,6 +182,10 @@ namespace Hl7.Cql.Operators
                 var args = new MessageEventArgs(source, code, message, severity);
                 handler(this, args);
             }
+
+            if (isError && !RecordMessageErrors)
+                throw new CqlMessageError(source, code, message).ToException();
+
             return source;
         }
 

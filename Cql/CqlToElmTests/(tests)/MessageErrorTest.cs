@@ -6,18 +6,26 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
+using Hl7.Cql.Operators.Errors;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
-    /// The CQL <c>Message</c> operator with severity <c>Error</c>, from CQL text to the evaluated result: the error
-    /// is recorded on the context and the source is returned (spec §9.B, Message).
+    /// The CQL <c>Message</c> operator with severity <c>Error</c>, from CQL text to the evaluated result (spec §9.B,
+    /// Message): the error stops the evaluation, or is recorded on a context that asks for that.
     /// </summary>
     [TestClass]
     public class MessageErrorTest : Base
     {
-        private static (object? Result, Hl7.Cql.Runtime.CqlContext Context) Evaluate(string expression)
+        /// <summary>Evaluates over a context that records <c>Error</c> messages instead of throwing them.</summary>
+        private static (object? Result, Hl7.Cql.Runtime.CqlContext Context) Evaluate(string expression) =>
+            Evaluate(expression, recordMessageErrors: true);
+
+        private static (object? Result, Hl7.Cql.Runtime.CqlContext Context) Evaluate(
+            string expression,
+            bool recordMessageErrors)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library MessageErrorTest version '1.0.0'
@@ -25,8 +33,38 @@ namespace Hl7.Cql.CqlToElm.Test
                 define private Subject: {expression}
                 """);
             var context = FhirCqlContext.ForBundle();
+            context.RecordMessageErrors = recordMessageErrors;
             var result = Run(library.statements![0].expression, CreateTempLibrary(), context);
             return (result, context);
+        }
+
+        [TestMethod]
+        [DataRow("Message(3 + 1, true, '400', 'Error', 'This is an error!')")]
+        [DataRow("Message(3 + 1, true, '400', 'Error', 'This is an error!') + 1")]
+        [DataRow("Message(3 + 1, true, '400', 'error', 'This is an error!')")]
+        [DataRow("if 1 = 1 then Message(8, true, '400', 'Error', 'This is an error!') else 7")]
+        [DataRow("({ 1, 2, 3 }) X return if X > 1 then Message(X, true, '400', 'Error', 'This is an error!') else X")]
+        public void Error_ByDefault_StopsTheEvaluation(string expression)
+        {
+            var exception = Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+                () => Evaluate(expression, recordMessageErrors: false));
+
+            Assert.AreEqual("400", exception.Error.Code);
+            Assert.AreEqual("400: This is an error!", exception.Error.GetMessage());
+            StringAssert.StartsWith(exception.Message, "400: This is an error!");
+            Assert.IsTrue(exception.EvaluationFrames.Count > 0, "the exception names the definition it stopped");
+        }
+
+        [TestMethod]
+        [DataRow("Message(5, false, '400', 'Error', 'not raised')")]
+        [DataRow("Message(1, null as Boolean, '400', 'Error', 'not raised')")]
+        [DataRow("Message(2, true, '200', 'Warning', 'You have been warned!')")]
+        [DataRow("if 1 = 1 then 7 else Message(8, true, '400', 'Error', 'not reached')")]
+        public void NoError_ByDefault_ReturnsAValue(string expression)
+        {
+            var (result, _) = Evaluate(expression, recordMessageErrors: false);
+
+            Assert.IsNotNull(result);
         }
 
         [TestMethod]

@@ -13,11 +13,9 @@ namespace Hl7.Cql.Exceptions;
 /// calling environment during expression evaluation, as opposed to failures inside the SDK.
 /// </summary>
 /// <remarks>
-/// Errors are thrown as a <see cref="CqlException{TError}"/> of their concrete type, so a host recognizes a thrown
+/// Errors are thrown as a <see cref="CqlException{TError}"/> of their concrete type, so a host recognizes any
 /// evaluation error with <c>catch (CqlException e) when (e.Error is ICqlEvaluationError)</c>.
 /// <see cref="CqlException.EvaluationFrames"/> says which definitions were being evaluated when it was thrown.
-/// The error of a CQL <c>Message</c> of severity <c>Error</c> is the one that is not thrown: the evaluation's
-/// context records it, and the host reads it there.
 /// </remarks>
 public interface ICqlEvaluationError : ICqlError
 {
