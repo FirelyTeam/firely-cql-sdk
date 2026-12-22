@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Cql.Firely\Cql.Firely.csproj" />
     <ProjectReference Include="..\Elm\Elm.csproj" />
+    <ProjectReference Include="..\CodeGeneration.NET\CodeGeneration.NET.csproj" />
     <ProjectReference Include="..\Cql.Runtime\Cql.Runtime.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -167,7 +167,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: ({1, 2}) X sort by Bar.Conflict()
             """,
-            "Could not resolve call to operator Conflict with signature ().");
+            "Could not resolve call to Conflict().");
 
         var sortBy = library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Query>().Subject
                             .sort.by.Should().ContainSingle().Which.Should().BeOfType<ByExpression>().Subject;
@@ -267,7 +267,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: 1.Truncate()
             """,
-            "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
+            "Call to Truncate(Integer) uses fluent syntax, but its definition is not marked as fluent.");
 
         library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Truncate>();
     }
@@ -290,7 +290,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: 1.0.Round()
             """,
-            "Function 'Round' is called fluently, but its definition is not marked as fluent.");
+            "Call to Round(Decimal) uses fluent syntax, but its definition is not marked as fluent.");
 
         library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Round>();
     }
@@ -306,7 +306,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: 1.Conflict()
             """,
-            "Could not resolve call to operator Conflict with signature (Integer).");
+            "Could not resolve call to Conflict(Integer).");
 
         CallsConflict(library).libraryName.Should().BeNull();
     }
@@ -321,7 +321,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: Bar.Conflict(1)
             """,
-            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+            "Function Conflict(Integer) is a fluent function and can only be invoked with fluent syntax.");
 
         CallsConflict(library).libraryName.Should().Be("Bar");
     }
@@ -336,7 +336,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: Conflict(1)
             """,
-            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+            "Function Conflict(Integer) is a fluent function and can only be invoked with fluent syntax.");
 
         CallsConflict(library).libraryName.Should().BeNull();
     }
@@ -352,13 +352,13 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: Conflict('a')
             """,
-            "Function Conflict with signature (String) is a fluent function and can only be invoked with fluent syntax.");
+            "Function Conflict(String) is a fluent function and can only be invoked with fluent syntax.");
 
         CallsConflict(library).operand.Should().ContainSingle().Which.Should().BeOfType<Literal>();
     }
 
     [DataTestMethod]
-    [DataRow("Mixed(1)", "Function Mixed with signature (Integer) is a fluent function and can only be invoked with fluent syntax.")]
+    [DataRow("Mixed(1)", "Function Mixed(Integer) is a fluent function and can only be invoked with fluent syntax.")]
     [DataRow("Mixed('a')", null)]
     public void Only_The_Fluent_Overload_Of_A_Function_Requires_Fluent_Syntax(string call, string? expectedError)
     {
@@ -385,13 +385,13 @@ public class FluentFunctionResolutionTest
 
             define fluent function Conflict(x Integer): 'Bar'
             """,
-            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+            "Function Conflict(Integer) is a fluent function and can only be invoked with fluent syntax.");
     }
 
     [DataTestMethod]
-    [DataRow("Conflict('a')", false, "Could not resolve call to operator Conflict with signature (String).")]
-    [DataRow("Conflict('a')", true, "Could not resolve call to operator Conflict with signature (String).")]
-    [DataRow("Bar.Conflict()", false, "Could not resolve call to operator Conflict with signature ().")]
+    [DataRow("Conflict('a')", false, "Could not resolve call to Conflict(String).")]
+    [DataRow("Conflict('a')", true, "Could not resolve call to Conflict(String).")]
+    [DataRow("Bar.Conflict()", false, "Could not resolve call to Conflict().")]
     public void A_Call_To_A_Fluent_Function_Without_An_Applicable_Signature_Is_Only_Reported_As_Unresolved(string call, bool callFirst, string expectedError)
     {
         var definition = "define fluent function Conflict(x Integer): 'local'";
@@ -419,7 +419,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: ({1, 2}) X sort by Conflict(1)
             """,
-            "Function Conflict with signature (Integer) is a fluent function and can only be invoked with fluent syntax.");
+            "Function Conflict(Integer) is a fluent function and can only be invoked with fluent syntax.");
     }
 
     [TestMethod]

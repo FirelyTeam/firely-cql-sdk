@@ -152,7 +152,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var pointInterval = library.statements.Single(s => s.name == "OnOrAfter").expression.Should().BeOfType<SameOrAfter>()
                                        .Which.operand[1].Should().BeOfType<If>().Subject;
             pointInterval.resultTypeSpecifier.ToString().Should().Be("Interval<Decimal>");
-            pointInterval.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<As>().Which.operand.Should().BeOfType<ToDecimal>();
+            pointInterval.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<ToDecimal>();
             pointInterval.then.Should().BeOfType<Null>();
             var interval = pointInterval.@else.Should().BeOfType<Interval>().Subject;
             interval.low.Should().BeOfType<ToDecimal>();
@@ -241,7 +241,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define OnOrAfter: Interval[1, 10] on or after 'a'
                 """,
-                "Could not resolve call to operator SameOrAfter with signature (Interval<Integer>, String)*");
+                "Could not resolve call to SameOrAfter(Interval<Integer>, String)*");
         }
 
         [TestMethod]
@@ -253,7 +253,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define Overlaps: Interval[1, 10] overlaps 5
                 """,
-                "Could not resolve call to operator Overlaps with signature (Interval<Integer>, Integer)*");
+                "Could not resolve call to Overlaps(Interval<Integer>, Integer)*");
         }
     }
 }

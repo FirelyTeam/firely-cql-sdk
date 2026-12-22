@@ -17,6 +17,8 @@
 		<Product>dotnet tool for packaging CQL artifacts</Product>
 		<Description>.NET tool that packages CQL, ELM and build outputs into a FHIR Library resource.</Description>
 		<Configurations>Debug;Release</Configurations>
+		<!-- Compiling many libraries allocates heavily on several threads at once, which server GC handles far better than workstation GC. -->
+		<ServerGarbageCollection>true</ServerGarbageCollection>
 	</PropertyGroup>
 
 	<!-- ignore sdk warnings -->

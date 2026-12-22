@@ -43,6 +43,7 @@ Read this before searching. Build `Cql-Sdk.slnf`; SDK and test projects target `
 ## Working style
 
 - When asked for ideas, suggestions, or "what's the best way to..." — discuss 2-3 options with trade-offs and wait for the user to pick one before implementing. Don't jump straight to code for exploratory questions.
+- When you name a pull request or an issue in a message to the user, or in a document outside GitHub, write it as a Markdown link with the full URL, such as `[#2177](https://github.com/FirelyTeam/firely-cql-sdk/pull/2177)`, every time it is named, in tables and lists as well. Never write a bare `#2177` there. Inside GitHub text (issue bodies, comments, PR descriptions) a bare `#2177` is fine, because GitHub links it.
 - When running PowerShell via a terminal tool, always use non-interactive mode (`-NonInteractive`) — interactive PowerShell/`dotnet repl` sessions will hang waiting for input. Don't open an interactive shell unless explicitly asked.
 - Prefer the GitHub CLI (`gh`) over raw HTTP/browser steps for issue/PR lookup and edits. If it's missing, install and authenticate it first.
 - Tick off acceptance-criteria checkboxes in a PR's linked issue (and the PR body) automatically, whenever their truth may have changed: after pushing work, after a follow-up commit that addresses review comments, and when reviewing a PR — including someone else's. Do it before reporting the review or the task done — see the `sync-acceptance-criteria` skill.

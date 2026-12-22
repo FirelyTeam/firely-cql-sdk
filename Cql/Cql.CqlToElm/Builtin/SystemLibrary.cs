@@ -225,7 +225,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef HighBoundary = binary<HighBoundary>(T, IntegerType, T).For(T, DecimalType, DateType, DateTimeType, TimeType);
         public static SystemFunction<Implies> Implies = binary<Implies>(BooleanType, BooleanType, BooleanType);
         public static OverloadedFunctionDef In = binaryWithPrecision<In>(T, T.ToIntervalType(), BooleanType).For(T, OrderedTypes.ToArray())
-            .Combine(binary<In>(T.ToIntervalType(), T.ToIntervalType(), BooleanType).For(T, IntervalPointTypes.ToArray()))
             .Combine(binary<In>(T, T.ToListType(), BooleanType));
         public static OverloadedFunctionDef IncludedIn = OverloadedFunctionDef.Create(binary<IncludedIn>(T.ToListType(), T.ToListType(), BooleanType), binaryWithPrecision<IncludedIn>(T.ToIntervalType(), T.ToIntervalType(), BooleanType));
         public static OverloadedFunctionDef Includes = OverloadedFunctionDef.Create(
@@ -427,7 +426,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// Invokes a ConvertsTo* operator. An argument of a model type is converted to the System value its model
         /// converts it to implicitly before the operator tests it, because the operator recognizes System values
         /// only and nothing converts an argument that matches <c>Any</c> as it is. A model value that has no System
-        /// value does not convert, so the result for it is false, and null only for a null argument.
+        /// value does not convert, so the result for it is false, and null only for a null argument. A model
+        /// conversion that reports a value with a <c>Message</c> of severity <c>Error</c>, as
+        /// <c>FHIRHelpers.ToQuantity</c> does for a quantity outside UCUM, stops the evaluation before the operator
+        /// tests anything.
         /// </summary>
         public static Expression ConvertsTo(SystemFunction function, InvocationBuilder builder, Expression[] args)
         {

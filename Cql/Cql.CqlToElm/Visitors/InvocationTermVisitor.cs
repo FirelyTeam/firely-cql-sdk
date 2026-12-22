@@ -84,10 +84,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        private Expression accessMember(Expression source, string memberName) =>
-            source is IncludeRef ir
-                ? LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName)
-                : navigateIntoType(source, memberName);
+        // An identifier that did not resolve already has its error, so a member of it, or of one of its members, is not
+        // looked for.
+        private Expression accessMember(Expression source, string memberName) => source switch
+        {
+            IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
+            _ when isMemberOfUnresolved(source) => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
+            _ => navigateIntoType(source, memberName),
+        };
+
+        private static bool isMemberOfUnresolved(Expression source) => source switch
+        {
+            IdentifierRef unresolved => unresolved.HasOwnError(),
+            Property { source: { } inner } property when !property.HasOwnError() => isMemberOfUnresolved(inner),
+            _ => false,
+        };
 
         public override Expression VisitInstanceSelector([NotNull] cqlParser.InstanceSelectorContext context)
         {
@@ -490,7 +501,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     var thisRef = @this!.ToRef(null);
                     var propertyExpression = navigateIntoType(thisRef, identifier);
-                    var hasErrors = propertyExpression.GetErrors()?.Length > 0;
+                    var hasErrors = propertyExpression.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error);
                     // in a query context, when a property doesn't exist on $this, a could not resolve
                     // error is issued instead of a "member not found" error. A property that exists, but
                     // whose type cannot be resolved, keeps its own error.
@@ -567,7 +578,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // functions of that name is reported as a call of any other name is.
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
                     && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are
                 // none or several.
@@ -586,7 +597,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // the call resolves to it or is ambiguous.
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2
                     && !resolvesToLibraryFunction(symbolDef, paramList))
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
             }
             else if (libraryName is not null)
             {
@@ -594,15 +605,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 {
                     if (usingSymbol is ReferencedLibrary refLib)
                     {
-                        if (!refLib.Symbols.TryResolveFunction(funcName, out symbolDef))
-                            return unresolved();
+                        // Only the library named is searched, as the spec says: a System operator is not called
+                        // through it, even when the library defines no function of the name.
+                        if (!refLib.TryResolveOwnFunction(funcName, out symbolDef))
+                            return unresolved(libraryName);
                     }
                     else
                         return unresolved();
                 }
             }
             return invoke(symbolDef, libraryName, paramList, fluent);
-            FunctionRef unresolved() => new FunctionRef { name = funcName, operand = paramList }
+            // An unresolved call names the library only when it was searched: an include of this library.
+            FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
@@ -628,14 +642,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return expression.WithLocator(locator);
                 }
                 else
-                    return new FunctionRef()
+                {
+                    // The arguments stay in the tree, so their own errors are reported too.
+                    var functionRef = new FunctionRef()
                     {
                         name = function.Name,
                         libraryName = libraryName,
+                        operand = arguments,
                     }
                     .WithResultType(SystemTypes.AnyType)
-                    .WithLocator(locator)
-                    .AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    .WithLocator(locator);
+                    // A wrong number of arguments is a mistake of its own, which the untyped argument does not explain.
+                    if (!arguments.Any(IsUntypedWithError)
+                        || !function.Functions.Any(overload => InvocationBuilder.MatchSignature(overload, arguments)
+                                                                   is { HasTooFewArguments: false, HasTooManyArguments: false }))
+                        functionRef.AddError(result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
+                    return functionRef;
+                }
             }
 
             // The error, if any, of a call that resolved to a function. A private function can only be called from the
@@ -649,7 +672,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return MessagingProvider.IdentifierIsPrivate(function.Name,
                         LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(libraryName, out var name) ? name! : libraryName);
                 if (fluent && !definedFluent)
-                    return $"Function '{function.Name}' is called fluently, but its definition is not marked as fluent.";
+                    return MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments);
                 if (!fluent && definedFluent)
                     return MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(function.Name, arguments);
                 return null;

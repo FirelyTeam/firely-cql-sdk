@@ -357,11 +357,48 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             public void VisitDefinitions(cqlParser.DefinitionContext[] context)
             {
+                var definitions = new List<IDefinitionElement>();
                 foreach (var definitionContext in context)
                 {
                     var definition = Visit(definitionContext);
                     add(definition);
+                    definitions.Add(definition);
                 }
+
+                // A terminology definition may name one declared after it, so its references are resolved once all
+                // definitions are in scope.
+                foreach (var definition in definitions)
+                {
+                    switch (definition)
+                    {
+                        case ValueSetDef valueSet:
+                            foreach (var codeSystem in valueSet.codeSystem ?? [])
+                                rejectUnresolved<CodeSystemDef>(codeSystem, codeSystem.libraryName, codeSystem.name);
+                            break;
+                        case CodeDef { codeSystem: { } codeSystem }:
+                            rejectUnresolved<CodeSystemDef>(codeSystem, codeSystem.libraryName, codeSystem.name);
+                            break;
+                        case ConceptDef concept:
+                            foreach (var code in concept.code ?? [])
+                                rejectUnresolved<CodeDef>(code, code.libraryName, code.name);
+                            break;
+                    }
+                }
+            }
+
+            // A reference to a code system or code that names no definition of that kind is an error. An include that
+            // could not be resolved has its own error, so a reference into it gets none.
+            private void rejectUnresolved<TDefinition>(Element reference, string? libraryName, string name) where TDefinition : IDefinitionElement
+            {
+                var scope = LibraryBuilder.CurrentScope;
+                if (scope.TryResolveSymbol(libraryName, name, out var definition) && definition is TDefinition)
+                    return;
+                if (libraryName is null)
+                    reference.AddError(MessagingProvider.CouldNotResolveInCurrent(name));
+                else if (!scope.TryResolveSymbol(libraryName, out var library) || library is not ReferencedLibrary referencedLibrary)
+                    reference.AddError(MessagingProvider.CouldNotResolveInLibrary(name, libraryName));
+                else if (!referencedLibrary.HasOwnError())
+                    reference.AddError(MessagingProvider.CouldNotResolveInLibrary(name, referencedLibrary.path));
             }
 
             // statement : expressionDefinition   | contextDefinition | functionDefinition ;

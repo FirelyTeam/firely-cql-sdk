@@ -231,7 +231,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 literal.valueType = SystemTypes.LongType.name;
                 // No execution environment can hold a Long outside the range of a long, so this is an error whatever
                 // ValidateLiterals says.
-                literal.AddError($"Unparseable long literal {valueText}.", ErrorType.syntax);
+                literal.AddError($"Unparseable long literal '{valueText}'.");
             }
             return literal
                 .WithLocator(context.Locator());
@@ -280,7 +280,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             else
                 // A number that does not fit its type cannot be held by any execution environment, so this is an error
                 // whatever ValidateLiterals says. The literal is left without a type.
-                return literal.AddError($"Unparseable numeric literal '{value}'.", ErrorType.syntax);
+                return literal.AddError($"Unparseable numeric literal '{value}'.");
             literal.valueType = typeSpecifier.name;
             return literal
                 .WithResultType(typeSpecifier);
@@ -377,19 +377,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitPolarityExpressionTerm([Antlr4.Runtime.Misc.NotNull] cqlParser.PolarityExpressionTermContext context)
         {
             var text = context.GetText();
-            if (text == "-2147483648")
-                return ElmFactory.Literal(-2147483648)
-                                 .WithLocator(context.Locator());
-            else if (text == "-9223372036854775808L"
-                     || (text == "-9223372036854775808" && !(CqlToElmOptions.LongsRequireSuffix ?? true)))
-                return ElmFactory.Literal(-9223372036854775808L)
-                                 .WithLocator(context.Locator());
+            var sign = context.GetChild(0).GetText();
+            if (sign == "-" && NegatedMinimum(context.expressionTerm()) is { } minimum)
+                return minimum.WithLocator(context.Locator());
             else if (text == "-99999999999999999999.99999999")
                 return ElmFactory.Literal(-99999999999999999999.99999999m)
                                  .WithLocator(context.Locator());
             else
             {
-                var sign = context.GetChild(0).GetText();
                 var expression = Visit(context.expressionTerm());
 
                 if (expression is Literal literal)
@@ -406,14 +401,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         .WithLocator(context.Locator())
                         .WithResultType(literal.resultTypeSpecifier);
                     literal.value = signed;
-                    return literal;
+                    return locateErrorsAtSign(literal);
                 }
                 else if (sign == "-")
                 {
                     if (expression is Quantity quantity)
                     {
                         quantity.value *= -1;
-                        return quantity;
+                        return locateErrorsAtSign(quantity);
                     }
                     else
                     {
@@ -426,6 +421,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }
                 }
                 else return expression;
+
+                // An error of a literal, such as a number out of range, is about the signed number, so it is located
+                // at the sign as well.
+                T locateErrorsAtSign<T>(T signed) where T : Element
+                {
+                    foreach (var error in signed.annotation?.OfType<CqlToElmError>() ?? [])
+                        error.TrySetPosition(context.Locator());
+                    return signed;
+                }
 
                 string apply(string polarity, string number)
                 {
@@ -452,6 +456,47 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         : literal.valueType != SystemTypes.LongType.name
                           || long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
             }
+        }
+
+        /// <summary>
+        /// The minimum Integer or Long when <paramref name="operand"/> of a <c>-</c> is the number that, negated, gives
+        /// it: a number literal, possibly in parentheses, whose value is one more than the maximum of its type.
+        /// Negating it would go out of range, so the signed number is the literal. The value decides, not how it is
+        /// written, so leading zeros and parentheses are allowed. An unsuffixed number is a Long only when
+        /// <see cref="CqlToElmOptions.LongsRequireSuffix"/> is off.
+        /// </summary>
+        private Literal? NegatedMinimum(cqlParser.ExpressionTermContext operand)
+        {
+            while (operand is cqlParser.TermExpressionTermContext termContext)
+            {
+                switch (termContext.term())
+                {
+                    case cqlParser.ParenthesizedTermContext { } parenthesized
+                        when parenthesized.expression() is cqlParser.TermExpressionContext inner:
+                        operand = inner.expressionTerm();
+                        continue;
+                    case cqlParser.LiteralTermContext { } literalTerm:
+                        return literalTerm.literal() switch
+                        {
+                            cqlParser.LongNumberLiteralContext longNumber
+                                when long.TryParse("-" + longNumber.GetText()[..^1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+                                     && value == long.MinValue
+                                => ElmFactory.Literal(long.MinValue),
+                            cqlParser.NumberLiteralContext number
+                                when long.TryParse("-" + number.GetText(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+                                => value switch
+                                {
+                                    int.MinValue => ElmFactory.Literal(int.MinValue),
+                                    long.MinValue when !(CqlToElmOptions.LongsRequireSuffix ?? true) => ElmFactory.Literal(long.MinValue),
+                                    _ => null,
+                                },
+                            _ => null,
+                        };
+                    default:
+                        return null;
+                }
+            }
+            return null;
         }
 
         public override Expression VisitQuantityLiteral([Antlr4.Runtime.Misc.NotNull] cqlParser.QuantityLiteralContext context) =>

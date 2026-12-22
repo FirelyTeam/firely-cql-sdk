@@ -486,6 +486,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #region ValueSet
 
+        // These libraries declare and include none of the terminology they name: the references keep their shape, and
+        // each is an error.
+        private const string CouldNotResolveCs1 = "Could not resolve identifier cs1 in library lib.";
+        private const string CouldNotResolveCs2 = "Could not resolve identifier cs2 in the current library.";
+        private const string CouldNotResolveCs3 = "Could not resolve identifier cs3 in library lib2.";
+
         [TestMethod]
         public void ValueSet_AllTerms_OneCodeSystems()
         {
@@ -493,7 +499,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 private valueset Name: 'id' version 'version string' codesystems { lib.cs1 }
-                """);
+                """, CouldNotResolveCs1);
             Assert.IsNotNull(library.valueSets);
             Assert.AreEqual(1, library.valueSets.Length);
             Assert.AreEqual(AccessModifier.Private, library.valueSets[0].accessLevel);
@@ -513,7 +519,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 private valueset Name: 'id' version 'version string' codesystems { lib.cs1, cs2 }
-                """);
+                """, CouldNotResolveCs1, CouldNotResolveCs2);
             Assert.IsNotNull(library.valueSets);
             Assert.AreEqual(1, library.valueSets.Length);
             Assert.AreEqual(AccessModifier.Private, library.valueSets[0].accessLevel);
@@ -536,7 +542,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 private valueset Name: 'id' version 'version string' codesystems { lib.cs1, cs2, lib2.cs3 }
-                """);
+                """, CouldNotResolveCs1, CouldNotResolveCs2, CouldNotResolveCs3);
             Assert.IsNotNull(library.valueSets);
             Assert.AreEqual(1, library.valueSets.Length);
             Assert.AreEqual(AccessModifier.Private, library.valueSets[0].accessLevel);
@@ -631,7 +637,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 valueset Name: 'id' codesystems { lib.cs1, cs2, lib2.cs3 }
-                """);
+                """, CouldNotResolveCs1, CouldNotResolveCs2, CouldNotResolveCs3);
             Assert.IsNotNull(library.valueSets);
             Assert.AreEqual(1, library.valueSets.Length);
             Assert.AreEqual(AccessModifier.Public, library.valueSets[0].accessLevel);
@@ -660,7 +666,7 @@ namespace Hl7.Cql.CqlToElm.Test
                              library IncludeTest version '1.0.0'
 
                              code Name: 'id' from lib.cs1
-                             """);
+                             """, CouldNotResolveCs1);
             Assert.IsNotNull(library.codes);
             Assert.AreEqual(1, library.codes.Length);
             Assert.AreEqual(AccessModifier.Public, library.codes[0].accessLevel);
@@ -679,7 +685,7 @@ namespace Hl7.Cql.CqlToElm.Test
                              library IncludeTest version '1.0.0'
 
                              private code Name: 'id' from lib.cs1
-                             """);
+                             """, CouldNotResolveCs1);
             Assert.IsNotNull(library.codes);
             Assert.AreEqual(1, library.codes.Length);
             Assert.AreEqual(AccessModifier.Private, library.codes[0].accessLevel);
@@ -698,7 +704,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 code Name: 'id' from lib.cs1 display 'Code display text'
-                """);
+                """, CouldNotResolveCs1);
             Assert.IsNotNull(library.codes);
             Assert.AreEqual(1, library.codes.Length);
             Assert.AreEqual(AccessModifier.Public, library.codes[0].accessLevel);
@@ -717,7 +723,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 private code Name: 'id' from lib.cs1 display 'Code display text'
-                """);
+                """, CouldNotResolveCs1);
             Assert.IsNotNull(library.codes);
             Assert.AreEqual(1, library.codes.Length);
             Assert.AreEqual(AccessModifier.Private, library.codes[0].accessLevel);
@@ -740,7 +746,10 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 private concept Name: { lib.code1, code2, lib2.code3 } display 'My concept'
-                """);
+                """,
+                "Could not resolve identifier code1 in library lib.",
+                "Could not resolve identifier code2 in the current library.",
+                "Could not resolve identifier code3 in library lib2.");
             Assert.IsNotNull(library.concepts);
             Assert.AreEqual(1, library.concepts.Length);
             Assert.AreEqual(AccessModifier.Private, library.concepts[0].accessLevel);
@@ -766,7 +775,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IncludeTest version '1.0.0'
 
                 concept Name: { lib.code1 }
-                """);
+                """, "Could not resolve identifier code1 in library lib.");
             Assert.IsNotNull(library.concepts);
             Assert.AreEqual(1, library.concepts.Length);
             Assert.AreEqual(AccessModifier.Public, library.concepts[0].accessLevel);

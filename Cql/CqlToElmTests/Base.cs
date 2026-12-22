@@ -9,6 +9,7 @@
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
@@ -85,6 +86,23 @@ namespace Hl7.Cql.CqlToElm.Test
             (T?)Run(expression, library, ctx);
 
         /// <summary>
+        /// Evaluates the definition named <paramref name="definition"/> of <paramref name="library"/> through the
+        /// ELM-to-C# backend, together with the rest of the library, such as the functions it calls.
+        /// </summary>
+        protected static T? RunDefinition<T>(Library library, string definition)
+        {
+            T? result = default;
+            CreateElmToolkit()
+                .AddElmLibraries(library)
+                .UseLibrarySetInvoker(librarySetInvoker =>
+                    result = (T?)librarySetInvoker.InvokeLibraryDefinition(
+                        FhirCqlContext.ForBundle(),
+                        library.VersionedLibraryIdentifier!,
+                        definition));
+            return result;
+        }
+
+        /// <summary>
         /// Creates a minimal ELM library to host a single temporary expression when the caller
         /// does not have a real <see cref="Library"/> available (see <see cref="Run(Expression, Library, CqlContext?)"/>).
         /// </summary>
@@ -126,6 +144,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
             }
         }
+
+        /// <summary>
+        /// The ELM JSON with the operator a set operator warning names left out. The warning names the operator as the
+        /// author wrote it, so that name is the one place the infix, method and function forms may differ.
+        /// </summary>
+        protected static JsonNode WithoutOperatorName(JsonNode node) =>
+            JsonNode.Parse(Regex.Replace(node.ToJsonString(), "The operands of \\w+,", "The operands of the operator,"))!;
 
         protected static void AssertResult<T>(Expression be, T expected)
         {

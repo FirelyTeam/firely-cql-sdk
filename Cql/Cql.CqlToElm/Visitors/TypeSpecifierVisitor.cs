@@ -135,19 +135,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         if (GetModelType(usingDef, typeName) is { } modelType)
                             (result, error) = (modelType, null);
                         else
-                            (result, error) = (null, $"There is no type named '{typeName}' in model library {libraryName}.");
+                            (result, error) = (null, noSuchType());
                     }
                     else
                     {
                         (result, error) = (null, $"{libraryName} is not a reference to an model library.");
                     }
                 }
-                else if (TryResolveThroughUsedModel(scope, libraryName, typeName, out result, out warning))
+                else if (TryResolveThroughUsedModel(scope, libraryName, typeName, out result, out warning, out var modelFound))
                     error = null;
+                else if (modelFound)
+                    (result, error) = (null, noSuchType());
                 else
                     (result, error) = (null, MessageProvider.CouldNotResolveModel(libraryName));
 
                 return error is null;
+
+                string noSuchType() => $"There is no type named '{typeName}' in model library {libraryName}.";
             }
 
             var usings = scope.OfType<UsingDefSymbol>();
@@ -162,24 +166,31 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// written with, and the library needs no <c>using</c> of its own for it in the ELM. The specification requires a
         /// <c>using</c> for every model a library names, so this comes with a warning. A model used only by an
         /// included library does not count: models are not included from referenced libraries.
+        /// <c>modelFound</c> says whether a used model maps onto the named model, so that the model is found even
+        /// when it has no type of that name.
         /// </summary>
         private bool TryResolveThroughUsedModel(ISymbolScope scope,
             string modelName,
             string typeName,
             [NotNullWhen(true)] out ModelType? result,
-            out string? warning)
+            out string? warning,
+            out bool modelFound)
         {
+            modelFound = false;
             foreach (var usingDef in scope.OfType<UsingDefSymbol>())
             {
                 if (usingDef.Model.targetUrl is { Length: > 0 } targetUrl
                     && modelProvider.TryGetModelFromUri(targetUrl, out var targetModel,
                         string.IsNullOrEmpty(usingDef.Model.targetVersion) ? null : usingDef.Model.targetVersion)
-                    && targetModel.name == modelName
-                    && targetModel.TryGetTypeInfoFor(typeName, out var typeInfo))
+                    && targetModel.name == modelName)
                 {
-                    result = new ModelType(targetModel, typeInfo!);
-                    warning = MessageProvider.ModelResolvedThroughUsedModel(modelName, typeName, usingDef.localIdentifier, targetUrl);
-                    return true;
+                    modelFound = true;
+                    if (targetModel.TryGetTypeInfoFor(typeName, out var typeInfo))
+                    {
+                        result = new ModelType(targetModel, typeInfo!);
+                        warning = MessageProvider.ModelResolvedThroughUsedModel(modelName, typeName, usingDef.localIdentifier, targetUrl);
+                        return true;
+                    }
                 }
             }
 

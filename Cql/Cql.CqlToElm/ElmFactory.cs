@@ -337,7 +337,12 @@ namespace Hl7.Cql.CqlToElm
             @ref.name = function.Name;
             @ref.operand = arguments;
             @ref.libraryName = library;
-            @ref.signature = arguments.Select(arg => arg.resultTypeSpecifier).ToArray();
+            // An argument to an operand declared Any is passed without a cast to Any, so the signature names the
+            // operand's type rather than the argument's, as it names the overload called.
+            var operandTypes = function.Operands.Select(operand => operand.operandTypeSpecifier).ToArray();
+            @ref.signature = arguments
+                .Select((arg, i) => i < operandTypes.Length && operandTypes[i] == SystemTypes.AnyType ? SystemTypes.AnyType : arg.resultTypeSpecifier)
+                .ToArray();
             return @ref;
         }
 

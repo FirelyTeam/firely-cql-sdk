@@ -81,7 +81,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Over_A_Choice_Of_Intervals_Of_Unrelated_Point_Types_Is_Ambiguous(string op, string name, string alternatives)
         {
             var library = Translate($"define function N(x Choice<{alternatives}>): {op} x",
-                $"Call to operator {name}(Choice<*>) is ambiguous with:*");
+                $"Call to {name}(Choice<*>) is ambiguous with:*");
 
             FunctionBody(library).GetErrors().Should().ContainSingle();
         }
@@ -89,7 +89,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Over_A_Condition_Onset_Is_Ambiguous()
         {
-            var library = Translate("define X: end of First([Condition]).onset", "Call to operator End(Choice<*>) is ambiguous with:*");
+            var library = Translate("define X: end of First([Condition]).onset", "Call to End(Choice<*>) is ambiguous with:*");
 
             library.statements.Single(s => s.name == "X").GetErrors().Should().ContainSingle();
         }
@@ -97,7 +97,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Over_An_Observation_Value_Is_Ambiguous()
         {
-            var library = Translate("define X: start of First([Observation]).value", "Call to operator Start(Choice<*>) is ambiguous with:*");
+            var library = Translate("define X: start of First([Observation]).value", "Call to Start(Choice<*>) is ambiguous with:*");
 
             library.statements.Single(s => s.name == "X").GetErrors().Should().ContainSingle();
         }
@@ -171,7 +171,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Over_A_Choice_Without_An_Interval_Alternative_Still_Fails(string op)
         {
             var library = Translate($"define function N(x Choice<Integer, String>): {op} x",
-                $"Could not resolve call to operator {(op == "start of" ? "Start" : "End")} with signature (Choice<Integer, String>).");
+                $"Could not resolve call to {(op == "start of" ? "Start" : "End")}(Choice<Integer, String>).");
 
             FunctionBody(library).GetErrors().Should().ContainSingle();
         }
