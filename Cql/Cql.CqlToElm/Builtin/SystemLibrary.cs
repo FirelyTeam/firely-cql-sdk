@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2023, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -390,13 +390,13 @@ namespace Hl7.Cql.CqlToElm.Builtin
         // The AgeIn… operators are the CalculateAgeIn… operators on the birth date of the patient, which comes first in args.
         // From Year to Day precision, the birth date is read as the type of the argument when that is a Date or a DateTime.
         public static Expression AgeInYearsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier));
+            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInMonthsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier));
+            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInWeeksAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier));
+            builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInDaysAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier));
+            builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInHoursAt(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInHoursAt, args);
         public static Expression AgeInMinutesAt(InvocationBuilder builder, Expression[] args) =>
@@ -419,31 +419,33 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static Expression AgeInSeconds(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInSeconds, args);
 
+        // The arguments of an AgeIn…At operator with the birth date read as the type of its argument, the second of args.
+        private static Expression[] withBirthDateAsTheArgument(InvocationBuilder builder, Expression[] args) =>
+            withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier);
+
         /// <summary>
         /// The arguments of an <c>AgeIn…</c> operator with the birth date, the first of them, converted to
         /// <paramref name="type"/> when that is a <c>Date</c> or a <c>DateTime</c>, as the reference translator converts
-        /// it: by an implicit conversion, a model's conversion function included, or else by the explicit conversion of a
-        /// <c>String</c> with <c>ToDate</c> or <c>ToDateTime</c>, or of a <c>DateTime</c> to a <c>Date</c> with
-        /// <c>ToDate</c>. A birth date that converts in neither way is left as it is, so that the <c>CalculateAgeIn…</c>
+        /// it: by an implicit conversion, a model's conversion function included, or else by the explicit conversion
+        /// <c>ToDate</c> or <c>ToDateTime</c> takes it with, from a <c>String</c>, or from a <c>DateTime</c> to a
+        /// <c>Date</c>. A birth date that converts in neither way is left as it is, so that the <c>CalculateAgeIn…</c>
         /// operator reports it.
         /// </summary>
         private static Expression[] withBirthDateAs(InvocationBuilder builder, Expression[] args, TypeSpecifier? type)
         {
-            if (args is not [var birthDate, .. var rest] || (type != DateType && type != DateTimeType)
-                || birthDate.resultTypeSpecifier is not { } from || from == type)
+            if (type != DateType && type != DateTimeType)
+                return args;
+            if (args is not [var birthDate, .. var rest] || birthDate.resultTypeSpecifier is not { } from || from == type)
                 return args;
 
-            var coercion = builder.CoercionProvider;
-            Expression? converted = coercion.GetCoercionCost(from, type) is not (CoercionCost.Incompatible or CoercionCost.Cast)
-                ? coercion.Coerce(birthDate, type).Result
-                : (from == StringType || from == DateTimeType) && type == DateType
-                    ? new ToDate { operand = birthDate }
-                    : from == StringType
-                        ? new ToDateTime { operand = birthDate }
-                        : null;
-            return converted is null
-                ? args
-                : [converted.WithLocator(birthDate.locator).WithResultType(type), .. rest];
+            var coercion = builder.CoercionProvider.Coerce(birthDate, type);
+            if (coercion.Cost is not (CoercionCost.Incompatible or CoercionCost.Cast))
+                return [coercion.Result, .. rest];
+
+            var explicitConversion = builder.MatchSignature(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate);
+            if (!explicitConversion.Compatible)
+                return args;
+            return [builder.Invoke(explicitConversion).WithLocator(birthDate.locator), .. rest];
         }
 
         /// <summary>

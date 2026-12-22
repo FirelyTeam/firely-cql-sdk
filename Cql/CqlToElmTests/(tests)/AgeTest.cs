@@ -273,12 +273,8 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         // The birth date converted to a DateTime with the System operator, not with a model conversion.
-        private static Expression ShouldConvertToDateTime(Expression expression)
-        {
-            var toDateTime = expression.Should().BeOfType<ToDateTime>().Subject;
-            toDateTime.resultTypeSpecifier.Should().Be(SystemTypes.DateTimeType);
-            return toDateTime.operand;
-        }
+        private static Expression ShouldConvertToDateTime(Expression expression) =>
+            ShouldConvertWith<ToDateTime>(expression, SystemTypes.DateTimeType);
 
         private static Library AgeLibrary(string usingAndDefinitions, CqlModel[]? models = null) =>
             CreateCqlToolkit(Models: models?.ToImmutableHashSet()).MakeLibrary($"""
