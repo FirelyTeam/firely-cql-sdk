@@ -65,7 +65,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             ShouldBeAt(errors, "Model Unknown*", 3, 1, 3, 29);
             ShouldBeAt(errors, "*NoSuchThing*", 5, 33, 5, 43);
-            ShouldBeAt(errors, "*operator Length*", 7, 31, 7, 42);
+            ShouldBeAt(errors, "*call to Length(*", 7, 31, 7, 42);
             ShouldBeAt(errors, "Expected an expression*", 11, 5, 11, 19);
             ShouldBeAt(errors, "*NoSuchDefine*", 15, 29, 15, 40);
             ShouldBeAt(errors, "*Duplicate*", 19, 1, 19, 21);
@@ -465,8 +465,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Could not resolve call to End(Integer).");
 
             var errors = library.GetErrors();
-            ShouldBeAt(errors, "*operator Start*", 3, 20, 3, 25);
-            ShouldBeAt(errors, "*operator End*", 5, 49, 5, 51);
+            ShouldBeAt(errors, "*call to Start(*", 3, 20, 3, 25);
+            ShouldBeAt(errors, "*call to End(*", 5, 49, 5, 51);
         }
 
         private static void ShouldBeAt(CqlToElmError[] errors, string messagePattern,
