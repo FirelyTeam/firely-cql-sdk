@@ -57,6 +57,19 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, SuggestsIncludedIn("*Period, Interval<DateTime>", includedIn))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
+        // A model value that converts to an interval on the right is an interval too.
+        [TestMethod]
+        [DataRow("in", "included in")]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Fhir_Period_Is_Reported(string phrase, string includedIn) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                define X: {{DT1}} {{phrase}} FHIR.Period { start: FHIR.dateTime { value: @2020-01-01T00:00:00.000Z } }
+                """, SuggestsIncludedIn("Interval<DateTime>, *Period", includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
         // Only an interval on the left of in with an interval on the right is told to write included in; the other
         // operands in does not take are reported as any call that does not resolve.
         [TestMethod]
