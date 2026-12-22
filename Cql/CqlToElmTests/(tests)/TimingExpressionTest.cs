@@ -446,8 +446,8 @@ namespace Hl7.Cql.CqlToElm.Test
         #region Within
 
         [DataTestMethod]
-        [DataRow("@2020-01-01 within 3 days of start @2020-01-01", "Could not resolve call to operator Start with signature (Date)*")]
-        [DataRow("5 within 3 days of end 5", "Could not resolve call to operator End with signature (Integer)*")]
+        [DataRow("@2020-01-01 within 3 days of start @2020-01-01", "Could not resolve call to Start(Date)*")]
+        [DataRow("5 within 3 days of end 5", "Could not resolve call to End(Integer)*")]
         public void Within_Start_Or_End_Of_A_Point_Reports_Start_Or_End(string expression, string error)
         {
             CreateCqlToolkit().MakeLibraryFromExpression(expression, [error]);
@@ -460,7 +460,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             CreateCqlToolkit().MakeLibraryFromExpression(
                 $"5 within 123456789012345678901234567890 days of {keyword} 5",
-                ["Quantity values must be representable exactly: *", $"Could not resolve call to operator {@operator} with signature (Integer)*"]);
+                ["Quantity values must be representable exactly: *", $"Could not resolve call to {@operator}(Integer)*"]);
         }
 
         [DataTestMethod]
@@ -809,7 +809,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             CreateCqlToolkit().MakeLibraryFromExpression(
                 "5 starts during Interval[1, 10]",
-                ["Could not resolve call to operator Start with signature (Integer)*"]);
+                ["Could not resolve call to Start(Integer)*"]);
         }
 
         [DataTestMethod]

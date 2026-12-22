@@ -23,7 +23,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IntervalTest version '1.0.0'
 
                 define private Interval_InvalidType: Interval[{},{}]
-                """, "Could not resolve call to operator Interval*");
+                """, "Could not resolve call to Interval*");
         }
 
         [TestMethod]
@@ -441,7 +441,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IntervalTest version '1.0.0'
 
                 define private Interval_Untyped_Null_Null: Interval[null, null]
-                """, "Could not resolve call to operator Interval*");
+                """, "Could not resolve call to Interval*");
         }
 
     }

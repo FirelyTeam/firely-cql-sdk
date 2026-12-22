@@ -107,7 +107,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function LabResult(observation LaboratoryResultObservation): observation
                 define Wrong: LabResult(First([ObservationClinicalResult]))
                 """,
-                "Could not resolve call to operator LabResult with signature ({http://hl7.org/fhir/us/qicore}ObservationClinicalResult).");
+                "Could not resolve call to LabResult({http://hl7.org/fhir/us/qicore}ObservationClinicalResult).");
         }
 
         [TestMethod]
@@ -136,7 +136,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var libraryB = artifacts[b].ResultElmLibrary!;
             libraryB.GetErrors().Should().ContainSingle()
-                .Which.message.Should().Be("Could not resolve call to operator LabResult with signature ({http://hl7.org/fhir/us/qicore}ObservationClinicalResult).");
+                .Which.message.Should().Be("Could not resolve call to LabResult({http://hl7.org/fhir/us/qicore}ObservationClinicalResult).");
             var right = libraryB.statements.Single(s => s.name == "Right").expression.Should().BeOfType<FunctionRef>().Subject;
             right.signature.Should().Equal(FhirType("Observation"));
             right.resultTypeSpecifier.Should().Be(FhirType("Observation"));

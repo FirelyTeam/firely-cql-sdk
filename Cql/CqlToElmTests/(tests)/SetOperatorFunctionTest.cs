@@ -53,8 +53,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         private static void ShouldBeTheSameElm(Expression function, Expression infix)
         {
-            var functionJson = WithoutIdsAndLocators(function);
-            var infixJson = WithoutIdsAndLocators(infix);
+            var functionJson = WithoutOperatorName(WithoutIdsAndLocators(function));
+            var infixJson = WithoutOperatorName(WithoutIdsAndLocators(infix));
             JsonNode.DeepEquals(functionJson, infixJson).Should().BeTrue(
                 $"the function is the infix operator.{Environment.NewLine}function: {functionJson}{Environment.NewLine}infix: {infixJson}");
         }
@@ -143,8 +143,8 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("Intersect({1, 2}, {'a', 'b'})", "The operands of intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.")]
-        [DataRow("Except({1, 2}, {'a', 'b'})", "The operands of except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.")]
+        [DataRow("Intersect({1, 2}, {'a', 'b'})", "The operands of Intersect, lists of Integer and of String, have no type in common, so the result is always empty, apart from a null element both hold.")]
+        [DataRow("Except({1, 2}, {'a', 'b'})", "The operands of Except, lists of Integer and of String, have no type in common, so nothing but null elements can be removed from the left operand.")]
         public void Function_Over_Lists_Without_Common_Types_Warns_As_The_Infix_Operator(string expression, string message)
         {
             var library = Translate($"define Function: {expression}");
@@ -195,7 +195,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Except", "except")]
         public void Function_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string function, string infix)
         {
-            var error = $"Could not resolve call to operator {function} with signature (List<Integer>, Interval<Integer>).";
+            var error = $"Could not resolve call to {function}(List<Integer>, Interval<Integer>).";
             var library = Translate($$"""
                 define Function: {{function}}({1, 2}, Interval[1, 2])
                 define Infix: {1, 2} {{infix}} Interval[1, 2]
@@ -212,8 +212,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Function: Union(null, null)
                 define Infix: null union null
                 """,
-                "Call to operator Union(*) is ambiguous*",
-                "Call to operator Union(*) is ambiguous*");
+                "Call to Union(*) is ambiguous*",
+                "Call to Union(*) is ambiguous*");
 
             Statement(library, "Function").Should().BeOfType<Union>();
             ShouldBeTheSameElm(Statement(library, "Function"), Statement(library, "Infix"));
@@ -229,13 +229,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function Union(a List<Choice<Integer, Boolean>>, b List<String>): b
                 define Function: Union({1, 2}, {'a'})
                 """,
-                "Call to operator Union(*) is ambiguous*");
+                "Call to Union(*) is ambiguous*");
 
             Statement(library, "Function").Should().BeOfType<FunctionRef>().Which.name.Should().Be("Union");
         }
 
         [TestMethod]
         public void A_Function_Of_Another_Name_Is_Not_A_Set_Operator() =>
-            Translate("define Function: union({1, 2}, {'a'})", "Could not resolve call to operator union*");
+            Translate("define Function: union({1, 2}, {'a'})", "Could not resolve call to union*");
     }
 }

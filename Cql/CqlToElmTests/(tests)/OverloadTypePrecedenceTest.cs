@@ -81,7 +81,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function G(x String): 2
                 define function F(x Choice<Integer, String>): G(x)
                 """,
-                "Call to operator G(Choice<Integer, String>) is ambiguous with:*");
+                "Call to G(Choice<Integer, String>) is ambiguous with:*");
         }
     }
 }

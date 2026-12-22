@@ -29,28 +29,83 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: {expression}
                 """, expectedErrors).ShouldDefine<ExpressionDef>("X").expression;
 
+        // The error suggests included in, with the precision written, which tests whether an interval lies within another.
+        private static string SuggestsIncludedIn(string signature, string includedIn) =>
+            $"Could not resolve call to In({signature}). The left operand of in must be a point; to test whether an interval lies within another, write '{includedIn}'.";
+
         [TestMethod]
-        [DataRow("Interval[2, 3] in Interval[1, 4]", "Interval<Integer>, Interval<Integer>")]
-        [DataRow($"{DT1} in {DT2}", "Interval<DateTime>, Interval<DateTime>")]
-        [DataRow($"{DT1} in day of {DT2}", "Interval<DateTime>, Interval<DateTime>")]
-        [DataRow("Interval[2, 3] in day of Interval[1, 4]", "Interval<Integer>, Interval<Integer>")]
-        [DataRow("(null as Interval<Integer>) in Interval[1, 4]", "Interval<Integer>, Interval<Integer>")]
-        public void An_Interval_In_An_Interval_Is_Reported(string expression, string signature) =>
-            X(expression, $"Could not resolve call to operator In with signature ({signature}).")
+        [DataRow("Interval[2, 3] in Interval[1, 4]", "Interval<Integer>, Interval<Integer>", "included in")]
+        [DataRow($"{DT1} in {DT2}", "Interval<DateTime>, Interval<DateTime>", "included in")]
+        [DataRow($"{DT1} in day of {DT2}", "Interval<DateTime>, Interval<DateTime>", "included in day of")]
+        [DataRow($"{DT1} in month of {DT2}", "Interval<DateTime>, Interval<DateTime>", "included in month of")]
+        [DataRow("Interval[2, 3] in day of Interval[1, 4]", "Interval<Integer>, Interval<Integer>", "included in day of")]
+        [DataRow("(null as Interval<Integer>) in Interval[1, 4]", "Interval<Integer>, Interval<Integer>", "included in")]
+        public void An_Interval_In_An_Interval_Is_Reported(string expression, string signature, string includedIn) =>
+            X(expression, SuggestsIncludedIn(signature, includedIn))
                 .Should().BeOfType<In>();
 
         // A model value that converts to an interval is an interval here too.
         [TestMethod]
-        [DataRow("in")]
-        [DataRow("in day of")]
-        public void A_Fhir_Period_In_An_Interval_Is_Reported(string phrase) =>
+        [DataRow("in", "included in")]
+        [DataRow("in day of", "included in day of")]
+        public void A_Fhir_Period_In_An_Interval_Is_Reported(string phrase, string includedIn) =>
             CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
                 library IntervalInInterval version '1.0.0'
                 using FHIR version '4.0.1'
                 include FHIRHelpers version '4.0.1'
                 define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } {{phrase}} {{DT2}}
-                """, "Could not resolve call to operator In with signature (*Period, Interval<DateTime>).")
+                """, SuggestsIncludedIn("*Period, Interval<DateTime>", includedIn))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // A model value that converts to an interval on the right is an interval too.
+        [TestMethod]
+        [DataRow("in", "included in")]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Fhir_Period_Is_Reported(string phrase, string includedIn) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                define X: {{DT1}} {{phrase}} FHIR.Period { start: FHIR.dateTime { value: @2020-01-01T00:00:00.000Z } }
+                """, SuggestsIncludedIn("Interval<DateTime>, *Period", includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // A choice with an interval alternative on the right is an interval too, as included in takes it.
+        [TestMethod]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Choice_With_An_Interval_Alternative_Is_Reported(string phrase, string includedIn) =>
+            X($"{DT1} {phrase} (if true then @2020-01-01T00:00:00 else {DT2})",
+                SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .Should().BeOfType<In>();
+
+        [TestMethod]
+        [DataRow("in", "included in")]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Fhir_Choice_With_A_Period_Alternative_Is_Reported(string phrase, string includedIn) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                parameter O FHIR.Observation
+                define X: {{DT1}} {{phrase}} O.effective
+                """, SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // Only an interval on the left of in with an interval on the right is told to write included in; the other
+        // operands in does not take are reported as any call that does not resolve.
+        [TestMethod]
+        [DataRow("Interval[2, 3] in {1, 2}", "Interval<Integer>, List<Integer>")]
+        // Included in would take a list of intervals or a null as an interval, but neither is one.
+        [DataRow($"{DT1} in day of {{ {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
+        [DataRow($"{DT1} in day of {{ {DT2}, {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
+        [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any")]
+        [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
+        [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
+        // Included in takes a choice on the left as a point, so it is not told to write included in.
+        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>")]
+        [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>")]
+        public void Other_Operands_In_Does_Not_Take_Are_Reported_Without_A_Suggestion(string expression, string signature) =>
+            X(expression, $"Could not resolve call to In({signature}).");
 
         // A Period in a timing phrase with a quantity offset is not reduced to its start or end, so it reaches in as an
         // interval and is reported. What the phrase should give for a Period is tracked in #2164.
@@ -61,7 +116,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 using FHIR version '4.0.1'
                 include FHIRHelpers version '4.0.1'
                 define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } 3 days or less before @2020-05-02T00:00:00.000Z
-                """, "Could not resolve call to operator In with signature (*Period, Interval<DateTime>).");
+                """, "Could not resolve call to In(*Period, Interval<DateTime>).");
 
         [TestMethod]
         [DataRow("Interval[2, 3] during Interval[1, 4]", true)]
