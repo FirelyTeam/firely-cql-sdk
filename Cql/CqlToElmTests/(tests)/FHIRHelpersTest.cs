@@ -18,7 +18,8 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var cql = File.ReadAllText(Path.Combine("Input", "FHIRHelpers-4.0.1.cql"));
             var lib = CreateCqlToolkit().MakeLibrary(cql);
-            lib.GetErrors().Should().BeEmpty();
+            // FHIRHelpers defines conversions named like the System ones, such as ToString, which are reported as hiding them.
+            lib.GetErrors().Should().OnlyContain(e => e.errorSeverity == ErrorSeverity.warning && e.message.Contains(" hides the System function "));
             using var fs = new FileStream("FHIRHelpers-4.0.1.json", FileMode.Create, FileAccess.Write, FileShare.Read);
             lib.WriteJson(fs, true);
             fs.Close();
@@ -29,7 +30,8 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var cql = File.ReadAllText(Path.Combine("Input", "FHIRHelpers-4.0.1.cql"));
             var lib = CreateCqlToolkit().MakeLibrary(cql);
-            lib.GetErrors().Should().BeEmpty();
+            // FHIRHelpers defines conversions named like the System ones, such as ToString, which are reported as hiding them.
+            lib.GetErrors().Should().OnlyContain(e => e.errorSeverity == ErrorSeverity.warning && e.message.Contains(" hides the System function "));
             using var fs = new FileStream("FHIRHelpers-4.0.1.json", FileMode.Create, FileAccess.Write, FileShare.Read);
             lib.WriteJson(fs);
             fs.Close();

@@ -222,6 +222,15 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Function {0} hides {1} of the same name: a call to {0} goes to this function wherever this function applies, and to {1} only where it does not..
+        /// </summary>
+        internal static string FunctionHidesSystemFunction {
+            get {
+                return ResourceManager.GetString("FunctionHidesSystemFunction", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to A function named {0} with the same type of arguments is already defined in this library..
         /// </summary>
         internal static string FunctionRedefined {

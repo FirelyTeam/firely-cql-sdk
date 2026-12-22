@@ -412,6 +412,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // The functions defined so far, as their names and operand types are written.
                 var writtenSignatures = new HashSet<string>();
 
+                // The names of functions already reported as hiding a System function or FHIRPath method.
+                var hidingNamesReported = new HashSet<string>();
+
                 // Go over the statements in order, since they can be interleaved
                 // with context statements, which become active immediately.
                 foreach (var statementContext in context)
@@ -483,15 +486,37 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
                             }
                         }
-                        else if (overloadWrittenTheSame(dd) is { } elmOperandTypes)
+                        else
                         {
-                            // The ELM writes each type as the type it maps to, so two overloads on different profiles of
-                            // the same base type get the same signature in ELM, and a call to either names both.
-                            var message = MessagingProvider.FunctionDiffersOnlyByProfile(
-                                dd.Name,
-                                signature.Select(op => op.GetTypeSpecifier()),
-                                elmOperandTypes);
-                            LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            if (overloadWrittenTheSame(dd) is { } elmOperandTypes)
+                            {
+                                // The ELM writes each type as the type it maps to, so two overloads on different profiles of
+                                // the same base type get the same signature in ELM, and a call to either names both.
+                                var message = MessagingProvider.FunctionDiffersOnlyByProfile(
+                                    dd.Name,
+                                    signature.Select(op => op.GetTypeSpecifier()),
+                                    elmOperandTypes);
+                                LibraryBuilder.AddError(message, ErrorType.semantic, fdCtx.Locator());
+                            }
+
+                            // A call resolves to the library's own functions before the System ones, so a function named
+                            // like a System function hides it in function syntax wherever the function applies, and a
+                            // fluent one named like a FHIRPath method hides that method in method syntax. Reported once
+                            // per name, at its first definition.
+                            var hidesSystemFunction = table.Parent?.TryResolveFunction(name, out _) == true;
+                            var hidesFhirPathMethod = fluent && SystemLibrary.FhirPathMethodNames.Contains(name);
+                            if ((hidesSystemFunction || hidesFhirPathMethod) && hidingNamesReported.Add(name))
+                            {
+                                var warning = new CqlToElmError
+                                {
+                                    message = MessagingProvider.FunctionHidesSystemFunction(name, hidesSystemFunction, hidesFhirPathMethod),
+                                    errorType = ErrorType.semantic,
+                                    errorSeverity = ErrorSeverity.warning,
+                                    errorSeveritySpecified = true,
+                                };
+                                warning.TrySetPosition(fdCtx.Locator());
+                                LibraryBuilder.AddError(warning);
+                            }
                         }
                     }
                     else if (statementContext.contextDefinition() is { } cdCtx)

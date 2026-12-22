@@ -13,9 +13,10 @@ namespace Hl7.Cql.CqlToElm.Test;
 
 /// <summary>
 /// Which function a fluent call resolves to when the calling library and its includes define fluent functions of the
-/// same name. As the reference translator does: the functions of the calling library are searched first, then the
-/// system operators, then the includes in the order they are declared, and the first with an applicable overload wins,
-/// even when a later one has an overload that matches better.
+/// same name. The functions of the calling library are searched first, then the system operators, then the includes in
+/// the order they are declared, and the first with an applicable overload wins, even when a later one has an overload
+/// that matches better. Only a function defined as fluent applies to a call in method syntax, so a system operator,
+/// which is not, never hides a fluent function of an include.
 /// </summary>
 [TestClass]
 public class FluentFunctionResolutionTest
@@ -252,10 +253,10 @@ public class FluentFunctionResolutionTest
     }
 
     [TestMethod]
-    public void A_System_Operator_Applicable_To_A_Fluent_Call_Wins_Over_An_Included_Fluent_Function()
+    public void A_System_Operator_That_Takes_The_Arguments_Does_Not_Hide_An_Included_Fluent_Function()
     {
-        // The system Truncate(Decimal) applies to an Integer, so it is the candidate found first; it is not fluent,
-        // so the call is an error, as in the reference translator.
+        // The system Truncate(Decimal) takes an Integer, but it is not fluent, so it does not apply to a call in method
+        // syntax, and the included fluent function is called.
         var library = Toolkit("""
             library I version '1.0.0'
 
@@ -266,17 +267,16 @@ public class FluentFunctionResolutionTest
             include I version '1.0.0'
 
             define callsConflict: 1.Truncate()
-            """,
-            "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
+            """);
 
-        library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Truncate>();
+        CallsConflict(library).libraryName.Should().Be("I");
     }
 
     [TestMethod]
-    public void A_System_Operator_Is_Still_Found_When_The_Calling_Library_Overloads_It_With_Another_Signature()
+    public void A_System_Operator_Overloaded_By_The_Calling_Library_Does_Not_Hide_An_Included_Fluent_Function()
     {
-        // The local Round(Decimal, Integer) replaces the system overload of that signature only; the system
-        // Round(Decimal) is still the candidate found before the include, and it is not fluent.
+        // The local Round(Decimal, Integer) does not take the arguments, and the system Round(Decimal) is not fluent,
+        // so the included fluent function is called.
         var library = Toolkit("""
             library R version '1.0.0'
 
@@ -289,10 +289,23 @@ public class FluentFunctionResolutionTest
             define fluent function Round(x Decimal, precision Integer): 'local'
 
             define callsConflict: 1.0.Round()
-            """,
-            "Function 'Round' is called fluently, but its definition is not marked as fluent.");
+            """);
 
-        library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Round>();
+        CallsConflict(library).libraryName.Should().Be("R");
+    }
+
+    [TestMethod]
+    public void A_System_Operator_Called_In_Method_Syntax_Without_A_Fluent_Function_Is_Reported()
+    {
+        // With no fluent function of the name, the call is reported against the System operator, which is not fluent.
+        var library = Toolkit().MakeLibrary("""
+            library Caller version '1.0.0'
+
+            define callsConflict: 1.Truncate()
+            """,
+            "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
+
+        library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Truncate>();
     }
 
     [TestMethod]

@@ -568,16 +568,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             if (fluent)
             {
-                // A fluent call resolves to the first candidate, in search order, with an applicable overload. An
-                // ambiguous match is not applicable: the search goes on to the next candidate.
+                // A fluent call resolves to the first candidate, in search order, with an applicable overload. Only a
+                // function defined as fluent applies to a call in method syntax. An ambiguous match is not applicable:
+                // the search goes on to the next candidate.
                 if (invokeFirstApplicableFluent(paramList) is { } fluentInvocation)
                     return fluentInvocation;
 
                 // Without an applicable function, X.union(Y), X.intersect(Y) and X.exclude(Y) are the FHIRPath methods
                 // the spec defines as X union Y, X intersect Y and X except Y. A call that is ambiguous over the
-                // functions of that name is reported as a call of any other name is.
+                // fluent functions of that name is reported as a call of any other name is.
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
-                    && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
+                    && !candidates().Any(c => fluentOverloads(c.Functions) is { } overloads
+                                              && matchCandidate(overloads, paramList)?.IsAmbiguous == true))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are
@@ -592,11 +594,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (!LibraryBuilder.CurrentScope.TryResolveFunction(funcName, out symbolDef))
                     return unresolved();
 
+                // The library's own functions come first: when one applies to the arguments, or several do and the
+                // call is ambiguous between them, the call is to the library's function, even where a System function
+                // of the same name would need fewer conversions.
+                if (ownOverloads(symbolDef) is { } own && matchCandidate(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
+                    return invoke(own, null, paramList, fluent: false);
+
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
-                // invoked as functions, and translate as those do, unless the library defines a function of that name and
-                // the call resolves to it or is ambiguous.
-                if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2
-                    && !resolvesToLibraryFunction(symbolDef, paramList))
+                // invoked as functions, and translate as those do.
+                if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2)
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
             }
             else if (libraryName is not null)
@@ -678,18 +684,38 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return null;
             }
 
-            // Invokes the first fluent candidate, in search order, that has an overload applicable to the arguments, under
-            // the name of the library that defines it; returns null if no candidate has one.
+            // Invokes the first fluent candidate, in search order, that has a fluent overload applicable to the arguments,
+            // under the name of the library that defines it; returns null if no candidate has one.
             Expression? invokeFirstApplicableFluent(Expression[] arguments)
             {
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    var result = matchCandidate(functions, arguments);
+                    var result = fluentOverloads(functions) is { } overloads ? matchCandidate(overloads, arguments) : null;
                     if (result?.Compatible ?? false)
                         return invoke(result.Function, candidateLibrary, arguments, true);
                 }
                 return null;
             }
+
+            // The overloads of functions that satisfy the predicate, or null if none does.
+            static OverloadedFunctionDef? overloadsWhere(IFunctionElement functions, Func<IHasSignature, bool> predicate)
+            {
+                IHasSignature[] selected = functions switch
+                {
+                    OverloadedFunctionDef overloads => overloads.Functions.Where(predicate).ToArray(),
+                    IHasSignature function when predicate(function) => [function],
+                    _ => [],
+                };
+                return selected.Length > 0 ? OverloadedFunctionDef.Create(selected) : null;
+            }
+
+            // The overloads defined as fluent, the only ones a call in method syntax can invoke.
+            static OverloadedFunctionDef? fluentOverloads(IFunctionElement functions) =>
+                overloadsWhere(functions, function => function.Fluent);
+
+            // The overloads the libraries in scope define themselves, without those of the System library.
+            static OverloadedFunctionDef? ownOverloads(IFunctionElement functions) =>
+                overloadsWhere(functions, function => function is not SystemFunction);
 
             SignatureMatchResult? matchCandidate(IFunctionElement functions, Expression[] arguments) => functions switch
             {
@@ -718,12 +744,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ("exclude", true) or ("Except", false)      => SystemLibrary.Except,
                 _                                           => null
             };
-
-            // Whether a library defines a function of this name, and the call resolves to one that is not a System
-            // operator or is ambiguous.
-            bool resolvesToLibraryFunction(IFunctionElement functions, Expression[] arguments) =>
-                (functions is not OverloadedFunctionDef overloads || overloads.Functions.Any(function => function is not SystemFunction))
-                && matchCandidate(functions, arguments) is { IsAmbiguous: true } or { Compatible: true, Function: not SystemFunction };
         }
 
         // The arguments a function is invoked with: one that reads the birth date of the patient gets it before the
