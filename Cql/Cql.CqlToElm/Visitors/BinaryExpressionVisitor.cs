@@ -327,18 +327,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // precision written, which tests whether the left interval lies within the right one. Null for other operands.
         private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
         {
-            // An operand is an interval when it is one or is a model value, such as a FHIR Period, that converts to
-            // one; a list or a null is not, though included in would demote or cast it.
-            if (!args.Take(2).All(operand => operand.resultTypeSpecifier switch
-                {
-                    IntervalTypeSpecifier => true,
-                    { } type => ConvertsToInterval(type),
-                    null => false,
-                })
+            if (!args.Take(2).All(operand => isInterval(operand.resultTypeSpecifier))
                 || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
                 return null;
             var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
             return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
+
+            // An operand is an interval when it is one, is a model value, such as a FHIR Period, that converts to one,
+            // or is a choice with such an alternative; a list or a null is not, though included in would demote or
+            // cast it.
+            bool isInterval(TypeSpecifier? type) => type switch
+            {
+                IntervalTypeSpecifier => true,
+                ChoiceTypeSpecifier choice => (choice.choice ?? []).Any(isInterval),
+                { } other => ConvertsToInterval(other),
+                null => false,
+            };
         }
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 

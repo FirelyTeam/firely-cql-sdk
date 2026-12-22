@@ -70,6 +70,27 @@ namespace Hl7.Cql.CqlToElm.Test
                 """, SuggestsIncludedIn("Interval<DateTime>, *Period", includedIn))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
+        // A choice with an interval alternative on the right is an interval too, as included in takes it.
+        [TestMethod]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Choice_With_An_Interval_Alternative_Is_Reported(string phrase, string includedIn) =>
+            X($"{DT1} {phrase} (if true then @2020-01-01T00:00:00 else {DT2})",
+                SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .Should().BeOfType<In>();
+
+        [TestMethod]
+        [DataRow("in", "included in")]
+        [DataRow("in day of", "included in day of")]
+        public void An_Interval_In_A_Fhir_Choice_With_A_Period_Alternative_Is_Reported(string phrase, string includedIn) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary($$"""
+                library IntervalInInterval version '1.0.0'
+                using FHIR version '4.0.1'
+                include FHIRHelpers version '4.0.1'
+                parameter O FHIR.Observation
+                define X: {{DT1}} {{phrase}} O.effective
+                """, SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
         // Only an interval on the left of in with an interval on the right is told to write included in; the other
         // operands in does not take are reported as any call that does not resolve.
         [TestMethod]
