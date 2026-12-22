@@ -582,12 +582,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                               && InvocationBuilder.MatchSignature(overloads, paramList).IsAmbiguous))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
-                // None is applicable: report the call against the only candidate, or as unresolved when there are
-                // none or several.
-                if (candidates().Count != 1)
+                // None is applicable: report the call against the first candidate that takes the arguments but is not
+                // fluent, else against the only candidate, or as unresolved when there are none or several.
+                if (candidates().FirstOrDefault(c => matches(c.Functions, paramList) is { Compatible: true }) is { Functions: not null } takesArguments)
+                    (libraryName, symbolDef) = takesArguments;
+                else if (candidates().Count == 1)
+                    (libraryName, symbolDef) = candidates()[0];
+                else
                     return unresolved();
-
-                (libraryName, symbolDef) = candidates()[0];
             }
             else if (libraryName is null)
             {
@@ -596,7 +598,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 // The library's own functions come first: when one applies to the arguments, or several do and the
                 // call is ambiguous between them, the call is to the library's function, even where a System function
-                // of the same name would need fewer conversions.
+                // of the same name would need fewer conversions. A fluent function applies only in method syntax.
                 if (ownOverloads(symbolDef) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
                     return invoke(own, null, paramList, fluent: false);
 
@@ -604,6 +606,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // invoked as functions, and translate as those do.
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2)
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
+
+                // Then the System function, as the System library defines it: an own function with the same operands as
+                // a System overload, which replaces it in the functions in scope, does not hide it where it does not apply.
+                if (LibraryBuilder.SymbolTable.Parent?.TryResolveFunction(funcName, out var system) == true
+                    && matches(system, paramList) is { Compatible: true })
+                    return invoke(system, null, paramList, fluent: false);
             }
             else if (libraryName is not null)
             {
@@ -713,9 +721,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
             static OverloadedFunctionDef? fluentOverloads(IFunctionElement functions) =>
                 overloadsWhere(functions, function => function.Fluent);
 
-            // The overloads the libraries in scope define themselves, without those of the System library.
+            // The overloads the libraries in scope define themselves, without those of the System library, that a call in
+            // function syntax can invoke: those not defined as fluent.
             static OverloadedFunctionDef? ownOverloads(IFunctionElement functions) =>
-                overloadsWhere(functions, function => function is not SystemFunction);
+                overloadsWhere(functions, function => function is not SystemFunction && !function.Fluent);
+
+            // How the arguments match the functions, whether or not those are fluent.
+            SignatureMatchResult? matches(IFunctionElement functions, Expression[] arguments) => functions switch
+            {
+                IHasSignature function => InvocationBuilder.MatchSignature(function, arguments),
+                OverloadedFunctionDef overloads => InvocationBuilder.MatchSignature(overloads, arguments),
+                _ => null,
+            };
 
             Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)
             {

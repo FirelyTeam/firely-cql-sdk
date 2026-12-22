@@ -139,12 +139,12 @@ namespace Hl7.Cql.CqlToElm.Test
         #region Class 2: an own function that is not fluent is not called in method syntax
 
         [TestMethod]
-        [DataRow("define function Union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}")]                 // Q5D12
-        [DataRow("define function Union(a List<Decimal>, b List<Decimal>): a", "{1}.union({2})", "{1} union {2}")]                 // Q5D26
-        [DataRow("define function Except(a List<Integer>, b List<Integer>): a", "{1}.exclude({2})", "{1} except {2}")]             // Q5D30
-        // The same name in the same case, but not fluent.
-        [DataRow("define function union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}")]
-        public void Q5D12_Q5D26_Q5D30_An_Own_Function_That_Is_Not_Fluent_Leaves_The_FHIRPath_Method(string function, string method, string infix)
+        [DataRow("define function Union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}", "Union")]        // Q5D12
+        [DataRow("define function Union(a List<Decimal>, b List<Decimal>): a", "{1}.union({2})", "{1} union {2}", "Union")]        // Q5D26
+        [DataRow("define function Except(a List<Integer>, b List<Integer>): a", "{1}.exclude({2})", "{1} except {2}", "Except")]   // Q5D30
+        // The same name in the same case, but not fluent: it hides neither the FHIRPath method nor a System function.
+        [DataRow("define function union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}", null)]
+        public void Q5D12_Q5D26_Q5D30_An_Own_Function_That_Is_Not_Fluent_Leaves_The_FHIRPath_Method(string function, string method, string infix, string? hides)
         {
             var library = Translate($"""
                 {function}
@@ -154,6 +154,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             var expression = Statement(library);
             expression.GetErrors().Should().BeEmpty();
+            Warnings(library).Should().Equal(hides is null ? [] : [Warning(hides, "the System function")]);
             ShouldBeTheSameElm(expression, Statement(library, "Infix"));
             Evaluate("T", library).Should().BeAssignableTo<IEnumerable>();
         }
@@ -215,7 +216,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #region Class 4: an own function of another case or other operand types
 
-        // A fluent function whose name differs in case does not apply: the FHIRPath method is called.
+        // A fluent function whose name differs in case does not apply: the FHIRPath method is called. Being fluent, it
+        // does not take a call in function syntax either, so it hides nothing.
         [TestMethod]
         [DataRow("define fluent function Union(a List<Integer>, b List<Integer>): a")]   // Q5D10
         [DataRow("define fluent function Union(a List<Decimal>, b List<Decimal>): a")]   // Q5D24
@@ -225,10 +227,12 @@ namespace Hl7.Cql.CqlToElm.Test
                 {function}
                 define T: {"{1}.union({2})"}
                 define Infix: {"{1} union {2}"}
+                define F: Union({"{3}"}, {"{4}"})
                 """);
 
             ShouldBeTheSameElm(Statement(library), Statement(library, "Infix"));
-            Warnings(library).Should().Equal(Warning("Union", "the System function"));
+            Statement(library, "F").Should().BeOfType<Union>();
+            Warnings(library).Should().BeEmpty();
             EvaluateList("T", library).Should().Equal(1, 2);
         }
 
@@ -244,6 +248,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
 
             ShouldCallOwnFunction(Statement(library), name, null, signature);
+            Warnings(library).Should().Equal(Warning(name, "the FHIRPath method"));
             Evaluate("T", library).Should().Be(42);
         }
 
@@ -278,6 +283,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
 
             Statement(library).Should().BeOfType<First>();
+            // First({'a'}) would go to the own function.
+            Warnings(library).Should().Equal(Warning("First", "the System function"));
             Evaluate("T", library).Should().Be(1);
         }
 
@@ -305,8 +312,60 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
 
             ShouldCallOwnFunction(Statement(library), "Overlaps", "Included", "Interval<Integer>", "Interval<Integer>");
-            Warnings(included).Should().Equal(Warning("Overlaps", "the System function"));
+            Warnings(included).Should().BeEmpty();
             Evaluate("T", included, library).Should().Be("own");
+        }
+
+        // A fluent function is called in method syntax only: in function syntax the System function takes the call.
+        [TestMethod]
+        [DataRow("List<Decimal>")]
+        [DataRow("List<Integer>")]
+        public void An_Own_Fluent_Function_Leaves_The_System_Function_In_Function_Syntax(string operand)
+        {
+            var library = Translate($"""
+                define fluent function First(L {operand}): 42
+                define T: First({"{1}"})
+                """);
+
+            Statement(library).Should().BeOfType<First>();
+            library.GetErrors().Should().BeEmpty();
+            Evaluate("T", library).Should().Be(1);
+        }
+
+        // An own function with the operand types of a System overload, which takes optional operands, does not apply to a
+        // call without them: the System function takes that call.
+        [TestMethod]
+        [DataRow("define function Round(x Decimal, p Integer): 42.0", "Round(1.4)", 1.0)]
+        [DataRow("define function Combine(source List<String>, separator String): 'own'", "Combine({'a', 'b'})", "ab")]
+        public void An_Own_Function_That_Does_Not_Apply_Leaves_The_System_Overload_With_Its_Operands(string function, string call, object expected)
+        {
+            var library = Translate($"""
+                {function}
+                define T: {call}
+                """);
+
+            Statement(library).Should().NotBeOfType<FunctionRef>();
+            Evaluate("T", library).Should().Be(expected is double d ? (decimal)d : expected);
+        }
+
+        // In method syntax, a function that takes the arguments but is not fluent is the one the call is reported against.
+        [TestMethod]
+        public void A_Call_In_Method_Syntax_Is_Reported_Against_The_Function_That_Takes_It_But_Is_Not_Fluent() =>
+            Translate("""
+                define function Truncate(x Integer): x
+                define T: 1.Truncate()
+                """,
+                Warning("Truncate", "the System function"),
+                "Function 'Truncate' is called fluently, but its definition is not marked as fluent.");
+
+        // A call without a target in a sort is a call on $this only where a fluent function takes it.
+        [TestMethod]
+        public void A_Call_In_A_Sort_Is_On_This_Only_For_A_Fluent_Function()
+        {
+            var library = Translate("define T: ({1.5, 2.5}) X sort by Round(2)");
+
+            library.GetErrors().Should().BeEmpty();
+            EvaluateList("T", library).Should().Equal(1.5m, 2.5m);
         }
 
         #endregion
@@ -330,8 +389,12 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [TestMethod]
         [DataRow("define fluent function union(a List<Integer>, b List<Integer>): a", "the FHIRPath method")]
-        [DataRow("define fluent function Overlaps(a Interval<Integer>, b Interval<Integer>): true", "the System function")]
         [DataRow("define function Count(L List<Decimal>): 42", "the System function")]
+        // Integer converts to Decimal, so Ln(1) goes to the own function, although Ln(1.0) does not.
+        [DataRow("define function Ln(x Integer): 42.0", "the System function")]
+        [DataRow("define function Ceiling(x Long): 42", "the System function")]
+        // The set operators take any two lists.
+        [DataRow("define function Union(a Any, b Any): a", "the System function")]
         public void A_Function_That_Hides_Is_Reported(string function, string hidden)
         {
             var library = Translate(function);
@@ -340,10 +403,11 @@ namespace Hl7.Cql.CqlToElm.Test
             Warnings(library).Should().Equal(Warning(name, hidden));
         }
 
-        // A function that is not fluent hides no FHIRPath method, a name that differs in case hides nothing, and a function
-        // that can take no call the System function or FHIRPath method of its name takes hides neither: Abs takes numbers
-        // and quantities, and the FHIRPath method union takes two operands.
+        // A function that is not fluent hides no FHIRPath method, a fluent one no System function, a name that differs in
+        // case hides nothing, and a function that shares no call with the System function or FHIRPath method of its name
+        // hides neither: Abs takes numbers and quantities, and the FHIRPath method union takes two operands.
         [TestMethod]
+        [DataRow("define fluent function Overlaps(a Interval<Integer>, b Interval<Integer>): true")]
         [DataRow("define function Abs(x String): x")]
         [DataRow("define fluent function union(a String): a")]
         [DataRow("define function where(a List<Integer>, b Boolean): a")]

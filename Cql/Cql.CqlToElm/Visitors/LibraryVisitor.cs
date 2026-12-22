@@ -528,29 +528,30 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             "Encountered unknown statement type in statement rule.");
                 }
 
-                // A call resolves to the library's own functions before the System ones, so a function that can take a call
-                // a System function of its name takes hides that function in function syntax, and a fluent one that can take
-                // a call the FHIRPath method of its name takes hides that method in method syntax. A FHIRPath method this
-                // translator does not implement yet has no signature to compare, so there the name alone hides it.
-                // Reported once per name, at the first definition that hides.
+                // A call resolves to the library's own functions before the System ones, so a function that is not fluent
+                // and shares a call with a System function of its name hides that function in function syntax, and a
+                // fluent one that shares a call with the FHIRPath method of its name hides that method in method syntax.
+                // A FHIRPath method this translator does not implement yet has no signature to compare, so there the name
+                // alone hides it. Reported once per name, at the first definition that hides.
                 void reportHiding(DeferredFunctionDef function, string locator)
                 {
                     if (hidingNamesReported.Contains(function.Name))
                         return;
-                    var hidesSystemFunction = table.Parent?.TryResolveFunction(function.Name, out var system) == true
-                        && canTakeACallOf(function, system!);
+                    var hidesSystemFunction = !function.Fluent
+                        && table.Parent?.TryResolveFunction(function.Name, out var system) == true
+                        && sharesACallWith(function, system!);
                     var hidesFhirPathMethod = function.Fluent && SystemLibrary.FhirPathMethodNames.Contains(function.Name)
-                        && (SystemLibrary.FhirPathMethod(function.Name) is not { } method || canTakeACallOf(function, method));
+                        && (SystemLibrary.FhirPathMethod(function.Name) is not { } method || sharesACallWith(function, method));
                     if ((hidesSystemFunction || hidesFhirPathMethod) && hidingNamesReported.Add(function.Name))
                         LibraryBuilder.AddError(MessagingProvider.FunctionHidesSystemFunction(function.Name, hidesSystemFunction, hidesFhirPathMethod),
                             ErrorType.semantic, locator, ErrorSeverity.warning);
                 }
 
-                // Whether a function can take a call that an overload of system takes: one with as many arguments as the
-                // function has operands, each of whose operand types fits the function's operand. A generic operand type
-                // is no type a call can have, so a generic overload is matched the other way round, against a call with
-                // the function's operand types.
-                bool canTakeACallOf(IHasSignature function, IFunctionElement system)
+                // Whether a function and an overload of system both take some call, with as many arguments as the function
+                // has operands: a call with the overload's operand types that the function takes, or a call with the
+                // function's operand types that the overload takes. A generic operand type is no type a call can have, so a
+                // generic overload is only matched against a call with the function's operand types.
+                bool sharesACallWith(IHasSignature function, IFunctionElement system)
                 {
                     var functionTypes = function.Operands.Select(operand => operand.GetTypeSpecifier()).ToArray();
                     if (functionTypes.Any(type => type is null))
@@ -559,7 +560,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     // The set operators take any two lists or any two intervals, casting lists of different element types to
                     // a list of their choice, which their signatures do not show.
                     if (system == SystemLibrary.Union || system == SystemLibrary.Intersect || system == SystemLibrary.Except)
-                        return functionTypes is [ListTypeSpecifier, ListTypeSpecifier] or [IntervalTypeSpecifier, IntervalTypeSpecifier];
+                        return functionTypes is [ListTypeSpecifier, ListTypeSpecifier] or [IntervalTypeSpecifier, IntervalTypeSpecifier]
+                            || InvocationBuilder.MatchSignature(function, callWith([SystemTypes.AnyType.ToListType(), SystemTypes.AnyType.ToListType()])).Compatible
+                            || InvocationBuilder.MatchSignature(function, callWith([SystemTypes.AnyType.ToIntervalType(), SystemTypes.AnyType.ToIntervalType()])).Compatible;
 
                     IEnumerable<IHasSignature> overloads = system switch
                     {
@@ -577,9 +580,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         systemTypes = systemTypes[..functionTypes.Length];
                         if (systemTypes.Any(type => type is null))
                             return false;
-                        return systemTypes.Any(isGeneric)
-                            ? InvocationBuilder.MatchSignature(overload, callWith(functionTypes!)).Compatible
-                            : InvocationBuilder.MatchSignature(function, callWith(systemTypes!)).Compatible;
+                        return InvocationBuilder.MatchSignature(overload, callWith(functionTypes!)).Compatible
+                            || (!systemTypes.Any(isGeneric) && InvocationBuilder.MatchSignature(function, callWith(systemTypes!)).Compatible);
                     });
 
                     static bool isGeneric(TypeSpecifier? type) => type switch
