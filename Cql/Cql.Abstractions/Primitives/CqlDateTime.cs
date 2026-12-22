@@ -238,12 +238,12 @@ namespace Hl7.Cql.Primitives
             if (precision is "year" or "month" or "week" or "day")
                 return CqlDateTimeMath.BoundariesBetween(WallClock(Value), WallClock(high.Value), precision);
 
-            // Ticks of the wall clock at the request's offset.
-            return CqlDateTimeMath.InRange(
-                    UtcTicks(Value, requestOffset) + requestOffset.Ticks,
-                    UtcTicks(high.Value, requestOffset) + requestOffset.Ticks) is (var low, var highInRange)
-                ? CqlDateTimeMath.BoundariesBetween(low, highInRange, precision)
+            return CqlDateTimeMath.InRange(AtRequestOffset(Value), AtRequestOffset(high.Value)) is (var low, var highMoment)
+                ? CqlDateTimeMath.BoundariesBetween(low, highMoment, precision)
                 : BoundariesBetween(high, precision);
+
+            // Ticks of the wall clock at the request's offset.
+            long AtRequestOffset(DateTimeIso8601 value) => UtcTicks(value, requestOffset) + requestOffset.Ticks;
         }
 
         /// <summary>
@@ -273,13 +273,17 @@ namespace Hl7.Cql.Primitives
         /// </remarks>
         internal int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision, TimeSpan absentOffset)
         {
-            var timeOfDayPrecision = (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision);
-            if (precision is "year" or "month")
-                return CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision, timeOfDayPrecision);
+            var (low, highMoment) =
+                precision is not ("year" or "month")
+                && CqlDateTimeMath.InRange(UtcTicks(Value, absentOffset), UtcTicks(high.Value, absentOffset)) is { } moments
+                    ? moments
+                    : (Value.DateTimeOffset, high.Value.DateTimeOffset);
 
-            return CqlDateTimeMath.InRange(UtcTicks(Value, absentOffset), UtcTicks(high.Value, absentOffset)) is (var low, var highInRange)
-                ? CqlDateTimeMath.WholeCalendarPeriodsBetween(low, highInRange, precision, timeOfDayPrecision)
-                : CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision, timeOfDayPrecision);
+            return CqlDateTimeMath.WholeCalendarPeriodsBetween(
+                low,
+                highMoment,
+                precision,
+                (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision));
         }
 
         // The moment of the value as ticks of UTC, reading a value without an offset at absentOffset. The result can lie
