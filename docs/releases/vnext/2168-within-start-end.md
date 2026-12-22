@@ -8,5 +8,5 @@
   `MedicationAdministration.effective`, used to be taken as a point with `start` / `end` ignored; its start or end is
   now that of its interval alternative, as `start of` gives it, so a value of another alternative makes the closed
   form false. `start` / `end` applied to a point, as in `X within 3 days of start @2020-01-01`, is now reported
-  (`Could not resolve call to operator Start with signature (Date)`) instead of being silently ignored.
+  (`Could not resolve call to Start(Date)`) instead of being silently ignored.
   ([#1749](https://github.com/FirelyTeam/firely-cql-sdk/issues/1749), [#2168](https://github.com/FirelyTeam/firely-cql-sdk/pull/2168))

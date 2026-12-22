@@ -31,7 +31,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define U: Interval[1, 2] union Interval[@2020-01-01, @2020-01-02]
                 define E: exists U
-                """, "Could not resolve call to operator Union*");
+                """, "Could not resolve call to Union*");
 
             var union = library.statements.Single(s => s.name == "U").expression;
             union.Should().BeOfType<Union>();
@@ -52,7 +52,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function f(x Decimal): x
 
                 define C: f(null)
-                """, "Call to operator f(Any) is ambiguous with*");
+                """, "Call to f(Any) is ambiguous with*");
 
             var call = library.statements.Single(s => s.name == "C").expression;
             call.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
@@ -65,7 +65,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library FailedResolutionTest version '1.0.0'
 
                 define C: difference in weeks between null and null
-                """, "Call to operator DifferenceBetween(Any, Any, String) is ambiguous with*");
+                """, "Call to DifferenceBetween(Any, Any, String) is ambiguous with*");
 
             var call = library.statements.Single(s => s.name == "C").expression;
             call.Should().BeOfType<DifferenceBetween>();
@@ -81,7 +81,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function g(x Integer): x
 
                 define C: g('a')
-                """, "Could not resolve call to operator g with signature (String).");
+                """, "Could not resolve call to g(String).");
 
             var call = library.statements.Single(s => s.name == "C").expression;
             call.Should().BeOfType<FunctionRef>();

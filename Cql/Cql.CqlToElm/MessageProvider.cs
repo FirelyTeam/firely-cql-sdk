@@ -34,7 +34,7 @@ namespace Hl7.Cql.CqlToElm
 
         public string CallIsAmbiguous(string name, Expression[] arguments, SignatureMatchResult[] others) {
             var argTypeString = string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
-            // match cql-to-elm reference implementation (Java) error messages
+            // The call, then one line per overload it is ambiguous with, each written as the call is: Name(types).
             var errorSb = new StringBuilder();
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
             foreach (var match in others)
@@ -65,8 +65,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.CouldNotResolveInCurrent, identifier);
         public string CouldNotResolveModel(string name) =>
              string.Format(Culture, Messages.CouldNotResolveModel, name);
-        public string ExceptRemovesNothing(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
-            string.Format(Culture, Messages.ExceptRemovesNothing, leftElementType, rightElementType);
+        public string ExceptRemovesNothing(string writtenName, TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
+            string.Format(Culture, Messages.ExceptRemovesNothing, writtenName, leftElementType, rightElementType);
         public string ExpressionCannotBeLibraryRef(string library) =>
             string.Format(Culture, Messages.ExpressionCannotBeLibraryRef, library);
         public string FoundMultipleLibraries(string name) =>
@@ -75,6 +75,8 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.DataTypeNotRetrievable, type);
         public string FluentFunctionCalledWithoutFluentSyntax(string functionName, params Expression[] arguments) =>
             string.Format(Culture, Messages.FluentFunctionCalledWithoutFluentSyntax, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
+        public string FunctionCalledFluentlyIsNotFluent(string functionName, params Expression[] arguments) =>
+            string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier))));
         public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
             string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
         public string FunctionRedefined(string name) =>
@@ -85,8 +87,14 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.IdentifierAlreadyInScope, name);
         public string IdentifierIsPrivate(string identifier, string library) =>
             string.Format(Culture, Messages.IdentifierIsPrivate, identifier, library);
-        public string IntersectIsAlwaysEmpty(TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
-            string.Format(Culture, Messages.IntersectIsAlwaysEmpty, leftElementType, rightElementType);
+        public string IntersectIsAlwaysEmpty(string writtenName, TypeSpecifier leftElementType, TypeSpecifier rightElementType) =>
+            string.Format(Culture, Messages.IntersectIsAlwaysEmpty, writtenName, leftElementType, rightElementType);
+        /// <summary>
+        /// The error on an interval on the left of <c>in</c> with an interval on the right: the call does not resolve,
+        /// and <paramref name="includedIn"/>, the <c>included in</c> phrase with the precision written, is suggested.
+        /// </summary>
+        public string IntervalInIntervalSuggestsIncludedIn(string includedIn, params Expression[] arguments) =>
+            string.Format(Culture, Messages.IntervalInIntervalSuggestsIncludedIn, CouldNotResolveFunction("In", arguments), includedIn);
         public string ModelResolvedThroughUsedModel(string modelName, string typeName, string usedModel, string modelUrl) =>
             string.Format(Culture, Messages.ModelResolvedThroughUsedModel, modelName, typeName, usedModel, modelUrl);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;

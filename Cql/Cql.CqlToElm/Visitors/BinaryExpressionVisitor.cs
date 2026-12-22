@@ -291,7 +291,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
-                        expression = UnresolvedMembership(new In(), match, lhs, rhs);
+                    {
+                        // An interval on the left, with an interval on the right, is reported with the phrase that
+                        // tests whether it lies within the right one, with the precision written: included in.
+                        var includedIn = rhs.resultTypeSpecifier is IntervalTypeSpecifier
+                            && InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible
+                                ? context.dateTimePrecisionSpecifier() is { } specifier
+                                    ? $"included in {specifier.dateTimePrecision().GetText()} of"
+                                    : "included in"
+                                : null;
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs, includedIn);
+                    }
                 }
             }
             else
@@ -309,14 +319,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
-        // resolve. An operand left without a type because of its own error already has that error, so none is added.
-        private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs)
+        // resolve, which suggests includedIn, if given, instead. An operand left without a type because of its own error
+        // already has that error, so none is added.
+        private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs,
+            string? includedIn = null)
         {
             membership.operand = [lhs, rhs];
             if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
                 membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
                     ? ambiguity
-                    : MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+                    : includedIn is not null
+                        ? MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, lhs, rhs)
+                        : MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
             return membership.WithResultType(SystemTypes.BooleanType);
         }
 
@@ -326,19 +340,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var expressions = context.expression();
             var left = Visit(expressions[0]);
             var right = Visit(expressions[1]);
-            var function = context.GetChild(1).GetText() switch
+            var writtenName = context.GetChild(1).GetText();
+            var function = writtenName switch
             {
                 "|" or "union" => SystemLibrary.Union,
                 "except" => SystemLibrary.Except,
                 "intersect" => SystemLibrary.Intersect,
-                _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {context.GetChild(1).GetText()}")
+                _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {writtenName}")
             };
-            return setOperation(function, left, right, context.Locator());
+            return setOperation(function, writtenName, left, right, context.Locator());
         }
 
         // The set operator union, intersect or except over two operands, as the infix operators, the FHIRPath methods and
-        // the functions Union, Intersect and Except that stand for them translate it.
-        private Expression setOperation(OverloadedFunctionDef function, Expression left, Expression right, string locator)
+        // the functions Union, Intersect and Except that stand for them translate it. The warnings name the operator as
+        // the author wrote it, writtenName: exclude for the method that stands for except, Intersect for the function.
+        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator)
         {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
@@ -366,8 +382,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // as it is.
                 if (noValuesInCommon)
                     result.AddError(function == SystemLibrary.Intersect
-                            ? MessagingProvider.IntersectIsAlwaysEmpty(leftElementType, rightElementType)
-                            : MessagingProvider.ExceptRemovesNothing(leftElementType, rightElementType),
+                            ? MessagingProvider.IntersectIsAlwaysEmpty(writtenName, leftElementType, rightElementType)
+                            : MessagingProvider.ExceptRemovesNothing(writtenName, leftElementType, rightElementType),
                         ErrorType.semantic, ErrorSeverity.warning);
             }
             return resultElementType is null || resultElementType == choice

@@ -60,7 +60,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function G(x String): x
                 define X: G(3000000000, 1)
                 """,
-                "Could not resolve call to operator G with signature ((missing), Integer).",
+                "Could not resolve call to G((missing), Integer).",
                 "Unparseable numeric literal '3000000000'.");
         }
 
@@ -83,7 +83,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IntervalOfWrongBounds version '1.0.0'
 
                 define X: Interval['a', 5]
-                """, "Could not resolve call to operator Interval with signature (String, Integer).");
+                """, "Could not resolve call to Interval(String, Integer).");
 
             var interval = library.ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Interval>().Subject;
             interval.low.Should().BeOfType<Literal>().Which.value.Should().Be("a");
@@ -231,7 +231,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library AmbiguousMembership version '1.0.0'
 
                 define X: {expression}
-                """, $"Call to operator {call} is ambiguous with*");
+                """, $"Call to {call} is ambiguous with*");
         }
 
         #endregion
@@ -264,7 +264,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library StartsWithin version '1.0.0'
 
                 define X: @2020-01-01 starts within 3 days of @2020-01-02
-                """, "Could not resolve call to operator Start with signature (Date).");
+                """, "Could not resolve call to Start(Date).");
 
             ShouldBeAt(library.GetErrors().Single(), 3, 23, 3, 28);
         }
@@ -281,7 +281,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library BeforeStart version '1.0.0'
 
                 define X: {expression}
-                """, $"Could not resolve call to operator {@operator} with signature (Date).");
+                """, $"Could not resolve call to {@operator}(Date).");
 
             ShouldBeAt(library.GetErrors().Single(), 3, startChar, 3, endChar);
         }
@@ -295,7 +295,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: @2020-01-01 1.00000000000000000000000000001 days before start @2020-01-02
                 """,
                 "Quantity values must be representable exactly*",
-                "Could not resolve call to operator Start with signature (Date).");
+                "Could not resolve call to Start(Date).");
         }
 
         #endregion

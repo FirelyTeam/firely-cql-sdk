@@ -48,7 +48,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Identifier Duplicate is already in use in this library.",
                 "Model Unknown version 1.0.0 is not available.",
                 "Could not resolve identifier NoSuchThing in the current library.",
-                "Could not resolve call to operator Length with signature (Integer, Integer).",
+                "Could not resolve call to Length(Integer, Integer).",
                 // Left loose: this message currently names the expected and found types the wrong way round and ends
                 // in a stray quote; the test is about its position, not its text.
                 "Expected an expression of type *",
@@ -347,7 +347,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define Y: 1 + 'a'
                 """,
-                "Could not resolve call to operator Add with signature (Integer, String).");
+                "Could not resolve call to Add(Integer, String).");
 
             library.identifier.system.Should().NotBeNullOrEmpty();
             library.GetErrors().Should().AllSatisfy(e =>
@@ -461,8 +461,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "Includes End": Interval[1, 10] includes end 5
                 """,
-                "Could not resolve call to operator Start with signature (Integer).",
-                "Could not resolve call to operator End with signature (Integer).");
+                "Could not resolve call to Start(Integer).",
+                "Could not resolve call to End(Integer).");
 
             var errors = library.GetErrors();
             ShouldBeAt(errors, "*operator Start*", 3, 20, 3, 25);

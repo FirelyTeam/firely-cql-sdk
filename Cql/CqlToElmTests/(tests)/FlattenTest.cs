@@ -100,7 +100,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define g:
                   flatten ( null as List<Choice<System.Boolean, List<FHIR.Claim>>>)
-                """, "Could not resolve call to operator Flatten with signature (List<Choice<Boolean, List<{http://hl7.org/fhir}Claim>>>).");
+                """, "Could not resolve call to Flatten(List<Choice<Boolean, List<{http://hl7.org/fhir}Claim>>>).");
 
             // no errors
             cqlToolkit = CreateCqlToolkit(DisableListPromotion:false);

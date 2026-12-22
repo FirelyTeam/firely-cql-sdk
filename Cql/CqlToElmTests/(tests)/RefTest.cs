@@ -252,7 +252,7 @@ namespace Hl7.Cql.CqlToElm.Test
                  parameter x default 'bla'
 
                  define {nameof(InvokeParameter)}: x(4)
-                """, "Could not resolve call to operator x with signature (Integer).");
+                """, "Could not resolve call to x(Integer).");
         }
 
         [TestMethod]
@@ -264,7 +264,7 @@ namespace Hl7.Cql.CqlToElm.Test
                  define pi: 3.14
 
                  define {nameof(InvokeExpression)}: pi()
-                """, "Could not resolve call to operator pi with signature ().");
+                """, "Could not resolve call to pi().");
         }
 
         [TestMethod]
@@ -276,7 +276,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 include Math
 
                 define {nameof(InvokeExpression)}: Math.Floor(4)
-                """, "Unable to resolve library: Math version 'latest'*", "Could not resolve call to operator*");
+                """, "Unable to resolve library: Math version 'latest'*", "Could not resolve call to*");
         }
 
         [TestMethod]
@@ -315,7 +315,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Patient
 
                 define firstName: Patient.name.bad()
-                """, "Could not resolve call to operator*");
+                """, "Could not resolve call to*");
         }
 
         [TestMethod]
@@ -396,7 +396,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define function double(a Integer): a*2
                 define total: 4.double()
-                """, "Function 'double' is called fluently, but its definition is not marked as fluent.");
+                """, "Call to double(Integer) uses fluent syntax, but its definition is not marked as fluent.");
         }
 
         [TestMethod]
