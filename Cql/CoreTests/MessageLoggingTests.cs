@@ -6,8 +6,10 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Logging;
+using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 
 namespace CoreTests;
@@ -24,8 +26,6 @@ public class MessageLoggingTests
     [DataRow("Trace", LogLevel.Trace)]
     [DataRow("Message", LogLevel.Information)]
     [DataRow("Warning", LogLevel.Warning)]
-    [DataRow("Error", LogLevel.Error)]
-    [DataRow("error", LogLevel.Error)]
     [DataRow("WARNING", LogLevel.Warning)]
     public void CqlSeverity_IsWrittenAtItsLevel(string severity, LogLevel expected)
     {
@@ -35,6 +35,21 @@ public class MessageLoggingTests
         context.Operators.Message(1, "code", severity, "text");
 
         CollectionAssert.AreEqual(new[] { (expected, "code") }, logger.Written);
+    }
+
+    /// <summary>An Error message stops the evaluation, and is written before it does.</summary>
+    [TestMethod]
+    [DataRow("Error")]
+    [DataRow("error")]
+    public void ErrorSeverity_IsWrittenAtError_BeforeItStopsTheEvaluation(string severity)
+    {
+        var logger = new CapturingLogger();
+        var context = FhirCqlContext.WithDataSource().AddMessageLogging(logger);
+
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(1, "code", severity, "text"));
+
+        CollectionAssert.AreEqual(new[] { (LogLevel.Error, "code") }, logger.Written);
     }
 
     /// <summary>The SDK reports a quantity it cannot convert with a Warning message and returns null.</summary>
@@ -57,7 +72,8 @@ public class MessageLoggingTests
         using var factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new Provider(logger)));
         var context = FhirCqlContext.WithDataSource().AddMessageLogging(factory.CreateLogger("cql"));
 
-        context.Operators.Message(1, "code", "Error", "text");
+        Assert.ThrowsExactly<CqlException<CqlMessageError>>(
+            () => context.Operators.Message(1, "code", "Error", "text"));
 
         CollectionAssert.AreEqual(new[] { (LogLevel.Error, "code") }, logger.Written);
     }

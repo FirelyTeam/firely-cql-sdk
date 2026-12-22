@@ -216,7 +216,7 @@ namespace Hl7.Cql.Operators
                 return value;
             var v = value.Value;
             return new CqlDateTime(v.Year, v.Month, v.Day, v.Hour, v.Minute, v.Second, v.Millisecond,
-                NowValue.Value.OffsetHour ?? 0, NowValue.Value.OffsetMinute ?? 0);
+                EvaluationRequestOffset.Hours, EvaluationRequestOffset.Minutes);
         }
 
         internal static CqlDateTime? ConvertStringToDateTimeImpl(string? s)
