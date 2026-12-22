@@ -1,0 +1,10 @@
+## Performance
+
+- **CQL to ELM translation** — An interval that is not an interval selector (a function call, a parameter, an
+  expression reference, an `if`, …) and is converted to another point type, for example an `Interval<Integer>`
+  passed where an `Interval<Decimal>` is expected, is now evaluated once. The translator binds it as the single
+  source of a query whose `return` reads its `low`, `high`, `lowClosed` and `highClosed` and yields null for a null
+  interval; before, it repeated the expression for every boundary and for the null check, so it was evaluated up to
+  five times. Results do not change. The ELM departs here from the reference translator, which repeats the expression
+  (and writes no null check). ELM must be regenerated to get the single evaluation.
+  ([#2245](https://github.com/FirelyTeam/firely-cql-sdk/issues/2245))

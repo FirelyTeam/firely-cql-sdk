@@ -253,11 +253,18 @@ namespace Hl7.Cql.CqlToElm
                         locator = selector.locator,
                     }.WithResultType(toInterval);
 
-                // Any other interval is read through its boundary properties, as the reference translator does.
-                var low = new Property { source = expression, path = "low" }.WithResultType(fromInterval.pointType);
-                var lowClosed = new Property { source = expression, path = "lowClosed" }.WithResultType(SystemTypes.BooleanType);
-                var high = new Property { source = expression, path = "high" }.WithResultType(fromInterval.pointType);
-                var highClosed = new Property { source = expression, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
+                // Any other interval is read through its boundary properties, as the reference translator does. It is
+                // bound once, as the single source of a query, so that it is evaluated once however often it is read.
+                var source = new AliasedQuerySource
+                {
+                    alias = "X",
+                    expression = expression,
+                }.WithResultType(fromInterval);
+                var aliasRef = new AliasRef { name = source.alias }.WithResultType(fromInterval);
+                var low = new Property { source = aliasRef, path = "low" }.WithResultType(fromInterval.pointType);
+                var lowClosed = new Property { source = aliasRef, path = "lowClosed" }.WithResultType(SystemTypes.BooleanType);
+                var high = new Property { source = aliasRef, path = "high" }.WithResultType(fromInterval.pointType);
+                var highClosed = new Property { source = aliasRef, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
                 var interval = new Elm.Interval
                 {
                     low = convertBoundary(low),
@@ -267,11 +274,16 @@ namespace Hl7.Cql.CqlToElm
                 }.WithResultType(toInterval);
                 // Such an interval may be null, and the converted interval is then null too, not an interval with null
                 // boundaries.
-                return new If
+                var guarded = new If
                 {
-                    condition = new IsNull { operand = expression }.WithResultType(SystemTypes.BooleanType),
+                    condition = new IsNull { operand = aliasRef }.WithResultType(SystemTypes.BooleanType),
                     then = As(new Null().WithResultType(SystemTypes.AnyType), toInterval),
                     @else = interval,
+                }.WithResultType(toInterval);
+                return new Query
+                {
+                    source = [source],
+                    @return = new ReturnClause { distinct = false, expression = guarded },
                 }.WithResultType(toInterval);
 
                 Expression? convertBoundary(Expression? boundary) =>
