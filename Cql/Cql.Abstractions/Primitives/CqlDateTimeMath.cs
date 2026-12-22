@@ -338,6 +338,28 @@ namespace Hl7.Cql.Primitives
                 _                        => 0,
             };
 
+        /// <summary>
+        /// Two moments given as ticks, as <see cref="DateTimeOffset"/> values at offset zero. When one of them lies
+        /// outside the range of <see cref="DateTime"/>, which reading a value at an offset can cause by up to that
+        /// offset, both are moved by one day into it. That moves neither the time between them nor where their hour,
+        /// minute, second and millisecond boundaries fall.
+        /// </summary>
+        /// <returns>The two moments, or <see langword="null"/> when no such move brings both into range.</returns>
+        internal static (DateTimeOffset Low, DateTimeOffset High)? InRange(long lowTicks, long highTicks)
+        {
+            var earliest = Math.Min(lowTicks, highTicks);
+            var latest = Math.Max(lowTicks, highTicks);
+            var shift = earliest < DateTime.MinValue.Ticks ? TimeSpan.TicksPerDay
+                : latest > DateTime.MaxValue.Ticks ? -TimeSpan.TicksPerDay
+                : 0;
+
+            if (earliest + shift < DateTime.MinValue.Ticks || latest + shift > DateTime.MaxValue.Ticks)
+                return null;
+
+            return (new DateTimeOffset(new DateTime(lowTicks + shift), TimeSpan.Zero),
+                new DateTimeOffset(new DateTime(highTicks + shift), TimeSpan.Zero));
+        }
+
         internal static readonly IDictionary<DateTimePrecision, CqlQuantity> UnitDateTimeQuantity = new Dictionary<DateTimePrecision, CqlQuantity>
         {
             { DateTimePrecision.Day, new CqlQuantity(1m, "day") },
