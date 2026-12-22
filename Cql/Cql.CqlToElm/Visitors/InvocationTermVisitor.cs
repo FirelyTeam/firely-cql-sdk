@@ -579,7 +579,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // fluent functions of that name is reported as a call of any other name is.
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
                     && !candidates().Any(c => fluentOverloads(c.Functions) is { } overloads
-                                              && matchCandidate(overloads, paramList)?.IsAmbiguous == true))
+                                              && InvocationBuilder.MatchSignature(overloads, paramList).IsAmbiguous))
                     return setOperation(setOperator, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are
@@ -597,7 +597,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // The library's own functions come first: when one applies to the arguments, or several do and the
                 // call is ambiguous between them, the call is to the library's function, even where a System function
                 // of the same name would need fewer conversions.
-                if (ownOverloads(symbolDef) is { } own && matchCandidate(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
+                if (ownOverloads(symbolDef) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
                     return invoke(own, null, paramList, fluent: false);
 
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
@@ -690,8 +690,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    var result = fluentOverloads(functions) is { } overloads ? matchCandidate(overloads, arguments) : null;
-                    if (result?.Compatible ?? false)
+                    if (fluentOverloads(functions) is { } overloads
+                        && InvocationBuilder.MatchSignature(overloads, arguments) is { Compatible: true } result)
                         return invoke(result.Function, candidateLibrary, arguments, true);
                 }
                 return null;
@@ -716,13 +716,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // The overloads the libraries in scope define themselves, without those of the System library.
             static OverloadedFunctionDef? ownOverloads(IFunctionElement functions) =>
                 overloadsWhere(functions, function => function is not SystemFunction);
-
-            SignatureMatchResult? matchCandidate(IFunctionElement functions, Expression[] arguments) => functions switch
-            {
-                IHasSignature ihs        => InvocationBuilder.MatchSignature(ihs, arguments),
-                OverloadedFunctionDef ov => InvocationBuilder.MatchSignature(ov, arguments),
-                _                        => null
-            };
 
             Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)
             {

@@ -249,12 +249,13 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Adds an error that belongs to the library as a whole, positioned at <paramref name="locator"/>.
         /// </summary>
-        public void AddError(string message, ErrorType errorType, string? locator)
+        /// <param name="severity">The severity of the message: an error unless given, such as a warning.</param>
+        public void AddError(string message, ErrorType errorType, string? locator, ErrorSeverity severity = ErrorSeverity.error)
         {
             var error = new CqlToElmError()
             {
                 message = message,
-                errorSeverity = ErrorSeverity.error,
+                errorSeverity = severity,
                 errorSeveritySpecified = true,
                 errorType = errorType
             };
