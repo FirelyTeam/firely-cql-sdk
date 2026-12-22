@@ -221,6 +221,32 @@ namespace Hl7.Cql.Primitives
         public int? BoundariesBetween(CqlDateTime? high, string? precision) => CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffsetUtc, high?.Value?.DateTimeOffsetUtc, precision);
 
         /// <summary>
+        /// Gets the number of <paramref name="precision"/> boundaries crossed between this date time and
+        /// <paramref name="high"/>, as the CQL <c>difference between</c> operator counts them.
+        /// </summary>
+        /// <remarks>
+        /// "When difference is calculated for hours or finer units, timezone offsets should be normalized prior to
+        /// truncation to correctly consider real (actual elapsed) time. When difference is calculated for days or
+        /// coarser units, however, the time components (including timezone offset) should be truncated without
+        /// normalization to correctly reflect the difference in calendar days, months, and years." (CQL Appendix H,
+        /// "Difference Calculations"). So at hours and finer both values are read at <paramref name="requestOffset"/>,
+        /// the offset of the evaluation request, and at days and coarser each value is read on its own calendar. A value
+        /// without an offset is at <paramref name="requestOffset"/>.
+        /// </remarks>
+        internal int? BoundariesBetween(CqlDateTime high, string precision, TimeSpan requestOffset)
+        {
+            if (precision is "year" or "month" or "week" or "day")
+                return CqlDateTimeMath.BoundariesBetween(WallClock(Value), WallClock(high.Value), precision);
+
+            // Ticks of the wall clock at the request's offset.
+            return CqlDateTimeMath.InRange(
+                    UtcTicks(Value, requestOffset) + requestOffset.Ticks,
+                    UtcTicks(high.Value, requestOffset) + requestOffset.Ticks) is (var low, var highInRange)
+                ? CqlDateTimeMath.BoundariesBetween(low, highInRange, precision)
+                : BoundariesBetween(high, precision);
+        }
+
+        /// <summary>
         /// Gets the number of whole calendar periods in <paramref name="precision"/> between this date time and <paramref name="high"/>.
         /// </summary>
         /// <param name="high">The high date time bound against which to calculate.</param>
@@ -235,11 +261,34 @@ namespace Hl7.Cql.Primitives
         /// is tracked in <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/132">issue #132</see>.
         /// </remarks>
         public int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision) =>
-            CqlDateTimeMath.WholeCalendarPeriodsBetween(
-                Value.DateTimeOffset,
-                high?.Value?.DateTimeOffset,
-                precision,
-                high is null ? DateTimePrecision.Unknown : (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision));
+            high is null ? null : WholeCalendarPeriodsBetween(high, precision, TimeSpan.Zero);
+
+        /// <summary>
+        /// Gets the number of whole calendar periods in <paramref name="precision"/> between this date time and
+        /// <paramref name="high"/>, reading a value without an offset at <paramref name="absentOffset"/>.
+        /// </summary>
+        /// <remarks>
+        /// Years and months are counted on each value's own calendar, as <see cref="WholeCalendarPeriodsBetween(CqlDateTime, string)"/>
+        /// describes. Weeks and finer are elapsed time between the two moments.
+        /// </remarks>
+        internal int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision, TimeSpan absentOffset)
+        {
+            var timeOfDayPrecision = (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision);
+            if (precision is "year" or "month")
+                return CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision, timeOfDayPrecision);
+
+            return CqlDateTimeMath.InRange(UtcTicks(Value, absentOffset), UtcTicks(high.Value, absentOffset)) is (var low, var highInRange)
+                ? CqlDateTimeMath.WholeCalendarPeriodsBetween(low, highInRange, precision, timeOfDayPrecision)
+                : CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision, timeOfDayPrecision);
+        }
+
+        // The moment of the value as ticks of UTC, reading a value without an offset at absentOffset. The result can lie
+        // outside the range of DateTime by up to the offset.
+        private static long UtcTicks(DateTimeIso8601 value, TimeSpan absentOffset) =>
+            value.OffsetHour.HasValue ? value.DateTimeOffsetUtc.Ticks : value.DateTimeOffset.Ticks - absentOffset.Ticks;
+
+        // The calendar date and time of day of the value at its own offset, or as written when it has none.
+        private static DateTimeOffset WallClock(DateTimeIso8601 value) => new(value.DateTimeOffset.DateTime, TimeSpan.Zero);
 
         /// <summary>
         /// Gets the immediate predecessor of this value in its precision.
