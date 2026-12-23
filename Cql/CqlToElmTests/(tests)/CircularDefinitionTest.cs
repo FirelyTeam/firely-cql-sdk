@@ -44,6 +44,8 @@ namespace Hl7.Cql.CqlToElm.Test
             new[] { "2:49 f" }, DisplayName = "in a query")]
         [DataRow("define function f(i Integer) returns Tuple { a Integer }: Tuple { a: Abs(f(i).a) }",
             new[] { "2:74 f" }, DisplayName = "as the source of a member")]
+        [DataRow("define function f(i Integer): f(i).value.unit",
+            new[] { "2:31 f" }, DisplayName = "as the source of a member, without a type")]
         [DataRow("define function f(i Integer) returns Integer: f(i)",
             new[] { "2:47 f" }, DisplayName = "returns, whole body")]
         [DataRow("define function f(i Integer) returns Integer: if i <= 1 then 1 else i * f(i - 1)",
@@ -117,6 +119,8 @@ namespace Hl7.Cql.CqlToElm.Test
             new[] { "2:73 f", "3:11 f" }, DisplayName = "returns")]
         [DataRow("define function f(i Integer): f(i)\ndefine X: f(1)\ndefine Y: X + 1",
             new[] { "2:31 f", "3:11 f" }, DisplayName = "and one that references it")]
+        [DataRow("define function f(i Integer): f(i)\ndefine X: f(1).value",
+            new[] { "2:31 f", "3:11 f" }, DisplayName = "reading a member")]
         [DataRow("define function f(i Integer): g(i)\ndefine function g(i Integer): g(i)",
             new[] { "2:31 g", "3:31 g" }, DisplayName = "a function")]
         [DataRow("define function f(i Integer) returns Integer: g(i) + f(i)\ndefine function g(i Integer) returns Integer: g(i)",
@@ -280,10 +284,10 @@ namespace Hl7.Cql.CqlToElm.Test
             clean.expression.Should().BeOfType<Add>().Which.operand.Should().AllBeOfType<Literal>();
         }
 
-        // The call has the type the function declares, so nothing that uses it is untyped, and a name that is no definition's, so
-        // that no function that calls itself without end is compiled.
+        // The call has the type the function declares, so nothing that uses it is untyped, and is named with its operand types, so
+        // that it does not refer to the function.
         [TestMethod]
-        public void TheCallThatClosesACycle_HasTheDeclaredTypeAndNamesNoDefinition()
+        public void TheCallThatClosesACycle_HasTheDeclaredTypeAndDoesNotReferToTheFunction()
         {
             var library = Translate("library Test\ndefine function f(i Integer) returns String: f(i)")[0];
 

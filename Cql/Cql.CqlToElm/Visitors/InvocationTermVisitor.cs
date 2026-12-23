@@ -84,8 +84,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        // An identifier that did not resolve already has its error, so a member of it, or of one of its members, is not
-        // looked for.
+        // An identifier that did not resolve, or a call left without a type by an error, already has its error, so a member of
+        // it, or of one of its members, is not looked for.
         private Expression accessMember(Expression source, string memberName) => source switch
         {
             IncludeRef ir => LibraryBuilder.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
@@ -96,6 +96,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private static bool isMemberOfUnresolved(Expression source) => source switch
         {
             IdentifierRef unresolved => unresolved.HasOwnError(),
+            FunctionRef call when call.resultTypeSpecifier == SystemTypes.AnyType => call.HasOwnError(),
             Property { source: { } inner } property when !property.HasOwnError() => isMemberOfUnresolved(inner),
             _ => false,
         };
@@ -662,8 +663,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
             // The call to a function that takes the arguments. A function that is still being built has no result yet, and
             // the call closes a cycle: it has the type the function declares, or Any. It is written under the name of the
-            // function with its operand types, which names no definition, so that no C# that calls itself without end is
-            // compiled from it.
+            // function with its operand types, so that it does not refer to the function: C# that calls itself without end
+            // could be compiled from that.
             Expression initializeFunctionRef(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 var call = LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
