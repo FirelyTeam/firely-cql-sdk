@@ -213,6 +213,10 @@
     <value>Identifier {0} in library {1} is marked private and cannot be referenced from another library.</value>
     <comment>{0} = unquoted identifier, {1} = the library: for a function the name of the library that defines it, otherwise the library as the reference names it</comment>
   </data>
+  <data name="IntervalContainsIntervalSuggestsIncludes" xml:space="preserve">
+    <value>{0} The right operand of contains must be a point; to test whether an interval contains another, write '{1}'.</value>
+    <comment>{0} = the CouldNotResolveFunction message of the call, {1} = the phrase to write instead: includes, with the precision the author wrote, such as includes day of</comment>
+  </data>
   <data name="IntervalInIntervalSuggestsIncludedIn" xml:space="preserve">
     <value>{0} The left operand of in must be a point; to test whether an interval lies within another, write '{1}'.</value>
     <comment>{0} = the CouldNotResolveFunction message of the call, {1} = the phrase to write instead: included in, with the precision the author wrote, such as included in day of</comment>

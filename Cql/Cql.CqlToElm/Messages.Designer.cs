@@ -285,6 +285,15 @@ namespace Hl7.Cql.CqlToElm {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to {0} The right operand of contains must be a point; to test whether an interval contains another, write &apos;{1}&apos;..
+        /// </summary>
+        internal static string IntervalContainsIntervalSuggestsIncludes {
+            get {
+                return ResourceManager.GetString("IntervalContainsIntervalSuggestsIncludes", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to {0} The left operand of in must be a point; to test whether an interval lies within another, write &apos;{1}&apos;..
         /// </summary>
         internal static string IntervalInIntervalSuggestsIncludedIn {
