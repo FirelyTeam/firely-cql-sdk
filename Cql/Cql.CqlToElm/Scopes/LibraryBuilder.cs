@@ -244,6 +244,11 @@ namespace Hl7.Cql.CqlToElm
 
         public SymbolTable SymbolTable { get; }
 
+        /// <summary>
+        /// The cycles among the expression and function definitions of this library.
+        /// </summary>
+        public DefinitionCycles Cycles { get; } = new();
+
         public ISymbolScope CurrentScope { get; private set; }
 
         /// <summary>
