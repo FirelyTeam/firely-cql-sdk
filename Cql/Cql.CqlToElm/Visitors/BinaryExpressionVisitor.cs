@@ -288,7 +288,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 else
                 {
                     var match = InvocationBuilder.MatchSignature(SystemLibrary.In, args);
-                    if (match.Compatible && !PromotesIntervalToList(lhs, match))
+                    if (match.Compatible && !PromotesIntervalToList(lhs, elementIndex: 0, match))
                         expression = InvocationBuilder.Invoke(match);
                     else
                         expression = UnresolvedMembership(new In(), match, lhs, rhs,
@@ -297,11 +297,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else
             {
-                var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, new[] { lhs, rhs });
-                if (match.Compatible)
+                // The precision goes to the interval overload; the list overload takes none.
+                var precision = Precision(context.dateTimePrecisionSpecifier());
+                var args = precision is null ? new Expression[] { lhs, rhs } : new Expression[] { lhs, rhs, precision };
+                var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, args);
+                if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))
                     expression = InvocationBuilder.Invoke(match);
                 else
-                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs);
+                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs,
+                        () => IntervalContainsIntervalError(args, context.dateTimePrecisionSpecifier()));
             }
             return expression
                 .WithId()
@@ -334,25 +338,38 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
         }
 
-        // Whether the match of in takes an interval on the left as an element of the right operand promoted to a list.
-        // In is never read so. A System interval does not bind the element type of the list overload, but a model value
-        // that converts to an interval, such as a FHIR Period, does, and an interval cast to a choice on the right does
-        // too, so such a match is refused here. The left operand counts as it is written, and a list on the left that
-        // the match demotes by its elements as written; a choice on the left, or a list of choices, does not count. A
-        // list on the right, or a null cast to one, is no promotion and stays list membership.
-        private bool PromotesIntervalToList(Expression lhs, SignatureMatchResult match) =>
-            match.Arguments[1].Cost == CoercionCost.ListPromotion
-            && (IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
-                || match.Arguments[0].Cost == CoercionCost.ListDemotion
-                   && IsIntervalOperand(InnermostElement(lhs.resultTypeSpecifier), choice: false));
+        // The error on an interval on the left of contains, with an interval on the right: it suggests includes, with the
+        // precision written, which tests whether the right interval lies within the left one. Null for other operands.
+        private string? IntervalContainsIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
+        {
+            if (!IsIntervalOperand(args[0].resultTypeSpecifier, choice: true) || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: false)
+                || !InvocationBuilder.MatchSignature(SystemLibrary.Includes, args).Compatible)
+                return null;
+            var includes = precision is null ? "includes" : $"includes {precision.dateTimePrecision().GetText()} of";
+            return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(includes, args[0], args[1]);
+        }
+
+        // Whether the match of in or contains takes an interval as an element of the other operand promoted to a list:
+        // the left operand of in, the right operand of contains, at elementIndex. Neither is ever read so. A System
+        // interval does not bind the element type of the list overload, but a model value that converts to an interval,
+        // such as a FHIR Period, does, and an interval cast to a choice on the list side does too, so such a match is
+        // refused here. The element operand counts as it is written, and a list in its place that the match demotes by
+        // its elements as written; a choice there, or a list of choices, does not count. A list on the list side, or a
+        // null cast to one, is no promotion and stays list membership.
+        private bool PromotesIntervalToList(Expression element, int elementIndex, SignatureMatchResult match) =>
+            match.Arguments[1 - elementIndex].Cost == CoercionCost.ListPromotion
+            && (IsIntervalOperand(element.resultTypeSpecifier, choice: false)
+                || match.Arguments[elementIndex].Cost == CoercionCost.ListDemotion
+                   && IsIntervalOperand(InnermostElement(element.resultTypeSpecifier), choice: false));
 
         // The element type of a list, of the innermost list for a nested one; any other type itself.
         private static TypeSpecifier? InnermostElement(TypeSpecifier? type) =>
             type is ListTypeSpecifier list ? InnermostElement(list.elementType) : type;
 
-        // An operand of in is an interval when it is one or is a model value, such as a FHIR Period, that converts to
+        // An operand of in or contains is an interval when it is one or is a model value, such as a FHIR Period, that converts to
         // one; a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
-        // alternative is one too, as included in takes it; on the left, included in takes a choice as a point.
+        // alternative is one too, as included in takes it; on the left, included in takes a choice as a point. For
+        // contains the sides swap: includes takes such a choice on the left as an interval and on the right as a point.
         private bool IsIntervalOperand(TypeSpecifier? type, bool choice) => type switch
         {
             IntervalTypeSpecifier => true,
