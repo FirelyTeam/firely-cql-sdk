@@ -234,12 +234,17 @@ namespace Hl7.Cql.CqlToElm.Test
                   </contextInfo>
                 </modelInfo>
                 """;
+            return LoadModelInfo(modelInfoXml);
+        }
+
+        private static Hl7.Cql.Model.ModelInfo LoadModelInfo(string modelInfoXml)
+        {
             using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(modelInfoXml));
             return Hl7.Cql.Model.ModelInfo.LoadFromStream(stream);
         }
 
-        private static Library BirthLibrary(Hl7.Cql.Model.ModelInfo model, string definitions) =>
-            CreateCqlToolkit(ModelInfos: [model]).MakeLibrary($"""
+        private static Library BirthLibrary(string definitions, string? birthTarget = null, string? dateTarget = null) =>
+            CreateCqlToolkit(ModelInfos: [BirthModel(birthTarget, dateTarget)]).MakeLibrary($"""
                 library ElementTargetTest version '1.0.0'
                 using Birth version '1.0.0'
                 context Patient
@@ -249,32 +254,29 @@ namespace Hl7.Cql.CqlToElm.Test
         private static readonly NamedTypeSpecifier BirthInfoType = new("urn:example:birth", "BirthInfo");
 
         [TestMethod]
-        public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_Before_A_Further_Member()
+        [DataRow("wrapped")]
+        [DataRow("value")]
+        public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_Before_A_Further_Member(string member)
         {
-            // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) on this model, run (#2238,
+            // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) with %value.wrapped, run (#2238,
             // probe MD1): Property(date, Property(wrapped, Property(birth, Patient))), the element itself not typed.
-            var library = BirthLibrary(BirthModel("%value.wrapped", null), """
+            var library = BirthLibrary("""
                 define "Date": Patient.birth.date
-                """);
+                """, birthTarget: $"%value.{member}");
 
             var date = Defined(library, "Date").Should().BeOfType<Property>().Subject;
             date.path.Should().Be("date");
             date.Should().HaveType(SystemTypes.DateType);
-            var wrapped = date.source.Should().BeOfType<Property>().Subject;
-            wrapped.path.Should().Be("wrapped");
-            wrapped.Should().HaveType(BirthInfoType);
-            var birth = wrapped.source.Should().BeOfType<Property>().Subject;
-            birth.path.Should().Be("birth");
-            birth.resultTypeSpecifier.Should().BeNull();
-            birth.source.Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
+            ShouldReadTheValueOf(date.source, "birth", BirthInfoType, path: member)
+                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
         }
 
         [TestMethod]
         public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_As_The_Last_Member()
         {
-            var library = BirthLibrary(BirthModel("%value.wrapped", null), """
+            var library = BirthLibrary("""
                 define "Born": Patient.birth
-                """);
+                """, birthTarget: "%value.wrapped");
 
             ShouldReadTheValueOf(Defined(library, "Born"), "birth", BirthInfoType, path: "wrapped")
                 .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
@@ -283,9 +285,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void A_List_Class_Element_With_A_Value_Target_Is_A_Query_Of_The_Targets_Before_A_Further_Member()
         {
-            var library = BirthLibrary(BirthModel("%value.wrapped", null), """
+            var library = BirthLibrary("""
                 define "Dates": Patient.births.date
-                """);
+                """, birthTarget: "%value.wrapped");
 
             // from (from births $this return $this.wrapped) $this where $this.date is not null return $this.date
             var dates = Defined(library, "Dates").Should().BeOfType<Query>().Subject;
@@ -307,28 +309,14 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) on this model, run (#2238,
             // probe MD2): Property(value, Property(date, Property(birth, Patient))).
-            var library = BirthLibrary(BirthModel(null, "%value.value"), """
+            var library = BirthLibrary("""
                 define "Date": Patient.birth.date
-                """);
+                """, dateTarget: "%value.value");
 
             var birth = ShouldReadTheValueOf(Defined(library, "Date"), "date", SystemTypes.DateType)
                 .Should().BeOfType<Property>().Subject;
             birth.path.Should().Be("birth");
             birth.Should().HaveType(BirthInfoType);
-        }
-
-        [TestMethod]
-        public void A_Value_Value_Target_On_A_Class_Element_Is_Read_Before_A_Further_Member()
-        {
-            var library = BirthLibrary(BirthModel("%value.value", null), """
-                define "Date": Patient.birth.date
-                """);
-
-            var date = Defined(library, "Date").Should().BeOfType<Property>().Subject;
-            date.path.Should().Be("date");
-            date.Should().HaveType(SystemTypes.DateType);
-            ShouldReadTheValueOf(date.source, "birth", BirthInfoType)
-                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
         }
 
         [TestMethod]
@@ -339,9 +327,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("BirthHelpers.ToBirthInfo(%value)")]
         public void A_Class_Element_With_Another_Target_Is_Read_Without_It_Before_A_Further_Member(string target)
         {
-            var library = BirthLibrary(BirthModel(target, null), """
+            var library = BirthLibrary("""
                 define "Date": Patient.birth.date
-                """);
+                """, birthTarget: target);
 
             var date = Defined(library, "Date").Should().BeOfType<Property>().Subject;
             date.path.Should().Be("date");
@@ -353,9 +341,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_In_A_Sort()
         {
-            var library = BirthLibrary(BirthModel("%value.wrapped", null), """
+            var library = BirthLibrary("""
                 define "Sorted": ({ Patient }) P sort by birth.date
-                """);
+                """, birthTarget: "%value.wrapped");
 
             var sortedBy = Defined(library, "Sorted").Should().BeOfType<Query>().Subject.sort.by.Should().ContainSingle()
                 .Subject.Should().BeOfType<ByExpression>().Subject.expression;
@@ -370,9 +358,9 @@ namespace Hl7.Cql.CqlToElm.Test
         public void The_Birth_Date_Path_Of_The_Age_Operators_Applies_No_Target()
         {
             // Unlike the explicit Patient.birth.date, as decided on #2238.
-            var library = BirthLibrary(BirthModel("%value.wrapped", null), """
+            var library = BirthLibrary("""
                 define "Years": AgeInYears()
-                """);
+                """, birthTarget: "%value.wrapped");
 
             var birthDate = Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand
                 .Should().BeOfType<Property>().Subject;
@@ -409,8 +397,7 @@ namespace Hl7.Cql.CqlToElm.Test
                   </contextInfo>
                 </modelInfo>
                 """;
-            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(modelInfoXml));
-            var toolkit = CreateCqlToolkit(ModelInfos: [Hl7.Cql.Model.ModelInfo.LoadFromStream(stream)]);
+            var toolkit = CreateCqlToolkit(ModelInfos: [LoadModelInfo(modelInfoXml)]);
             var library = toolkit.MakeLibrary("""
                 library ElementTargetTest version '1.0.0'
                 using Mapped version '1.0.0'
