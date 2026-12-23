@@ -40,6 +40,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 ends day of 'a'", "Ends(Integer, String)")]
         [DataRow("1 overlaps day of 'a'", "Overlaps(Integer, String)")]
         [DataRow("1 overlaps before day of 'a'", "OverlapsBefore(Integer, String)")]
+        [DataRow("1 same day as 'a'", "SameAs(Integer, String)")]
+        [DataRow("1 same day or before 'a'", "SameOrBefore(Integer, String)")]
+        [DataRow("1 same day or after 'a'", "SameOrAfter(Integer, String)")]
+        [DataRow("1 meets day of 'a'", "Meets(Integer, String)")]
+        [DataRow("1 meets before day of 'a'", "MeetsBefore(Integer, String)")]
+        [DataRow("1 meets after day of 'a'", "MeetsAfter(Integer, String)")]
         [DataRow("1 in day of 'a'", "In(Integer, String)")]
         [DataRow("Interval[1, 4] contains day of 'a'", "Contains(Interval<Integer>, String)")]
         public void A_Phrase_With_A_Precision_Does_Not_List_The_Precision(string expression, string call) =>
