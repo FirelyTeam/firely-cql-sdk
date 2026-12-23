@@ -2,7 +2,7 @@
 
 - **CQL to ELM translation** — A choice on the left of `in`, `included in`, `during` and the `within` phrases, with an
   interval on the right, is resolved once, to one overload. When a point alternative fits, it is read as a point, and
-  the alternatives that do not convert to the point type are left out: `O.effective during "Measurement Period"`, with
+  the other alternatives are left out: `O.effective during "Measurement Period"`, with
   `O` a FHIR `Observation`, compares a `dateTime` or an `instant`, and is null for a `Period`. When only an interval
   alternative fits, as in a `Choice<Interval<DateTime>, Interval<Date>>`, or when one fits without a conversion that the
   point needs, it is read as an interval (`IncludedIn`). Such a choice used to be compared for equality with the

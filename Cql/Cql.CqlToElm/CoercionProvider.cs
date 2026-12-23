@@ -39,6 +39,9 @@ namespace Hl7.Cql.CqlToElm
                         new(ChangeIntervalType(expression, fi, ti), cost),
                     (ListTypeSpecifier fl, ListTypeSpecifier tl, not CoercionCost.ExactMatch) =>
                         new(ChangeListType(expression, fl, tl), cost),
+                    // A choice converts to any other type through the alternatives that convert to it.
+                    (ChoiceTypeSpecifier choice, not ChoiceTypeSpecifier, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType) =>
+                        new(ConvertAlternatives(expression, choice, to), cost),
                     // A value converts to a choice by converting to the alternative it converts to, which is then
                     // cast to the choice, so that the argument has the type of the operand.
                     (var from and not ChoiceTypeSpecifier, ChoiceTypeSpecifier, CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType) =>
@@ -84,8 +87,6 @@ namespace Hl7.Cql.CqlToElm
 
             Expression ImplicitCastToSimple(Expression expression, TypeSpecifier to)
             {
-                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier choice && to is not ChoiceTypeSpecifier)
-                    return ConvertAlternatives(expression, choice, to);
                 var fr = FunctionRefForModelConversion(expression.resultTypeSpecifier, to);
                 if (fr is not null)
                 {
@@ -126,8 +127,6 @@ namespace Hl7.Cql.CqlToElm
 
             Expression ImplicitCastToClass(Expression expression, TypeSpecifier to)
             {
-                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier choice && to is not ChoiceTypeSpecifier)
-                    return ConvertAlternatives(expression, choice, to);
                 var fr = FunctionRefForModelConversion(expression.resultTypeSpecifier, to);
                 if (fr is not null)
                 {
@@ -216,7 +215,7 @@ namespace Hl7.Cql.CqlToElm
                 NeedsConversion(element.resultTypeSpecifier, to) ? Coerce(element, to).Result : As(element, to);
 
             Expression Demoted(Expression demotion, TypeSpecifier elementType, TypeSpecifier to) =>
-                NeedsConversion(elementType, to) || GetCoercionCost(elementType, to) == CoercionCost.Cast
+                IsElementConversion(GetCoercionCost(elementType, to))
                     ? Coerce(demotion.WithResultType(elementType), to).Result
                     : As(demotion.WithResultType(to), to);
 

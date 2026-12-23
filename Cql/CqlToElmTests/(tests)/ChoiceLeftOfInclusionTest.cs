@@ -93,15 +93,13 @@ namespace Hl7.Cql.CqlToElm.Test
 
             static string operands(IEnumerable<Expression> operands) => string.Join(", ", operands.Select(Shape));
             static bool isClosed(Expression? expression, bool closed) => expression is Literal literal ? literal.value == "true" : closed;
-            static string type(TypeSpecifier type) => type switch
+            static string type(TypeSpecifier specifier) => specifier switch
             {
-                NamedTypeSpecifier named => named.name.Name.Split('}').Last(),
-                IntervalTypeSpecifier interval => $"Interval<{ChoiceLeftOfInclusionTest.Shape(interval)}>",
-                _ => type.ToString()!,
+                NamedTypeSpecifier(_, var name) => name,
+                IntervalTypeSpecifier interval => $"Interval<{type(interval.pointType)}>",
+                _ => specifier.ToString()!,
             };
         }
-
-        private static string Shape(IntervalTypeSpecifier interval) => ((NamedTypeSpecifier)interval.pointType).name.Name.Split('}').Last();
 
         private const string EffectivePoint =
             "Case(Is<dateTime>(O.effective): FHIRHelpers.ToDateTime(As<dateTime>(O.effective)); "
@@ -182,13 +180,13 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // A list is demoted, and the choice it holds is then read as in reads a choice.
         [TestMethod]
-        [DataRow("{ O.effective } in Year", "O.effective", "Year")]
-        [DataRow("{ O.effective } in P", "O.effective", "FHIRHelpers.ToInterval(P)")]
-        [DataRow("{ O.effective } in O.effective", "O.effective", "FHIRHelpers.ToInterval(As<Period>(O.effective))")]
-        [DataRow("{ O.effective } included in Year", "O.effective", "Year")]
-        [DataRow("{ O.effective } during P", "O.effective", "FHIRHelpers.ToInterval(P)")]
-        public void A_List_Of_Fhir_Choices_Is_Demoted_And_Its_Points_Compared(string expression, string element, string right) =>
-            Shape(X(expression)).Should().Be($"In({EffectivePoint.Replace(element, $"SingletonFrom({{{element}}})")}, {right})");
+        [DataRow("{ O.effective } in Year", "Year")]
+        [DataRow("{ O.effective } in P", "FHIRHelpers.ToInterval(P)")]
+        [DataRow("{ O.effective } in O.effective", "FHIRHelpers.ToInterval(As<Period>(O.effective))")]
+        [DataRow("{ O.effective } included in Year", "Year")]
+        [DataRow("{ O.effective } during P", "FHIRHelpers.ToInterval(P)")]
+        public void A_List_Of_Fhir_Choices_Is_Demoted_And_Its_Points_Compared(string expression, string right) =>
+            Shape(X(expression)).Should().Be($"In({EffectivePoint.Replace("O.effective", "SingletonFrom({O.effective})")}, {right})");
 
         [TestMethod]
         [DataRow("{ Mixed } in Year", "In(As<DateTime>(SingletonFrom({Mixed})), Year)")]
@@ -228,7 +226,7 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-                public void A_Fhir_Choice_Evaluates_By_Its_Point_Alternatives()
+        public void A_Fhir_Choice_Evaluates_By_Its_Point_Alternatives()
         {
             string[] phrases =
             [
@@ -248,28 +246,35 @@ namespace Hl7.Cql.CqlToElm.Test
         private const string DateTimes = "Interval[@2020-02-01T00:00:00.000Z, @2020-03-01T00:00:00.000Z]";
 
         [TestMethod]
-        // Only interval alternatives.
-        [DataRow($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) included in Y2020", true)]
-        [DataRow($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) during day of Y2020", true)]
-        [DataRow($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) within 3 days of Y2020", true)]
-        [DataRow($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) included in {DateTimes}", true)]
-        [DataRow($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) properly included in {DateTimes}", false)]
-        [DataRow("(Interval[@2020-02-01, @2020-03-01] as Choice<Interval<DateTime>, Interval<Date>>) included in Y2020", null)]
-        // A point and an interval alternative.
-        [DataRow($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) during Y2020", true)]
-        [DataRow($"(if false then @2020-02-01T00:00:00.000Z else {DateTimes}) during Y2020", null)]
-        [DataRow($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) properly included in Y2020", true)]
-        [DataRow($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) within 3 days of Y2020", true)]
-        // Only point alternatives.
-        [DataRow("(@2020-02-01T00:00:00.000Z as Choice<DateTime, Integer>) in Y2020", true)]
-        [DataRow("(5 as Choice<DateTime, Integer>) in Y2020", null)]
-        // A list of choices.
-        [DataRow("{ DateTimeObservation.effective } in Y2020", true)]
-        [DataRow("{ PeriodObservation.effective } in Y2020", null)]
-        [DataRow("{ DateTimeObservation.effective } during P", true)]
-        [DataRow($"{{ (if true then @2020-02-01T00:00:00.000Z else {DateTimes}) }} in Y2020", true)]
-        [DataRow($"{{ (if false then @2020-02-01T00:00:00.000Z else {DateTimes}) }} in Y2020", null)]
-        public void A_Choice_Evaluates_By_The_Overload_It_Is_Resolved_To(string expression, bool? expected) =>
-            Evaluate(expression).Should().Equal(expected);
+        public void A_Choice_Evaluates_By_The_Overload_It_Is_Resolved_To()
+        {
+            (string Expression, bool? Result)[] expected =
+            [
+                // Only interval alternatives.
+                ($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) included in Y2020", true),
+                ($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) during day of Y2020", true),
+                ($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) within 3 days of Y2020", true),
+                ($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) included in {DateTimes}", true),
+                ($"({DateTimes} as Choice<Interval<DateTime>, Interval<Date>>) properly included in {DateTimes}", false),
+                ("(Interval[@2020-02-01, @2020-03-01] as Choice<Interval<DateTime>, Interval<Date>>) included in Y2020", null),
+                // A point and an interval alternative.
+                ($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) during Y2020", true),
+                ($"(if false then @2020-02-01T00:00:00.000Z else {DateTimes}) during Y2020", null),
+                ($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) properly included in Y2020", true),
+                ($"(if true then @2020-02-01T00:00:00.000Z else {DateTimes}) within 3 days of Y2020", true),
+                // Only point alternatives.
+                ("(@2020-02-01T00:00:00.000Z as Choice<DateTime, Integer>) in Y2020", true),
+                ("(5 as Choice<DateTime, Integer>) in Y2020", null),
+                // A list of choices.
+                ("{ DateTimeObservation.effective } in Y2020", true),
+                ("{ PeriodObservation.effective } in Y2020", null),
+                ("{ DateTimeObservation.effective } during P", true),
+                ($"{{ (if true then @2020-02-01T00:00:00.000Z else {DateTimes}) }} in Y2020", true),
+                ($"{{ (if false then @2020-02-01T00:00:00.000Z else {DateTimes}) }} in Y2020", null),
+            ];
+
+            var results = Evaluate([.. expected.Select(e => e.Expression)]);
+            expected.Zip(results, (e, result) => (e.Expression, (bool?)result)).Should().Equal(expected);
+        }
     }
 }

@@ -121,11 +121,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // 'during' reads an interval on the left. 'properly' only opens the widened interval, as for a point.
             // A model value that converts to an interval, such as a FHIR Period, is an interval here too, and a choice
             // is one where 'during' reads it as one.
-            var lhsIsInterval = lhs.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(lhs.resultTypeSpecifier)
-                                || ReadsChoiceAsInterval(lhs, rhs);
-            var membership = (lhsIsInterval
+            var membership = (ReadsLeftAsInterval(lhs, rhs)
                     ? InvocationBuilder.Invoke(SystemLibrary.IncludedIn, lhs, rhs)
-                    : InvocationBuilder.Invoke(MatchMembership(SystemLibrary.In, elementIndex: 0, lhs, rhs)))
+                    : InvocationBuilder.Invoke(MatchMembership(SystemLibrary.In, lhs, rhs)))
                 .WithId()
                 .WithLocator(context.Locator());
 
@@ -198,8 +196,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // Not when the other operand is a list: E.period included in { E.period } asks whether the Period is an element.
             // A choice is resolved once, to a point or to an interval.
             var lhsIsCollection = lhs.resultTypeSpecifier is IntervalTypeSpecifier or ListTypeSpecifier
-                                  || (rhs.resultTypeSpecifier is not ListTypeSpecifier && ConvertsToInterval(lhs.resultTypeSpecifier))
-                                  || ReadsChoiceAsInterval(args);
+                                  || (rhs.resultTypeSpecifier is not ListTypeSpecifier && ReadsLeftAsInterval(args));
             var function = (properly, lhsIsCollection) switch
             {
                 (true, true)   => SystemLibrary.ProperIncludedIn,
@@ -207,34 +204,43 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 (false, true)  => SystemLibrary.IncludedIn,
                 (false, false) => SystemLibrary.In,
             };
-            // A list on the left is not included in an interval on the right promoted to a list, which would test
-            // whether the list holds only that interval, and a list of intervals is not demoted to the interval it holds;
-            // both are reported, as in reports an interval taken as an element. A list of choices is demoted where in
-            // demotes it, and its point alternatives are compared. A choice with an interval alternative on the right
-            // counts as an interval too, as for in.
-            if (lhs.resultTypeSpecifier is ListTypeSpecifier && IsIntervalOperand(rhs.resultTypeSpecifier, choice: true))
-            {
-                var match = InvocationBuilder.MatchSignature(function, args);
-                var element = InnermostElement(lhs.resultTypeSpecifier);
-                var demotes = match.Compatible && match.Arguments[0].Cost == CoercionCost.ListDemotion;
-                var promotes = match.Compatible && match.Arguments[1].Cost == CoercionCost.ListPromotion;
-                if (element is ChoiceTypeSpecifier && (demotes || promotes || !match.Compatible)
-                    && MatchMembership(properly ? SystemLibrary.ProperIn : SystemLibrary.In, elementIndex: 0, args) is { Compatible: true } membership)
-                    return InvocationBuilder.Invoke(membership)
-                        .WithId()
-                        .WithLocator(context.Locator());
-                if (promotes || demotes && IsIntervalOperand(element, choice: true))
-                    return UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, lhs, rhs)
-                        .WithId()
-                        .WithLocator(context.Locator());
-            }
+            if (ListIncludedInInterval(properly, function, args) is { } listIncluded)
+                return listIncluded
+                    .WithId()
+                    .WithLocator(context.Locator());
             var expression = lhsIsCollection
                 ? InvocationBuilder.Invoke(function, args)
-                : InvocationBuilder.Invoke(MatchMembership(function, elementIndex: 0, args));
+                : InvocationBuilder.Invoke(MatchMembership(function, args));
             Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
             return expression
                 .WithId()
                 .WithLocator(context.Locator());
+        }
+
+        // What included in or during gives for a list on the left and an interval, or a choice with an interval
+        // alternative, on the right; null where the operands are not such a pair or are left to overload resolution.
+        private Expression? ListIncludedInInterval(bool properly, OverloadedFunctionDef function, Expression[] args)
+        {
+            if (args[0].resultTypeSpecifier is not ListTypeSpecifier list || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true))
+                return null;
+
+            var match = InvocationBuilder.MatchSignature(function, args);
+            // Neither operand promoted or demoted: a list included in a list alternative of the choice on the right.
+            if (match.Compatible && match.Arguments[0].Cost != CoercionCost.ListDemotion && match.Arguments[1].Cost != CoercionCost.ListPromotion)
+                return null;
+
+            // A list of choices is demoted where in demotes it, and its point alternatives are compared.
+            var element = InnermostElement(list);
+            if (element is ChoiceTypeSpecifier
+                && MatchMembership(properly ? SystemLibrary.ProperIn : SystemLibrary.In, args) is { Compatible: true } membership)
+                return InvocationBuilder.Invoke(membership);
+
+            // The interval on the right is not promoted to a list, which would test whether the list holds only that
+            // interval, and a list of intervals is not demoted to the interval it holds. Both are reported, as in reports
+            // an interval taken as an element.
+            return match.Compatible && (match.Arguments[1].Cost == CoercionCost.ListPromotion || IsIntervalOperand(element, choice: true))
+                ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1])
+                : null;
         }
 
         private Expression HandleOverlaps(cqlParser.OverlapsIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)

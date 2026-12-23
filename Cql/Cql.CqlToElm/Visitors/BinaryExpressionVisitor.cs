@@ -288,7 +288,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 }
                 else
                 {
-                    var match = MatchMembership(SystemLibrary.In, elementIndex: 0, args);
+                    var match = MatchMembership(SystemLibrary.In, args);
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
@@ -335,7 +335,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // precision written, which tests whether the left interval lies within the right one. Null for other operands.
         private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
         {
-            if (!(IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || ReadsChoiceAsInterval(args))
+            if (!ReadsLeftAsInterval(args)
                 || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true)
                 || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
                 return null;
@@ -358,13 +358,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(WithPrecision("includes", precision), args[0], args[1]);
         }
 
-        // The match of in or contains, or of a timing phrase that tests for membership, that does not take an interval
-        // as a list. The element is the left operand of in, the right operand of contains, at elementIndex.
-        private SignatureMatchResult MatchMembership(OverloadedFunctionDef function, int elementIndex, params Expression[] args) =>
-            WithoutPromotedInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex, args);
+        // The match of in, or of a timing phrase that tests for membership, that does not take an interval as a list.
+        private SignatureMatchResult MatchMembership(OverloadedFunctionDef function, params Expression[] args) =>
+            WithoutPromotedInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex: 0, args);
 
         // The match itself, unless it promotes an interval to a list; then the match of the interval overloads alone.
-        // They compare the point alternatives of a choice with the interval, and do not take an interval as a point.
+        // The element is the left operand of in, the right operand of contains, at elementIndex. The interval overloads
+        // compare the point alternatives of a choice with the interval, and do not take an interval as a point.
         private SignatureMatchResult WithoutPromotedInterval(SignatureMatchResult match, OverloadedFunctionDef function, int elementIndex, Expression[] args) =>
             match.Compatible && PromotesIntervalToList(args, elementIndex, match)
                 ? InvocationBuilder.MatchSignature(IntervalOverloads(function, 1 - elementIndex), args)
@@ -376,11 +376,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .Where(overload => overload.Operands.ElementAt(operandIndex).operandTypeSpecifier is IntervalTypeSpecifier)
                 .ToArray());
 
+        // Whether included in, during and within read the left operand, with an interval on the right, as an interval.
+        private bool ReadsLeftAsInterval(params Expression[] args) =>
+            IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || ReadsChoiceAsInterval(args);
+
         // Whether included in, during and within read a choice on the left, with an interval on the right, as an
         // interval: when only an interval alternative fits, or when one fits at a lower cost than any point alternative,
         // as in a choice of Date and Interval<DateTime> with an Interval<DateTime>, where the Date needs a conversion.
-        // Otherwise the choice is read as a point, and the alternatives that do not convert to the point type are left
-        // out: a value of one of them, such as the Period of a FHIR Observation.effective, gives null.
+        // Otherwise the choice is read as a point, and the alternatives it is not cast to or converted from are left out:
+        // a value of one of them, such as the Period of a FHIR Observation.effective, gives null.
         private bool ReadsChoiceAsInterval(params Expression[] args)
         {
             if (args[0].resultTypeSpecifier is not ChoiceTypeSpecifier || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true))
