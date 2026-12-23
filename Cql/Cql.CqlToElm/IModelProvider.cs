@@ -48,7 +48,8 @@ namespace Hl7.Cql.CqlToElm
         bool TryGetModelFromName(string name, [NotNullWhen(true)] out ModelInfo? model, string? version = null);
 
         /// <summary>
-        /// Gets the conversion info from one qualified type name to another.
+        /// Gets the conversion info from one qualified type name to another, declared for the type itself or else for its
+        /// nearest base type that has one.
         /// </summary>
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         /// <param name="toQualifiedTypeName">The type to convert to</param>
@@ -57,7 +58,8 @@ namespace Hl7.Cql.CqlToElm
         bool TryGetConversionFunctionName(string fromQualifiedTypeName, string toQualifiedTypeName, [NotNullWhen(true)] out string? conversionFunctionName);
 
         /// <summary>
-        /// Gets all conversions from <paramref name="fromQualifiedTypeName"/>.
+        /// Gets all conversions from <paramref name="fromQualifiedTypeName"/>, declared for the type itself or for its base
+        /// types: one for each type it converts to, that of the nearest base type.
         /// </summary>
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         /// <param name="conversions">Tuples containing target types and their corresponding conversion functions.</param>

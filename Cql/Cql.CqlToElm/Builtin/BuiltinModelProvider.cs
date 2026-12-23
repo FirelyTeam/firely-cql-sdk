@@ -130,8 +130,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// </remarks>
         IEnumerable<ModelConversion> IModelProvider.FindConversions(string fromQualifiedTypeName)
         {
-            var visited = new HashSet<string>();
-            for (var type = fromQualifiedTypeName; type is not null && visited.Add(type); type = BaseTypes.GetValueOrDefault(type))
+            for (var type = fromQualifiedTypeName; type is not null; type = BaseTypes.GetValueOrDefault(type))
             {
                 if (!DeclaredConversions.TryGetValue(type, out var toFunctions))
                     continue;

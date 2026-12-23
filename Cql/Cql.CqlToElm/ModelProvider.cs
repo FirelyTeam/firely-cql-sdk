@@ -224,16 +224,6 @@ namespace Hl7.Cql.CqlToElm
         internal static string QualifiedNameOf(this ModelInfo model, TypeInfo typeInfo) =>
             $"{model.name}.{typeInfo.GetNameFromTypeInfo()}";
 
-        /// <summary>
-        /// The types of <paramref name="model"/> whose <c>baseType</c> is <paramref name="baseType"/>, a class of the
-        /// same model.
-        /// </summary>
-        internal static IEnumerable<TypeInfo> FindDerivedTypes(this ModelInfo model, ClassInfo baseType)
-        {
-            var qualified = model.QualifiedNameOf(baseType);
-            return (model.typeInfo ?? []).Where(type => type.baseType == qualified);
-        }
-
         internal static string? Name(this TypeInfo t) => t switch
         {
             ClassInfo ci => ci.name,
