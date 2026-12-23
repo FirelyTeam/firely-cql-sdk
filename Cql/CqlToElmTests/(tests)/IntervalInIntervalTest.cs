@@ -98,10 +98,18 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // A choice with an interval alternative on the right is an interval too, as included in takes it.
         [TestMethod]
+        [DataRow("in", "included in")]
         [DataRow("in day of", "included in day of")]
         public void An_Interval_In_A_Choice_With_An_Interval_Alternative_Is_Reported(string phrase, string includedIn) =>
             X($"{DT1} {phrase} (if true then @2020-01-01T00:00:00 else {DT2})",
                 SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .Should().BeOfType<In>();
+
+        // Without a precision too, where the list overload would cast the interval to the choice.
+        [TestMethod]
+        public void An_Interval_In_A_Choice_With_An_Interval_Or_A_Point_Is_Reported() =>
+            X("Interval[2, 3] in (if true then Interval[1, 4] else 5)",
+                SuggestsIncludedIn("Interval<Integer>, Choice<*>", "included in"))
                 .Should().BeOfType<In>();
 
         [TestMethod]
@@ -128,6 +136,13 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("P in O.effective", "*Period, Choice<*>", "included in")]
         public void A_Fhir_Period_In_A_Fhir_Period_Is_Reported(string expression, string signature, string includedIn) =>
             FhirLibrary(expression, SuggestsIncludedIn(signature, includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // A list of Periods on the left is demoted to a Period, which in does not take as an element of the right one
+        // promoted to a list either; as a list is no interval, there is no suggestion.
+        [TestMethod]
+        public void A_List_Of_Fhir_Periods_In_A_Fhir_Period_Is_Reported() =>
+            FhirLibrary("{ P } in P", "Could not resolve call to In(List<*Period>, *Period).")
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
         // A Period in a list of Periods is list membership; so is a Period or an interval in a null, which the list

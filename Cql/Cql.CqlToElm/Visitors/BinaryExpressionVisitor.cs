@@ -334,12 +334,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
         }
 
-        // Whether the match of in takes the interval lhs as an element of the right operand promoted to a list. In is
-        // never read so. A System interval does not bind the element type of the list overload, but a model value that
-        // converts to an interval, such as a FHIR Period, does, so such a match is refused here. A list on the right,
-        // or a null cast to one, is no promotion and stays list membership.
+        // Whether the match of in takes an interval on the left as an element of the right operand promoted to a list.
+        // In is never read so. A System interval does not bind the element type of the list overload, but a model value
+        // that converts to an interval, such as a FHIR Period, does, and an interval cast to a choice on the right does
+        // too, so such a match is refused here. The left operand counts as it is written and as the match converts it,
+        // so a list demoted to a Period counts too; a choice on the left does not. A list on the right, or a null cast
+        // to one, is no promotion and stays list membership.
         private bool PromotesIntervalToList(Expression lhs, SignatureMatchResult match) =>
-            IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
+            (IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
+                || lhs.resultTypeSpecifier is not ChoiceTypeSpecifier
+                   && IsIntervalOperand(match.Arguments[0].Result.resultTypeSpecifier, choice: false))
             && match.Arguments[1].Cost == CoercionCost.ListPromotion;
 
         // An operand of in is an interval when it is one or is a model value, such as a FHIR Period, that converts to
