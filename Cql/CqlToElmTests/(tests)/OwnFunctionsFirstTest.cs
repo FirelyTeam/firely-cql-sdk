@@ -346,6 +346,18 @@ namespace Hl7.Cql.CqlToElm.Test
             Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("First");
         }
 
+        // A call in function syntax that is ambiguous over fluent own functions is reported as such, not left to the System
+        // function.
+        [TestMethod]
+        public void A_Call_In_Function_Syntax_Ambiguous_Over_Own_Fluent_Functions_Is_Reported() =>
+            Translate("""
+                define fluent function Truncate(x Long): 1
+                define fluent function Truncate(x Decimal): 2
+                define T: Truncate(1)
+                """,
+                WarningPattern("Truncate", "the System operator"),
+                "Call to Truncate(Integer) is ambiguous with:*");
+
         [TestMethod]
         public void An_Included_Fluent_Function_Called_In_Function_Syntax_Is_Reported()
         {
@@ -362,9 +374,10 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Function First(List<Integer>) is a fluent function and can only be invoked with fluent syntax.");
         }
 
-        // Where both apply, the function that is not fluent takes a call in function syntax; where only the System function
-        // applies, it takes the call.
+        // The function that is not fluent takes a call in function syntax that it applies to, also where the fluent one
+        // takes the arguments without a conversion; where only the System function applies, it takes the call.
         [TestMethod]
+        [DataRow("First({1})", 1.0)]
         [DataRow("First({1.0})", 1.0)]
         [DataRow("First({'a'})", "a")]
         public void A_Function_That_Is_Not_Fluent_Comes_Before_A_Fluent_One_In_Function_Syntax(string call, object expected)
