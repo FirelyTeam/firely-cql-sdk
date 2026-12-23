@@ -436,7 +436,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Function_Argument_Of_A_Subtype_Is_Passed_Without_A_Cast(string call, string declaredType)
         {
             var library = MakeSubtypeArgumentLibrary(call);
-            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
             function.operand.Should().ContainSingle().Which.Should().BeOfType<Instance>();
             // The signature names the declared type, not the type of the argument.
             function.signature.Should().ContainSingle().Which.Should().BeOfType<NamedTypeSpecifier>()
@@ -452,7 +452,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Function_Argument_Of_A_Subtype_Is_Still_Cast(string call)
         {
             var library = MakeSubtypeArgumentLibrary(call);
-            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
             CountNodes(function, "As").Should().Be(1);
 
             RunDefinition<string>(library, "T").Should().Be("c1");
@@ -464,7 +464,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Function_Argument_For_A_BackboneElement_Is_Still_Cast()
         {
             var library = MakeSubtypeArgumentLibrary("backbone(Timing { id: 'c1' })");
-            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
             CountNodes(function, "As").Should().Be(1);
         }
 
@@ -502,7 +502,7 @@ namespace Hl7.Cql.CqlToElm.Test
             library.ShouldSucceed();
             foreach (var (name, type, expected) in new[] { ("T", "DomainResource", "domain resource"), ("U", "Element", "element") })
             {
-                var call = library.statements.Single(d => d.name == name).expression.Should().BeOfType<FunctionRef>().Subject;
+                var call = library.ShouldDefine<ExpressionDef>(name).expression.Should().BeOfType<FunctionRef>().Subject;
                 call.operand.Should().ContainSingle().Which.Should().BeOfType<Instance>();
                 call.signature.Should().ContainSingle().Which.Should().BeOfType<NamedTypeSpecifier>()
                     .Which.name.Name.Should().Be($"{{http://hl7.org/fhir}}{type}");

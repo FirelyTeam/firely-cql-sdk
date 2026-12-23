@@ -160,38 +160,41 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         private Expression CreateNode(IHasSignature function, string? library, SignatureMatchResult result, Expression[] arguments)
         {
-            if (function is SystemFunction)
-                return result.HasTooFewArguments || result.HasTooManyArguments
-                    ? ArgumentCountMismatch(function, library, arguments)
-                    : ElmFactory.CreateElmNode(function, library, arguments);
+            if (function is SystemFunction && (result.HasTooFewArguments || result.HasTooManyArguments))
+                return ArgumentCountMismatch(function, library, arguments);
 
             var node = ElmFactory.CreateElmNode(function, library, arguments);
             // The signature names the overload called, so it has the declared type of an argument passed without a cast.
-            if (result.Compatible && node is FunctionRef call)
-                call.signature = function.Operands.Select(operand => operand.operandTypeSpecifier).ToArray();
+            if (result.Compatible && function is not SystemFunction && node is FunctionRef call)
+                call.signature = function.BuildSignatureFromOperands();
             return node;
         }
 
         /// <summary>
-        /// Whether a value of a subtype is passed without a cast to an operand of <paramref name="function"/> declared
-        /// <paramref name="operandType"/>, as the reference translator passes it: a <c>FHIR.Communication</c> for a
-        /// <c>FHIR.DomainResource</c>, for example.
+        /// Whether an argument of <paramref name="argumentType"/> is passed to an operand of <paramref name="function"/>
+        /// declared <paramref name="operandType"/>, a supertype of it, without a cast, as the reference translator passes
+        /// it: a value of any type for <c>Any</c>, or a <c>FHIR.Communication</c> for a <c>FHIR.DomainResource</c>.
         /// </summary>
         /// <remarks>
         /// The cast stays where the ELM-to-C# compiler needs it, because the class of the subtype does not derive from the
         /// class of the supertype. That is so for a type that holds a System value, such as <c>FHIR.integer</c> with its
         /// subtype <c>FHIR.positiveInt</c>, and for <c>BackboneElement</c> with its subtypes <c>Timing</c> and
-        /// <c>Dosage</c>. A System type and a system function keep it too.
+        /// <c>Dosage</c>. A System type other than <c>Any</c> and a system function keep it too.
         /// </remarks>
-        private bool TakesSubtypeWithoutCast(IHasSignature function, TypeSpecifier operandType)
+        private bool TakesSubtypeWithoutCast(IHasSignature function, TypeSpecifier argumentType, TypeSpecifier operandType)
         {
+            if (operandType == SystemTypes.AnyType)
+                return isSubtype();
             if (function is SystemFunction || operandType is not NamedTypeSpecifier named)
                 return false;
             var (uri, name) = named;
             return uri != SystemTypes.SystemModelUri
                 && name != "BackboneElement"
-                && Provider.FindTypeInfoByNamedType(named).Type is Model.ClassInfo { element: var elements }
-                && elements?.Any(element => element.name == "value" && element.elementType?.StartsWith("System.") == true) != true;
+                && isSubtype()
+                && Provider.FindTypeInfoByNamedType(named).Type is Model.ClassInfo type
+                && !(Provider.TryGetElement(type, "value", out var value) && value?.elementType?.StartsWith("System.") == true);
+
+            bool isSubtype() => CoercionProvider.GetCoercionCost(argumentType, operandType) == CoercionCost.Subtype;
         }
 
         private static FunctionRef ArgumentCountMismatch(IHasSignature function, string? library, Expression[] arguments) =>
@@ -349,8 +352,7 @@ namespace Hl7.Cql.CqlToElm
                 {
                     // An operand declared Any takes a value of any type as it is, so the argument is passed without
                     // a cast to Any, as the reference translator passes it. The same holds for a value of a subtype.
-                    newOperands[i] = CoercionProvider.GetCoercionCost(arguments[i].resultTypeSpecifier, operandTypes[i]) == CoercionCost.Subtype
-                                     && (operandTypes[i] == SystemTypes.AnyType || TakesSubtypeWithoutCast(candidate, operandTypes[i]))
+                    newOperands[i] = TakesSubtypeWithoutCast(candidate, arguments[i].resultTypeSpecifier, operandTypes[i])
                         ? new(arguments[i], CoercionCost.Subtype)
                         : CoercionProvider.Coerce(arguments[i], operandTypes[i]);
                 }
