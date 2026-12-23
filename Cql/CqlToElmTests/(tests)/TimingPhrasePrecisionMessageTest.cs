@@ -40,6 +40,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 ends day of 'a'", "Ends(Integer, String)")]
         [DataRow("1 overlaps day of 'a'", "Overlaps(Integer, String)")]
         [DataRow("1 overlaps before day of 'a'", "OverlapsBefore(Integer, String)")]
+        [DataRow("1 in day of 'a'", "In(Integer, String)")]
         public void A_Phrase_With_A_Precision_Does_Not_List_The_Precision(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
 
@@ -55,6 +56,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         [DataRow("{1, 2} includes day of {1}", "Includes(List<Integer>, List<Integer>)")]
         [DataRow("1 included in day of {1, 2}", "In(Integer, List<Integer>)")]
+        [DataRow("1 in day of {1, 2}", "In(Integer, List<Integer>)")]
         public void A_Phrase_That_Resolves_Without_Its_Precision_Names_The_Precision(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
 

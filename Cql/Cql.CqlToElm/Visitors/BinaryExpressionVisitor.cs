@@ -291,8 +291,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible && !PromotesIntervalToList(lhs, match))
                         expression = InvocationBuilder.Invoke(match);
                     else
+                        // The error names the precision written, as for the other timing phrases.
                         expression = UnresolvedMembership(new In(), match, lhs, rhs,
-                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier()));
+                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier())
+                                  ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, args));
                 }
             }
             else
