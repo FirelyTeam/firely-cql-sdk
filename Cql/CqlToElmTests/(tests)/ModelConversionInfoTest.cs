@@ -14,34 +14,43 @@ using ModelInfo = Hl7.Cql.Model.ModelInfo;
 namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
-    /// The <c>conversionInfo</c> entries of a model info, for a model info that names its classes with a
-    /// <c>namespace</c> attribute (<c>namespace="Dated" name="date"</c>) and for one that puts the model prefix in the
-    /// <c>name</c> and gives no namespace (<c>name="Dated.date"</c>), the style of the older published model infos.
+    /// The <c>conversionInfo</c> entries of a model info, whichever of the styles of the published model infos it names
+    /// its classes in: with a <c>namespace</c> attribute (<c>namespace="Dated" name="date"</c>, FHIR 4.0.1), or with
+    /// no namespace and the model prefix in the <c>name</c> (<c>name="Dated.date"</c>, FHIR 1.0.2 to 1.6) or without
+    /// it (<c>name="date"</c>, FHIR 1.8 to 4.0.0).
     /// </summary>
     [TestClass]
     public class ModelConversionInfoTest : Base
     {
+        public const string Namespace = "namespace", Prefix = "prefix", Bare = "bare";
+
         // A model Dated whose Patient has a birthDate of the class Dated.date, with a subclass Dated.birthdate, and a
-        // conversion from Dated.date to System.Date by DatedHelpers.ToDate. With namespaces, the classes are named
-        // namespace="Dated" name="date"; without, name="Dated.date".
-        private static ModelInfo DatedModel(bool withNamespaces)
+        // conversion from Dated.date to System.Date by DatedHelpers.ToDate. The classes are named in the given style;
+        // the conversion names its fromType as given. No class has an identifier, which the older model infos never give.
+        private static ModelInfo DatedModel(string style, string fromType, string conversionInfos = "")
         {
-            string Class(string name) => withNamespaces ? $"""namespace="Dated" name="{name}" """ : $"""name="Dated.{name}" """;
+            string Class(string name) => style switch
+            {
+                Namespace => $"""namespace="Dated" name="{name}" """,
+                Prefix => $"""name="Dated.{name}" """,
+                _ => $"""name="{name}" """,
+            };
             var modelInfoXml = $"""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                            name="Dated" version="1.0.0" url="urn:example:dated" targetQualifier="dated"
                            patientClassName="Dated.Patient" patientBirthDatePropertyName="birthDate">
-                  <typeInfo xsi:type="ClassInfo" {Class("Patient")} identifier="Patient" retrievable="true" baseType="System.Any">
+                  <typeInfo xsi:type="ClassInfo" {Class("Patient")} retrievable="true" baseType="System.Any">
                     <element name="id" elementType="System.String"/>
                     <element name="birthDate" elementType="Dated.date"/>
                     <element name="registered" elementType="Dated.birthdate"/>
                   </typeInfo>
-                  <typeInfo xsi:type="ClassInfo" {Class("date")} identifier="urn:example:dated:date" baseType="System.Any">
+                  <typeInfo xsi:type="ClassInfo" {Class("date")} baseType="System.Any">
                     <element name="value" elementType="System.Date"/>
                   </typeInfo>
                   <typeInfo xsi:type="ClassInfo" {Class("birthdate")} baseType="Dated.date"/>
-                  <conversionInfo fromType="Dated.date" toType="System.Date" functionName="DatedHelpers.ToDate"/>
+                  {conversionInfos}
+                  <conversionInfo fromType="{fromType}" toType="System.Date" functionName="DatedHelpers.ToDate"/>
                 </modelInfo>
                 """;
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(modelInfoXml));
@@ -57,11 +66,13 @@ namespace Hl7.Cql.CqlToElm.Test
             """);
 
         [TestMethod]
-        [DataRow(true, DisplayName = "With namespaces")]
-        [DataRow(false, DisplayName = "Without namespaces")]
-        public void The_Conversions_Of_A_Model_Are_Registered_For_Its_Class_And_Its_Subclasses(bool withNamespaces)
+        [DataRow(Namespace, "Dated.date")]
+        [DataRow(Prefix, "Dated.date")]
+        [DataRow(Bare, "Dated.date")]
+        [DataRow(Bare, "date")]
+        public void The_Conversions_Of_A_Model_Are_Registered_For_Its_Class_And_Its_Subclasses(string style, string fromType)
         {
-            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1,DatedModel(withNamespaces));
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(style, fromType));
 
             foreach (var from in new[] { "Dated.date", "Dated.birthdate" })
             {
@@ -71,11 +82,30 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow(true, DisplayName = "With namespaces")]
-        [DataRow(false, DisplayName = "Without namespaces")]
-        public void An_Argument_Of_A_Model_Class_Is_Converted_With_The_Conversion_Function_Of_Its_Model(bool withNamespaces)
+        [DataRow(Namespace, "Dated.date")]
+        [DataRow(Prefix, "Dated.date")]
+        [DataRow(Bare, "Dated.date")]
+        public void A_Subclass_That_Declares_A_Conversion_To_The_Same_Type_Keeps_Its_Own(string style, string fromType)
         {
-            var library = CreateCqlToolkit(ModelInfos: [DatedModel(withNamespaces)]).AddCqlLibraries([DatedHelpers]).MakeLibrary("""
+            // The subclass's own conversion is listed before that of its base class; the order does not matter.
+            var model = DatedModel(style, fromType,
+                """<conversionInfo fromType="Dated.birthdate" toType="System.Date" functionName="DatedHelpers.BirthToDate"/>""");
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, model);
+
+            provider.TryGetConversionFunctionName("Dated.birthdate", "System.Date", out var own).Should().BeTrue();
+            own.Should().Be("DatedHelpers.BirthToDate");
+            provider.TryGetConversionFunctionName("Dated.date", "System.Date", out var inherited).Should().BeTrue();
+            inherited.Should().Be("DatedHelpers.ToDate");
+        }
+
+        [TestMethod]
+        [DataRow(Namespace, "Dated.date")]
+        [DataRow(Prefix, "Dated.date")]
+        [DataRow(Bare, "Dated.date")]
+        [DataRow(Bare, "date")]
+        public void An_Argument_Of_A_Model_Class_Is_Converted_With_The_Conversion_Function_Of_Its_Model(string style, string fromType)
+        {
+            var library = CreateCqlToolkit(ModelInfos: [DatedModel(style, fromType)]).AddCqlLibraries([DatedHelpers]).MakeLibrary("""
                 library ConversionTest version '1.0.0'
 
                 using Dated version '1.0.0'

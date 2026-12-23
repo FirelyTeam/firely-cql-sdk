@@ -212,24 +212,25 @@ namespace Hl7.Cql.CqlToElm
         }
 
         /// <summary>
-        /// The name of <paramref name="classInfo"/> qualified with its model, such as <c>FHIR.Quantity</c>, the form in
-        /// which a model info names a type in a <c>baseType</c> or a <c>conversionInfo</c>. A model info gives the model
-        /// either in the <c>namespace</c> of the class (<c>namespace="FHIR" name="Quantity"</c>) or, with no namespace,
-        /// as the prefix of its <c>name</c> (<c>name="FHIR.Quantity"</c>).
+        /// The name of <paramref name="classInfo"/>, a class of <paramref name="model"/>, qualified with the name of the
+        /// model, such as <c>FHIR.Quantity</c>: the form in which a <c>baseType</c> names it, and in which the translator
+        /// looks up its conversions. A model info gives the model in the <c>namespace</c> of the class
+        /// (<c>namespace="FHIR" name="Quantity"</c>), or gives no namespace and names the class with the model prefix
+        /// (<c>name="FHIR.Quantity"</c>) or without it (<c>name="Quantity"</c>).
         /// </summary>
-        internal static string ModelQualifiedName(this ClassInfo classInfo) =>
-            string.IsNullOrEmpty(classInfo.@namespace) ? classInfo.name : $"{classInfo.@namespace}.{classInfo.name}";
+        internal static string QualifiedNameOf(this ModelInfo model, ClassInfo classInfo) =>
+            !string.IsNullOrEmpty(classInfo.@namespace) ? $"{classInfo.@namespace}.{classInfo.name}"
+            : classInfo.name.StartsWith(model.name + ".", StringComparison.Ordinal) ? classInfo.name
+            : $"{model.name}.{classInfo.name}";
 
-        internal static IEnumerable<TypeInfo> FindDerivedTypes(this IModelProvider provider, ClassInfo baseType)
+        /// <summary>
+        /// The types of the models in <paramref name="provider"/> whose <c>baseType</c> is <paramref name="baseType"/>,
+        /// a class of <paramref name="model"/>.
+        /// </summary>
+        internal static IEnumerable<TypeInfo> FindDerivedTypes(this IModelProvider provider, ModelInfo model, ClassInfo baseType)
         {
-            var qualified = baseType.ModelQualifiedName();
-            foreach(var type in provider.AllTypes)
-            {
-                if (type.baseType is not null && 
-                    baseType.identifier is not null && 
-                    type.baseType == qualified)
-                    yield return type;
-            }
+            var qualified = model.QualifiedNameOf(baseType);
+            return provider.AllTypes.Where(type => type.baseType == qualified);
         }
 
         internal static string? Name(this TypeInfo t) => t switch
