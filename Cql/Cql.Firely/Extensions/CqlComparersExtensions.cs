@@ -80,12 +80,13 @@ namespace Hl7.Cql.Fhir.Extensions
         private enum DummyEnum {}
 
         /// <summary>
-        /// Adds comparers for all types derived from <see cref="Resource"/> which compare them by their <see cref="Resource.Id"/> property only.
+        /// Adds comparers for all types derived from <see cref="Resource"/> which compare two resources of the same type by their
+        /// <see cref="Resource.Id"/> property only. Resources of different types are never equal.
         /// </summary>
         /// <remarks>
         /// CQL models all complex types such as FHIR resources as Tuple types.  Equality semantics for Tuples states that each property must be compared
         /// and equal for two Tuple instances to be considered equal.  For FHIR resources with their large numbers of properties, these comparisons
-        /// are expensive and usually superfluous.  Comparing by resource ID alone is sufficient in nearly every use case.
+        /// are expensive and usually superfluous.  Comparing by resource type and ID is sufficient in nearly every use case.
         /// </remarks>
         /// <see href="https://cql.hl7.org/09-b-cqlreference.html#equal" />
         /// <param name="comparers"></param>

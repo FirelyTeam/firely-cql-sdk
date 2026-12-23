@@ -24,6 +24,9 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
         // Element with resultTypeName then Query with ListTypeSpecifier
         // The order of these blocks matters too, starting with the most general ones first.
 
+        // Built only when it is logged: it costs an allocation per frame.
+        string contextStack() => logger.IsEnabled(LogLevel.Debug) ? self.ContextStackString : "";
+
         {
             // If an Element has a resultTypeName but no resultTypeSpecifier, set resultTypeSpecifier to a NamedTypeSpecifier with the name from resultTypeName
             if (node is Element { resultTypeSpecifier: null, resultTypeName: { } resultTypeName } element)
@@ -33,7 +36,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     element.GetType().ToString(),
                     resultTypeName,
                     element.locator,
-                    self.ContextStackString);
+                    contextStack());
                 element.resultTypeSpecifier = new NamedTypeSpecifier { name = resultTypeName };
             }
         }
@@ -50,7 +53,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     "Setting missing ReturnClause.resultTypeSpecifier to ListTypeSpecifier.elementType to '{resultType}' on Query @ {locator}.\n{expressionKey}",
                     elementType,
                     query.locator,
-                    self.ContextStackString);
+                    contextStack());
                 returnClause.resultTypeSpecifier = elementType;
             }
         }
@@ -67,7 +70,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                     "Setting missing Tuple.resultTypeSpecifier to TupleTypeSpecifier to '{resultType}' on ReturnClause @ {locator}.\n{expressionKey}",
                     tupleTypeSpecifier,
                     clause.locator,
-                    self.ContextStackString);
+                    contextStack());
                 tuple.resultTypeSpecifier = tupleTypeSpecifier;
             }
         }
@@ -80,7 +83,7 @@ internal class MissingResultTypeSpecifierCorrector(ILogger<MissingResultTypeSpec
                 logger.LogDebug(
                     "Setting missing Tuple.element.value.resultTypeSpecifier from TupleTypeSpecifier on Tuple @ {locator}.\n{expressionKey}",
                     tuple.locator,
-                    self.ContextStackString);
+                    contextStack());
                 foreach (var (index, tupleElement) in elements.Select((v, i) => (i, v)))
                 {
                     tupleElement.value.resultTypeSpecifier ??= tupleTypeSpecifier.element[index].elementType;
