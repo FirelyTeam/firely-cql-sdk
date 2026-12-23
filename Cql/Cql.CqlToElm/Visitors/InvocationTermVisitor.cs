@@ -430,37 +430,38 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
         }
 
-        // The target of an element that a model maps onto one member of what the element holds is %value.<member>. The
-        // member is mostly the value of a primitive of the model mapped onto: QICore declares Patient.birthDate a
-        // System.Date with the target %value.value, and FHIR holds it in the value of a FHIR.date.
-        private const string MemberTargetPrefix = "%value.";
+        // The target of an element that a model maps onto a member of what the element holds is %value.<path>, where the
+        // path is one name or several with dots between them. It is mostly the value of a primitive of the model mapped
+        // onto: QICore declares Patient.birthDate a System.Date with the target %value.value, and FHIR holds it in the
+        // value of a FHIR.date.
+        private const string PathTargetPrefix = "%value.";
 
-        // The member that a %value.<member> target names, or null for every other target.
-        private static string? mappedMember(string? target) =>
+        // The path that a %value.<path> target names, or null for every other target.
+        private static string? mappedPath(string? target) =>
             target is not null
-            && target.StartsWith(MemberTargetPrefix, StringComparison.Ordinal)
-            && target[MemberTargetPrefix.Length..] is { Length: > 0 } member
-            && member.All(c => char.IsLetterOrDigit(c) || c == '_')
-                ? member
+            && target.StartsWith(PathTargetPrefix, StringComparison.Ordinal)
+            && target[PathTargetPrefix.Length..] is var path
+            && path.Split('.').All(name => name.Length > 0 && name.All(c => char.IsLetterOrDigit(c) || c == '_'))
+                ? path
                 : null;
 
         /// <summary>
         /// The read of an element whose property is <paramref name="element"/>, of the type the model declares for it,
-        /// <paramref name="elementType"/>. An element whose <paramref name="target"/> is <c>%value.</c> and the
-        /// name of one member, such as <c>%value.value</c>, is read as a <c>Property</c> of that member on top of the
-        /// element, and for a list as a query that returns the member of each, the shapes the reference ELM has for
-        /// <c>%value.value</c>. The element itself, which holds a type of the model mapped onto, is not typed, as in the
-        /// reference ELM. Every other <c>target</c> is not interpreted (#407). In a sort,
+        /// <paramref name="elementType"/>. An element whose <paramref name="target"/> is <c>%value.</c> and a
+        /// path of one or more names, such as <c>%value.value</c>, is read as one <c>Property</c> with that path on top of
+        /// the element, and for a list as a query that returns that <c>Property</c> of each, the shapes the reference ELM
+        /// has for <c>%value.value</c>. The element itself, which holds a type of the model mapped onto, is not typed, as
+        /// in the reference ELM. Every other <c>target</c> is not interpreted (#407). In a sort,
         /// <see cref="readSortedElement"/> rewrites the element in each shape this returns, so a new shape needs a case
         /// there too.
         /// </summary>
         private Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
-            if (mappedMember(target) is not { } member)
+            if (mappedPath(target) is not { } path)
                 return element.WithResultType(elementType);
 
             if (elementType is not Elm.ListTypeSpecifier list)
-                return makeProp(element, member).WithResultType(elementType);
+                return makeProp(element, path).WithResultType(elementType);
 
             const string alias = "$this";
             return new Query
@@ -468,7 +469,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 source = [new AliasedQuerySource { expression = element, alias = alias }],
                 @return = new ReturnClause
                 {
-                    expression = makeProp(new AliasRef { name = alias }, member).WithResultType(list.elementType),
+                    expression = makeProp(new AliasRef { name = alias }, path).WithResultType(list.elementType),
                     distinct = false,
                 },
             }.WithResultType(list);
@@ -479,7 +480,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// <paramref name="sortedElement"/> (the <c>$this</c> of a sort), with that <c>Property</c> written as an
         /// <c>IdentifierRef</c> naming the element: the ELM for "an attribute in an unambiguous iteration scope such as
         /// Sort", as the reference translator writes it. It keeps the type of the <c>Property</c>, so the element under a
-        /// <c>%value.&lt;member&gt;</c> read stays untyped (see <see cref="readElement"/>). The cases are the shapes
+        /// <c>%value.&lt;path&gt;</c> read stays untyped (see <see cref="readElement"/>). The cases are the shapes
         /// <see cref="readElement"/> returns; any other read, such as navigation into a list, is left as it is.
         /// </summary>
         private static Expression readSortedElement(Expression read, IdentifierRef sortedElement)
