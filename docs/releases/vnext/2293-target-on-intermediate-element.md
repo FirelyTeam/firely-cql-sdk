@@ -7,7 +7,7 @@
   a target, so only libraries that use a model info of their own are affected. As for `%value.value`, an element of a
   choice is read this way only where every alternative that has it gives it the same target, and it is a single
   value in each or a list of the same type in each. A dotted birth-date path of the model info, as the `AgeIn…`
-  operators read it, applies no target. Other `target` forms, such as a path of more than
-  one name, a `FHIRHelpers` conversion or an extension, are still not interpreted
+  operators read it, applies no target. Other `target` forms, such as a `FHIRHelpers`
+  conversion or an extension, are still not interpreted
   ([#407](https://github.com/FirelyTeam/firely-cql-sdk/issues/407)).
   ([#2293](https://github.com/FirelyTeam/firely-cql-sdk/issues/2293))
