@@ -34,6 +34,11 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         private static string ArgumentTypes(IEnumerable<Expression> arguments) => string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
 
+        /// <summary>
+        /// Renders a function with its operand types, which tell it from its overloads: Name(types).
+        /// </summary>
+        public static string WithOperandTypes(string name, IEnumerable<TypeSpecifier?> operandTypes) => $"{name}({string.Join(", ", operandTypes.Select(TypeName))})";
+
         public string AmbiguousType(string name, params string[] modelNames)
             => string.Format(Culture, Messages.AmbiguousTypeName, name, string.Join(", ", modelNames));
 
@@ -52,6 +57,11 @@ namespace Hl7.Cql.CqlToElm
 
         public string CannotResolveCircularReference(string name) =>
              string.Format(Culture, Messages.CannotResolveCircularReference, name);
+        /// <summary>
+        /// The error of a reference to one overload of a function, which its operand types tell from the others.
+        /// </summary>
+        public string CannotResolveCircularReference(string name, IEnumerable<TypeSpecifier?> operandTypes) =>
+            CannotResolveCircularReference(WithOperandTypes(name, operandTypes));
         public string ConstructNotImplemented(string ruleName, string sourceText) =>
             string.Format(Culture, Messages.ConstructNotImplemented, ruleName, sourceText);
         public string ConversionLibraryNotIncluded(TypeSpecifier? from, TypeSpecifier? to, string library, string function) =>
