@@ -33,7 +33,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     }.AddError(MessagingProvider.CouldNotResolveInCurrent(term))
                      .WithLocator(qualifiers[0].Locator());
 
-                var expression = LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, term);
+                var expression = LibraryBuilder.Ref(MessagingProvider, null, term);
                 if (expression is UsingRef ur)
                     return SymbolScopeExtensions.MakeErrorReference(null, ur.UsingDef.localIdentifier,
                         MessagingProvider.UnexpectedTypeReference()).WithLocator(context.Locator());
@@ -50,7 +50,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 var term = context.referentialIdentifier().Parse();
                 if (LibraryBuilder.CurrentScope.TryResolveSymbol(term, out _))
-                    return rejectLibraryReference(LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, term), context.Locator());
+                    return rejectLibraryReference(LibraryBuilder.Ref(MessagingProvider, null, term), context.Locator());
                 else return new IdentifierRef
                 {
                     name = term,
@@ -88,7 +88,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // looked for.
         private Expression accessMember(Expression source, string memberName) => source switch
         {
-            IncludeRef ir => LibraryBuilder.CurrentScope.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
+            IncludeRef ir => LibraryBuilder.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
             _ when isMemberOfUnresolved(source) => makeProp(source, memberName).WithResultType(SystemTypes.AnyType),
             _ => navigateIntoType(source, memberName),
         };
@@ -518,17 +518,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         return propertyExpression;
                 }
             }
-            var @ref = LibraryBuilder.CurrentScope!
-                                     .Ref(MessagingProvider, null, identifier)
+            var @ref = LibraryBuilder.Ref(MessagingProvider, null, identifier)
                                      .WithLocator(context.Locator());
-            if (def is Element element)
-            {
-                var errors = element.GetErrors()
-                    .OfType<CircularReferenceError>()
-                    .ToArray();
-                foreach (var error in errors)
-                    @ref.AddError(error);
-            }
             return @ref;
         }
 
@@ -659,12 +650,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
-            Expression initializeFunctionRef(FunctionDef funcDef, string? libraryName, Expression[] arguments, bool fluent)
+            Expression initializeFunctionRef(IHasSignature funcDef, string? libraryName, Expression[] arguments, bool fluent)
             {
+                if (closingCall(funcDef, libraryName, arguments, fluent) is { } closing)
+                    return closing;
                 var funcRef = InvocationBuilder.Invoke(funcDef, libraryName, withPatientBirthDate(funcDef, arguments));
                 if (funcRef is FunctionRef fr)
                     fr.libraryName = libraryName;
-                if (callError(funcDef, funcDef.fluent, libraryName, arguments, fluent) is { } error)
+                if (callError(funcDef, libraryName, arguments, fluent) is { } error)
                     funcRef.AddError(error);
                 if (funcRef.resultTypeSpecifier is null)
                     throw new InvalidOperationException($"Missing result type specifier");
@@ -675,8 +668,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var result = InvocationBuilder.MatchSignature(function, arguments);
                 if (result.Compatible)
                 {
+                    if (closingCall(result.Function, libraryName, arguments, fluent) is { } closing)
+                        return closing;
                     var expression = InvocationBuilder.Invoke(result.Function, libraryName, withPatientBirthDate(result.Function, arguments));
-                    if (callError(result.Function, result.Function.Fluent, libraryName, arguments, fluent) is { } error)
+                    if (callError(result.Function, libraryName, arguments, fluent) is { } error)
                         expression.AddError(error);
                     return expression.WithLocator(locator);
                 }
@@ -703,18 +698,42 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // The error, if any, of a call that resolved to a function. A private function can only be called from the
             // library that defines it. As the reference translator does, that error names the library that defines the
             // function, not the alias it is included under, and it is the only error reported on the call. Otherwise, a
-            // function is called fluently exactly when it is defined as fluent. The alias is looked up among the
+            // function is called fluently exactly when it is defined as fluent. A call without those errors is one if it closes a
+            // cycle, or calls a function in a cycle from outside it. The alias is looked up among the
             // includes of the library, which an operand, alias or let of the same name in the current scope hides.
-            string? callError(IHasSignature function, bool definedFluent, string? libraryName, Expression[] arguments, bool fluent)
+            string? callError(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 if (libraryName is not null && function.Access == AccessModifier.Private)
                     return MessagingProvider.IdentifierIsPrivate(function.Name,
                         LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(libraryName, out var name) ? name! : libraryName);
-                if (fluent && !definedFluent)
+                if (fluent && !function.Fluent)
                     return MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments);
-                if (!fluent && definedFluent)
+                if (!fluent && function.Fluent)
                     return MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(function.Name, arguments);
+                if (LibraryBuilder.Cycles.AddReference(function))
+                    return circularReference(function, libraryName);
                 return null;
+            }
+
+            // The call to a function that is still being built, which closes a cycle, or null for any other call. The function
+            // has no result yet, so the call has the type the function declares, or Any.
+            FunctionRef? closingCall(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent) =>
+                LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
+                    ? new FunctionRef { name = function.Name, libraryName = libraryName, operand = arguments }
+                        .WithResultType(declaredType ?? SystemTypes.AnyType)
+                        .WithLocator(locator)
+                        .AddError(callError(function, libraryName, arguments, fluent)!)
+                    : null;
+
+            // Names the function as the author wrote it, with its operand types when its library overloads the name.
+            string circularReference(IHasSignature function, string? libraryName)
+            {
+                var symbols = libraryName is not null && LibraryBuilder.SymbolTable.TryResolveSymbol(libraryName, out var library) && library is ReferencedLibrary included
+                    ? included.Symbols
+                    : LibraryBuilder.SymbolTable;
+                return symbols.TryResolveLocalFunction(function.Name, out var functions) && functions is OverloadedFunctionDef { Functions.Count: > 1 }
+                    ? MessagingProvider.CannotResolveCircularReference(function.Name, function.Operands.Select(operand => operand.GetTypeSpecifier()))
+                    : MessagingProvider.CannotResolveCircularReference(function.Name);
             }
 
             // Invokes the first fluent candidate, in search order, that has a fluent overload applicable to the arguments,
@@ -764,8 +783,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return symbolDef switch
                 {
                     OverloadedFunctionDef overloadedDef => initializeOverload(overloadedDef, libraryName, paramList, fluent),
-                    FunctionDef function => initializeFunctionRef(function, libraryName, paramList, fluent),
-                    DeferredFunctionDef dfd => initializeFunctionRef(dfd.Resolve(), libraryName, paramList, fluent),
+                    IHasSignature function => initializeFunctionRef(function, libraryName, paramList, fluent),
                     _ => unresolved()
                 };
             }
@@ -803,7 +821,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (!LibraryBuilder.CurrentScope.TryResolveSymbol(patient, out _))
                 return ElmFactory.Null(SystemTypes.DateType).AddError(MessagingProvider.CouldNotResolveInCurrent(patient));
 
-            var source = LibraryBuilder.CurrentScope.Ref(MessagingProvider, null, patient);
+            var source = LibraryBuilder.Ref(MessagingProvider, null, patient);
             ModelInfo? model = null;
             if (source.resultTypeSpecifier is Elm.NamedTypeSpecifier patientType)
             {
@@ -839,20 +857,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         // | '$this'                           #thisInvocation
         public override Expression VisitThisInvocation([NotNull] cqlParser.ThisInvocationContext context) =>
-            LibraryBuilder.CurrentScope
-                          .Ref(MessagingProvider, null, context.GetText())
+            LibraryBuilder.Ref(MessagingProvider, null, context.GetText())
                           .WithLocator(context.Locator());
 
         // | '$index'                          #indexInvocation
         public override Expression VisitIndexInvocation([NotNull] cqlParser.IndexInvocationContext context) =>
-            LibraryBuilder.CurrentScope
-                          .Ref(MessagingProvider, null, context.GetText())
+            LibraryBuilder.Ref(MessagingProvider, null, context.GetText())
                           .WithLocator(context.Locator());
 
         // | '$total'                          #totalInvocation
         public override Expression VisitTotalInvocation([NotNull] cqlParser.TotalInvocationContext context) =>
-            LibraryBuilder.CurrentScope
-                          .Ref(MessagingProvider, null, context.GetText())
+            LibraryBuilder.Ref(MessagingProvider, null, context.GetText())
                           .WithLocator(context.Locator());
     }
 

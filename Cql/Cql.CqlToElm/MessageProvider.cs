@@ -52,6 +52,11 @@ namespace Hl7.Cql.CqlToElm
 
         public string CannotResolveCircularReference(string name) =>
              string.Format(Culture, Messages.CannotResolveCircularReference, name);
+        /// <summary>
+        /// The error of a reference to one overload of a function, which its operand types tell from the others.
+        /// </summary>
+        public string CannotResolveCircularReference(string name, IEnumerable<TypeSpecifier?> operandTypes) =>
+            CannotResolveCircularReference($"{name}({string.Join(", ", operandTypes.Select(TypeName))})");
         public string ConstructNotImplemented(string ruleName, string sourceText) =>
             string.Format(Culture, Messages.ConstructNotImplemented, ruleName, sourceText);
         public string ConversionLibraryNotIncluded(TypeSpecifier? from, TypeSpecifier? to, string library, string function) =>

@@ -17,26 +17,31 @@ namespace Hl7.Cql.CqlToElm
                 .WithResultType(SystemTypes.AnyType)
                 .AddError(error);
 
-        public static Expression Ref(this ISymbolScope symbolScope, MessageProvider messaging, string? libraryAlias, string identifier)
+        /// <summary>
+        /// The reference to the definition named <paramref name="identifier"/> in the current scope of <paramref name="libraryBuilder"/>,
+        /// or in the library included as <paramref name="libraryAlias"/>. A reference that closes a cycle of definitions, or
+        /// that is to a definition in a cycle, has an error, as has one that does not resolve.
+        /// </summary>
+        public static Expression Ref(this LibraryBuilder libraryBuilder, MessageProvider messaging, string? libraryAlias, string identifier)
         {
+            var symbolScope = libraryBuilder.CurrentScope;
             // A function can only be called: as the reference translator does, its name alone does not resolve.
             var success = TryResolveSymbol(symbolScope, libraryAlias, identifier, out var result) && result is not IFunctionElement;
             if (success)
             {
-                try
+                if (libraryBuilder.Cycles.IsBeingBuilt(result!, out _))
                 {
-                    var reference = result!.ToRef(libraryAlias);
-                    // A private definition can only be referenced from the library that defines it.
-                    if (libraryAlias is not null && result.Access == AccessModifier.Private)
-                        reference.AddError(messaging.IdentifierIsPrivate(identifier, libraryAlias));
-                    return reference;
+                    libraryBuilder.Cycles.AddReference(result!);
+                    return MakeErrorReference(libraryAlias, identifier, messaging.CannotResolveCircularReference(identifier));
                 }
-                catch (InvalidOperationException io) 
-                {
-                    if (io.Message == "ValueFactory attempted to access the Value property of this instance.")
-                        return MakeErrorReference(libraryAlias, identifier, messaging.CannotResolveCircularReference(identifier));
-                    else throw;
-                }
+
+                var reference = result!.ToRef(libraryAlias);
+                // A private definition can only be referenced from the library that defines it.
+                if (libraryAlias is not null && result.Access == AccessModifier.Private)
+                    reference.AddError(messaging.IdentifierIsPrivate(identifier, libraryAlias));
+                else if (libraryBuilder.Cycles.AddReference(result))
+                    reference.AddError(messaging.CannotResolveCircularReference(identifier));
+                return reference;
             }
             else
             {
