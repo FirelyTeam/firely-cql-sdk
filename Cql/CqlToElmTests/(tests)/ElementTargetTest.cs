@@ -327,6 +327,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("BirthHelpers.ToBirthInfo(%value)")]
         public void A_Class_Element_With_Another_Target_Is_Read_Without_It_Before_A_Further_Member(string target)
         {
+            // This pins what is written, not what is right: a target of more than one member, a function or %parent belongs
+            // to the target interpretation of #407.
             var library = BirthLibrary("""
                 define "Date": Patient.birth.date
                 """, birthTarget: target);
