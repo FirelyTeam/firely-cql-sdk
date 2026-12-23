@@ -72,16 +72,23 @@ namespace Hl7.Cql.CqlToElm.Test
         // A model value that converts to an interval on both sides is an interval on both sides: contains does not
         // promote the left one to a list, which would test whether the two are equal.
         [TestMethod]
-        [DataRow("P contains P", "*Period, *Period", "includes")]
-        [DataRow("E.period contains E.period", "*Period, *Period", "includes")]
         [DataRow("P contains day of P", "*Period, *Period", "includes day of")]
-        [DataRow("R contains R", "*Range, *Range", "includes")]
         [DataRow($"P contains {DT1}", "*Period, Interval<DateTime>", "includes")]
         [DataRow($"{DT2} contains P", "Interval<DateTime>, *Period", "includes")]
         // A choice with a Period alternative on the left is an interval too, as includes takes it.
         [DataRow("O.effective contains P", "Choice<*>, *Period", "includes")]
         public void A_Fhir_Period_Containing_A_Fhir_Period_Is_Reported(string expression, string signature, string includes) =>
             FhirLibrary(expression, SuggestsIncludes(signature, includes))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Contains>();
+
+        // Without a precision, includes takes a Period on the left as a list that contains the right Period, so the error
+        // does not suggest it.
+        [TestMethod]
+        [DataRow("P contains P", "*Period, *Period")]
+        [DataRow("E.period contains E.period", "*Period, *Period")]
+        [DataRow("R contains R", "*Range, *Range")]
+        public void A_Fhir_Period_Containing_A_Fhir_Period_Without_A_Precision_Is_Reported_Without_A_Suggestion(string expression, string signature) =>
+            FhirLibrary(expression, $"Could not resolve call to Contains({signature}).")
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Contains>();
 
         // A list of Periods or of intervals on the right is demoted to its element, which contains does not take as an
@@ -174,13 +181,28 @@ namespace Hl7.Cql.CqlToElm.Test
             EvaluateFhir(expression).Should().BeTrue();
         }
 
-        // A list takes no precision: the list overload of contains has none.
+        // The list overload of contains takes no precision: a list with one is list membership without it.
         [TestMethod]
-        [DataRow("{ 1, 2 } contains day of 1", "List<Integer>, Integer")]
-        [DataRow("{ @2020-01-01T00:00:00 } contains day of @2020-01-01T10:00:00", "List<DateTime>, DateTime")]
-        public void A_List_Containing_An_Element_With_A_Precision_Is_Reported(string expression, string signature) =>
-            X(expression, $"Could not resolve call to Contains({signature}).")
-                .Should().BeOfType<Contains>();
+        [DataRow("{ 1, 2 } contains day of 1", true)]
+        [DataRow("{ @2020-01-01T00:00:00 } contains day of @2020-01-01T10:00:00", false)]
+        public void A_List_Containing_An_Element_With_A_Precision_Is_List_Membership_Without_It(string expression, bool expected)
+        {
+            var contains = X(expression).Should().BeOfType<Contains>().Subject;
+            contains.precisionSpecified.Should().BeFalse();
+            contains.operand[0].resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+
+            Run<bool?>(contains, CreateTempLibrary()).Should().Be(expected);
+        }
+
+        // An interval of points that have no precision takes one all the same: Interval[1, 4] contains day of 2 keeps it.
+        [TestMethod]
+        public void An_Integer_Interval_Containing_A_Point_With_A_Precision_Keeps_It()
+        {
+            var contains = X("Interval[1, 4] contains day of 2").Should().BeOfType<Contains>().Subject;
+            contains.precision.Should().Be(DateTimePrecision.Day);
+
+            Run<bool?>(contains, CreateTempLibrary()).Should().BeTrue();
+        }
 
         // The phrase the error suggests translates to includes and evaluates.
         [TestMethod]
@@ -195,7 +217,6 @@ namespace Hl7.Cql.CqlToElm.Test
             Run<bool?>(includes, CreateTempLibrary()).Should().Be(expected);
         }
 
-        // P includes P without a precision is left out: it translates as list membership, which is not tracked yet.
         [TestMethod]
         [DataRow("P includes day of P", true)]
         [DataRow($"P includes {DT1}", false)]

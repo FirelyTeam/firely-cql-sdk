@@ -299,6 +299,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             else
             {
                 var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, args);
+                // The list overload takes no precision; a list with one is read as list membership without it.
+                if (!match.Compatible && precision is not null
+                    && InvocationBuilder.MatchSignature(SystemLibrary.Contains, lhs, rhs) is { Compatible: true } listMatch)
+                    match = listMatch;
                 if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))
                     expression = InvocationBuilder.Invoke(match);
                 else
@@ -340,11 +344,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             precision is null ? phrase : $"{phrase} {precision.dateTimePrecision().GetText()} of";
 
         // The error on an interval on the left of contains, with an interval on the right: it suggests includes, with the
-        // precision written, which tests whether the right interval lies within the left one. Null for other operands.
+        // precision written, which tests whether the right interval lies within the left one. Null for other operands, and
+        // where includes would itself take the left interval as a list that contains the right one.
         private string? IntervalContainsIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
         {
             if (!IsIntervalOperand(args[0].resultTypeSpecifier, choice: true) || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: false)
-                || !InvocationBuilder.MatchSignature(SystemLibrary.Includes, args).Compatible)
+                || InvocationBuilder.MatchSignature(SystemLibrary.Includes, args) is not { Compatible: true } includes
+                || PromotesIntervalToList(args[1], elementIndex: 1, includes))
                 return null;
             return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(WithPrecision("includes", precision), args[0], args[1]);
         }
