@@ -27,6 +27,12 @@ namespace Hl7.Cql.CqlToElm
             UsesModel = usesModel;
         }
 
+        private CoercionProvider(IModelProvider modelProvider, CqlToElmOptions options)
+        {
+            ModelProvider = modelProvider;
+            Options = options;
+        }
+
         private IModelProvider ModelProvider { get; }
         private CqlToElmOptions Options { get; }
         private Func<string, bool>? UsesModel { get; }
@@ -897,9 +903,14 @@ namespace Hl7.Cql.CqlToElm
         /// For an operand declared as <c>Any</c>, which every type matches as a subtype, so that
         /// <see cref="Coerce"/> never converts the argument, but whose operator only knows System values.
         /// The expression is repeated once for every alternative of a choice, so pass a reference.
+        /// The conversions of all models are available here, also of one the library has no <c>using</c> for: the operator
+        /// would otherwise test a value it does not know and give the wrong result without an error.
         /// </remarks>
         internal Expression ConvertModelValueToSystemValue(Expression expression)
         {
+            if (UsesModel is not null)
+                return new CoercionProvider(ModelProvider, Options).ConvertModelValueToSystemValue(expression);
+
             var type = expression.resultTypeSpecifier;
             if (type is not ChoiceTypeSpecifier)
                 return ModelConversionTarget(type) is { } target ? Coerce(expression, target).Result : expression;

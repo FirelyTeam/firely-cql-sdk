@@ -203,6 +203,89 @@ namespace Hl7.Cql.CqlToElm.Test
             call.name.Should().Be("ToQ");
         }
 
+        [TestMethod]
+        public void A_Model_Used_Under_Another_Name_Provides_Its_Conversions() =>
+            ShouldConvert(Translate(Toolkit(M()), "using M version '1' called Models", "Models.Leaf"), "MHelpers", "ToQ", "{urn:M}Base");
+
+        // A library that has no using for M, unless given, and gets a value of N.SubSub from the included NHelpers.
+        private static Library WithIncludedValue(string usings, string definitions, params string[] expectedErrors) =>
+            Toolkit(M(), N()).AddCqlLibraries([NHelpers]).MakeLibrary($"""
+                library InheritanceTest version '1'
+                {usings}
+                include MHelpers version '1'
+                include NHelpers version '1'
+                {definitions}
+                """, expectedErrors);
+
+        [TestMethod]
+        [DataRow("parameter D System.Quantity default NHelpers.Make()", "Expected an expression of type 'Quantity', but found an expression of type '{urn:N}SubSub'.")]
+        [DataRow("define function R() returns System.Quantity: NHelpers.Make()", "Function R has declared return type Quantity but the function body returns incompatible type {urn:N}SubSub.")]
+        [DataRow("define function R(): NHelpers.Make() < 5 'a'", "Could not resolve call to Less({urn:N}SubSub, Quantity).")]
+        public void Every_Definition_Converts_Only_With_The_Models_The_Library_Uses(string definition, string error)
+        {
+            WithIncludedValue("using N version '1'\nusing M version '1'", definition);
+            WithIncludedValue("using N version '1'", definition, error);
+        }
+
+        [TestMethod]
+        [DataRow("if true then NHelpers.Make() else 5 'a'", typeof(ChoiceTypeSpecifier))]
+        [DataRow("case when true then NHelpers.Make() else 5 'a' end", typeof(ChoiceTypeSpecifier))]
+        [DataRow("First({ NHelpers.Make() } union { 5 'a' })", typeof(ChoiceTypeSpecifier))]
+        [DataRow("First({ NHelpers.Make(), 5 'a' })", typeof(NamedTypeSpecifier))]
+        public void Values_Are_Unified_Only_With_The_Conversions_Of_The_Models_The_Library_Uses(string expression, Type unconverted)
+        {
+            WithIncludedValue("using M version '1'", $"define T: {expression}").ShouldDefine<ExpressionDef>("T")
+                .expression.Should().HaveType(SystemTypes.QuantityType);
+            // Without the conversion the result is the choice of both types, and for a list selector System.Any.
+            var result = WithIncludedValue("using N version '1'", $"define T: {expression}").ShouldDefine<ExpressionDef>("T").expression;
+            result.resultTypeSpecifier.Should().BeOfType(unconverted).And.NotBe(SystemTypes.QuantityType);
+        }
+
+        [TestMethod]
+        [DataRow("using M version '1'")]
+        [DataRow("using N version '1'")]
+        public void A_ConvertsTo_Operator_Converts_Whatever_Models_The_Library_Uses(string usings) =>
+            WithIncludedValue(usings, "define T: ConvertsToString(NHelpers.Make())")
+                .SerializeToJson().Should().Contain("\"ToQ\"");
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void A_Value_Of_A_Library_Available_As_Elm_Is_Converted_When_The_Used_Model_Maps_Onto_Its_Model(bool throughAnotherLibrary)
+        {
+            // The ELM of the included library writes its QICore types as FHIR types.
+            static CqlToolkit qiCoreToolkit() =>
+                CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600]).AddFHIRHelpers();
+            var elm = qiCoreToolkit().MakeLibrary("""
+                library Included version '1'
+                using QICore version '6.0.0'
+                context Patient
+                define Visit: First([Encounter])
+                """);
+            var middle = CqlLibraryString.Parse("""
+                library Middle version '1'
+                using QICore version '6.0.0'
+                include Included version '1'
+                context Patient
+                define Visit: Included.Visit
+                """);
+
+            var source = throughAnotherLibrary ? "Middle" : "Included";
+            var library = qiCoreToolkit().AddReferenceLibraries([elm]).AddCqlLibraries([middle]).MakeLibrary($"""
+                library Including version '1'
+                using QICore version '6.0.0'
+                include FHIRHelpers version '4.0.1'
+                include {source} version '1'
+                context Patient
+                define SameId: {source}.Visit.id = 'abc'
+                """);
+
+            var call = library.ShouldDefine<ExpressionDef>("SameId").expression.Should().BeOfType<Equal>()
+                .Which.operand[0].Should().BeOfType<FunctionRef>().Subject;
+            call.libraryName.Should().Be("FHIRHelpers");
+            call.name.Should().Be("ToString");
+        }
+
         // A model on top of FHIR, whose types the ELM writes as FHIR types, so that the backend can run it: Sub and Leaf
         // derive from FHIR.Quantity, one and two levels deep, and Own and OwnLeaf do too, but Own has its own conversion.
         private static ModelInfo OnFhir() => Model("OnFhir", $"""

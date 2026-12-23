@@ -42,6 +42,14 @@ namespace Hl7.Cql.CqlToElm
                             && !string.IsNullOrEmpty(model.targetUrl));
 
         /// <summary>
+        /// Whether <paramref name="model"/> maps onto the model named <paramref name="targetName"/>.
+        /// </summary>
+        public bool MapsOnto(ModelInfo model, string targetName) =>
+            !string.IsNullOrEmpty(model.targetUrl)
+            && modelProvider.TryGetModelFromUri(model.targetUrl, out var target)
+            && target.name == targetName;
+
+        /// <summary>
         /// The type <paramref name="qualifiedName"/> maps to, or <paramref name="qualifiedName"/> itself when its model
         /// maps onto no other model.
         /// </summary>
