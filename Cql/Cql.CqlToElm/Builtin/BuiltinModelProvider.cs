@@ -39,39 +39,49 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 ModelsByUriAndVersion.Add(model.url, modelsByVersion);
             }
             modelsByVersion!.Add(model.version, model);
-            foreach(var conversionInfo in model.conversionInfo ?? Enumerable.Empty<ConversionInfo>())
+            // The class a conversion is from, looked up among the classes only: a simple type of the model can carry
+            // the same name without its prefix, as xs.base64Binary does next to FHIR.base64Binary in FHIR 1.6.
+            var classesByName = (model.typeInfo ?? []).OfType<ClassInfo>()
+                .GroupBy(model.QualifiedNameOf)
+                .ToDictionary(classes => classes.Key, classes => classes.First());
+            var declared = new List<(ConversionInfo conversionInfo, ClassInfo fromClass)>();
+            foreach (var conversionInfo in model.conversionInfo ?? [])
             {
-                var fromTypes = Enumerable.Empty<TypeInfo>();
-                if (model.TryGetTypeInfoFor(conversionInfo.fromType, out var fromType)
-                    && fromType is ClassInfo fromClass)
-                {
-                    // FHIR has simple types like Quantity which have derived types like Age.
-                    // There is a conversion from FHIR.Quantity to System.Quantity,
-                    // but none for Age.  Nevertheless, the conversion should be called.
-                    fromTypes = new[] { fromType };
-                    var derived = this.FindDerivedTypes(fromClass).ToArray();
-                    if (derived.Length > 0)
-                    {
-                        fromTypes = fromTypes.Concat(derived);
-                    }
-                }
+                var fromName = conversionInfo.fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
+                    ? conversionInfo.fromType
+                    : $"{model.name}.{conversionInfo.fromType}";
+                if (classesByName.TryGetValue(fromName, out var fromClass))
+                    declared.Add((conversionInfo, fromClass));
+            }
 
-                foreach (var ft in fromTypes.OfType<ClassInfo>())
-                {
-                    var qualified = $"{ft.@namespace}.{ft.name}";
-                    if (!ConversionFunctions.TryGetValue(qualified, out var toFunctions))
-                    {
-                        toFunctions = new();
-                        ConversionFunctions.Add(qualified, toFunctions);
-                    }
-                    if (!toFunctions.ContainsKey(conversionInfo.toType))
-                    {
-                        toFunctions.Add(conversionInfo.toType, conversionInfo.functionName);
-                    }
-                    else throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
-                }
+            foreach (var (conversionInfo, fromClass) in declared)
+            {
+                if (!conversionsFrom(fromClass).TryAdd(conversionInfo.toType, conversionInfo.functionName))
+                    throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
+            }
+
+            // FHIR has simple types like Quantity which have derived types like Age.
+            // There is a conversion from FHIR.Quantity to System.Quantity,
+            // but none for Age.  Nevertheless, the conversion should be called.
+            // A derived type that declares a conversion to the same type itself, as FHIR.positiveInt does to
+            // System.Integer in FHIR 3.0.1, keeps its own.
+            foreach (var (conversionInfo, fromClass) in declared)
+            {
+                foreach (var derived in model.FindDerivedTypes(fromClass).OfType<ClassInfo>())
+                    conversionsFrom(derived).TryAdd(conversionInfo.toType, conversionInfo.functionName);
             }
             return this;
+
+            Dictionary<string, string> conversionsFrom(ClassInfo fromClass)
+            {
+                var qualified = model.QualifiedNameOf(fromClass);
+                if (!ConversionFunctions.TryGetValue(qualified, out var toFunctions))
+                {
+                    toFunctions = new();
+                    ConversionFunctions.Add(qualified, toFunctions);
+                }
+                return toFunctions;
+            }
         }
 
         private void CheckRequiredModels(string name, Model.ModelSpecifier[] requiredModelInfo)
