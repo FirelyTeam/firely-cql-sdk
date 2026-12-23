@@ -252,14 +252,10 @@ namespace Hl7.Cql.CqlToElm
         public ISymbolScope CurrentScope { get; private set; }
 
         /// <summary>
-        /// Whether the library has a <c>using</c> for the model named <paramref name="modelName"/>, or for a model that maps
-        /// onto it when the library includes ELM that uses such a model: that ELM writes the types of QICore, for example,
-        /// as the FHIR types they map to, so the library gets FHIR values although it and its include use only QICore.
+        /// Whether the library has a <c>using</c> for the model named <paramref name="modelName"/>.
         /// </summary>
         public bool UsesModel(string modelName) =>
-            SymbolTable.OfType<UsingDefSymbol>().Any(usingDef =>
-                usingDef.Model.name == modelName
-                || (SymbolTable.HasMappedTypesFromElm && TargetTypes.MapsOnto(usingDef.Model, modelName)));
+            SymbolTable.OfType<UsingDefSymbol>().Any(usingDef => usingDef.Model.name == modelName);
 
         /// <summary>
         /// Adds an error that belongs to the library as a whole, positioned at <paramref name="locator"/>.

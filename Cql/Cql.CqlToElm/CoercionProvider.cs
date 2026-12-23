@@ -19,18 +19,13 @@ namespace Hl7.Cql.CqlToElm
         /// <param name="modelProvider">The provider of the models and the conversions they declare.</param>
         /// <param name="options">The options of the translator.</param>
         /// <param name="usesModel">Whether the library being translated has a <c>using</c> for the model of the given
-        /// name: only the conversions such a model declares are available. All are when it is <see langword="null"/>.</param>
+        /// name. A type inherits a conversion from another model than its own only when it has. When this is
+        /// <see langword="null"/>, a type inherits from every model.</param>
         public CoercionProvider(IModelProvider modelProvider, IOptions<CqlToElmOptions> options, Func<string, bool>? usesModel = null)
         {
             ModelProvider = modelProvider;
             Options = options.Value;
             UsesModel = usesModel;
-        }
-
-        private CoercionProvider(IModelProvider modelProvider, CqlToElmOptions options)
-        {
-            ModelProvider = modelProvider;
-            Options = options;
         }
 
         private IModelProvider ModelProvider { get; }
@@ -810,11 +805,12 @@ namespace Hl7.Cql.CqlToElm
             return false;
         }
 
-        // The conversions from a type that the models the library uses declare for it or for its base types, one for each
-        // type they convert to: the type's own, or that of its nearest base type.
+        // The conversions declared for a type or for its base types, one for each type they convert to: the type's own, or
+        // that of its nearest base type. One declared by another model than the type's own is left out when the library has
+        // no using for that model.
         private IEnumerable<ModelConversion> ModelConversions(string fromQualified) =>
             ModelProvider.FindConversions(fromQualified)
-                .Where(conversion => UsesModel?.Invoke(conversion.Model) ?? true)
+                .Where(conversion => UsesModel is null || fromQualified.StartsWith(conversion.Model + ".", StringComparison.Ordinal) || UsesModel(conversion.Model))
                 .DistinctBy(conversion => conversion.To);
 
         internal bool HasImplicitConversionThroughModel(TypeSpecifier from, TypeSpecifier to) =>
@@ -903,23 +899,21 @@ namespace Hl7.Cql.CqlToElm
         /// For an operand declared as <c>Any</c>, which every type matches as a subtype, so that
         /// <see cref="Coerce"/> never converts the argument, but whose operator only knows System values.
         /// The expression is repeated once for every alternative of a choice, so pass a reference.
-        /// When the models the library uses declare no conversion, that of another model is taken: the operator would
-        /// otherwise test a value it does not know and give the wrong result without an error.
         /// </remarks>
         internal Expression ConvertModelValueToSystemValue(Expression expression)
         {
             var type = expression.resultTypeSpecifier;
             if (type is not ChoiceTypeSpecifier)
-                return ModelConversionTarget(type) is { } found ? found.Provider.Coerce(expression, found.Target).Result : expression;
+                return ModelConversionTarget(type) is { } target ? Coerce(expression, target).Result : expression;
 
             var caseItems = ElmFactory.FlattenChoice(type)
                 .Distinct()
-                .Select(alternative => (alternative, found: ModelConversionTarget(alternative)))
-                .Where(conversion => conversion.found is not null)
+                .Select(alternative => (alternative, target: ModelConversionTarget(alternative)))
+                .Where(conversion => conversion.target is not null)
                 .Select(conversion => new CaseItem
                 {
                     when = IsOfType(expression, conversion.alternative),
-                    then = AsType(conversion.found!.Value.Provider.Coerce(AsType(expression, conversion.alternative), conversion.found.Value.Target).Result, SystemTypes.AnyType),
+                    then = AsType(Coerce(AsType(expression, conversion.alternative), conversion.target!).Result, SystemTypes.AnyType),
                     locator = expression.locator,
                 }.WithResultType(SystemTypes.AnyType))
                 .ToArray();
@@ -955,11 +949,10 @@ namespace Hl7.Cql.CqlToElm
             }.WithResultType(SystemTypes.BooleanType);
 
         /// <summary>
-        /// The one type that <paramref name="from"/>, or else its nearest base class with a conversion, converts to, with
-        /// the provider that converts to it, or <see langword="null"/> when there is none or that class converts to several.
-        /// The models the library uses are searched first, and all models only when those declare no conversion.
+        /// The one type that <paramref name="from"/>, or else its nearest base class with a conversion, converts to, or
+        /// <see langword="null"/> when there is none or that class converts to several.
         /// </summary>
-        private (TypeSpecifier Target, CoercionProvider Provider)? ModelConversionTarget(TypeSpecifier from)
+        private TypeSpecifier? ModelConversionTarget(TypeSpecifier from)
         {
             if (from is not NamedTypeSpecifier named
                 || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified))
@@ -969,15 +962,13 @@ namespace Hl7.Cql.CqlToElm
                 .Select(conversion => (conversion.From, To: ModelProvider.TryGetUrlPrefixedName(conversion.To)))
                 .Where(conversion => conversion.To is not null)
                 .ToArray();
-            if (conversions.Length == 0)
-                return UsesModel is null ? null : new CoercionProvider(ModelProvider, Options).ModelConversionTarget(from);
             var targets = conversions
                 .TakeWhile(conversion => conversion.From == conversions[0].From)
                 .Select(conversion => conversion.To)
                 .Distinct()
                 .ToArray();
             return targets is [var only]
-                ? (new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(only) }, this)
+                ? new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(only) }
                 : null;
         }
 

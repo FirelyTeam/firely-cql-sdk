@@ -68,9 +68,9 @@ internal static class CqlToElmServiceCollectionExtensions
             ;
 
     /// <summary>
-    /// Creates the services that convert expressions for one library, with the conversions of the models it has a
-    /// <c>using</c> for. The singletons of the same types belong to no library and have the conversions
-    /// of all models, so a visitor must not take those.
+    /// Creates the services that convert expressions for one library, which inherit a conversion from another
+    /// model only when the library has a <c>using</c> for that model. The singletons of the same types belong to no
+    /// library and inherit from every model, so a visitor must not take those.
     /// </summary>
     private static (CoercionProvider, ElmFactory, InvocationBuilder) CreateLibraryServices(
         IServiceProvider serviceProvider,
