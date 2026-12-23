@@ -424,6 +424,94 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #endregion
 
+        #region An argument of a subtype
+
+        // The reference translator writes no cast where a value of a subtype is passed to a function: a Communication for a
+        // DomainResource (DRCommunicationWithPhysicianManagingDiabetesFHIR, line 110) or a SimpleQuantity for a Quantity.
+        [DataTestMethod]
+        [DataRow("id(Communication { id: id { value: 'c1' } })", "DomainResource", DisplayName = "a resource for a DomainResource")]
+        [DataRow("(Communication { id: id { value: 'c1' } }).fluentId()", "DomainResource", DisplayName = "a resource for a DomainResource, called fluently")]
+        [DataRow("quantity(Age { unit: string { value: 'c1' } })", "Quantity", DisplayName = "an Age for a Quantity")]
+        [DataRow("quantity(SimpleQuantity { unit: string { value: 'c1' } })", "Quantity", DisplayName = "a SimpleQuantity for a Quantity")]
+        public void Function_Argument_Of_A_Subtype_Is_Passed_Without_A_Cast(string call, string declaredType)
+        {
+            var library = MakeSubtypeArgumentLibrary(call);
+            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            function.operand.Should().ContainSingle().Which.Should().BeOfType<Instance>();
+            // The signature names the declared type, not the type of the argument.
+            function.signature.Should().ContainSingle().Which.Should().BeOfType<NamedTypeSpecifier>()
+                .Which.name.Name.Should().Be($"{{http://hl7.org/fhir}}{declaredType}");
+
+            RunDefinition<string>(library, "T").Should().Be("c1");
+        }
+
+        // The class of a positiveInt does not derive from that of an integer, so the ELM-to-C# compiler needs the cast.
+        [DataTestMethod]
+        [DataRow("number(positiveInt { value: 1 })", DisplayName = "a positiveInt for an integer")]
+        [DataRow("ids({ Communication { id: id { value: 'c1' } } })", DisplayName = "a list of a resource for a list of DomainResource")]
+        public void Function_Argument_Of_A_Subtype_Is_Still_Cast(string call)
+        {
+            var library = MakeSubtypeArgumentLibrary(call);
+            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            CountNodes(function, "As").Should().Be(1);
+
+            RunDefinition<string>(library, "T").Should().Be("c1");
+        }
+
+        // The class of a Timing does not derive from that of a BackboneElement either. The value is not asserted: the cast
+        // gives null, where the Timing is expected.
+        [TestMethod]
+        public void Function_Argument_For_A_BackboneElement_Is_Still_Cast()
+        {
+            var library = MakeSubtypeArgumentLibrary("backbone(Timing { id: 'c1' })");
+            var function = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>().Subject;
+            CountNodes(function, "As").Should().Be(1);
+        }
+
+        private Library MakeSubtypeArgumentLibrary(string call)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeArgument version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define function id(r DomainResource): r.id.value
+                define fluent function fluentId(r DomainResource): r.id.value
+                define function ids(l List<DomainResource>): First(l L return L.id.value)
+                define function quantity(q Quantity): q.unit.value
+                define function backbone(b BackboneElement): b.id
+                define function number(i integer): 'c' + ToString(i.value)
+                define T: {{call}}
+                """);
+            library.ShouldSucceed();
+            return library;
+        }
+
+        [TestMethod]
+        public void Function_Overloaded_On_A_Supertype_Is_Called_By_Its_Signature()
+        {
+            // Without a cast the argument has the type Communication; the signature names the overload called.
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library SubtypeOverload version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define function G(r DomainResource): 'domain resource'
+                define function G(r Element): 'element'
+                define T: G(Communication { id: id { value: 'c1' } })
+                define U: G(Age { unit: string { value: 'a' } })
+                """);
+            library.ShouldSucceed();
+            foreach (var (name, type, expected) in new[] { ("T", "DomainResource", "domain resource"), ("U", "Element", "element") })
+            {
+                var call = library.statements.Single(d => d.name == name).expression.Should().BeOfType<FunctionRef>().Subject;
+                call.operand.Should().ContainSingle().Which.Should().BeOfType<Instance>();
+                call.signature.Should().ContainSingle().Which.Should().BeOfType<NamedTypeSpecifier>()
+                    .Which.name.Name.Should().Be($"{{http://hl7.org/fhir}}{type}");
+                RunDefinition<string>(library, name).Should().Be(expected);
+            }
+        }
+
+        #endregion
+
         // The number of nodes of an ELM type in the JSON of an expression.
         private static int CountNodes(Expression expression, string type) =>
             Regex.Count(WithoutIdsAndLocators(expression).ToJsonString(), $"\"type\":\"{type}\"");
