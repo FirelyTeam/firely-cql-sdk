@@ -516,10 +516,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Could not resolve identifier Patient in the current library.");
         }
 
-        // A model whose Patient has a birthDate element of the given type, named by its patientBirthDatePropertyName,
-        // with the given further type infos and conversion infos.
+        // A model whose Patient has a birthDate element of the given type, a type name or an elementTypeSpecifier, named by
+        // its patientBirthDatePropertyName, with the given further type infos and conversion infos.
         private static Hl7.Cql.Model.ModelInfo BornModel(string birthDateType, string typeInfos = "", string conversionInfos = "")
         {
+            var birthDateElement = birthDateType.StartsWith('<')
+                ? $"""<element name="birthDate">{birthDateType}</element>"""
+                : $"""<element name="birthDate" elementType="{birthDateType}"/>""";
             var modelInfoXml = $"""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -527,7 +530,7 @@ namespace Hl7.Cql.CqlToElm.Test
                            patientClassName="Born.Patient" patientBirthDatePropertyName="birthDate">
                   <typeInfo xsi:type="ClassInfo" namespace="Born" name="Patient" retrievable="true" baseType="System.Any">
                     <element name="id" elementType="System.String"/>
-                    <element name="birthDate" elementType="{birthDateType}"/>
+                    {birthDateElement}
                   </typeInfo>
                   {typeInfos}
                   {conversionInfos}
@@ -660,6 +663,37 @@ namespace Hl7.Cql.CqlToElm.Test
                 toDate.Should().HaveType(SystemTypes.DateType);
                 ShouldReadTheBornBirthDate(toDate.operand.Should().ContainSingle().Subject);
             }
+
+            // The model's conversion to a Date is not followed by ToDateTime, as the reference translator does not chain
+            // them either.
+            CreateCqlToolkit(ModelInfos: [model]).AddCqlLibraries([helpers]).MakeLibrary("""
+                library AgeTestAtDateTime version '1.0.0'
+
+                using Born version '1.0.0'
+                include BornHelpers version '1.0.0'
+
+                context Patient
+
+                define "YearsAtDateTime": AgeInYearsAt(@2024-01-01T00:00:00.0)
+                """,
+                "Could not resolve call to operator CalculateAgeInYearsAt with signature ({urn:example:born}date, DateTime).");
+        }
+
+        [TestMethod]
+        public void AgeIn_Does_Not_Convert_A_Choice_BirthDate_To_One_Of_Its_Alternatives()
+        {
+            // A cast of a Choice<Date, DateTime> to the other alternative would read a null age for every value of the
+            // first: the call stays ambiguous, as it was.
+            var model = BornModel("""
+                <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+                  <choice namespace="System" name="Date" xsi:type="NamedTypeSpecifier"/>
+                  <choice namespace="System" name="DateTime" xsi:type="NamedTypeSpecifier"/>
+                </elementTypeSpecifier>
+                """);
+
+            var library = BornLibrary(model, """define "Years": AgeInYears()""",
+                "Call to operator CalculateAgeInYears(Choice<Date, DateTime>) is ambiguous with:*");
+            Defined(library, "Years").Should().BeOfType<CalculateAge>().Which.operand.Should().NotBeOfType<ToDate>();
         }
 
         [TestMethod]

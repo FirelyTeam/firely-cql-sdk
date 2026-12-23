@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2023, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -442,10 +442,12 @@ namespace Hl7.Cql.CqlToElm.Builtin
             if (coercion.Cost is not (CoercionCost.Incompatible or CoercionCost.Cast))
                 return [coercion.Result, .. rest];
 
-            var explicitConversion = builder.MatchSignature(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate);
-            if (!explicitConversion.Compatible)
+            // Only a String, or a DateTime to a Date, is converted explicitly; anything else, a choice or a model type
+            // that converts to the other of Date and DateTime included, is left to the CalculateAgeIn… operator.
+            if (from != StringType && !(from == DateTimeType && type == DateType))
                 return args;
-            return [builder.Invoke(explicitConversion).WithLocator(birthDate.locator), .. rest];
+            var conversion = builder.Invoke(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate);
+            return [conversion.WithLocator(birthDate.locator), .. rest];
         }
 
         /// <summary>
