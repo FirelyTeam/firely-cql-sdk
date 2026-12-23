@@ -17,7 +17,8 @@ namespace Hl7.Cql.CqlToElm.Test
     /// An element that a profiled model, such as QICore, declares as a System type with the <c>target</c>
     /// <c>%value.value</c> is held in the value of a FHIR primitive. Its read is written as the reference translator writes
     /// it: a <c>Property value</c> on top of the element, which itself is not typed, and for a list of primitives a query
-    /// that returns the value of each.
+    /// that returns the value of each. A <c>target</c> that names another member than <c>value</c> is read the same way,
+    /// on every segment of a path.
     /// </summary>
     [TestClass]
     public class ElementTargetTest : Base
@@ -37,11 +38,12 @@ namespace Hl7.Cql.CqlToElm.Test
         private static Expression Defined(Library library, string name) =>
             library.ShouldDefine<ExpressionDef>(name).expression;
 
-        // The value of the primitive in element `name` of `source`, typed as the model declares the element.
-        private static Expression ShouldReadTheValueOf(Expression read, string name, TypeSpecifier type)
+        // The value of the primitive in element `name` of `source`, typed as the model declares the element: the read of
+        // `path` on the element, for a target %value.<path>.
+        private static Expression ShouldReadTheValueOf(Expression read, string name, TypeSpecifier type, string path = "value")
         {
             var value = read.Should().BeOfType<Property>().Subject;
-            value.path.Should().Be("value");
+            value.path.Should().Be(path);
             value.Should().HaveType(type);
             var element = value.source.Should().BeOfType<Property>().Subject;
             element.path.Should().Be(name);
@@ -175,10 +177,16 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void An_Element_With_Another_Target_Is_Read_As_Before()
         {
-            // Only %value.value is interpreted; FHIRHelpers.ToInterval(%value) is not (#407).
+            // Only %value.<member> is interpreted; FHIRHelpers.ToInterval(%value) and FHIRHelpers.ToQuantity(%value) are
+            // not, on the last segment or before it (#407).
             var library = QICoreLibrary(CreateQICoreToolkit(), """
                 define "Period": First([Encounter]).period
+                define "Unit": First([MedicationRequest]).dispenseRequest.quantity.unit
                 """);
+
+            var unit = Defined(library, "Unit").Should().BeOfType<Property>().Subject;
+            unit.path.Should().Be("unit");
+            unit.source.Should().BeOfType<Property>().Which.path.Should().Be("quantity");
 
             var period = Defined(library, "Period").Should().BeOfType<Property>().Subject;
             period.path.Should().Be("period");
@@ -199,6 +207,226 @@ namespace Hl7.Cql.CqlToElm.Test
             status.path.Should().Be("status");
             status.Should().HaveType(new NamedTypeSpecifier(Fhir, "EncounterStatus"));
             status.source.Should().BeOfType<First>();
+        }
+
+        // A model whose Patient has a class-typed element birth, of type BirthInfo with a System.Date element date, each
+        // with the given target, if any. It has no targetUrl, so its types are written as they are.
+        private static Hl7.Cql.Model.ModelInfo BirthModel(string? birthTarget, string? dateTarget)
+        {
+            static string target(string? value) => value is null ? "" : $""" target="{value}" """;
+            var modelInfoXml = $"""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           name="Birth" version="1.0.0" url="urn:example:birth" targetQualifier="birth"
+                           patientClassName="Birth.Patient" patientBirthDatePropertyName="birth.date">
+                  <typeInfo xsi:type="ClassInfo" namespace="Birth" name="Patient" retrievable="true" baseType="System.Any">
+                    <element name="id" elementType="System.String"/>
+                    <element name="birth" elementType="Birth.BirthInfo"{target(birthTarget)}/>
+                    <element name="births"{target(birthTarget)}>
+                      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Birth.BirthInfo"/>
+                    </element>
+                  </typeInfo>
+                  <typeInfo xsi:type="ClassInfo" namespace="Birth" name="BirthInfo" baseType="System.Any">
+                    <element name="date" elementType="System.Date"{target(dateTarget)}/>
+                  </typeInfo>
+                  <contextInfo name="Patient" keyElement="id">
+                    <contextType namespace="Birth" name="Patient"/>
+                  </contextInfo>
+                </modelInfo>
+                """;
+            return LoadModelInfo(modelInfoXml);
+        }
+
+        private static Hl7.Cql.Model.ModelInfo LoadModelInfo(string modelInfoXml)
+        {
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(modelInfoXml));
+            return Hl7.Cql.Model.ModelInfo.LoadFromStream(stream);
+        }
+
+        private static Library BirthLibrary(string definitions, string? birthTarget = null, string? dateTarget = null) =>
+            CreateCqlToolkit(ModelInfos: [BirthModel(birthTarget, dateTarget)]).MakeLibrary($"""
+                library ElementTargetTest version '1.0.0'
+                using Birth version '1.0.0'
+                context Patient
+                {definitions}
+                """);
+
+        private static readonly NamedTypeSpecifier BirthInfoType = new("urn:example:birth", "BirthInfo");
+
+        [TestMethod]
+        [DataRow("wrapped")]
+        [DataRow("value")]
+        public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_Before_A_Further_Member(string member)
+        {
+            // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) with %value.wrapped, run (#2238,
+            // probe MD1): Property(date, Property(wrapped, Property(birth, Patient))), the element itself not typed.
+            var library = BirthLibrary("""
+                define "Date": Patient.birth.date
+                """, birthTarget: $"%value.{member}");
+
+            var date = Defined(library, "Date").Should().BeOfType<Property>().Subject;
+            date.path.Should().Be("date");
+            date.Should().HaveType(SystemTypes.DateType);
+            ShouldReadTheValueOf(date.source, "birth", BirthInfoType, path: member)
+                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
+        }
+
+        [TestMethod]
+        public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_As_The_Last_Member()
+        {
+            var library = BirthLibrary("""
+                define "Born": Patient.birth
+                """, birthTarget: "%value.wrapped");
+
+            ShouldReadTheValueOf(Defined(library, "Born"), "birth", BirthInfoType, path: "wrapped")
+                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
+        }
+
+        [TestMethod]
+        public void A_List_Class_Element_With_A_Value_Target_Is_A_Query_Of_The_Targets_Before_A_Further_Member()
+        {
+            var library = BirthLibrary("""
+                define "Dates": Patient.births.date
+                """, birthTarget: "%value.wrapped");
+
+            // from (from births $this return $this.wrapped) $this where $this.date is not null return $this.date
+            var dates = Defined(library, "Dates").Should().BeOfType<Query>().Subject;
+            dates.Should().HaveType(SystemTypes.DateType.ToListType());
+            var wrappedQuery = dates.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Query>().Subject;
+            wrappedQuery.Should().HaveType(BirthInfoType.ToListType());
+            var births = wrappedQuery.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Property>().Subject;
+            births.path.Should().Be("births");
+            births.resultTypeSpecifier.Should().BeNull();
+            var wrapped = wrappedQuery.@return.expression.Should().BeOfType<Property>().Subject;
+            wrapped.path.Should().Be("wrapped");
+            wrapped.Should().HaveType(BirthInfoType);
+            wrapped.source.Should().BeOfType<AliasRef>().Which.name.Should().Be("$this");
+            dates.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("date");
+        }
+
+        [TestMethod]
+        public void A_Value_Value_Target_After_A_Class_Element_Is_Read_As_The_Value_Of_Its_Primitive()
+        {
+            // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) on this model, run (#2238,
+            // probe MD2): Property(value, Property(date, Property(birth, Patient))).
+            var library = BirthLibrary("""
+                define "Date": Patient.birth.date
+                """, dateTarget: "%value.value");
+
+            var birth = ShouldReadTheValueOf(Defined(library, "Date"), "date", SystemTypes.DateType)
+                .Should().BeOfType<Property>().Subject;
+            birth.path.Should().Be("birth");
+            birth.Should().HaveType(BirthInfoType);
+        }
+
+        [TestMethod]
+        [DataRow("%value.wrapped.inner")]
+        [DataRow("%value.")]
+        [DataRow("%value")]
+        [DataRow("%parent.wrapped")]
+        [DataRow("BirthHelpers.ToBirthInfo(%value)")]
+        public void A_Class_Element_With_Another_Target_Is_Read_Without_It_Before_A_Further_Member(string target)
+        {
+            // Only %value.<member> is interpreted. For a target of more than one member, a function or %parent this pins
+            // what is written, not what is right: those belong to the target interpretation of #407.
+            var library = BirthLibrary("""
+                define "Date": Patient.birth.date
+                """, birthTarget: target);
+
+            var date = Defined(library, "Date").Should().BeOfType<Property>().Subject;
+            date.path.Should().Be("date");
+            var birth = date.source.Should().BeOfType<Property>().Subject;
+            birth.path.Should().Be("birth");
+            birth.Should().HaveType(BirthInfoType);
+        }
+
+        [TestMethod]
+        public void A_Class_Element_With_A_Value_Target_Is_Read_Through_The_Target_In_A_Sort()
+        {
+            var library = BirthLibrary("""
+                define "Sorted": ({ Patient }) P sort by birth.date
+                """, birthTarget: "%value.wrapped");
+
+            var sortedBy = Defined(library, "Sorted").Should().BeOfType<Query>().Subject.sort.by.Should().ContainSingle()
+                .Subject.Should().BeOfType<ByExpression>().Subject.expression;
+            var date = sortedBy.Should().BeOfType<Property>().Subject;
+            date.path.Should().Be("date");
+            var wrapped = date.source.Should().BeOfType<Property>().Subject;
+            wrapped.path.Should().Be("wrapped");
+            wrapped.source.Should().BeOfType<IdentifierRef>().Which.name.Should().Be("birth");
+        }
+
+        [TestMethod]
+        public void The_Birth_Date_Path_Of_The_Age_Operators_Applies_No_Target()
+        {
+            // Unlike the explicit Patient.birth.date, as decided on #2238.
+            var library = BirthLibrary("""
+                define "Years": AgeInYears()
+                """, birthTarget: "%value.wrapped");
+
+            var birthDate = Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand
+                .Should().BeOfType<Property>().Subject;
+            birthDate.path.Should().Be("birth.date");
+            birthDate.source.Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
+        }
+
+        [TestMethod]
+        public void Members_After_A_Class_Element_With_A_Value_Target_Compile_And_Evaluate()
+        {
+            // A model that maps onto FHIR, so that the backend can bind its types: an organization is the identifier of
+            // the reference FHIR holds, and a link is the reference in the link FHIR holds.
+            const string modelInfoXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           name="Mapped" version="1.0.0" url="urn:example:mapped" targetQualifier="mapped"
+                           targetUrl="http://hl7.org/fhir" targetVersion="4.0.1" patientClassName="Patient">
+                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Patient" retrievable="true" baseType="System.Any"
+                            identifier="http://hl7.org/fhir/StructureDefinition/Patient">
+                    <element name="id" elementType="System.String" target="%value.value"/>
+                    <element name="managingOrganization" elementType="Mapped.Identifier" target="%value.identifier"/>
+                    <element name="link" target="%value.other">
+                      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Mapped.Reference"/>
+                    </element>
+                  </typeInfo>
+                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Identifier" baseType="System.Any">
+                    <element name="value" elementType="System.String" target="%value.value"/>
+                  </typeInfo>
+                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Reference" baseType="System.Any">
+                    <element name="display" elementType="System.String" target="%value.value"/>
+                  </typeInfo>
+                  <contextInfo name="Patient" keyElement="id">
+                    <contextType namespace="Mapped" name="Patient"/>
+                  </contextInfo>
+                </modelInfo>
+                """;
+            var toolkit = CreateCqlToolkit(ModelInfos: [LoadModelInfo(modelInfoXml)]);
+            var library = toolkit.MakeLibrary("""
+                library ElementTargetTest version '1.0.0'
+                using Mapped version '1.0.0'
+                context Patient
+                define "Organization": Patient.managingOrganization.value
+                define "Links": Patient.link.display
+                """);
+
+            var patient = new Hl7.Fhir.Model.Patient
+            {
+                Id = "p",
+                ManagingOrganization = new() { Identifier = new("urn:example:organizations", "org-1") },
+                Link =
+                [
+                    new() { Other = new() { Display = "first" } },
+                    new() { Other = new() { Display = "second" } },
+                ],
+            };
+            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
+            bundle.Entry.Add(new() { Resource = patient });
+            var context = FhirCqlContext.ForBundle(bundle);
+
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            var id = library.VersionedLibraryIdentifier!;
+            invoker.InvokeLibraryDefinition(context, id, "Organization").Should().Be("org-1");
+            invoker.InvokeLibraryDefinition(context, id, "Links").Should().BeAssignableTo<IEnumerable<string>>()
+                .Which.Should().Equal("first", "second");
         }
 
         [TestMethod]

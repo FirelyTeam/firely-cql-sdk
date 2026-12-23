@@ -6,6 +6,6 @@
   that returns the `value` of each; through a choice of profiles only where every alternative has that target and the
   element is one primitive in each or a list of the same type in each. `Patient.birthDate`, `Encounter.status` and the birth date that `AgeInYears()`,
   `AgeInYearsAt(…)` and the other `AgeIn…` operators read are examples. Before, the translator wrote the element's
-  property alone, typed as the model declares the element. Other `target` forms, such as a `FHIRHelpers` conversion or an
-  extension, are still not interpreted ([#407](https://github.com/FirelyTeam/firely-cql-sdk/issues/407)).
+  property alone, typed as the model declares the element. `target` forms such as a `FHIRHelpers` conversion or an
+  extension are still not interpreted ([#407](https://github.com/FirelyTeam/firely-cql-sdk/issues/407)).
   ([#2212](https://github.com/FirelyTeam/firely-cql-sdk/issues/2212))
