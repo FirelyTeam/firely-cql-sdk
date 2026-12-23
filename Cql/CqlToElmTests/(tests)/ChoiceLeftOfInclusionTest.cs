@@ -249,16 +249,18 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("P", "As<DateTime>(Null<Any>)", "FHIRHelpers.ToInterval(P)")]
         [DataRow("IntervalOrList", "As<DateTime>(Null<Any>)", "As<Interval<DateTime>>(IntervalOrList)")]
         public void A_Null_Is_Read_As_A_Point(string interval, string left, string right) =>
-            Shapes([.. NullPhrases.Select(phrase => $"null {phrase} {interval}")])
+            Shapes(NullIn(interval))
                 .Should().Equal(NullPhrases.Select(phrase => $"{(phrase.StartsWith("properly") ? "ProperIn" : "In")}({left}, {right})"));
 
         private static readonly string[] NullPhrases = ["in", "included in", "during", "properly included in", "properly during"];
 
+        private static string[] NullIn(params string[] intervals) =>
+            [.. intervals.SelectMany(interval => NullPhrases.Select(phrase => $"null {phrase} {interval}"))];
+
         [TestMethod]
         public void A_Null_In_An_Interval_Evaluates_To_Null()
         {
-            string[] intervals = ["Interval[null, null]", "Interval[1, 4]", "Y2020", "P"];
-            string[] expressions = [.. intervals.SelectMany(interval => NullPhrases.Select(phrase => $"null {phrase} {interval}")), "null in day of Interval[null, null]"];
+            string[] expressions = [.. NullIn("Interval[null, null]", "Interval[1, 4]", "Y2020", "P"), "null in day of Interval[null, null]"];
 
             Evaluate(expressions).Should().Equal(expressions.Select(_ => (object?)null));
         }
@@ -272,11 +274,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 "3 in Interval[1, 4]", "3.0 in Interval[1.0, 4.0]", "DT in Year", "@2020-01-01 in Interval[@2020-01-01, @2020-01-02]",
                 "3.0 properly included in Interval[1.0, 4.0]", "DT properly included in Year", "Year properly included in Year", "1 in { 1 }",
             ];
-            string[] nulls =
-            [
-                .. new[] { "Interval[null, null]", "Interval[1, 4]", "Interval[@2020-01-01, @2020-01-02]", "Year" }
-                    .SelectMany(interval => NullPhrases.Select(phrase => $"null {phrase} {interval}")),
-            ];
+            var nulls = NullIn("Interval[null, null]", "Interval[1, 4]", "Interval[@2020-01-01, @2020-01-02]", "Year");
             var alone = Shapes(nulls);
 
             Shapes([.. others, .. nulls])[others.Length..].Should().Equal(alone);

@@ -259,7 +259,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         // In and ProperIn for an untyped null and an interval of Any, such as Interval[null, null], which fit all the
         // overloads per point type equally well: here the point type is Any, and neither operand is cast.
         [OperatorOnly]
-        public static OverloadedFunctionDef InAnyInterval = OverloadedFunctionDef.Create(binaryWithPrecision<In>(T, T.ToIntervalType(), BooleanType));
+        public static SystemFunction<In> InAnyInterval = binaryWithPrecision<In>(T, T.ToIntervalType(), BooleanType);
         public static OverloadedFunctionDef IncludedIn = OverloadedFunctionDef.Create(binary<IncludedIn>(T.ToListType(), T.ToListType(), BooleanType), binaryWithPrecision<IncludedIn>(T.ToIntervalType(), T.ToIntervalType(), BooleanType));
         public static OverloadedFunctionDef Includes = OverloadedFunctionDef.Create(
             binary<Contains>(T.ToListType(), T, BooleanType, nameof(Elm.Includes)),
@@ -324,8 +324,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef ProperBetween = nary<ProperBetween>(new[] { T, T, T }, 3, BooleanType).For(T, OrderedTypes.ToArray());
         public static OverloadedFunctionDef ProperIn = binaryWithPrecision<ProperIn>(T, T.ToIntervalType(), BooleanType).For(T, OrderedTypes.ToArray())
             .Combine(binaryWithPrecision<ProperIn>(T, T.ToListType(), BooleanType));
+        // See InAnyInterval. The ELM-to-C# backend has no properly in with a precision for a point of type Any, so this has none.
         [OperatorOnly]
-        public static OverloadedFunctionDef ProperInAnyInterval = OverloadedFunctionDef.Create(binary<ProperIn>(T, T.ToIntervalType(), BooleanType));
+        public static SystemFunction<ProperIn> ProperInAnyInterval = binary<ProperIn>(T, T.ToIntervalType(), BooleanType);
         public static OverloadedFunctionDef ProperIncludedIn = OverloadedFunctionDef.Create(binary<ProperIncludedIn>(T.ToListType(), T.ToListType(), BooleanType), binaryWithPrecision<ProperIncludedIn>(T.ToIntervalType(), T.ToIntervalType(), BooleanType));
         public static OverloadedFunctionDef ProperIncludes = OverloadedFunctionDef.Create(
             binary<ProperContains>(T.ToListType(), T, BooleanType, nameof(Elm.ProperIncludes)),

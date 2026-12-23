@@ -364,15 +364,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // interval as a list. An untyped null is a point, typed by the point type of the interval; where that is Any,
         // neither operand is cast.
         private SignatureMatchResult MatchMembership(OverloadedFunctionDef function, params Expression[] args) =>
-            args[0].resultTypeSpecifier == SystemTypes.AnyType && args[1].resultTypeSpecifier == SystemTypes.AnyType.ToIntervalType()
-            && AnyIntervalOverload(function, args) is { } overload
+            AnyIntervalOverload(function, args) is { } overload
                 ? InvocationBuilder.MatchSignature(overload, args)
                 : PreferInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex: 0, args);
 
-        // The overload of in or properly in for an interval of Any. The ELM-to-C# backend has no properly in with a
-        // precision for a point of type Any, so that one is left to the overloads per point type, which are ambiguous.
-        private static OverloadedFunctionDef? AnyIntervalOverload(OverloadedFunctionDef function, Expression[] args) =>
-            function == SystemLibrary.In ? SystemLibrary.InAnyInterval
+        // The overload of in or properly in for an untyped null and an interval of Any; null for other operands. Properly in
+        // with a precision has none, so it is left to the overloads per point type, which are ambiguous.
+        private static SystemFunction? AnyIntervalOverload(OverloadedFunctionDef function, Expression[] args) =>
+            args[0].resultTypeSpecifier != SystemTypes.AnyType || args[1].resultTypeSpecifier != SystemTypes.AnyType.ToIntervalType() ? null
+            : function == SystemLibrary.In ? SystemLibrary.InAnyInterval
             : function == SystemLibrary.ProperIn && args.Length == 2 ? SystemLibrary.ProperInAnyInterval
             : null;
 
@@ -414,18 +414,20 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // Whether included in, during and within read a choice on the left, with an interval on the right, as an
         // interval: when only an interval alternative fits, or when one fits at a lower cost than any point alternative,
         // as in a choice of Date and Interval<DateTime> with an Interval<DateTime>, where the Date needs a conversion.
-        // The latter not when a point goes first whatever it costs, as it does for within, which is defined for a point.
+        // With pointFirst, as for within, which is defined for a point, any point alternative that fits goes first.
         // Otherwise the choice is read as a point, and the alternatives it is not cast to or converted from are left out:
         // a value of one of them, such as the Period of a FHIR Observation.effective, gives null.
         private bool ReadsChoiceAsInterval(Expression[] args, bool pointFirst)
         {
             if (args[0].resultTypeSpecifier is not ChoiceTypeSpecifier || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true))
                 return false;
-            var interval = InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.IncludedIn, 1), args);
             var point = InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.In, 1), args);
+            if (point.IsAmbiguous || pointFirst && point.Compatible)
+                return false;
+            var interval = InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.IncludedIn, 1), args);
             return point.Compatible
-                ? !pointFirst && interval.Compatible && interval.TotalCost < point.TotalCost
-                : !point.IsAmbiguous && (interval.Compatible || interval.IsAmbiguous);
+                ? interval.Compatible && interval.TotalCost < point.TotalCost
+                : interval.Compatible || interval.IsAmbiguous;
         }
 
         // Whether the match of in or contains takes an interval as an element of the other operand promoted to a list.

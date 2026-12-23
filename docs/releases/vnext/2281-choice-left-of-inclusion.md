@@ -7,7 +7,8 @@
   alternative fits, as in a `Choice<Interval<DateTime>, Interval<Date>>`, `included in`, `during` and `within` read it as
   an interval (`IncludedIn`), and `included in` and `during` also when one fits without a conversion that the point
   needs; `in`, which takes a point, reports a choice of which only an interval alternative fits, and suggests
-  `included in`. Such a choice used to be compared for equality with the interval on the right, promoted to a one-element list, or was reported.
+  `included in`. Such a choice used to be compared for equality with the interval on the right, promoted to a
+  one-element list, or was reported.
   ([#2281](https://github.com/FirelyTeam/firely-cql-sdk/issues/2281))
 - **CQL to ELM translation** — `in` and `contains` no longer take a choice, or a list of choices, as an element of an
   interval promoted to a one-element list. A choice without a point alternative that fits, as

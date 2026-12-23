@@ -235,16 +235,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 && MatchMembership(properly ? SystemLibrary.ProperIn : SystemLibrary.In, args) is { Compatible: true } membership)
                 return InvocationBuilder.Invoke(membership);
 
-            // A point alternative of a choice on the right is promoted to a list, as in promotes it: { 'a' } included in
-            // O.value, with O a FHIR Observation, compares two lists of strings.
-            if (match.Compatible && match.Arguments[1].Cost == CoercionCost.ListPromotion
-                && args[1].resultTypeSpecifier is ChoiceTypeSpecifier && !HoldsInterval(match.Arguments[1]))
+            if (!match.Compatible)
                 return null;
 
             // An interval on the right is not promoted to a list, which would test whether the list holds only that
             // value, and a list of intervals is not demoted to the interval it holds. Both are reported, as in reports an
-            // interval taken as an element.
-            return match.Compatible && (match.Arguments[1].Cost == CoercionCost.ListPromotion || IsIntervalOperand(element, choice: true))
+            // interval taken as an element. A point alternative of a choice on the right is promoted, as in promotes it:
+            // { 'a' } included in O.value, with O a FHIR Observation, compares two lists of strings.
+            var takesInterval = match.Arguments[1].Cost == CoercionCost.ListPromotion
+                ? args[1].resultTypeSpecifier is not ChoiceTypeSpecifier || HoldsInterval(match.Arguments[1])
+                : IsIntervalOperand(element, choice: true);
+            return takesInterval
                 ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1], precision: args.ElementAtOrDefault(2))
                 : null;
         }

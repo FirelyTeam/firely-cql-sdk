@@ -171,7 +171,7 @@ namespace Hl7.Cql.CqlToElm
             {
                 var alternatives = ElmFactory.FlattenChoice(choice)
                     .Distinct()
-                    .Where(alternative => HasImplicitAlternativeConversion(alternative, to))
+                    .Where(alternative => HasImplicitConversion(alternative, to))
                     .ToArray();
                 if (alternatives is [var only])
                     return Convert(only);
@@ -602,12 +602,15 @@ namespace Hl7.Cql.CqlToElm
                 if (to is ChoiceTypeSpecifier toChoice)
                     return fromChoice.choice?.Any(ft => toChoice.choice?.Any(tt => HasImplicitConversion(ft, tt)) ?? false) ?? false;
                 else
-                    return fromChoice.choice?.Any(ft => HasImplicitAlternativeConversion(ft, to)) ?? false;
+                    return fromChoice.choice?.Any(ft => HasImplicitConversion(ft, to)) ?? false;
             }
             else if (to is ChoiceTypeSpecifier toChoice)
             {
                 return toChoice.choice?.Any(tt => HasImplicitConversion(from, tt)) ?? false;
             }
+            // An interval converts by its point type, as GetCoercionCost ranks it: Interval<Date> to Interval<DateTime>.
+            else if (from is IntervalTypeSpecifier fromInterval && to is IntervalTypeSpecifier toInterval)
+                return HasImplicitConversion(fromInterval.pointType, toInterval.pointType);
             else if (from is TupleTypeSpecifier fromTuple
                 && to is TupleTypeSpecifier toTupleType)
             {
@@ -656,14 +659,6 @@ namespace Hl7.Cql.CqlToElm
                 return true;
             return false;
         }
-
-        // Whether an alternative of a choice converts implicitly to a type that is not a choice. An interval alternative
-        // converts to another interval as an interval that is no choice does, by its point type: Interval<Date> to
-        // Interval<DateTime>.
-        private bool HasImplicitAlternativeConversion(TypeSpecifier alternative, TypeSpecifier to) =>
-            alternative is IntervalTypeSpecifier fromInterval && to is IntervalTypeSpecifier toInterval
-                ? HasImplicitConversion(fromInterval.pointType, toInterval.pointType)
-                : HasImplicitConversion(alternative, to);
 
         // Single source of truth for system-level implicit conversions.
         // Used by both HasImplicitConversion and GetImplicitConversionTargets.
