@@ -583,6 +583,132 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
+        // Whether the cast is needed depends on every function of the library, also on those declared after the call.
+        private static readonly string[] OverloadsForOneClass =
+        [
+            "define function s(e Element): 'element'",
+            "define function s(m MoneyQuantity): 'money'",
+        ];
+
+        private const string CallInDefinition = "define T: s(SimpleQuantity { unit: string { value: 'a' } })";
+
+        private const string CallInFunction = """
+            define T: caller(SimpleQuantity { unit: string { value: 'a' } })
+            define function caller(q SimpleQuantity): s(q)
+            """;
+
+        [DataTestMethod]
+        [DataRow(CallInDefinition, "T", false, DisplayName = "in a definition")]
+        [DataRow(CallInDefinition, "T", true, DisplayName = "in a definition, overloads reversed")]
+        [DataRow(CallInFunction, "caller", false, DisplayName = "in a function")]
+        [DataRow(CallInFunction, "caller", true, DisplayName = "in a function, overloads reversed")]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_The_Overloads_Are_Declared_After_The_Call(string callers, string caller, bool reversed)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeOverloadsLater version '1.0.0'
+                using FHIR version '4.0.1'
+
+                {{callers}}
+                {{string.Join("\n", reversed ? OverloadsForOneClass.Reverse() : OverloadsForOneClass)}}
+                """);
+            library.ShouldSucceed();
+            CountNodes(library.statements.Single(statement => statement.name == caller).expression, "As").Should().Be(1);
+
+            RunDefinition<string>(library, "T").Should().Be("element");
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_An_Included_Library_Has_The_Overloads(bool reversed)
+        {
+            var toolkit = CreateCqlToolkit();
+            var helper = toolkit.MakeLibrary($$"""
+                library Helper version '1.0.0'
+                using FHIR version '4.0.1'
+
+                {{string.Join("\n", reversed ? OverloadsForOneClass.Reverse() : OverloadsForOneClass)}}
+                """);
+            var library = toolkit.MakeLibrary("""
+                library SubtypeOverloadsIncluded version '1.0.0'
+                using FHIR version '4.0.1'
+                include Helper version '1.0.0'
+
+                parameter P default Helper.s(SimpleQuantity { unit: string { value: 'a' } })
+                define InParameter: P
+                define InDefinition: Helper.s(SimpleQuantity { unit: string { value: 'a' } })
+                define InFunction: caller(SimpleQuantity { unit: string { value: 'a' } })
+                define function caller(q SimpleQuantity): Helper.s(q)
+                """);
+            library.ShouldSucceed();
+            CountNodes(library.parameters.Single().@default, "As").Should().Be(1);
+            CountNodes(library.ShouldDefine<ExpressionDef>("InDefinition").expression, "As").Should().Be(1);
+            CountNodes(library.ShouldDefine<FunctionDef>("caller").expression, "As").Should().Be(1);
+
+            CreateElmToolkit()
+                .AddElmLibraries(helper, library)
+                .UseLibrarySetInvoker(invoker =>
+                {
+                    foreach (var name in new[] { "InParameter", "InDefinition", "InFunction" })
+                        invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, name).Should().Be("element", because: name);
+                });
+        }
+
+        // A parameter default cannot reference a function of its own library (author's guide, Parameters), with or without
+        // another overload and in either order, so no cast is taken off there with only some of the functions known.
+        [DataTestMethod]
+        [DataRow(0)]
+        [DataRow(0, 1)]
+        [DataRow(1, 0)]
+        public void Parameter_Default_Does_Not_Resolve_A_Function_Of_Its_Own_Library(params int[] overloads)
+        {
+            CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeOverloadsOfParameter version '1.0.0'
+                using FHIR version '4.0.1'
+
+                parameter P default s(SimpleQuantity { unit: string { value: 'a' } })
+                {{string.Join("\n", overloads.Select(overload => OverloadsForOneClass[overload]))}}
+                """, "Could not resolve call to s({http://hl7.org/fhir}SimpleQuantity).");
+        }
+
+        [TestMethod]
+        public void Casts_Around_Arguments_Do_Not_Depend_On_The_Order_Of_The_Definitions()
+        {
+            string[] definitions =
+            [
+                .. OverloadsForOneClass,
+                "define function x(r DomainResource): 'resource'",
+                "define function x(e Element): 'element'",
+                "define function \"get id\"(r DomainResource): 'right'",
+                "define function \"get_id\"(r Communication): 'other'",
+                "define function caller(q SimpleQuantity): s(q) + x(q)",
+                "define Kept: s(SimpleQuantity { unit: string { value: 'a' } })",
+                "define KeptForName: \"get id\"(Communication { id: id { value: 'a' } })",
+                "define Removed: x(Communication { id: id { value: 'a' } })",
+                "define Through: caller(SimpleQuantity { unit: string { value: 'a' } })",
+            ];
+            var written = elmByDefinition(definitions);
+            var reversed = elmByDefinition(definitions.Reverse());
+
+            reversed.Should().BeEquivalentTo(written);
+            foreach (var (name, casts) in new[] { ("caller", 1), ("Kept", 1), ("KeptForName", 1), ("Removed", 0) })
+                Regex.Count(written[name], "\"type\":\"As\"").Should().Be(casts, because: name);
+
+            Dictionary<string, string> elmByDefinition(IEnumerable<string> texts)
+            {
+                var library = CreateCqlToolkit().MakeLibrary($$"""
+                    library SubtypeOrder version '1.0.0'
+                    using FHIR version '4.0.1'
+
+                    {{string.Join("\n", texts)}}
+                    """);
+                library.ShouldSucceed();
+                return library.statements
+                    .Where(statement => statement is not FunctionDef { name: not "caller" })
+                    .ToDictionary(statement => statement.name, statement => WithoutIdsAndLocators(statement.expression).ToJsonString());
+            }
+        }
+
         [TestMethod]
         public void Cast_The_Author_Writes_Around_An_Argument_Is_Kept()
         {
