@@ -212,16 +212,15 @@ namespace Hl7.Cql.CqlToElm
         }
 
         /// <summary>
-        /// The name of <paramref name="classInfo"/>, a class of <paramref name="model"/>, qualified with the name of the
+        /// The name of <paramref name="typeInfo"/>, a type of <paramref name="model"/>, qualified with the name of the
         /// model, such as <c>FHIR.Quantity</c>: the form in which a <c>baseType</c> names it, and in which the translator
         /// looks up its conversions. A model info gives the model in the <c>namespace</c> of the class
         /// (<c>namespace="FHIR" name="Quantity"</c>), or gives no namespace and names the class with the model prefix
-        /// (<c>name="FHIR.Quantity"</c>) or without it (<c>name="Quantity"</c>).
+        /// (<c>name="FHIR.Quantity"</c>) or without it (<c>name="Quantity"</c>); see
+        /// <see cref="TypeInfoHelpers.GetNameFromTypeInfo(TypeInfo)"/>.
         /// </summary>
-        internal static string QualifiedNameOf(this ModelInfo model, ClassInfo classInfo) =>
-            !string.IsNullOrEmpty(classInfo.@namespace) ? $"{classInfo.@namespace}.{classInfo.name}"
-            : classInfo.name.StartsWith(model.name + ".", StringComparison.Ordinal) ? classInfo.name
-            : $"{model.name}.{classInfo.name}";
+        internal static string QualifiedNameOf(this ModelInfo model, TypeInfo typeInfo) =>
+            $"{model.name}.{typeInfo.GetNameFromTypeInfo()}";
 
         /// <summary>
         /// The types of the models in <paramref name="provider"/> whose <c>baseType</c> is <paramref name="baseType"/>,

@@ -39,14 +39,16 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 ModelsByUriAndVersion.Add(model.url, modelsByVersion);
             }
             modelsByVersion!.Add(model.version, model);
-            var declared = (model.conversionInfo ?? [])
-                .Select(conversionInfo => (conversionInfo, fromClass: model.TryGetTypeInfoFor(conversionInfo.fromType, out var fromType) ? fromType as ClassInfo : null))
-                .Where(conversion => conversion.fromClass is not null)
-                .ToArray();
+            var declared = new List<(ConversionInfo conversionInfo, ClassInfo fromClass)>();
+            foreach (var conversionInfo in model.conversionInfo ?? [])
+            {
+                if (model.TryGetTypeInfoFor(conversionInfo.fromType, out var fromType) && fromType is ClassInfo fromClass)
+                    declared.Add((conversionInfo, fromClass));
+            }
 
             foreach (var (conversionInfo, fromClass) in declared)
             {
-                if (!conversionsFrom(fromClass!).TryAdd(conversionInfo.toType, conversionInfo.functionName))
+                if (!conversionsFrom(fromClass).TryAdd(conversionInfo.toType, conversionInfo.functionName))
                     throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
             }
 
@@ -57,7 +59,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
             // System.Integer in FHIR 3.0.1, keeps its own.
             foreach (var (conversionInfo, fromClass) in declared)
             {
-                foreach (var derived in this.FindDerivedTypes(model, fromClass!).OfType<ClassInfo>())
+                foreach (var derived in this.FindDerivedTypes(model, fromClass).OfType<ClassInfo>())
                     conversionsFrom(derived).TryAdd(conversionInfo.toType, conversionInfo.functionName);
             }
             return this;
