@@ -32,6 +32,7 @@ namespace Hl7.Cql.CqlToElm.Test
             define Feb: Interval[@2020-02-01T00:00:00.000Z, @2020-02-29T23:59:59.999Z]
             define P: FHIR.Period { start: FHIR.dateTime { value: @2020-01-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-01-31T23:59:59.999Z } }
             define Mixed: if true then DT else Jan
+            define NoDT: if true then null else DT
             {{string.Join('\n', expressions.Select((expression, index) => $"define X{index}: {expression}"))}}
             """);
 
@@ -97,6 +98,8 @@ namespace Hl7.Cql.CqlToElm.Test
             // A point and an interval: same or before and same or after take the point as a point interval.
             ["DT same day or before Feb", $"SameOrBefore.Day({PointInterval("DT")}, Feb)", true],
             ["Feb same or after DT", $"SameOrAfter(Feb, {PointInterval("DT")})", true],
+            ["NoDT same or before Feb", $"SameOrBefore({PointInterval("NoDT")}, Feb)", null],
+            ["Jan same day or after NoDT", $"SameOrAfter.Day(Jan, {PointInterval("NoDT")})", null],
             ["P same day or before DT", $"SameOrBefore.Day(ToInterval(P), {PointInterval("DT")})", false],
             ["DT same or before P", $"SameOrBefore({PointInterval("DT")}, ToInterval(P))", false],
             ["P ends same day or before Feb", $"SameOrBefore.Day({PointInterval("End(ToInterval(P))")}, Feb)", true],
@@ -133,6 +136,10 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 same or before 'a'", "SameOrBefore(Integer, String)")]
         [DataRow("Interval[1, 4] same or before 'a'", "SameOrBefore(Interval<Integer>, String)")]
         [DataRow("1 same or after 'a'", "SameOrAfter(Integer, String)")]
+        // One conversion is applied, not the two from a FHIR date through a Date to a DateTime, as for before and after.
+        [DataRow("FD same day as DT", "SameAs({http://hl7.org/fhir}date, DateTime) with precision day")]
+        [DataRow("DT same or before FD", "SameOrBefore(DateTime, {http://hl7.org/fhir}date)")]
+        [DataRow("null meets null", "Meets(Any, Any)")]
         [DataRow("1 meets 'a'", "Meets(Integer, String)")]
         [DataRow("DT meets Jan", "Meets(DateTime, Interval<DateTime>)")]
         [DataRow("Interval[1, 4] meets Jan", "Meets(Interval<Integer>, Interval<DateTime>)")]
@@ -142,6 +149,14 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("DT meets after hour of Jan", "MeetsAfter(DateTime, Interval<DateTime>) with precision hour")]
         public void A_Mismatch_Is_Reported(string expression, string call) =>
             X(expression, $"Could not resolve call to {call}.").resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+
+        // Without a type there is nothing to choose an overload by; a cast of one of the operands settles it.
+        [TestMethod]
+        public void Two_Untyped_Nulls_Are_Ambiguous()
+        {
+            X("null same as null", "Call to SameAs(Any, Any) is ambiguous with:*");
+            Shape(X("null same as (null as DateTime)")).Should().Be("SameAs(As<DateTime>(Null), As<DateTime>(Null))");
+        }
 
         // The comparison built on an operand without a start or end adds no error of its own.
         [TestMethod]
