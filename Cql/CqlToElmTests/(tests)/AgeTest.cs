@@ -683,7 +683,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void AgeIn_Does_Not_Convert_A_Choice_BirthDate_To_One_Of_Its_Alternatives()
         {
             // A cast of a Choice<Date, DateTime> to the other alternative would read a null age for every value of the
-            // first: the call stays ambiguous, as it was.
+            // first: the call stays ambiguous.
             var model = BornModel("""
                 <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
                   <choice namespace="System" name="Date" xsi:type="NamedTypeSpecifier"/>
@@ -694,6 +694,10 @@ namespace Hl7.Cql.CqlToElm.Test
             var library = BornLibrary(model, """define "Years": AgeInYears()""",
                 "Call to operator CalculateAgeInYears(Choice<Date, DateTime>) is ambiguous with:*");
             Defined(library, "Years").Should().BeOfType<CalculateAge>().Which.operand.Should().NotBeOfType<ToDate>();
+
+            // Nor is a birth date element declared as Any cast without a word, which would read a DateTime value as null.
+            BornLibrary(BornModel("System.Any"), """define "Years": AgeInYears()""",
+                "Call to operator CalculateAgeInYears(Any) is ambiguous with:*");
         }
 
         [TestMethod]

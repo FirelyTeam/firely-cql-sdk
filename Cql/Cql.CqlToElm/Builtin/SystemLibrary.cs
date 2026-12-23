@@ -429,7 +429,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// it: by an implicit conversion, a model's conversion function included, or else by the explicit conversion
         /// <c>ToDate</c> or <c>ToDateTime</c> takes it with, from a <c>String</c>, or from a <c>DateTime</c> to a
         /// <c>Date</c>. A birth date that converts in neither way is left as it is, so that the <c>CalculateAgeIn…</c>
-        /// operator reports it.
+        /// operator reports it, and so is a choice, which a cast to one alternative would read as null for the others,
+        /// and an <c>Any</c> unless it is the untyped birth date of an element that was reported as not found.
         /// </summary>
         private static Expression[] withBirthDateAs(InvocationBuilder builder, Expression[] args, TypeSpecifier? type)
         {
@@ -437,13 +438,15 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 return args;
             if (args is not [var birthDate, .. var rest] || birthDate.resultTypeSpecifier is not { } from || from == type)
                 return args;
+            if (from is ChoiceTypeSpecifier || (from == AnyType && birthDate.GetErrors().Length == 0))
+                return args;
 
             var coercion = builder.CoercionProvider.Coerce(birthDate, type);
             if (coercion.Cost is not (CoercionCost.Incompatible or CoercionCost.Cast))
                 return [coercion.Result, .. rest];
 
-            // Only a String, or a DateTime to a Date, is converted explicitly; anything else, a choice or a model type
-            // that converts to the other of Date and DateTime included, is left to the CalculateAgeIn… operator.
+            // Only a String, or a DateTime to a Date, is converted explicitly; anything else, a model type that converts
+            // to the other of Date and DateTime included, is left to the CalculateAgeIn… operator.
             if (from != StringType && !(from == DateTimeType && type == DateType))
                 return args;
             var conversion = builder.Invoke(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate);
