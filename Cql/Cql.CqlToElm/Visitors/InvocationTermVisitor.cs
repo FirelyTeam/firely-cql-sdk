@@ -84,8 +84,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // A member of an included library is one of its definitions; a member of any other value is one of its properties.
-        // An identifier that did not resolve, or a call left without a type by an error, already has its error, so a member of
-        // it, or of one of its members, is not looked for.
+        // An identifier that did not resolve, or a call of type Any that is an error, already has its error, so a member of it,
+        // or of one of its members, is not looked for.
         private Expression accessMember(Expression source, string memberName) => source switch
         {
             IncludeRef ir => LibraryBuilder.Ref(MessagingProvider, ir.IncludeDef.localIdentifier, memberName),
