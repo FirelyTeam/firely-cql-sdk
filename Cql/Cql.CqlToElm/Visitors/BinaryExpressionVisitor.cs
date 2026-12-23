@@ -292,10 +292,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible && !PromotesIntervalToList(lhs, elementIndex: 0, match))
                         expression = InvocationBuilder.Invoke(match);
                     else
-                        // The error names the precision written, as for the other timing phrases.
-                        expression = UnresolvedMembership(new In(), match, lhs, rhs,
-                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier())
-                                  ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, args));
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs, precision,
+                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier()));
                 }
             }
             else
@@ -309,7 +307,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))
                     expression = InvocationBuilder.Invoke(match);
                 else
-                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs,
+                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs, precision,
                         () => IntervalContainsIntervalError(args, context.dateTimePrecisionSpecifier()));
             }
             return expression
@@ -320,15 +318,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
         // resolve, worded by unresolvedError where that gives a message. An operand left without a type because of its
-        // own error already has that error, so none is added.
+        // own error already has that error, so none is added. The error names the precision, where one is written, as for
+        // the other timing phrases.
         private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs,
-            Func<string?>? unresolvedError = null)
+            Expression? precision = null, Func<string?>? unresolvedError = null)
         {
             membership.operand = [lhs, rhs];
             if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
                 membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
                     ? ambiguity
-                    : unresolvedError?.Invoke() ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+                    : unresolvedError?.Invoke()
+                      ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, precision is null ? [lhs, rhs] : new[] { lhs, rhs, precision }));
             return membership.WithResultType(SystemTypes.BooleanType);
         }
 
