@@ -338,7 +338,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // CQL defines no function of these names; only Interval is a reserved word that needs quoting.
             CreateCqlToolkit().MakeLibraryFromExpression(expression,
-                [$"Could not resolve call to operator {name} with signature ({signature})."]);
+                [$"Could not resolve call to {name}({signature})."]);
         }
 
         [TestMethod]

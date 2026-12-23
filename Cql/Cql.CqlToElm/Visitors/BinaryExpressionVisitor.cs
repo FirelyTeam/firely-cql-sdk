@@ -291,7 +291,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
-                        expression = UnresolvedMembership(new In(), match, lhs, rhs);
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs,
+                            () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier()));
                 }
             }
             else
@@ -309,15 +310,39 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
-        // resolve. An operand left without a type because of its own error already has that error, so none is added.
-        private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs)
+        // resolve, worded by unresolvedError where that gives a message. An operand left without a type because of its
+        // own error already has that error, so none is added.
+        private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs,
+            Func<string?>? unresolvedError = null)
         {
             membership.operand = [lhs, rhs];
             if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
                 membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
                     ? ambiguity
-                    : MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+                    : unresolvedError?.Invoke() ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
             return membership.WithResultType(SystemTypes.BooleanType);
+        }
+
+        // The error on an interval on the left of in, with an interval on the right: it suggests included in, with the
+        // precision written, which tests whether the left interval lies within the right one. Null for other operands.
+        private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
+        {
+            if (!isInterval(args[0].resultTypeSpecifier, choice: false) || !isInterval(args[1].resultTypeSpecifier, choice: true)
+                || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
+                return null;
+            var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
+            return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
+
+            // An operand is an interval when it is one or is a model value, such as a FHIR Period, that converts to one;
+            // a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
+            // alternative is one too, as included in takes it; on the left, included in takes a choice as a point.
+            bool isInterval(TypeSpecifier? type, bool choice) => type switch
+            {
+                IntervalTypeSpecifier => true,
+                ChoiceTypeSpecifier choiceType => choice && (choiceType.choice ?? []).Any(alternative => isInterval(alternative, choice)),
+                { } other => ConvertsToInterval(other),
+                null => false,
+            };
         }
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 
@@ -326,19 +351,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var expressions = context.expression();
             var left = Visit(expressions[0]);
             var right = Visit(expressions[1]);
-            var function = context.GetChild(1).GetText() switch
+            var writtenName = context.GetChild(1).GetText();
+            var function = writtenName switch
             {
                 "|" or "union" => SystemLibrary.Union,
                 "except" => SystemLibrary.Except,
                 "intersect" => SystemLibrary.Intersect,
-                _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {context.GetChild(1).GetText()}")
+                _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {writtenName}")
             };
-            return setOperation(function, left, right, context.Locator());
+            return setOperation(function, writtenName, left, right, context.Locator());
         }
 
         // The set operator union, intersect or except over two operands, as the infix operators, the FHIRPath methods and
-        // the functions Union, Intersect and Except that stand for them translate it.
-        private Expression setOperation(OverloadedFunctionDef function, Expression left, Expression right, string locator)
+        // the functions Union, Intersect and Except that stand for them translate it. The warnings name the operator as
+        // the author wrote it, writtenName: exclude for the method that stands for except, Intersect for the function.
+        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator)
         {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
@@ -366,8 +393,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // as it is.
                 if (noValuesInCommon)
                     result.AddError(function == SystemLibrary.Intersect
-                            ? MessagingProvider.IntersectIsAlwaysEmpty(leftElementType, rightElementType)
-                            : MessagingProvider.ExceptRemovesNothing(leftElementType, rightElementType),
+                            ? MessagingProvider.IntersectIsAlwaysEmpty(writtenName, leftElementType, rightElementType)
+                            : MessagingProvider.ExceptRemovesNothing(writtenName, leftElementType, rightElementType),
                         ErrorType.semantic, ErrorSeverity.warning);
             }
             return resultElementType is null || resultElementType == choice

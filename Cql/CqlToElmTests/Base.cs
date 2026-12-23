@@ -9,6 +9,7 @@
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
@@ -143,6 +144,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
             }
         }
+
+        /// <summary>
+        /// The ELM JSON with the operator a set operator warning names left out. The warning names the operator as the
+        /// author wrote it, so that name is the one place the infix, method and function forms may differ.
+        /// </summary>
+        protected static JsonNode WithoutOperatorName(JsonNode node) =>
+            JsonNode.Parse(Regex.Replace(node.ToJsonString(), "The operands of \\w+,", "The operands of the operator,"))!;
 
         protected static void AssertResult<T>(Expression be, T expected)
         {

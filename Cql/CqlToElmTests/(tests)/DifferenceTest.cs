@@ -265,7 +265,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library DifferenceTest version '1.0.0'
 
                 define private Difference_Between_Months: difference in weeks between null and null
-                """, "Call to operator DifferenceBetween(Any, Any, String) is ambiguous with*");
+                """, "Call to DifferenceBetween(Any, Any, String) is ambiguous with*");
 
     }
 }

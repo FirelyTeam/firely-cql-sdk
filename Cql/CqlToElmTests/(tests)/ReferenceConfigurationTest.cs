@@ -241,7 +241,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define OnOrAfter: Interval[1, 10] on or after 'a'
                 """,
-                "Could not resolve call to operator SameOrAfter with signature (Interval<Integer>, String)*");
+                "Could not resolve call to SameOrAfter(Interval<Integer>, String)*");
         }
 
         [TestMethod]
@@ -253,7 +253,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define Overlaps: Interval[1, 10] overlaps 5
                 """,
-                "Could not resolve call to operator Overlaps with signature (Interval<Integer>, Integer)*");
+                "Could not resolve call to Overlaps(Interval<Integer>, Integer)*");
         }
     }
 }

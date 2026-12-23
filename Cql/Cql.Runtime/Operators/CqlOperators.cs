@@ -11,7 +11,9 @@ using Fhir.Metrics;
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Iso8601;
+using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.ValueSets;
 
@@ -123,15 +125,100 @@ namespace Hl7.Cql.Operators
 
         public bool? EnumEqualsString(object? @enum, string? value) => EnumComparer.Equals(@enum!, value!, null);
 
+        private const string ErrorSeverity = "Error";
+
+        /// <summary>
+        /// The largest number of errors <see cref="MessageErrors"/> keeps. Errors reported beyond it are dropped,
+        /// so that a <c>Message</c> reached once per resource cannot keep an unbounded number of sources alive.
+        /// </summary>
+        internal const int MaxRecordedMessageErrors = 1000;
+
+        private MessageErrorStore? _messageErrors;
+
+        /// <summary>
+        /// Whether a <c>Message</c> of severity <c>Error</c> is recorded in <see cref="MessageErrors"/> instead of
+        /// being thrown.
+        /// </summary>
+        internal bool RecordMessageErrors { get; set; }
+
+        /// <summary>
+        /// Whether a <c>Message</c> of severity <c>Error</c> was reported through these operators.
+        /// </summary>
+        internal bool HasMessageErrors => Volatile.Read(ref _messageErrors) is { Errors.IsEmpty: false };
+
+        /// <summary>
+        /// The <c>Message</c> calls of severity <c>Error</c> reported through these operators, in the order they
+        /// were reported, up to <see cref="MaxRecordedMessageErrors"/>. Each read takes a snapshot.
+        /// </summary>
+        internal IReadOnlyCollection<CqlMessageError> MessageErrors =>
+            Volatile.Read(ref _messageErrors) is { } store ? store.Errors.ToArray() : [];
+
+        /// <summary>
+        /// Forgets the errors in <see cref="MessageErrors"/>.
+        /// </summary>
+        internal void ClearMessageErrors() => Volatile.Write(ref _messageErrors, null);
+
+        /// <summary>
+        /// Implements the CQL <c>Message</c> operator for a condition that is true: reports the message to
+        /// <see cref="MessageReceived"/> and returns <paramref name="source"/>.
+        /// </summary>
+        /// <remarks>
+        /// A message whose severity is <c>Error</c>, in any casing, stops the evaluation (spec §9.B, Message): once
+        /// the listeners have been told, it is thrown as a <see cref="CqlException{TError}"/> of
+        /// <see cref="CqlMessageError"/>. With <see cref="RecordMessageErrors"/> set it is recorded in
+        /// <see cref="MessageErrors"/> instead, and the evaluation runs on.
+        /// </remarks>
+        /// <exception cref="CqlException{TError}">The severity is <c>Error</c> and
+        /// <see cref="RecordMessageErrors"/> is not set.</exception>
         public T Message<T>(T source, string code, string severity, string message)
         {
+            var isError = string.Equals(severity, ErrorSeverity, StringComparison.OrdinalIgnoreCase);
+            // Read once, so that an error is either recorded or thrown even when the setting changes meanwhile.
+            var record = isError && RecordMessageErrors;
+            if (record)
+                RecordMessageError(new CqlMessageError(source, code, message));
+
             var handler = MessageReceived;
             if (handler != null)
             {
                 var args = new MessageEventArgs(source, code, message, severity);
                 handler(this, args);
             }
+
+            if (isError && !record)
+                throw new CqlMessageError(source, code, message).ToException();
+
             return source;
+        }
+
+        private void RecordMessageError(CqlMessageError error)
+        {
+            var store = Volatile.Read(ref _messageErrors);
+            if (store is null)
+            {
+                var created = new MessageErrorStore();
+                store = Interlocked.CompareExchange(ref _messageErrors, created, null) ?? created;
+            }
+            store.Add(error);
+        }
+
+        /// <summary>
+        /// The errors of one evaluation. It is published before its first error is added, so a reader checks
+        /// <see cref="Errors"/> for content, not the store for presence.
+        /// </summary>
+        private sealed class MessageErrorStore
+        {
+            private int _reported;
+
+            public ConcurrentQueue<CqlMessageError> Errors { get; } = new();
+
+            public void Add(CqlMessageError error)
+            {
+                // The counter stops at the limit, so that it cannot overflow on a long evaluation.
+                if (Volatile.Read(ref _reported) < MaxRecordedMessageErrors
+                    && Interlocked.Increment(ref _reported) <= MaxRecordedMessageErrors)
+                    Errors.Enqueue(error);
+            }
         }
 
         public IEnumerable<R>? Select<T, R>(IEnumerable<T?>? source, Func<T?, R> select) =>

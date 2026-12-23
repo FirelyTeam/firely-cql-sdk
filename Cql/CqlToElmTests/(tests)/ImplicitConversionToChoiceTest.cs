@@ -185,7 +185,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function F(x Choice<DateTime, Quantity>): x
                 define X: F('text')
                 """,
-                "Could not resolve call to operator F with signature (String).");
+                "Could not resolve call to F(String).");
         }
     }
 }

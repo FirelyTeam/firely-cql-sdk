@@ -464,7 +464,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library DurationTest version '1.0.0'
 
                 define private Duration_Between_Months: duration in weeks between null and null
-                """, "Call to operator DurationBetween(Any, Any, String) is ambiguous with*");
+                """, "Call to DurationBetween(Any, Any, String) is ambiguous with*");
 
         [TestMethod]
         public void Duration_In_Days()
@@ -524,7 +524,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 library DurationTest version '1.0.0'
 
                 define d: duration in days of 1
-                """, "Could not resolve call to operator DurationBetween with signature (Integer, Integer, String).");
+                """, "Could not resolve call to DurationBetween(Integer, Integer, String).");
         }
 
         [TestMethod]
