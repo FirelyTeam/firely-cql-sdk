@@ -88,7 +88,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow(Namespace, "Dated.date")]
         [DataRow(Prefix, "Dated.date")]
         [DataRow(Bare, "Dated.date")]
-        public void A_Conversion_Is_Found_For_The_Class_And_Not_For_A_Simple_Type_Of_The_Same_Name(string style, string fromType)
+        public void A_Conversion_Is_Registered_When_A_Simple_Type_Of_The_Same_Name_Comes_First(string style, string fromType)
         {
             // As in FHIR 1.6, where xs.base64Binary comes before FHIR.base64Binary.
             var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(style, fromType,
