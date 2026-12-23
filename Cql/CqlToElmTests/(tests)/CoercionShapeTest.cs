@@ -493,6 +493,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("s(SimpleQuantity { unit: string { value: 'a' } })", "element", 1, DisplayName = "another overload for the class of the argument")]
         [DataRow("Helper.s(SimpleQuantity { unit: string { value: 'a' } })", "element", 1, DisplayName = "another overload in another library")]
         [DataRow("f(Communication { id: id { value: 'a' } }, Quantity { unit: string { value: 'a' } })", "first", 1, DisplayName = "no better overload")]
+        [DataRow("c(Communication { id: id { value: 'a' } }, 'a')", "string", 1, DisplayName = "an overload whose canonical takes a String")]
+        [DataRow("\"get id\"(Communication { id: id { value: 'a' } })", "right", 1, DisplayName = "a function of the same C# name")]
         [DataRow("k(Communication { id: id { value: 'a' } }, 'a')", "string", 0, DisplayName = "an overload that takes another kind of argument")]
         [DataRow("k({ Communication { id: id { value: 'a' } } }, Patient { id: id { value: 'a' } })", "list", 0, DisplayName = "an overload that takes a list")]
         public void Argument_Of_A_Subtype_Is_Cast_Where_Another_Overload_Could_Apply(string call, string expected, int casts)
@@ -502,6 +504,10 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function s(m MoneyQuantity): 'money'
                 define function f(r Resource, q Quantity): 'first'
                 define function f(r DomainResource, e Element): 'second'
+                define function c(r DomainResource, s String): 'string'
+                define function c(r Communication, u canonical): 'canonical'
+                define function "get id"(r DomainResource): 'right'
+                define function "get_id"(r Communication): 'wrong'
                 define function k(r DomainResource, s String): 'string'
                 define function k(r DomainResource, o Resource): 'resource'
                 define function k(l List<Communication>, o Resource): 'list'
@@ -528,6 +534,31 @@ namespace Hl7.Cql.CqlToElm.Test
                 .AddElmLibraries(helper, library)
                 .UseLibrarySetInvoker(invoker =>
                     invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, "T").Should().Be(expected));
+        }
+
+        [TestMethod]
+        public void Argument_Of_A_Subtype_Is_Passed_Without_A_Cast_In_A_Function_And_A_Parameter_Default()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library SubtypeArgumentHelper version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define function id(r DomainResource): r.id.value
+                """);
+            var library = toolkit.MakeLibrary("""
+                library SubtypeArgumentPlaces version '1.0.0'
+                using FHIR version '4.0.1'
+                include SubtypeArgumentHelper version '1.0.0' called Helper
+
+                parameter P default Helper.id(Communication { id: id { value: 'c1' } })
+                define function idOf(c Communication): Helper.id(c)
+                """);
+            foreach (var expression in new[] { library.parameters.Single().@default, library.ShouldDefine<FunctionDef>("idOf").expression })
+            {
+                expression.Should().BeOfType<FunctionRef>();
+                CountNodes(expression, "As").Should().Be(0);
+            }
         }
 
         [TestMethod]

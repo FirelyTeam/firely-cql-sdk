@@ -21,8 +21,8 @@ namespace Hl7.Cql.CqlToElm
     /// built, where all functions of the name are known. The cast stays where the ELM-to-C# compiler needs it:</para>
     /// <list type="bullet">
     /// <item>The class of the subtype does not derive from the class of the supertype. That is so for a type that holds a
-    /// System value, such as <c>FHIR.integer</c> with its subtype <c>FHIR.positiveInt</c>, and for <c>BackboneElement</c>
-    /// with subtypes such as <c>Timing</c> and <c>Dosage</c>.</item>
+    /// System value, such as <c>FHIR.integer</c> with its subtype <c>FHIR.positiveInt</c>, and for some subtypes of
+    /// <c>BackboneElement</c>, such as <c>Timing</c> and <c>Dosage</c>: an operand of that type keeps the cast for all.</item>
     /// <item>Another overload could take the value. The C# call has no signature, so C# chooses the overload by the
     /// classes of the arguments, and one class can hold several types of a model.</item>
     /// </list>
@@ -64,7 +64,7 @@ namespace Hl7.Cql.CqlToElm
                             && Casts.TryGetValue(cast, out _)
                             && coercionProvider.GetCoercionCost(argument.resultTypeSpecifier, signature[i]) == CoercionCost.Subtype
                             && ClassesDeriveFrom(signature[i], modelProvider)
-                            && !AnotherOverloadCouldApply(call, scope))
+                            && !AnotherOverloadCouldApply(call, scope, modelProvider))
                             operands[i] = argument;
                     }
                 }
@@ -83,45 +83,68 @@ namespace Hl7.Cql.CqlToElm
             var (_, name) = named;
             return name != "BackboneElement"
                 && modelProvider.FindTypeInfoByNamedType(named).Type is Model.ClassInfo classInfo
-                && !(modelProvider.TryGetElement(classInfo, "value", out var value)
-                     && value!.TryGetTypeSpecifierForElement(modelProvider, out var valueType, out _)
-                     && valueType is NamedTypeSpecifier namedValueType
-                     && IsSystemType(namedValueType));
+                && !HoldsSystemValue(classInfo, modelProvider);
         }
 
+        private static bool HoldsSystemValue(Model.ClassInfo classInfo, IModelProvider modelProvider) =>
+            modelProvider.TryGetElement(classInfo, "value", out var value)
+            && value!.TryGetTypeSpecifierForElement(modelProvider, out var valueType, out _)
+            && valueType is NamedTypeSpecifier named
+            && IsSystemType(named);
+
         /// <summary>
-        /// Whether the library that defines the function <paramref name="call"/> names has another function of that name that
-        /// C# could choose for the arguments: one with as many operands, each of the same kind as in the signature of the call.
+        /// Whether the library that defines the function <paramref name="call"/> names has another function that C# could
+        /// choose for the arguments: one of the same C# name with as many operands, each of the same kind as in the signature
+        /// of the call.
         /// </summary>
-        private static bool AnotherOverloadCouldApply(FunctionRef call, ISymbolScope scope)
+        private static bool AnotherOverloadCouldApply(FunctionRef call, ISymbolScope scope, IModelProvider modelProvider)
         {
-            if (!scope.TryResolveSymbol(call.libraryName, call.name, out var definition))
-                return true;
-            IEnumerable<IHasSignature> functions = definition switch
+            var library = scope;
+            if (call.libraryName is not null)
             {
-                OverloadedFunctionDef overloaded => overloaded.Functions,
-                IHasSignature function => [function],
-                _ => [],
-            };
-            return functions
+                if (!scope.TryResolveSymbol(call.libraryName, out var symbol) || symbol is not ReferencedLibrary referenced)
+                    return true;
+                library = referenced.Symbols;
+            }
+            var name = lettersAndDigits(call.name);
+            return library
+                .SelectMany(definition => definition switch
+                {
+                    OverloadedFunctionDef overloaded => overloaded.Functions,
+                    IHasSignature function => [function],
+                    _ => (IReadOnlyList<IHasSignature>)[],
+                })
+                .Where(function => lettersAndDigits(function.Name) == name)
                 .Select(function => function.Operands.Select(operand => operand.operandTypeSpecifier).ToArray())
                 .Any(operandTypes => operandTypes.Length == call.signature.Length
                                      && !operandTypes.SequenceEqual(call.signature)
                                      && operandTypes.Zip(call.signature).All(pair => couldBeSameKind(pair.First, pair.Second)));
 
-            static bool couldBeSameKind(TypeSpecifier? left, TypeSpecifier? right) =>
-                kindOf(left) is not { } leftKind || kindOf(right) is not { } rightKind || leftKind == rightKind;
+            // C# names that are equal come from CQL names that are equal in this form: the C# name of a function has an
+            // underscore, or nothing, for a character an identifier cannot have, and "and" for an ampersand.
+            static string lettersAndDigits(string name) =>
+                string.Concat(name.Replace("&", "and").Where(char.IsLetterOrDigit));
 
-            // The kinds of type that no C# conversion leads between, or null for a type that can hold a value of any kind.
-            static string? kindOf(TypeSpecifier? type) => type switch
+            // Whether one C# argument could be passed for either type. The classes of some model types that hold a System
+            // value, such as canonical, convert implicitly from and to the C# type of that value.
+            bool couldBeSameKind(TypeSpecifier? left, TypeSpecifier? right)
             {
-                NamedTypeSpecifier named when named == SystemTypes.AnyType => null,
-                NamedTypeSpecifier named => IsSystemType(named) ? "System type" : "model type",
-                ListTypeSpecifier => "list",
-                IntervalTypeSpecifier => "interval",
-                TupleTypeSpecifier => "tuple",
-                _ => null,
-            };
+                if (holdsAnyKind(left) || holdsAnyKind(right))
+                    return true;
+                if (left is NamedTypeSpecifier l && right is NamedTypeSpecifier r)
+                    return IsSystemType(l) == IsSystemType(r) || holdsSystemValue(IsSystemType(l) ? r : l);
+                return left!.GetType() == right!.GetType();
+            }
+
+            static bool holdsAnyKind(TypeSpecifier? type) =>
+                type is null or ChoiceTypeSpecifier || type == SystemTypes.AnyType;
+
+            bool holdsSystemValue(NamedTypeSpecifier type)
+            {
+                var (uri, typeName) = type;
+                return !modelProvider.TryFindTypeInfoByName(uri, typeName, out var typeInfo, out _)
+                    || (typeInfo is Model.ClassInfo classInfo && HoldsSystemValue(classInfo, modelProvider));
+            }
         }
 
         private static bool IsSystemType(NamedTypeSpecifier type)
