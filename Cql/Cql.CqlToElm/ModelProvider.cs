@@ -211,9 +211,18 @@ namespace Hl7.Cql.CqlToElm
             return type;
         }
 
+        /// <summary>
+        /// The name of <paramref name="classInfo"/> qualified with its model, such as <c>FHIR.Quantity</c>, the form in
+        /// which a model info names a type in a <c>baseType</c> or a <c>conversionInfo</c>. A model info gives the model
+        /// either in the <c>namespace</c> of the class (<c>namespace="FHIR" name="Quantity"</c>) or, with no namespace,
+        /// as the prefix of its <c>name</c> (<c>name="FHIR.Quantity"</c>).
+        /// </summary>
+        internal static string ModelQualifiedName(this ClassInfo classInfo) =>
+            string.IsNullOrEmpty(classInfo.@namespace) ? classInfo.name : $"{classInfo.@namespace}.{classInfo.name}";
+
         internal static IEnumerable<TypeInfo> FindDerivedTypes(this IModelProvider provider, ClassInfo baseType)
         {
-            var qualified = $"{baseType.@namespace}.{baseType.name}";
+            var qualified = baseType.ModelQualifiedName();
             foreach(var type in provider.AllTypes)
             {
                 if (type.baseType is not null && 

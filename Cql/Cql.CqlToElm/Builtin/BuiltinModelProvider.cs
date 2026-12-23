@@ -58,7 +58,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
                 foreach (var ft in fromTypes.OfType<ClassInfo>())
                 {
-                    var qualified = $"{ft.@namespace}.{ft.name}";
+                    var qualified = ft.ModelQualifiedName();
                     if (!ConversionFunctions.TryGetValue(qualified, out var toFunctions))
                     {
                         toFunctions = new();
