@@ -119,9 +119,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // The spec defines within as interval membership of a point. An interval on the left, which 'starts' or
             // 'ends' did not reduce to a point, lies within the widened interval when it is included in it, as
             // 'during' reads an interval on the left. 'properly' only opens the widened interval, as for a point.
-            // A model value that converts to an interval, such as a FHIR Period, is an interval here too.
-            var lhsIsInterval = lhs.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(lhs.resultTypeSpecifier);
-            var membership = InvocationBuilder.Invoke(lhsIsInterval ? SystemLibrary.IncludedIn : SystemLibrary.In, lhs, rhs)
+            // A model value that converts to an interval, such as a FHIR Period, is an interval here too, and a choice
+            // is one where 'during' reads it as one.
+            var lhsIsInterval = lhs.resultTypeSpecifier is IntervalTypeSpecifier || ConvertsToInterval(lhs.resultTypeSpecifier)
+                                || ReadsChoiceAsInterval(lhs, rhs);
+            var membership = (lhsIsInterval
+                    ? InvocationBuilder.Invoke(SystemLibrary.IncludedIn, lhs, rhs)
+                    : InvocationBuilder.Invoke(MatchMembership(SystemLibrary.In, elementIndex: 0, lhs, rhs)))
                 .WithId()
                 .WithLocator(context.Locator());
 
@@ -192,8 +196,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // A model value that converts to an interval, such as a FHIR Period, is an interval here too, as the
             // reference translator has it: E.period during "Measurement Period" is IncludedIn(FHIRHelpers.ToInterval(E.period), ...).
             // Not when the other operand is a list: E.period included in { E.period } asks whether the Period is an element.
+            // A choice is resolved once, to a point or to an interval.
             var lhsIsCollection = lhs.resultTypeSpecifier is IntervalTypeSpecifier or ListTypeSpecifier
-                                  || (rhs.resultTypeSpecifier is not ListTypeSpecifier && ConvertsToInterval(lhs.resultTypeSpecifier));
+                                  || (rhs.resultTypeSpecifier is not ListTypeSpecifier && ConvertsToInterval(lhs.resultTypeSpecifier))
+                                  || ReadsChoiceAsInterval(args);
             var function = (properly, lhsIsCollection) switch
             {
                 (true, true)   => SystemLibrary.ProperIncludedIn,
@@ -202,15 +208,29 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 (false, false) => SystemLibrary.In,
             };
             // A list on the left is not included in an interval on the right promoted to a list, which would test
-            // whether the list holds only that interval; it is reported, as in reports an interval taken as an element.
-            // A choice with an interval alternative on the right counts too, as for in.
-            if (lhs.resultTypeSpecifier is ListTypeSpecifier && IsIntervalOperand(rhs.resultTypeSpecifier, choice: true)
-                && InvocationBuilder.MatchSignature(function, args) is { Compatible: true } match
-                && match.Arguments[1].Cost == CoercionCost.ListPromotion)
-                return UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, lhs, rhs)
-                    .WithId()
-                    .WithLocator(context.Locator());
-            var expression = InvocationBuilder.Invoke(function, args);
+            // whether the list holds only that interval, and a list of intervals is not demoted to the interval it holds;
+            // both are reported, as in reports an interval taken as an element. A list of choices is demoted where in
+            // demotes it, and its point alternatives are compared. A choice with an interval alternative on the right
+            // counts as an interval too, as for in.
+            if (lhs.resultTypeSpecifier is ListTypeSpecifier && IsIntervalOperand(rhs.resultTypeSpecifier, choice: true))
+            {
+                var match = InvocationBuilder.MatchSignature(function, args);
+                var element = InnermostElement(lhs.resultTypeSpecifier);
+                var demotes = match.Compatible && match.Arguments[0].Cost == CoercionCost.ListDemotion;
+                var promotes = match.Compatible && match.Arguments[1].Cost == CoercionCost.ListPromotion;
+                if (element is ChoiceTypeSpecifier && (demotes || promotes || !match.Compatible)
+                    && MatchMembership(properly ? SystemLibrary.ProperIn : SystemLibrary.In, elementIndex: 0, args) is { Compatible: true } membership)
+                    return InvocationBuilder.Invoke(membership)
+                        .WithId()
+                        .WithLocator(context.Locator());
+                if (promotes || demotes && IsIntervalOperand(element, choice: true))
+                    return UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, lhs, rhs)
+                        .WithId()
+                        .WithLocator(context.Locator());
+            }
+            var expression = lhsIsCollection
+                ? InvocationBuilder.Invoke(function, args)
+                : InvocationBuilder.Invoke(MatchMembership(function, elementIndex: 0, args));
             Debug.Assert(!EnableDebugAssertions || expression.GetErrors().All(e => e.errorSeverity != ErrorSeverity.error));
             return expression
                 .WithId()

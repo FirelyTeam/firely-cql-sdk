@@ -84,15 +84,8 @@ namespace Hl7.Cql.CqlToElm
 
             Expression ImplicitCastToSimple(Expression expression, TypeSpecifier to)
             {
-                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier cts && to is not ChoiceTypeSpecifier)
-                {
-                    var matching = (cts.choice ?? Enumerable.Empty<TypeSpecifier>())
-                        .Select(choice => (choice, FunctionRefForModelConversion(choice, to)))
-                        .Where(t => t.Item2 is not null)
-                        .ToArray();
-                    if (matching.Length == 1)
-                        return ImplicitCastToSimple(As(expression, matching[0].choice), to);
-                }
+                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier choice && to is not ChoiceTypeSpecifier)
+                    return ConvertAlternatives(expression, choice, to);
                 var fr = FunctionRefForModelConversion(expression.resultTypeSpecifier, to);
                 if (fr is not null)
                 {
@@ -133,15 +126,8 @@ namespace Hl7.Cql.CqlToElm
 
             Expression ImplicitCastToClass(Expression expression, TypeSpecifier to)
             {
-                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier cts && to is not ChoiceTypeSpecifier)
-                {
-                    var matching = (cts.choice ?? Enumerable.Empty<TypeSpecifier>())
-                        .Select(choice => (choice, FunctionRefForModelConversion(choice, to)))
-                        .Where(t => t.Item2 is not null)
-                        .ToArray();
-                    if (matching.Length == 1)
-                        return ImplicitCastToClass(As(expression, matching[0].choice), to);
-                }
+                if (expression.resultTypeSpecifier is ChoiceTypeSpecifier choice && to is not ChoiceTypeSpecifier)
+                    return ConvertAlternatives(expression, choice, to);
                 var fr = FunctionRefForModelConversion(expression.resultTypeSpecifier, to);
                 if (fr is not null)
                 {
@@ -179,6 +165,33 @@ namespace Hl7.Cql.CqlToElm
                     .WithResultType(to);
             }
 
+            // A choice converts through the alternatives that convert to the type, as the reference translator converts
+            // it: the only one is cast and converted; of several, a Case converts the one the value has at run time, and
+            // gives null for a value of any other alternative. The expression is repeated for each of them.
+            Expression ConvertAlternatives(Expression expression, ChoiceTypeSpecifier choice, TypeSpecifier to)
+            {
+                var alternatives = ElmFactory.FlattenChoice(choice)
+                    .Distinct()
+                    .Where(alternative => HasImplicitConversion(alternative, to))
+                    .ToArray();
+                if (alternatives is [var only])
+                    return Convert(only);
+                return new Case
+                {
+                    caseItem = alternatives
+                        .Select(alternative => new CaseItem
+                        {
+                            when = IsOfType(expression, alternative),
+                            then = Convert(alternative),
+                            locator = expression.locator,
+                        }.WithResultType(to))
+                        .ToArray(),
+                    @else = new Null().WithResultType(to),
+                    locator = expression.locator,
+                }.WithResultType(to);
+
+                Expression Convert(TypeSpecifier alternative) => Coerce(As(expression, alternative), to).Result;
+            }
 
             Interval ToInterval(Expression expression, IntervalTypeSpecifier type) =>
                 new Interval { low = ConvertElement(expression, type.pointType), high = ConvertElement(expression, type.pointType), highClosed = true, lowClosed = true }.WithResultType(type);
@@ -193,8 +206,9 @@ namespace Hl7.Cql.CqlToElm
                 new ToList { operand = ConvertElement(expression, to.elementType) }.WithResultType(to);
 
             // The element or point of a promotion or demotion is converted when it needs an implicit conversion or a
-            // further promotion or demotion. Otherwise a promoted element is cast with As, and a demoted one is only
-            // retyped. A cast element still counts towards the score (see NestedScore).
+            // further promotion or demotion. Otherwise a promoted element is cast with As, and so is a demoted one that
+            // needs a cast, such as a choice to one of its alternatives; any other demoted one is only retyped. A cast
+            // element still counts towards the score (see NestedScore).
             bool NeedsConversion(TypeSpecifier from, TypeSpecifier to) =>
                 GetCoercionCost(from, to) is > CoercionCost.Cast and not CoercionCost.Incompatible;
 
@@ -202,7 +216,7 @@ namespace Hl7.Cql.CqlToElm
                 NeedsConversion(element.resultTypeSpecifier, to) ? Coerce(element, to).Result : As(element, to);
 
             Expression Demoted(Expression demotion, TypeSpecifier elementType, TypeSpecifier to) =>
-                NeedsConversion(elementType, to)
+                NeedsConversion(elementType, to) || GetCoercionCost(elementType, to) == CoercionCost.Cast
                     ? Coerce(demotion.WithResultType(elementType), to).Result
                     : As(demotion.WithResultType(to), to);
 
@@ -887,13 +901,7 @@ namespace Hl7.Cql.CqlToElm
                 .Where(conversion => conversion.target is not null)
                 .Select(conversion => new CaseItem
                 {
-                    when = new Is
-                    {
-                        operand = expression,
-                        isTypeSpecifier = conversion.alternative,
-                        isType = (conversion.alternative as NamedTypeSpecifier)?.name,
-                        locator = expression.locator,
-                    }.WithResultType(SystemTypes.BooleanType),
+                    when = IsOfType(expression, conversion.alternative),
                     then = AsType(Coerce(AsType(expression, conversion.alternative), conversion.target!).Result, SystemTypes.AnyType),
                     locator = expression.locator,
                 }.WithResultType(SystemTypes.AnyType))
@@ -918,6 +926,16 @@ namespace Hl7.Cql.CqlToElm
                         locator = operand.locator,
                     }.WithResultType(type);
         }
+
+        // The run-time test whether a value of a choice is of one of its alternatives.
+        private static Expression IsOfType(Expression expression, TypeSpecifier alternative) =>
+            new Is
+            {
+                operand = expression,
+                isTypeSpecifier = alternative,
+                isType = (alternative as NamedTypeSpecifier)?.name,
+                locator = expression.locator,
+            }.WithResultType(SystemTypes.BooleanType);
 
         /// <summary>
         /// The one type the model of <paramref name="from"/> declares an implicit conversion to, or
