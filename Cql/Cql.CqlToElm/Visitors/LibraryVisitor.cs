@@ -431,15 +431,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         var name = edCtx.identifier().Parse();
                         if (name is null)
                             throw new InvalidOperationException($"Expression definition name could not be parsed.");
-                        var dd = new DeferredExpressionDef(name, access,
-                            () =>
+                        DeferredExpressionDef dd = null!;
+                        dd = new DeferredExpressionDef(name, access,
+                            () => LibraryBuilder.Cycles.Build(dd, null, () =>
                             {
                                 var ed = (ExpressionDef)Visit(edCtx);
                                 ed.context = statementContextName;
                                 ConversionSignatures.Fill(ed, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
                                 SubtypeArguments.RemoveCasts(ed, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
                                 return LibraryBuilder.ClaimErrors(ed);
-                            });
+                            }));
                         if (!table.TryAdd(dd))
                             LibraryBuilder.AddError(MessagingProvider.IdentifierAlreadyInUse(dd.Name), ErrorType.semantic, edCtx.Locator());
                     }
@@ -453,14 +454,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             .Cast<OperandDef>()
                             .Select(LibraryBuilder.ClaimErrors)
                             .ToArray();
-                        var dd = new DeferredFunctionDef(access, fluent, name, signature,
+                        DeferredFunctionDef dd = null!;
+                        dd = new DeferredFunctionDef(access, fluent, name, signature,
                             () =>
                             {
-                                var fd = createFunctionDef(access, fluent, name, signature, fdCtx);
-                                fd.context = statementContextName;
-                                ConversionSignatures.Fill(fd, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
-                                SubtypeArguments.RemoveCasts(fd, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
-                                return LibraryBuilder.ClaimErrors(fd);
+                                var returnType = fdCtx.typeSpecifier() is { } ts ? TypeSpecifierVisitor.Visit(ts) : null;
+                                return LibraryBuilder.Cycles.Build(dd, returnType, () =>
+                                {
+                                    var fd = createFunctionDef(access, fluent, name, signature, returnType, fdCtx);
+                                    fd.context = statementContextName;
+                                    ConversionSignatures.Fill(fd, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
+                                    SubtypeArguments.RemoveCasts(fd, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
+                                    return LibraryBuilder.ClaimErrors(fd);
+                                });
                             });
                         var writtenSignature = $"{name}({string.Join(",", fdCtx.operandDefinition().Select(op => op.typeSpecifier().GetText()))})";
                         var isWrittenTheSame = !writtenSignatures.Add(writtenSignature);
@@ -634,7 +640,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         .ToArray();
 
                 FunctionDef createFunctionDef(AccessModifier access, bool fluent, string name, OperandDef[] signature,
-                    cqlParser.FunctionDefinitionContext context)
+                    TypeSpecifier? returnType, cqlParser.FunctionDefinitionContext context)
                 {
 
                     var functionDef = new FunctionDef
@@ -646,7 +652,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         operand = signature,
                     }.WithLocator(context.Locator());
 
-                    var returnType = context.typeSpecifier() is { } ts ? TypeSpecifierVisitor.Visit(ts) : null;
                     var functionBody = context.functionBody();
                     if (functionBody is not null)
                     {
