@@ -153,6 +153,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef CalculateAgeInMonths = unary<Elm.CalculateAge>(T, IntegerType, "CalculateAgeInMonths").For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef CalculateAgeInWeeks = unary<Elm.CalculateAge>(T, IntegerType, "CalculateAgeInWeeks").For(T, DateType, DateTimeType);
         public static OverloadedFunctionDef CalculateAgeInDays = unary<Elm.CalculateAge>(T, IntegerType, "CalculateAgeInDays").For(T, DateType, DateTimeType);
+        // The DateTime overloads of CalculateAgeInWeeks and CalculateAgeInDays on their own, for AgeInWeeks() and AgeInDays().
+        // They are internal so that the constructor does not add them to the library's symbols next to the overloads above.
+        internal static readonly SystemFunction<Elm.CalculateAge> CalculateAgeInWeeksOfDateTime = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInWeeks");
+        internal static readonly SystemFunction<Elm.CalculateAge> CalculateAgeInDaysOfDateTime = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInDays");
         public static SystemFunction<Elm.CalculateAge> CalculateAgeInHours = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInHours");
         public static SystemFunction<Elm.CalculateAge> CalculateAgeInMinutes = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInMinutes");
         public static SystemFunction<Elm.CalculateAge> CalculateAgeInSeconds = unary<Elm.CalculateAge>(DateTimeType, IntegerType, "CalculateAgeInSeconds");
@@ -388,34 +392,71 @@ namespace Hl7.Cql.CqlToElm.Builtin
     internal static class Invokers
     {
         // The AgeIn… operators are the CalculateAgeIn… operators on the birth date of the patient, which comes first in args.
+        // From Year to Day precision, the birth date is read as the type of the argument when that is a Date or a DateTime.
         public static Expression AgeInYearsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInYearsAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInMonthsAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInMonthsAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInWeeksAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInWeeksAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInDaysAt(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInDaysAt, withBirthDateAsTheArgument(builder, args));
         public static Expression AgeInHoursAt(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInHoursAt, args);
         public static Expression AgeInMinutesAt(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInMinutesAt, args);
         public static Expression AgeInSecondsAt(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInSecondsAt, args);
+        // At Year and Month precision the birth date is a Date (09-b, Age).
         public static Expression AgeInYears(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInYears, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInYears, withBirthDateAs(builder, args, DateType));
         public static Expression AgeInMonths(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInMonths, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInMonths, withBirthDateAs(builder, args, DateType));
+        // Below Month precision the birth date is a DateTime and the age is counted to Now().
         public static Expression AgeInWeeks(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInWeeks, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInWeeksOfDateTime, args);
         public static Expression AgeInDays(InvocationBuilder builder, Expression[] args) =>
-            builder.Invoke(SystemLibrary.CalculateAgeInDays, args);
+            builder.Invoke(SystemLibrary.CalculateAgeInDaysOfDateTime, args);
         public static Expression AgeInHours(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInHours, args);
         public static Expression AgeInMinutes(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInMinutes, args);
         public static Expression AgeInSeconds(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInSeconds, args);
+
+        // The arguments of an AgeIn…At operator with the birth date read as the type of its argument, the second of args.
+        private static Expression[] withBirthDateAsTheArgument(InvocationBuilder builder, Expression[] args) =>
+            withBirthDateAs(builder, args, args.ElementAtOrDefault(1)?.resultTypeSpecifier);
+
+        /// <summary>
+        /// The arguments of an <c>AgeIn…</c> operator with the birth date, the first of them, converted to
+        /// <paramref name="type"/> when that is a <c>Date</c> or a <c>DateTime</c>, as the reference translator converts
+        /// it: by an implicit conversion, a model's conversion function included, or else by the explicit conversion
+        /// <c>ToDate</c> or <c>ToDateTime</c> takes it with, from a <c>String</c>, or from a <c>DateTime</c> to a
+        /// <c>Date</c>. A birth date that converts in neither way is left as it is, so that the <c>CalculateAgeIn…</c>
+        /// operator reports it, and so is a choice, which a cast to one alternative would read as null for the others,
+        /// and an <c>Any</c> unless it is the untyped birth date of an element that was reported as not found.
+        /// </summary>
+        private static Expression[] withBirthDateAs(InvocationBuilder builder, Expression[] args, TypeSpecifier? type)
+        {
+            if (type != DateType && type != DateTimeType)
+                return args;
+            if (args is not [var birthDate, .. var rest] || birthDate.resultTypeSpecifier is not { } from || from == type)
+                return args;
+            if (from is ChoiceTypeSpecifier || (from == AnyType && birthDate.GetErrors().Length == 0))
+                return args;
+
+            var coercion = builder.CoercionProvider.Coerce(birthDate, type);
+            if (coercion.Cost is not (CoercionCost.Incompatible or CoercionCost.Cast))
+                return [coercion.Result, .. rest];
+
+            // Only a String, or a DateTime to a Date, is converted explicitly; anything else, a model type that converts
+            // to the other of Date and DateTime included, is left to the CalculateAgeIn… operator.
+            if (from != StringType && !(from == DateTimeType && type == DateType))
+                return args;
+            var conversion = builder.Invoke(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate);
+            return [conversion.WithLocator(birthDate.locator), .. rest];
+        }
 
         /// <summary>
         /// Invokes a ConvertsTo* operator. An argument of a model type is converted to the System value its model
