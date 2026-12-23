@@ -42,6 +42,16 @@ namespace Hl7.Cql.CqlToElm
                             && !string.IsNullOrEmpty(model.targetUrl));
 
         /// <summary>
+        /// Whether any of <paramref name="usings"/>, read from ELM, was written for a model that maps onto another model.
+        /// Such a <c>using</c> has the uri of the model it maps to and keeps only its own local name, which is then not the
+        /// name of the model with that uri. A model used under another name (<c>called</c>) looks the same.
+        /// </summary>
+        public bool AnyWasMapped(IEnumerable<UsingDef> usings) =>
+            usings.Any(u => u.uri is { } uri
+                            && modelProvider.TryGetModelFromUri(uri, out var model)
+                            && u.localIdentifier != model.name);
+
+        /// <summary>
         /// Whether <paramref name="model"/> maps onto the model named <paramref name="targetName"/>.
         /// </summary>
         public bool MapsOnto(ModelInfo model, string targetName) =>

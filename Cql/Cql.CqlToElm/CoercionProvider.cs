@@ -896,33 +896,30 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Converts a value of a model type to the System value its model declares an implicit conversion to
         /// (FHIR.date to Date through FHIRHelpers.ToDate, for example). A choice is converted alternative by
-        /// alternative, by its run-time type. A value whose type has no such conversion, or more than one, is
-        /// returned unchanged.
+        /// alternative, by its run-time type. A value whose type has no such conversion, or whose nearest class with a
+        /// conversion has more than one, is returned unchanged.
         /// </summary>
         /// <remarks>
         /// For an operand declared as <c>Any</c>, which every type matches as a subtype, so that
         /// <see cref="Coerce"/> never converts the argument, but whose operator only knows System values.
         /// The expression is repeated once for every alternative of a choice, so pass a reference.
-        /// The conversions of all models are available here, also of one the library has no <c>using</c> for: the operator
-        /// would otherwise test a value it does not know and give the wrong result without an error.
+        /// When the models the library uses declare no conversion, that of another model is taken: the operator would
+        /// otherwise test a value it does not know and give the wrong result without an error.
         /// </remarks>
         internal Expression ConvertModelValueToSystemValue(Expression expression)
         {
-            if (UsesModel is not null)
-                return new CoercionProvider(ModelProvider, Options).ConvertModelValueToSystemValue(expression);
-
             var type = expression.resultTypeSpecifier;
             if (type is not ChoiceTypeSpecifier)
-                return ModelConversionTarget(type) is { } target ? Coerce(expression, target).Result : expression;
+                return ModelConversionTarget(type) is { } found ? found.Provider.Coerce(expression, found.Target).Result : expression;
 
             var caseItems = ElmFactory.FlattenChoice(type)
                 .Distinct()
-                .Select(alternative => (alternative, target: ModelConversionTarget(alternative)))
-                .Where(conversion => conversion.target is not null)
+                .Select(alternative => (alternative, found: ModelConversionTarget(alternative)))
+                .Where(conversion => conversion.found is not null)
                 .Select(conversion => new CaseItem
                 {
                     when = IsOfType(expression, conversion.alternative),
-                    then = AsType(Coerce(AsType(expression, conversion.alternative), conversion.target!).Result, SystemTypes.AnyType),
+                    then = AsType(conversion.found!.Value.Provider.Coerce(AsType(expression, conversion.alternative), conversion.found.Value.Target).Result, SystemTypes.AnyType),
                     locator = expression.locator,
                 }.WithResultType(SystemTypes.AnyType))
                 .ToArray();
@@ -958,15 +955,25 @@ namespace Hl7.Cql.CqlToElm
             }.WithResultType(SystemTypes.BooleanType);
 
         /// <summary>
-        /// The one type the models the library uses declare an implicit conversion to for <paramref name="from"/> or its
-        /// base types, or <see langword="null"/> when they declare none or several.
+        /// The one type that <paramref name="from"/>, or else its nearest base class with a conversion, converts to, with
+        /// the provider that converts to it, or <see langword="null"/> when there is none or that class converts to several.
+        /// The models the library uses are searched first, and then all models.
         /// </summary>
-        private TypeSpecifier? ModelConversionTarget(TypeSpecifier from)
+        private (TypeSpecifier Target, CoercionProvider Provider)? ModelConversionTarget(TypeSpecifier from)
+        {
+            if (NearestConversionTarget(from) is { } target)
+                return (target, this);
+            return UsesModel is null ? null : new CoercionProvider(ModelProvider, Options).ModelConversionTarget(from);
+        }
+
+        private TypeSpecifier? NearestConversionTarget(TypeSpecifier from)
         {
             if (from is not NamedTypeSpecifier named
                 || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified))
                 return null;
-            var targets = ModelConversions(qualified!)
+            var conversions = ModelConversions(qualified!).ToArray();
+            var targets = conversions
+                .TakeWhile(conversion => conversion.From == conversions[0].From)
                 .Select(conversion => ModelProvider.TryGetUrlPrefixedName(conversion.To))
                 .OfType<string>()
                 .Distinct()

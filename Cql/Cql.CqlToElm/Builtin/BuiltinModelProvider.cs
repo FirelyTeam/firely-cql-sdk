@@ -64,7 +64,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
                 if (!DeclaredConversions.TryGetValue(fromName, out var conversions))
                     DeclaredConversions.Add(fromName, conversions = new());
-                if (!conversions.TryAdd(conversionInfo.toType, new(conversionInfo.toType, conversionInfo.functionName, model.name)))
+                if (!conversions.TryAdd(conversionInfo.toType, new(fromName, conversionInfo.toType, conversionInfo.functionName, model.name)))
                     throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
             }
             return this;

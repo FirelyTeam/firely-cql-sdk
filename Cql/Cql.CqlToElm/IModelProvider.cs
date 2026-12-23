@@ -75,7 +75,7 @@ namespace Hl7.Cql.CqlToElm
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         internal IEnumerable<ModelConversion> FindConversions(string fromQualifiedTypeName) =>
             TryGetConversionFunctions(fromQualifiedTypeName, out var conversions)
-                ? conversions.Select(conversion => new ModelConversion(conversion.To, conversion.Function, fromQualifiedTypeName.Split('.', 2)[0]))
+                ? conversions.Select(conversion => new ModelConversion(fromQualifiedTypeName, conversion.To, conversion.Function, fromQualifiedTypeName.Split('.', 2)[0]))
                 : [];
 
         /// <summary>
@@ -87,8 +87,9 @@ namespace Hl7.Cql.CqlToElm
     /// <summary>
     /// An implicit conversion a model declares.
     /// </summary>
+    /// <param name="From">The type that declares the conversion, qualified with the name of its model.</param>
     /// <param name="To">The type it converts to, qualified with the name of its model.</param>
     /// <param name="Function">The function that converts, qualified with the name of its library.</param>
     /// <param name="Model">The name of the model that declares the conversion.</param>
-    internal sealed record ModelConversion(string To, string Function, string Model);
+    internal sealed record ModelConversion(string From, string To, string Function, string Model);
 }

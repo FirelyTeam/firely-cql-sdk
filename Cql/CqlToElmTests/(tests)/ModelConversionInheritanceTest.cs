@@ -38,8 +38,8 @@ namespace Hl7.Cql.CqlToElm.Test
         private static string Class(string model, string name, string baseType, string attributes = "") =>
             $"""<typeInfo xsi:type="ClassInfo" namespace="{model}" name="{name}" baseType="{baseType}" {attributes}/>""";
 
-        private static string Conversion(string from, string function) =>
-            $"""<conversionInfo fromType="{from}" toType="System.Quantity" functionName="{function}"/>""";
+        private static string Conversion(string from, string function, string to = "System.Quantity") =>
+            $"""<conversionInfo fromType="{from}" toType="{to}" functionName="{function}"/>""";
 
         // M.Leaf derives from M.Mid, and that from M.Base, which converts to System.Quantity; M.Other derives from none.
         private static ModelInfo M(params string[] conversions) => Model("M", $"""
@@ -71,6 +71,7 @@ namespace Hl7.Cql.CqlToElm.Test
             using M version '1'
             using N version '1'
             define function ToQSub(s N.Sub): System.Quantity { value: s.v, unit: 'a' }
+            define function ToS(s N.Sub): 'sub'
             define function Make(): null as N.SubSub
             """);
 
@@ -247,6 +248,63 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_ConvertsTo_Operator_Converts_Whatever_Models_The_Library_Uses(string usings) =>
             WithIncludedValue(usings, "define T: ConvertsToString(NHelpers.Make())")
                 .SerializeToJson().Should().Contain("\"ToQ\"");
+
+        [TestMethod]
+        [DataRow("using M version '1'")]
+        [DataRow("using N version '1'")]
+        [DataRow("using M version '1'\nusing N version '1'")]
+        public void A_ConvertsTo_Operator_Takes_The_Conversion_Of_The_Nearest_Class(string usings)
+        {
+            // N.Sub converts to String and its base class M.Base to Quantity.
+            var library = Toolkit(M(), N(Conversion("N.Sub", "NHelpers.ToS", "System.String"))).AddCqlLibraries([NHelpers]).MakeLibrary($"""
+                library InheritanceTest version '1'
+                {usings}
+                include MHelpers version '1'
+                include NHelpers version '1'
+                define T: ConvertsToString(NHelpers.Make())
+                """);
+
+            // The conversion of a model the library uses goes before a nearer one of a model it does not use.
+            library.SerializeToJson().Should().Contain(usings.Contains("using N") ? "\"ToS\"" : "\"ToQ\"");
+        }
+
+        [TestMethod]
+        public void A_Function_Hides_No_System_Operator_Through_A_Conversion_That_Is_Not_Available()
+        {
+            const string definition = "define function Abs(s N.SubSub): 1";
+
+            WithIncludedValue("using N version '1'\nusing M version '1'", definition).GetErrors().Should().NotBeEmpty();
+            WithIncludedValue("using N version '1'", definition).GetErrors().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void A_Library_Available_As_Elm_That_Uses_No_Mapped_Model_Provides_No_Conversions(bool withElm)
+        {
+            static CqlToolkit qiCoreToolkit() =>
+                CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.USCore610, CqlModel.QICore600]).AddFHIRHelpers();
+            var elm = qiCoreToolkit().MakeLibrary("""
+                library Unrelated version '1'
+                using FHIR version '4.0.1'
+                define X: 1
+                """);
+            var common = CqlLibraryString.Parse("""
+                library Common version '1'
+                using FHIR version '4.0.1'
+                define S: FHIR.string { value: 'abc' }
+                """);
+
+            var toolkit = qiCoreToolkit().AddCqlLibraries([common]);
+            (withElm ? toolkit.AddReferenceLibraries([elm]) : toolkit).MakeLibrary($"""
+                library Including version '1'
+                using QICore version '6.0.0'
+                include FHIRHelpers version '4.0.1'
+                include Common version '1'
+                {(withElm ? "include Unrelated version '1'" : "")}
+                define Same: Common.S = 'abc'
+                """, "Could not resolve call to Equal({http://hl7.org/fhir}string, String).");
+        }
 
         [TestMethod]
         [DataRow(false)]

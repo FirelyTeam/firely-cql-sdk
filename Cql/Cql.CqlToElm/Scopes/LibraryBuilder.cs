@@ -44,7 +44,7 @@ namespace Hl7.Cql.CqlToElm
             conflictingNames = conflicts;
             var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider, modelProvider);
             var symbols = builder.SymbolTable;
-            symbols.HasTypesFromElm = true;
+            symbols.HasMappedTypesFromElm = builder.TargetTypes.AnyWasMapped(library.usings ?? []);
 
             // The symbol table combines the overloads of a function, so the overloads added so far are kept to tell
             // whether a function can join them.
@@ -254,13 +254,13 @@ namespace Hl7.Cql.CqlToElm
 
         /// <summary>
         /// Whether the library has a <c>using</c> for the model named <paramref name="modelName"/>, or for a model that maps
-        /// onto it when the library reaches a library available only as ELM: that ELM writes the types of a model that maps
-        /// onto another model, such as QICore onto FHIR, as the types they map to.
+        /// onto it when the library includes ELM that uses such a model: that ELM writes the types of QICore, for example,
+        /// as the FHIR types they map to, so the library gets FHIR values although it and its include use only QICore.
         /// </summary>
         public bool UsesModel(string modelName) =>
             SymbolTable.OfType<UsingDefSymbol>().Any(usingDef =>
                 usingDef.Model.name == modelName
-                || (SymbolTable.HasTypesFromElm && TargetTypes.MapsOnto(usingDef.Model, modelName)));
+                || (SymbolTable.HasMappedTypesFromElm && TargetTypes.MapsOnto(usingDef.Model, modelName)));
 
         /// <summary>
         /// Adds an error that belongs to the library as a whole, positioned at <paramref name="locator"/>.

@@ -28,10 +28,10 @@ namespace Hl7.Cql.CqlToElm.Scopes
         public string Name { get; }
 
         /// <summary>
-        /// Whether the types of the definitions can come from ELM, of this library or of one it includes at any depth. ELM
-        /// writes a type of a model that maps onto another model, such as QICore onto FHIR, as the type it maps to.
+        /// Whether the library, or one it includes at any depth, is available only as ELM and uses a model that maps onto
+        /// another model, such as QICore onto FHIR. ELM writes a type of such a model as the type it maps to.
         /// </summary>
-        public bool HasTypesFromElm { get; internal set; }
+        public bool HasMappedTypesFromElm { get; internal set; }
 
         public ISymbolScope? Parent { get; }
 
@@ -70,7 +70,7 @@ namespace Hl7.Cql.CqlToElm.Scopes
             if (symbol is ReferencedLibrary referencedLibrary)
             {
                 LocalReferencedLibraries.Add(referencedLibrary);
-                HasTypesFromElm |= referencedLibrary.Symbols.HasTypesFromElm;
+                HasMappedTypesFromElm |= referencedLibrary.Symbols.HasMappedTypesFromElm;
             }
             return true;
         }
