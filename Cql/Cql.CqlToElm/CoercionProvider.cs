@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -258,8 +258,9 @@ namespace Hl7.Cql.CqlToElm
 
                 // Any other interval is read through its boundary properties, as the reference translator does. It is
                 // bound once, as the single source of a query, so that it is evaluated once however often it is read.
-                // Its alias differs from the list conversion's and from the aliases CQL authors usually write, so that
-                // the query seldom redefines the alias of a query it is nested in, which a code builder may refuse. Its
+                // Its alias differs from the list conversion's, so that the query does not redefine the alias of a
+                // list conversion it is nested in, which a code builder may refuse. The compiler compares aliases
+                // without the leading '$', so it still clashes with an enclosing alias or let named interval. Its
                 // return reads only that alias, so it is never nested in another interval binding.
                 return SingleSourceQuery(expression, "$interval", fromInterval, readBoundaries, toInterval);
 
