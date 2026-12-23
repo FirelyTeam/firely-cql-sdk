@@ -337,12 +337,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // Whether the match of in takes an interval on the left as an element of the right operand promoted to a list.
         // In is never read so. A System interval does not bind the element type of the list overload, but a model value
         // that converts to an interval, such as a FHIR Period, does, and an interval cast to a choice on the right does
-        // too, so such a match is refused here. The left operand counts as it is written, and a list on the left by its
-        // elements, which the match demotes it to; a choice on the left does not count. A list on the right, or a null
-        // cast to one, is no promotion and stays list membership.
+        // too, so such a match is refused here. The left operand counts as it is written, and a list on the left that
+        // the match demotes by its elements as written; a choice on the left, or a list of choices, does not count. A
+        // list on the right, or a null cast to one, is no promotion and stays list membership.
         private bool PromotesIntervalToList(Expression lhs, SignatureMatchResult match) =>
             match.Arguments[1].Cost == CoercionCost.ListPromotion
-            && IsIntervalOperand(InnermostElement(lhs.resultTypeSpecifier), choice: false);
+            && (IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
+                || match.Arguments[0].Cost == CoercionCost.ListDemotion
+                   && IsIntervalOperand(InnermostElement(lhs.resultTypeSpecifier), choice: false));
 
         // The element type of a list, of the innermost list for a nested one; any other type itself.
         private static TypeSpecifier? InnermostElement(TypeSpecifier? type) =>

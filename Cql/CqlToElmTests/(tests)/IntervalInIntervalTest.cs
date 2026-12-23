@@ -155,6 +155,16 @@ namespace Hl7.Cql.CqlToElm.Test
             X(expression, $"Could not resolve call to In({signature}).")
                 .Should().BeOfType<In>();
 
+        // A list that the match does not demote, but casts to a choice with a list alternative, is not an interval taken
+        // as an element, so it is left to list membership.
+        [TestMethod]
+        [DataRow("{ P } in (if true then { P } else 5)")]
+        [DataRow("{ Interval[2, 3] } in (if true then { Interval[2, 3] } else 5)")]
+        public void A_List_In_A_Choice_With_A_List_Alternative_Is_List_Membership(string expression) =>
+            FhirLibrary(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>()
+                .Which.operand[0].Should().BeOfType<As>()
+                .Which.operand.resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+
         // A Period in a list of Periods is list membership; so is a Period or an interval in a null, which the list
         // overload takes as a null list, so that the result is false. Neither has a right operand that is promoted.
         [TestMethod]
