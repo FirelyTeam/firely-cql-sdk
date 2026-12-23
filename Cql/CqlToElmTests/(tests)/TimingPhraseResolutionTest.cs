@@ -157,6 +157,14 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Both_Operands_Without_A_Start_Or_End_Are_Reported() =>
             X("1 starts same day as end 'a'", "Could not resolve call to Start(Integer).", "Could not resolve call to End(String).");
 
+        // The null check of the right operand resolves too, and adds no error to that of the comparison.
+        [TestMethod]
+        public void A_Mismatch_Within_An_Offset_Is_Reported_Once()
+        {
+            Shape(X("DT 3 days or less before Feb")).Should().StartWith("And(In(DT, ").And.EndWith(", Not(IsNull(Feb)))");
+            X("'a' 3 days or less before Feb", "Could not resolve call to In(String, Interval<DateTime>).");
+        }
+
         // The operators are declared as overlaps is, so the function syntax gives the ELM of the phrase.
         [TestMethod]
         [DataRow("Meets", "meets")]
