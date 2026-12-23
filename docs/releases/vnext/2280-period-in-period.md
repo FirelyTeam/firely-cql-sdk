@@ -8,6 +8,5 @@
   System interval with a choice with an interval alternative on the right. A list of Periods or of intervals on the
   left, which `in` would demote to its element, as in `{ E.period } in E.period`, is reported too. A Period in a list
   of Periods, such as `E.period in { E.period }`, stays list membership, and so does a Period or an interval in
-  `null`, which is false. A choice on the left, or a list of choices, is tracked in
-  [#2281](https://github.com/FirelyTeam/firely-cql-sdk/issues/2281).
+  `null`, which is false.
   ([#2280](https://github.com/FirelyTeam/firely-cql-sdk/issues/2280))

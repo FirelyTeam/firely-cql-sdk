@@ -65,6 +65,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow($"{DT1} in day of {DT2}", "Interval<DateTime>, Interval<DateTime>", "included in day of")]
         [DataRow($"{DT1} in month of {DT2}", "Interval<DateTime>, Interval<DateTime>", "included in month of")]
         [DataRow("Interval[2, 3] in day of Interval[1, 4]", "Interval<Integer>, Interval<Integer>", "included in day of")]
+        // Included in takes a choice on the left as an interval when only an interval alternative fits.
+        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>", "included in day of")]
         [DataRow("(null as Interval<Integer>) in Interval[1, 4]", "Interval<Integer>, Interval<Integer>", "included in")]
         public void An_Interval_In_An_Interval_Is_Reported(string expression, string signature, string includedIn) =>
             X(expression, SuggestsIncludedIn(signature, includedIn))
@@ -220,8 +222,6 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any) with precision day")]
         [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>)")]
         [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>) with precision day")]
-        // Included in takes a choice on the left as a point, so it is not told to write included in.
-        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>) with precision day")]
         [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>)")]
         public void Other_Operands_In_Does_Not_Take_Are_Reported_Without_A_Suggestion(string expression, string signature) =>
             X(expression, $"Could not resolve call to In({signature}.");
@@ -237,20 +237,31 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } 3 days or less before @2020-05-02T00:00:00.000Z
                 """, "Could not resolve call to In(*Period, Interval<DateTime>).");
 
-        // A list of Periods on the left of included in or during, without a precision, is not included in a Period on the
-        // right promoted to a list, which would test whether the list holds only that Period; it is reported.
+        // A list of Periods on the left of included in or during, with or without a precision, is neither included in a
+        // Period on the right promoted to a list, which would test whether the list holds only that Period, nor demoted
+        // to the Period it holds; it is reported.
         [TestMethod]
         [DataRow("{ P } included in P", "IncludedIn(List<*Period>, *Period)")]
         [DataRow("{ P } during P", "IncludedIn(List<*Period>, *Period)")]
         [DataRow("{ E.period } during E.period", "IncludedIn(List<*Period>, *Period)")]
         [DataRow("{ R } included in R", "IncludedIn(List<*Range>, *Range)")]
         [DataRow("{ P } properly included in P", "ProperIncludedIn(List<*Period>, *Period)")]
+        [DataRow("{ P } included in day of P", "IncludedIn(List<*Period>, *Period) with precision day")]
+        [DataRow("{ P } during day of P", "IncludedIn(List<*Period>, *Period) with precision day")]
         // A choice with a Period alternative on the right is an interval too, as for in.
         [DataRow("{ P } during O.effective", "IncludedIn(List<*Period>, Choice<*>)")]
         public void A_List_Of_Fhir_Periods_Included_In_A_Fhir_Period_Is_Reported(string expression, string signature) =>
             FhirLibrary(expression, $"Could not resolve call to {signature}.")
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeAssignableTo<BinaryExpression>()
                 .Which.operand[1].Should().NotBeOfType<ToList>();
+
+        [TestMethod]
+        [DataRow("{ Interval[2, 3] } included in Interval[1, 4]", "List<Interval<Integer>>, Interval<Integer>)")]
+        [DataRow("{ Interval[2, 3] } during Interval[1, 4]", "List<Interval<Integer>>, Interval<Integer>)")]
+        [DataRow($"{{ {DT1} }} included in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>) with precision day")]
+        public void A_List_Of_Intervals_Included_In_An_Interval_Is_Reported(string expression, string signature) =>
+            X(expression, $"Could not resolve call to IncludedIn({signature}.")
+                .Should().BeOfType<IncludedIn>();
 
         // A list included in a list is list inclusion.
         [TestMethod]

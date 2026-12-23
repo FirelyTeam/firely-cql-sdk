@@ -315,7 +315,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef Product = aggregate<Product>(T, T).For(T, IntegerType, LongType, DecimalType, QuantityType);
         [OperatorOnly]
         public static OverloadedFunctionDef ProperBetween = nary<ProperBetween>(new[] { T, T, T }, 3, BooleanType).For(T, OrderedTypes.ToArray());
-        public static OverloadedFunctionDef ProperIn = OverloadedFunctionDef.Create(binaryWithPrecision<ProperIn>(T, T.ToIntervalType(), BooleanType), binaryWithPrecision<ProperIn>(T, T.ToListType(), BooleanType));
+        public static OverloadedFunctionDef ProperIn = binaryWithPrecision<ProperIn>(T, T.ToIntervalType(), BooleanType).For(T, OrderedTypes.ToArray())
+            .Combine(binaryWithPrecision<ProperIn>(T, T.ToListType(), BooleanType));
         public static OverloadedFunctionDef ProperIncludedIn = OverloadedFunctionDef.Create(binary<ProperIncludedIn>(T.ToListType(), T.ToListType(), BooleanType), binaryWithPrecision<ProperIncludedIn>(T.ToIntervalType(), T.ToIntervalType(), BooleanType));
         public static OverloadedFunctionDef ProperIncludes = OverloadedFunctionDef.Create(
             binary<ProperContains>(T.ToListType(), T, BooleanType, nameof(Elm.ProperIncludes)),
