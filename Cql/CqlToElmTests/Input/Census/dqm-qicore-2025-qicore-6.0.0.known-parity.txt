@@ -3120,6 +3120,7 @@ CMSFHIR844HybridHospitalWideMortality-0.5.001|valueset:White blood cells count l
 CQMCommon-4.1.000|(library)
 CQMCommon-4.1.000|EncounterDiagnosis(Encounter)
 CQMCommon-4.1.000|GetCondition(Reference)
+CQMCommon-4.1.000|GetLocation(Reference)
 CQMCommon-4.1.000|Hospital Admission Time(Encounter)
 CQMCommon-4.1.000|Hospitalization Length of Stay(Encounter)
 CQMCommon-4.1.000|Hospitalization Locations(Encounter)
@@ -3153,6 +3154,7 @@ CQMCommon-4.1.000|codesystem:Procedure Type
 CQMCommon-4.1.000|context:Patient
 CQMCommon-4.1.000|encounterDiagnosis(Encounter)
 CQMCommon-4.1.000|getCondition(Reference)
+CQMCommon-4.1.000|getLocation(Reference)
 CQMCommon-4.1.000|hospitalAdmissionTime(Encounter)
 CQMCommon-4.1.000|hospitalizationLengthOfStay(Encounter)
 CQMCommon-4.1.000|hospitalizationLocations(Encounter)
@@ -3490,6 +3492,7 @@ FHIRHelpers-4.4.000|ToString(string)
 FHIRHelpers-4.4.000|ToString(uri)
 FHIRHelpers-4.4.000|ToString(xhtml)
 FHIRHelpers-4.4.000|ToTime(time)
+FHIRHelpers-4.4.000|ToValue(Choice<Address, Age, Annotation, Attachment, CodeableConcept, Coding, ContactDetail, ContactPoint, Contributor, Count, DataRequirement, Distance, Dosage, Duration, Expression, HumanName, Identifier, Meta, Money, ParameterDefinition, Period, Quantity, Range, Ratio, Reference, RelatedArtifact, SampledData, Signature, Timing, TriggerDefinition, UsageContext, base64Binary, boolean, canonical, code, date, dateTime, decimal, id, instant, integer, markdown, oid, positiveInt, string, time, unsignedInt, uri, url, uuid>)
 FHIRHelpers-4.4.000|as(String)
 FHIRHelpers-4.4.000|checkModifiers(Element)
 FHIRHelpers-4.4.000|checkModifiers(Element, String)
@@ -3545,6 +3548,7 @@ NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Get Locations from IP Enc
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(String)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetId(string)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetLocation(Reference)
+NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|GetMedication(Reference)
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Initial Population
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|Patient
 NHSNAcuteCareHospitalMonthlyInitialPopulation1-0.0.000|SDE Medication Administration
@@ -3594,6 +3598,7 @@ NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Antidiabetic Drugs Admi
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Conditions
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Encounters
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Get Locations from Initial Population
+NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|GetMedication(Reference)
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|MedicationAdministrations
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|MedicationRequests
 NHSNGlycemicControlHypoglycemiaInitialPopulation-0.0.003|Patient
