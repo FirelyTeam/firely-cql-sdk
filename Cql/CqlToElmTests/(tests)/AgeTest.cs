@@ -647,6 +647,8 @@ namespace Hl7.Cql.CqlToElm.Test
         // (Born.other). BornHelpers converts them.
         private static Hl7.Cql.Model.ModelInfo ConvertingBornModel(string birthDateType)
         {
+            // A class derived from System.DateTime, without a conversion of its own.
+            const string derived = """<typeInfo xsi:type="ClassInfo" namespace="Born" name="moment" baseType="System.DateTime"/>""";
             string[] classes = ["date", "dateTime", "dateFirst", "dateTimeFirst", "other"];
             var typeInfos = classes.Select(name => $"""
                 <typeInfo xsi:type="ClassInfo" namespace="Born" name="{name}" baseType="System.Any">
@@ -662,7 +664,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Conversion("dateFirst", "Date"), Conversion("dateFirst", "DateTime"),
                 Conversion("dateTimeFirst", "DateTime"), Conversion("dateTimeFirst", "Date"),
             ];
-            return BornModel(birthDateType, string.Concat(typeInfos), string.Concat(conversionInfos));
+            return BornModel(birthDateType, string.Concat(typeInfos) + derived, string.Concat(conversionInfos));
         }
 
         private static readonly CqlLibraryString ConvertingBornHelpers = CqlLibraryString.Parse("""
@@ -693,6 +695,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 parameter "other" Born.other
                 parameter "dateOrOther" Choice<Born.date, Born.other>
                 parameter "dateTimeOrOther" Choice<Born.dateTime, Born.other>
+                parameter "systemDateOrDateTime" Choice<System.Date, Born.dateTime>
 
                 context Patient
 
@@ -726,7 +729,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         /// <summary>
         /// An argument of a model type is converted first, and the birth date is read as the type that conversion gives,
-        /// as the reference translator writes it (#2294).
+        /// as the reference translator writes it.
         /// </summary>
         [TestMethod]
         [DataRow("System.Date", "", "ToDateTime")]
@@ -780,7 +783,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
         /// <summary>
         /// A birth date of a model type that converts only to a <c>DateTime</c> is no <c>Date</c>: the model's conversion is
-        /// not followed by <c>ToDate</c>, which the reference translator does not do either (#2294), and the operator does
+        /// not followed by <c>ToDate</c>, which the reference translator does not do either, and the operator does
         /// not turn to its <c>DateTime</c> form, which would count to another moment than the author asked for.
         /// </summary>
         [TestMethod]
@@ -809,6 +812,68 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReadTheBornBirthDateWith(ShouldConvertWith<ToDate>(explicitly.operand, SystemTypes.DateType), "BornHelpers.ToDateTime");
         }
 
+        // The specifier of an element that is a choice of the given types.
+        private static string ChoiceOf(params string[] types) =>
+            $"""
+            <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+              {string.Concat(types.Select(type => $"""<choice namespace="{type.Split('.')[0]}" name="{type.Split('.')[1]}" xsi:type="NamedTypeSpecifier"/>"""))}
+            </elementTypeSpecifier>
+            """;
+
+        [TestMethod]
+        public void AgeIn_Does_Not_Read_A_BirthDate_That_Reaches_Only_A_DateTime_Through_A_Choice_Or_A_List_As_A_Date()
+        {
+            // As for the reference translator, the birth date is not converted twice, and neither is the argument.
+            foreach (var (birthDateType, described) in new[]
+                     {
+                         (ChoiceOf("System.DateTime", "System.String"), "Choice<DateTime, String>"),
+                         (ChoiceOf("Born.dateTime", "Born.other"), "Choice<{urn:example:born}dateTime, {urn:example:born}other>"),
+                         ("""<elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="System.DateTime"/>""", "List<DateTime>"),
+                     })
+            {
+                AgeOnTheConvertingModel(birthDateType, "AgeInYears()", $"Could not resolve call to CalculateAgeInYears({described}).");
+                AgeOnTheConvertingModel(birthDateType, "AgeInYearsAt(\"date\")", $"Could not resolve call to CalculateAgeInYearsAt({described}, Date).");
+            }
+
+            // At a DateTime, the choice is read as one.
+            var at = AgeOnTheConvertingModel(ChoiceOf("Born.dateTime", "Born.other"), "AgeInYearsAt(\"dateTime\")").Should().BeOfType<CalculateAgeAt>().Subject;
+            ShouldReadTheBornBirthDate(ShouldConvertWithBornHelpers(at.operand[0], "ToDateTime").Should().BeOfType<As>().Subject.operand);
+        }
+
+        [TestMethod]
+        public void AgeIn_Reads_A_BirthDate_Of_A_Type_Derived_From_DateTime_As_A_DateTime_Is_Read()
+        {
+            var library = ConvertingBornLibrary("Born.moment", """
+                define "Years": AgeInYears()
+                define "YearsAt": AgeInYearsAt(@2024-01-01)
+                """);
+
+            foreach (var birthDate in new[]
+                     {
+                         Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand,
+                         Defined(library, "YearsAt").Should().BeOfType<CalculateAgeAt>().Subject.operand[0],
+                     })
+            {
+                var operand = ShouldConvertWith<ToDate>(birthDate, SystemTypes.DateType);
+                ShouldReadTheBornBirthDate(operand is As cast ? cast.operand : operand);
+            }
+        }
+
+        [TestMethod]
+        public void AgeInAt_Of_A_Choice_Of_A_System_And_A_Model_Type_Is_Read_As_The_System_Type()
+        {
+            // The cast to a System.Date is the cheapest conversion of the argument, as for the reference translator, and
+            // the birth date does not change that.
+            foreach (var (birthDateType, conversion) in new[] { ("System.Date", ""), ("System.DateTime", "ToDate") })
+            {
+                var at = AgeOnTheConvertingModel(birthDateType, "AgeInYearsAt(\"systemDateOrDateTime\")").Should().BeOfType<CalculateAgeAt>().Subject;
+                ShouldReadTheBornBirthDateWith(at.operand[0], conversion);
+                var cast = at.operand[1].Should().BeOfType<As>().Subject;
+                cast.Should().HaveType(SystemTypes.DateType);
+                cast.operand.Should().BeOfType<ParameterRef>();
+            }
+        }
+
         /// <summary>
         /// An argument of a FHIR type is converted with <c>FHIRHelpers</c>, and the birth date is read as the type that gives.
         /// </summary>
@@ -828,6 +893,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "AtDateTime": AgeInYearsAt(First([Condition]).recordedDate)
                 define "AtInstant": AgeInYearsAt(First([Observation]).issued)
                 define "AtChoice": AgeInYearsAt(Patient.deceased)
+                define "AtDateOrNow": AgeInYearsAt(case when Patient.id is null then Patient.birthDate else Now() end)
                 """);
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
@@ -841,14 +907,19 @@ namespace Hl7.Cql.CqlToElm.Test
                 bundle.Entry.Add(new() { Resource = resource });
             var context = FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
 
-            foreach (var (name, conversion, age) in new[]
+            foreach (var (name, conversion, age) in new (string, string?, int)[]
                      {
                          ("AtDate", "ToDate", 0), ("AtDateTime", "ToDateTime", 23), ("AtInstant", "ToDateTime", 22), ("AtChoice", "ToDateTime", 20),
+                         ("AtDateOrNow", null, 25),
                      })
             {
                 var at = Defined(library, name).Should().BeOfType<CalculateAgeAt>().Subject;
-                ShouldReadTheBirthDate(conversion == "ToDateTime" ? ShouldConvertToDateTime(at.operand[0]) : at.operand[0], "birthDate.value");
-                at.operand[1].Should().BeOfType<FunctionRef>().Which.name.Should().Be(conversion);
+                ShouldReadTheBirthDate(conversion == "ToDate" ? at.operand[0] : ShouldConvertToDateTime(at.operand[0]), "birthDate.value");
+                // A choice with a System type is cast to that type, without a conversion.
+                if (conversion is null)
+                    at.operand[1].Should().BeOfType<As>().Which.Should().HaveType(SystemTypes.DateTimeType);
+                else
+                    at.operand[1].Should().BeOfType<FunctionRef>().Which.name.Should().Be(conversion);
                 invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, name).Should().Be(age, name);
             }
         }
