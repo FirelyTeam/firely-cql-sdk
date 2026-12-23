@@ -647,10 +647,11 @@ namespace Hl7.Cql.CqlToElm.Test
         // (Born.other). BornHelpers converts them.
         private static Hl7.Cql.Model.ModelInfo ConvertingBornModel(string birthDateType)
         {
-            // Classes derived from System.DateTime and System.Date, without a conversion of their own.
+            // Classes derived from System types, without a conversion of their own.
             const string derived = """
                 <typeInfo xsi:type="ClassInfo" namespace="Born" name="moment" baseType="System.DateTime"/>
                 <typeInfo xsi:type="ClassInfo" namespace="Born" name="day" baseType="System.Date"/>
+                <typeInfo xsi:type="ClassInfo" namespace="Born" name="text" baseType="System.String"/>
                 """;
             string[] classes = ["date", "dateTime", "dateFirst", "dateTimeFirst", "other"];
             var typeInfos = classes.Select(name => $"""
@@ -856,6 +857,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 AgeOnTheConvertingModel("Born.moment", "AgeInYearsAt(@2024-01-01)").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], SystemTypes.DateType);
             ShouldConvertTheCast<ToDateTime>(
                 AgeOnTheConvertingModel("Born.day", "AgeInYearsAt(@2024-01-01T00:00:00.0)").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], SystemTypes.DateTimeType);
+            ShouldConvertTheCast<ToDate>(
+                AgeOnTheConvertingModel("Born.text", "AgeInYears()").Should().BeOfType<CalculateAge>().Subject.operand, SystemTypes.DateType);
         }
 
         [TestMethod]

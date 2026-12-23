@@ -474,7 +474,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// <paramref name="type"/>, a <c>Date</c> or a <c>DateTime</c>, on <paramref name="args"/>, the first of which is
         /// the birth date. The birth date is converted to that type as the reference translator converts it: implicitly,
         /// by a conversion function of its model included, or explicitly from a <c>String</c>, or from a <c>DateTime</c>
-        /// to a <c>Date</c>, or from a type derived from these. A birth date that does not convert to that type is an error, whatever other type it converts to.
+        /// to a <c>Date</c>. A type derived from a System type converts as that type does. A birth date that does not
+        /// convert to that type is an error, whatever other type it converts to.
         /// </summary>
         private static Expression calculateAge(InvocationBuilder builder, OverloadedFunctionDef calculate, Expression[] args, TypeSpecifier type)
         {
