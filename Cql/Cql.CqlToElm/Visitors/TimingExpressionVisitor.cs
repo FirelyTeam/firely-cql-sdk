@@ -204,9 +204,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // A list on the left is not included in an interval on the right promoted to a list, which would test
             // whether the list holds only that interval; it is reported, as in reports an interval taken as an element.
             // A choice with an interval alternative on the right counts too, as for in.
-            var match = InvocationBuilder.MatchSignature(function, args);
-            if (match.Compatible && lhs.resultTypeSpecifier is ListTypeSpecifier
-                && match.Arguments[1].Cost == CoercionCost.ListPromotion && IsIntervalOperand(rhs.resultTypeSpecifier, choice: true))
+            if (lhs.resultTypeSpecifier is ListTypeSpecifier && IsIntervalOperand(rhs.resultTypeSpecifier, choice: true)
+                && InvocationBuilder.MatchSignature(function, args) is { Compatible: true } match
+                && match.Arguments[1].Cost == CoercionCost.ListPromotion)
                 return UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, lhs, rhs)
                     .WithId()
                     .WithLocator(context.Locator());

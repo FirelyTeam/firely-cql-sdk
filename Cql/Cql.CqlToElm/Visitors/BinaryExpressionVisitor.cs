@@ -272,11 +272,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
             var lhs = Visit(terms[0]);
             var rhs = Visit(terms[1]);
 
+            // The precision goes to the interval overloads; the list overloads take none.
+            var precision = Precision(context.dateTimePrecisionSpecifier());
+            var args = precision is null ? new Expression[] { lhs, rhs } : new Expression[] { lhs, rhs, precision };
             Expression expression;
             if (context.GetChild(1).GetText() == "in")
             {
-                var precision = Precision(context.dateTimePrecisionSpecifier());
-                var args = precision is null ? new Expression[] { lhs, rhs } : new Expression[] { lhs, rhs, precision };
                 if (rhs.resultTypeSpecifier == SystemTypes.ValueSetType)
                 {
                     return lhs.resultTypeSpecifier switch
@@ -297,9 +298,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else
             {
-                // The precision goes to the interval overload; the list overload takes none.
-                var precision = Precision(context.dateTimePrecisionSpecifier());
-                var args = precision is null ? new Expression[] { lhs, rhs } : new Expression[] { lhs, rhs, precision };
                 var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, args);
                 if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))
                     expression = InvocationBuilder.Invoke(match);
@@ -334,9 +332,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (!IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true)
                 || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
                 return null;
-            var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
-            return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
+            return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(WithPrecision("included in", precision), args[0], args[1]);
         }
+
+        // The phrase to suggest, followed by the precision the author wrote, as in included in day of.
+        private static string WithPrecision(string phrase, cqlParser.DateTimePrecisionSpecifierContext? precision) =>
+            precision is null ? phrase : $"{phrase} {precision.dateTimePrecision().GetText()} of";
 
         // The error on an interval on the left of contains, with an interval on the right: it suggests includes, with the
         // precision written, which tests whether the right interval lies within the left one. Null for other operands.
@@ -345,8 +346,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (!IsIntervalOperand(args[0].resultTypeSpecifier, choice: true) || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: false)
                 || !InvocationBuilder.MatchSignature(SystemLibrary.Includes, args).Compatible)
                 return null;
-            var includes = precision is null ? "includes" : $"includes {precision.dateTimePrecision().GetText()} of";
-            return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(includes, args[0], args[1]);
+            return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(WithPrecision("includes", precision), args[0], args[1]);
         }
 
         // Whether the match of in or contains takes an interval as an element of the other operand promoted to a list:
