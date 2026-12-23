@@ -8,6 +8,7 @@
 
 using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
+using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Primitives;
