@@ -44,7 +44,9 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Whether any of <paramref name="usings"/>, read from ELM, was written for a model that maps onto another model.
         /// Such a <c>using</c> has the uri of the model it maps to and keeps only its own local name, which is then not the
-        /// name of the model with that uri. A model used under another name (<c>called</c>) looks the same.
+        /// name of the model with that uri. The local name is all there is to tell by, so a model that maps onto none looks
+        /// mapped when it is used under another name (<c>called</c>), and a mapped one does not when it is given the name of
+        /// the model it maps to.
         /// </summary>
         public bool AnyWasMapped(IEnumerable<UsingDef> usings) =>
             usings.Any(u => u.uri is { } uri

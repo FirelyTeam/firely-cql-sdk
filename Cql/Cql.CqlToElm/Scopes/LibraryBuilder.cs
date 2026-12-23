@@ -44,7 +44,6 @@ namespace Hl7.Cql.CqlToElm
             conflictingNames = conflicts;
             var builder = new LibraryBuilder(library.identifier, systemLibrary, localIdentifierProvider, modelProvider);
             var symbols = builder.SymbolTable;
-            symbols.HasMappedTypesFromElm = builder.TargetTypes.AnyWasMapped(library.usings ?? []);
 
             // The symbol table combines the overloads of a function, so the overloads added so far are kept to tell
             // whether a function can join them.

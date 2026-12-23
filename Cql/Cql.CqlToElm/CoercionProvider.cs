@@ -957,29 +957,27 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// The one type that <paramref name="from"/>, or else its nearest base class with a conversion, converts to, with
         /// the provider that converts to it, or <see langword="null"/> when there is none or that class converts to several.
-        /// The models the library uses are searched first, and then all models.
+        /// The models the library uses are searched first, and all models only when those declare no conversion.
         /// </summary>
         private (TypeSpecifier Target, CoercionProvider Provider)? ModelConversionTarget(TypeSpecifier from)
-        {
-            if (NearestConversionTarget(from) is { } target)
-                return (target, this);
-            return UsesModel is null ? null : new CoercionProvider(ModelProvider, Options).ModelConversionTarget(from);
-        }
-
-        private TypeSpecifier? NearestConversionTarget(TypeSpecifier from)
         {
             if (from is not NamedTypeSpecifier named
                 || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified))
                 return null;
-            var conversions = ModelConversions(qualified!).ToArray();
+            // A conversion to an interval or a list has no single named type to convert to, so it is passed over.
+            var conversions = ModelConversions(qualified!)
+                .Select(conversion => (conversion.From, To: ModelProvider.TryGetUrlPrefixedName(conversion.To)))
+                .Where(conversion => conversion.To is not null)
+                .ToArray();
+            if (conversions.Length == 0)
+                return UsesModel is null ? null : new CoercionProvider(ModelProvider, Options).ModelConversionTarget(from);
             var targets = conversions
                 .TakeWhile(conversion => conversion.From == conversions[0].From)
-                .Select(conversion => ModelProvider.TryGetUrlPrefixedName(conversion.To))
-                .OfType<string>()
+                .Select(conversion => conversion.To)
                 .Distinct()
                 .ToArray();
             return targets is [var only]
-                ? new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(only) }
+                ? (new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(only) }, this)
                 : null;
         }
 

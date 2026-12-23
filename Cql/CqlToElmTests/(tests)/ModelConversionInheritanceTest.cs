@@ -269,6 +269,39 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        public void A_ConvertsTo_Operator_Passes_Over_A_Conversion_To_An_Interval()
+        {
+            // N.Sub converts to an interval, which no ConvertsTo operator takes, and its base class M.Base to Quantity.
+            var library = Toolkit(M(), N(Conversion("N.Sub", "NHelpers.ToI", "Interval&lt;System.Quantity&gt;")))
+                .AddCqlLibraries([NHelpers]).MakeLibrary("""
+                    library InheritanceTest version '1'
+                    using M version '1'
+                    using N version '1'
+                    include MHelpers version '1'
+                    include NHelpers version '1'
+                    define T: ConvertsToString(NHelpers.Make())
+                    """);
+
+            library.SerializeToJson().Should().Contain("\"ToQ\"");
+        }
+
+        [TestMethod]
+        public void A_ConvertsTo_Operator_Takes_No_Conversion_When_The_Used_Models_Give_Several()
+        {
+            // M.Base converts to Quantity and to String; N.Sub to String, but the library does not use N.
+            var library = Toolkit(M(Conversion("M.Base", "MHelpers.ToS", "System.String")), N(Conversion("N.Sub", "NHelpers.ToS", "System.String")))
+                .AddCqlLibraries([NHelpers]).MakeLibrary("""
+                    library InheritanceTest version '1'
+                    using M version '1'
+                    include MHelpers version '1'
+                    include NHelpers version '1'
+                    define T: ConvertsToString(NHelpers.Make())
+                    """);
+
+            library.SerializeToJson().Should().NotContain("\"ToS\"").And.NotContain("\"ToQ\"");
+        }
+
+        [TestMethod]
         public void A_Function_Hides_No_System_Operator_Through_A_Conversion_That_Is_Not_Available()
         {
             const string definition = "define function Abs(s N.SubSub): 1";
@@ -307,9 +340,10 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public void A_Value_Of_A_Library_Available_As_Elm_Is_Converted_When_The_Used_Model_Maps_Onto_Its_Model(bool throughAnotherLibrary)
+        [DataRow("Included")]
+        [DataRow("Middle")]
+        [DataRow("MiddleAsElm")]
+        public void A_Value_Of_A_Library_Available_As_Elm_Is_Converted_When_The_Used_Model_Maps_Onto_Its_Model(string source)
         {
             // The ELM of the included library writes its QICore types as FHIR types.
             static CqlToolkit qiCoreToolkit() =>
@@ -328,8 +362,16 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Visit: Included.Visit
                 """);
 
-            var source = throughAnotherLibrary ? "Middle" : "Included";
-            var library = qiCoreToolkit().AddReferenceLibraries([elm]).AddCqlLibraries([middle]).MakeLibrary($"""
+            // This one uses no model that maps onto another, but passes on a value of one that does.
+            var middleElm = qiCoreToolkit().AddReferenceLibraries([elm]).MakeLibrary("""
+                library MiddleAsElm version '1'
+                using FHIR version '4.0.1'
+                include Included version '1'
+                context Patient
+                define Visit: Included.Visit
+                """);
+
+            var library = qiCoreToolkit().AddReferenceLibraries([elm, middleElm]).AddCqlLibraries([middle]).MakeLibrary($"""
                 library Including version '1'
                 using QICore version '6.0.0'
                 include FHIRHelpers version '4.0.1'

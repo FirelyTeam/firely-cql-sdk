@@ -139,8 +139,20 @@ internal sealed class LibraryBuilderProvider(
             return false;
         }
 
+        builder.SymbolTable.HasMappedTypesFromElm = HasMappedTypes(elmLibrary, builder.TargetTypes, []);
         libraryBuilder = builder;
         _referenceBuildersById[libVer] = libraryBuilder;
         return true;
     }
+
+    // Whether the ELM library, or one it includes at any depth that is available as ELM, uses a model that maps onto
+    // another model. A library that uses no such model itself can still pass on the values of one it includes.
+    private bool HasMappedTypes(ElmLibrary library, TargetTypeMapper targetTypes, HashSet<ElmLibrary> visited) =>
+        visited.Add(library)
+        && (targetTypes.AnyWasMapped(library.usings ?? [])
+            || (library.includes ?? []).Any(include =>
+                !string.IsNullOrEmpty(include.path)
+                && ReferenceLibrariesById.TryGetValue(
+                    CqlVersionedLibraryIdentifier.ParseFromIdentifierAndVersion(include.path, include.version), out var included)
+                && HasMappedTypes(included, targetTypes, visited)));
 }

@@ -72,6 +72,10 @@ namespace Hl7.Cql.CqlToElm
         /// them can convert to the same type: the first is the one to use, so a type's own conversion wins over an
         /// inherited one, and a nearer base type's over that of a more distant one.
         /// </summary>
+        /// <remarks>
+        /// A provider that does not implement this cannot tell which type declares a conversion, so all its conversions
+        /// are taken to be declared by <paramref name="fromQualifiedTypeName"/> itself.
+        /// </remarks>
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         internal IEnumerable<ModelConversion> FindConversions(string fromQualifiedTypeName) =>
             TryGetConversionFunctions(fromQualifiedTypeName, out var conversions)
