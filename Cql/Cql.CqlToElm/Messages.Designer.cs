@@ -139,7 +139,16 @@ namespace Hl7.Cql.CqlToElm {
                 return ResourceManager.GetString("CouldNotResolveFunction", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not resolve call to {0}({1}) with precision {2}..
+        /// </summary>
+        internal static string CouldNotResolveFunctionWithPrecision {
+            get {
+                return ResourceManager.GetString("CouldNotResolveFunctionWithPrecision", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Could not resolve identifier {0} in the current library..
         /// </summary>

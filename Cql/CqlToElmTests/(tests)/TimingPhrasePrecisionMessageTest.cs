@@ -14,7 +14,8 @@ namespace Hl7.Cql.CqlToElm.Test
     /// A timing phrase with a precision, such as <c>before day of</c>, translates to a call that takes the precision as
     /// its last argument. The author wrote the precision as a keyword of the phrase, not as an argument, so the error of
     /// a phrase that does not resolve lists only the types of its operands, as the <c>included in</c> hint of an interval
-    /// in an interval does. A precision written as an argument in function syntax is listed, as the author wrote it.
+    /// in an interval does, and names the precision after the call as the phrase writes it. A precision written as an
+    /// argument in function syntax is listed, as the author wrote it.
     /// </summary>
     [TestClass]
     public class TimingPhrasePrecisionMessageTest : Base
@@ -39,15 +40,29 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 ends day of 'a'", "Ends(Integer, String)")]
         [DataRow("1 overlaps day of 'a'", "Overlaps(Integer, String)")]
         [DataRow("1 overlaps before day of 'a'", "OverlapsBefore(Integer, String)")]
-        [DataRow("1 in day of 'a'", "In(Integer, String)")]
         public void A_Phrase_With_A_Precision_Does_Not_List_The_Precision(string expression, string call) =>
-            Translate(expression, $"Could not resolve call to {call}.");
+            Translate(expression, $"Could not resolve call to {call} with precision day.");
 
-        // The precision of the phrase is the argument of the call, as it always was; only the message leaves it out.
+        // The precision is named as the phrase writes it, whichever it is.
+        [TestMethod]
+        [DataRow("1 before year of 'a'", "year")]
+        [DataRow("1 before millisecond of 'a'", "millisecond")]
+        public void The_Precision_Is_Named_As_Written(string expression, string precision) =>
+            Translate(expression, $"Could not resolve call to Before(Integer, String) with precision {precision}.");
+
+        // Where the operands alone make a call that resolves, only the precision keeps the phrase from resolving, as no
+        // list overload takes one; the error names it, so that it does not read as that call.
+        [TestMethod]
+        [DataRow("{1, 2} includes day of {1}", "Includes(List<Integer>, List<Integer>)")]
+        [DataRow("1 included in day of {1, 2}", "In(Integer, List<Integer>)")]
+        public void A_Phrase_That_Resolves_Without_Its_Precision_Names_The_Precision(string expression, string call) =>
+            Translate(expression, $"Could not resolve call to {call} with precision day.");
+
+        // The precision of the phrase is the argument of the call, as it always was; only the message names it otherwise.
         [TestMethod]
         public void The_Precision_Of_A_Phrase_Is_Still_In_The_Elm()
         {
-            var library = Translate("1 before day of 'a'", "Could not resolve call to Before(Integer, String).");
+            var library = Translate("1 before day of 'a'", "Could not resolve call to Before(Integer, String) with precision day.");
 
             var before = library.ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Before>().Subject;
             before.precisionSpecified.Should().BeTrue();

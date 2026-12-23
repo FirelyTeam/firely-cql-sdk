@@ -31,11 +31,8 @@ namespace Hl7.Cql.CqlToElm
 
         /// <summary>
         /// Renders the types of the arguments of a call, as a message writes them between the parentheses of Name(types).
-        /// The precision of a timing phrase is not listed: the author wrote it as a keyword, not as an argument.
         /// </summary>
-        private static string ArgumentTypes(IEnumerable<Expression> arguments) => string.Join(", ", arguments
-            .Where(a => !ElmFactory.IsPhrasePrecision(a))
-            .Select(a => TypeName(a.resultTypeSpecifier)));
+        private static string ArgumentTypes(IEnumerable<Expression> arguments) => string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
 
         public string AmbiguousType(string name, params string[] modelNames)
             => string.Format(Culture, Messages.AmbiguousTypeName, name, string.Join(", ", modelNames));
@@ -47,7 +44,7 @@ namespace Hl7.Cql.CqlToElm
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
             foreach (var match in others)
             {
-                var matchTypeString = ArgumentTypes(match.Arguments.Select(od => od.Result));
+                var matchTypeString = string.Join(", ", match.Arguments.Select(od => TypeName(od.Result.resultTypeSpecifier)));
                 errorSb.AppendLine(CultureInfo.InvariantCulture, $"\t- {name}({matchTypeString})");
             }
             return errorSb.ToString();
@@ -63,8 +60,16 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.CouldNotDetermineBirthDateElement, TypeName(patientType));
         public string CouldNotResolveContextName(string contextName, params string[] modelNames) =>
             string.Format(Culture, Messages.CouldNotResolveContextName, contextName, string.Join(", ", modelNames));
+        /// <summary>
+        /// The error of a call that does not resolve. The precision of a timing phrase, which the author wrote as a
+        /// keyword rather than as an argument, is not listed among the argument types but named after the call, as
+        /// written in the phrase: without it the call might read as one that resolves.
+        /// </summary>
         public string CouldNotResolveFunction(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.CouldNotResolveFunction, functionName, ArgumentTypes(arguments));
+            arguments.FirstOrDefault(ElmFactory.IsPhrasePrecision) is Literal { value: { } precision }
+                ? string.Format(Culture, Messages.CouldNotResolveFunctionWithPrecision, functionName,
+                    ArgumentTypes(arguments.Where(argument => !ElmFactory.IsPhrasePrecision(argument))), precision.ToLowerInvariant())
+                : string.Format(Culture, Messages.CouldNotResolveFunction, functionName, ArgumentTypes(arguments));
         public string CouldNotResolveFunction(string functionName, params TypeSpecifier?[] types) =>
             string.Format(Culture, Messages.CouldNotResolveFunction, functionName, string.Join(", ", types.Select(TypeName)));
         public string CouldNotResolveInLibrary(string identifier, string library) =>

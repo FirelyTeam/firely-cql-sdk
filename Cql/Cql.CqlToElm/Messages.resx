@@ -149,6 +149,10 @@
     <value>Could not resolve call to {0}({1}).</value>
     <comment>{0} = unquoted, unqualified function name (no library name), {1} = comma-separated type names of signature</comment>
   </data>
+  <data name="CouldNotResolveFunctionWithPrecision" xml:space="preserve">
+    <value>Could not resolve call to {0}({1}) with precision {2}.</value>
+    <comment>{0} = unquoted, unqualified name of the operator, {1} = comma-separated type names of the operands, without the precision, {2} = the precision the author wrote as a keyword of the timing phrase, such as day</comment>
+  </data>
   <data name="CouldNotResolveInCurrent" xml:space="preserve">
     <value>Could not resolve identifier {0} in the current library.</value>
     <comment>{0} = unqouted identifier</comment>
