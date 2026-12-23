@@ -60,6 +60,11 @@ partial class Program
 
         var cqlContext = FhirCqlContext.WithDataSource();
 
+        // One of the input libraries calls Message with severity Error, which stops the evaluation of its
+        // definition by default. Recording such messages lets every definition return its result, and the
+        // messages are listed below.
+        cqlContext.RecordMessageErrors = true;
+
         List<(DefinitionInvoker DefinitionInvoker, Exception Exception)> errors = new List<(DefinitionInvoker DefinitionInvoker, Exception Exception)>();
 
         var results = librarySetInvoker
@@ -79,6 +84,13 @@ partial class Program
 
             // A failed definition makes the run fail, so a script running the examples can tell.
             Environment.ExitCode = 1;
+        }
+
+        if (cqlContext.HasMessageErrors)
+        {
+            Console.WriteLine("The CQL reported these messages of severity Error:");
+            foreach (var messageError in cqlContext.MessageErrors)
+                Console.WriteLine($"- {messageError.GetMessage()}");
         }
 
         Console.WriteLine($"There were {results.Count} definition result(s) that succeeded.");
