@@ -275,8 +275,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 _ => new Elm.ChoiceTypeSpecifier(memberTypes),
             };
 
-            // Where every alternative that has the member holds it in the value of a primitive, and the member is one
-            // primitive in each or a list of the same type in each, the member is read as that value, as on any one of them.
+            // Where every alternative that has the member gives it the same target, and the member is a single value in each
+            // or a list of the same type in each, the member is read through that target, as on any one of them.
             var targets = members.Select(probed => classElementOf(probed.alternative, memberName)?.target).Distinct().ToArray();
             var oneShape = memberType is Elm.ListTypeSpecifier || !memberTypes.Any(type => type is Elm.ListTypeSpecifier);
             return readElement(prop, errors.Length == 0 && oneShape && targets.Length == 1 ? targets[0] : null, memberType);
@@ -429,26 +429,36 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
         }
 
-        // The target of an element that a model, such as QICore, maps onto the value of a primitive of the model it maps
-        // onto: QICore declares Patient.birthDate a System.Date, and FHIR holds it in the value of a FHIR.date.
-        private const string PrimitiveValueTarget = "%value.value";
+        // The target of an element that a model maps onto one member of what the element holds is %value.<member>. The
+        // member is mostly the value of a primitive of the model mapped onto: QICore declares Patient.birthDate a
+        // System.Date with the target %value.value, and FHIR holds it in the value of a FHIR.date.
+        private const string MemberTargetPrefix = "%value.";
+
+        // The member that a %value.<member> target names, or null for every other target.
+        private static string? mappedMember(string? target) =>
+            target is not null
+            && target.StartsWith(MemberTargetPrefix, StringComparison.Ordinal)
+            && target[MemberTargetPrefix.Length..] is { Length: > 0 } member
+            && member.All(c => char.IsLetterOrDigit(c) || c == '_')
+                ? member
+                : null;
 
         /// <summary>
         /// The read of an element whose property is <paramref name="element"/>, of the type the model declares for it,
-        /// <paramref name="elementType"/>. An element whose <paramref name="target"/> is <c>%value.value</c> is read as
-        /// the reference translator reads it: the value of the primitive the element holds, a <c>Property value</c> on
-        /// top of the element, and for a list of primitives a query that returns the value of each. The element itself, a
-        /// primitive of the model mapped onto, is not typed, as in the reference ELM. Every other <c>target</c> is not
-        /// interpreted (#407). In a sort, <see cref="readSortedElement"/> rewrites the element in each shape this returns,
-        /// so a new shape needs a case there too.
+        /// <paramref name="elementType"/>. An element whose <paramref name="target"/> is <c>%value.</c> and the
+        /// name of one member, such as <c>%value.value</c>, is read as the reference translator reads it: a
+        /// <c>Property</c> of that member on top of the element, and for a list a query that returns the member of each.
+        /// The element itself, which holds a type of the model mapped onto, is not typed, as in the reference ELM. Every
+        /// other <c>target</c> is not interpreted (#407). In a sort, <see cref="readSortedElement"/> rewrites the element
+        /// in each shape this returns, so a new shape needs a case there too.
         /// </summary>
         private Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
-            if (target != PrimitiveValueTarget)
+            if (mappedMember(target) is not { } member)
                 return element.WithResultType(elementType);
 
             if (elementType is not Elm.ListTypeSpecifier list)
-                return makeProp(element, "value").WithResultType(elementType);
+                return makeProp(element, member).WithResultType(elementType);
 
             const string alias = "$this";
             return new Query
@@ -456,7 +466,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 source = [new AliasedQuerySource { expression = element, alias = alias }],
                 @return = new ReturnClause
                 {
-                    expression = makeProp(new AliasRef { name = alias }, "value").WithResultType(list.elementType),
+                    expression = makeProp(new AliasRef { name = alias }, member).WithResultType(list.elementType),
                     distinct = false,
                 },
             }.WithResultType(list);
@@ -467,7 +477,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// <paramref name="sortedElement"/> (the <c>$this</c> of a sort), with that <c>Property</c> written as an
         /// <c>IdentifierRef</c> naming the element: the ELM for "an attribute in an unambiguous iteration scope such as
         /// Sort", as the reference translator writes it. It keeps the type of the <c>Property</c>, so the element under a
-        /// <c>%value.value</c> read stays untyped (see <see cref="readElement"/>). The cases are the shapes
+        /// <c>%value.&lt;member&gt;</c> read stays untyped (see <see cref="readElement"/>). The cases are the shapes
         /// <see cref="readElement"/> returns; any other read, such as navigation into a list, is left as it is.
         /// </summary>
         private static Expression readSortedElement(Expression read, IdentifierRef sortedElement)
