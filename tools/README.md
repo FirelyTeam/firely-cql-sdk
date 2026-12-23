@@ -22,8 +22,8 @@ turn ELM into C#, assemblies and FHIR resources.
 
 **Location:** `tools/CqlTooling/`
 
-**Usage:** projects import `tools/CqlTooling/packaging-tooling.props` and `tools/CqlTooling/packaging-tooling.Targets.xml` from the
-repository root, and switch the stages on with `CqlToolingEnabled` and `ElmToolingEnabled`. The
+**Usage:** projects import `packaging-tooling.props` and `packaging-tooling.Targets.xml` from this
+folder, and switch the stages on with `CqlToolingEnabled` and `ElmToolingEnabled`. The
 [generate-elm-from-cql](../.claude/skills/generate-elm-from-cql/SKILL.md) skill regenerates test ELM
 this way.
 

@@ -195,7 +195,7 @@ namespace Hl7.Cql.CqlToElm.Test
     /// Legacy tuple comparer, only needed when invoking definitions directly.
     /// When generating C#, different value tuples are generated.
     /// At runtime, <see cref="CqlComparers"/> uses its nested CqlTupleTypeComparer
-    /// (in Cql.Runtime/Comparers/CqlComparers.CqlTupleTypeComparer.cs) for ITuple-based tuples.
+    /// (in Hl7.Cql.Runtime/Comparers/CqlComparers.CqlTupleTypeComparer.cs) for ITuple-based tuples.
     /// </summary>
     file class LegacyTupleBaseTypeComparer(CqlComparers memberComparer) :
         CqlComparer<TupleBaseType?>(
@@ -224,7 +224,7 @@ namespace Hl7.Cql.CqlToElm.Test
                          };
 
             // NOTE: This null-handling logic mirrors CqlTupleTypeComparer.CompareValues
-            // in Cql.Runtime/Comparers/CqlComparers.CqlTupleTypeComparer.cs.
+            // in Hl7.Cql.Runtime/Comparers/CqlComparers.CqlTupleTypeComparer.cs.
             bool hasNull = false;
             foreach (var prop in joined)
             {

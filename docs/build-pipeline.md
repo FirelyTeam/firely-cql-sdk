@@ -82,12 +82,12 @@ When `--enable-elm-tooling` (or `-EnableElmTooling`) is specified, the script pe
 
 ### `tools/CqlTooling/packaging-tooling.props`
 
-Located at the repository root. Imported by every project that regenerates ELM or C#, today `CoreTests`, **before** declaring project-specific properties. Defines:
+Located beside the tooling targets it points to. Imported by every project that regenerates ELM or C#, today `CoreTests`, **before** declaring project-specific properties. Defines:
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `CqlSolutionDir` | `$(MSBuildThisFileDirectory)` | Root of the repository |
-| `CqlToolingTargetsDir` | `$(CqlSolutionDir)/tools/CqlTooling/` | Directory containing the tooling targets |
+| `CqlSolutionDir` | `$(MSBuildThisFileDirectory)../../` | Root of the repository |
+| `CqlToolingTargetsDir` | `$(MSBuildThisFileDirectory)` | Directory containing the tooling targets |
 | `CqlToolingEnabled` | `false` | Set to `true` to run the Java CQL-to-ELM step |
 | `ElmToolingEnabled` | `false` | Set to `true` to run the PackagerCLI ELM-to-C# step |
 | `JsonPretty` | `true` | Emit pretty-printed JSON for FHIR resources |
@@ -96,7 +96,7 @@ Located at the repository root. Imported by every project that regenerates ELM o
 
 ### `tools/CqlTooling/packaging-tooling.Targets.xml`
 
-Also at the repository root. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
+Also in `tools/CqlTooling/`. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
 
 ```xml
 <Import Project="$(CqlToolingTargetsDir)CqlTooling.Targets.xml" />
@@ -222,7 +222,7 @@ A project that regenerates its ELM or C# follows the pattern `CoreTests` uses:
 
 ```xml
 <!-- 1. Import shared properties FIRST -->
-<Import Project="..\..\packaging-tooling.props" />
+<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.props" />
 
 <!-- 2. Declare library-set-specific paths -->
 <PropertyGroup>
@@ -233,13 +233,13 @@ A project that regenerates its ELM or C# follows the pattern `CoreTests` uses:
 </PropertyGroup>
 
 <!-- 3. Import tooling targets LAST -->
-<Import Project="..\..\packaging-tooling.Targets.xml" />
+<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.Targets.xml" />
 ```
 
 The `PackagerCLI` project reference ensures the packager binary is built before any `GenerateCSharp` target fires:
 
 ```xml
-<ProjectReference Include="..\PackagerCLI\PackagerCLI.csproj" />
+<ProjectReference Include="..\..\..\packager-cli\Hl7.Cql.Packager\Hl7.Cql.Packager.csproj" />
 ```
 
 The demo projects in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos) run the same pipeline on the SDK's NuGet packages.

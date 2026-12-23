@@ -15,23 +15,23 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 ## 3.1. SDK Projects
 
-3.1.1 The SDK projects live under `Cql/`. In pipeline order, with the assembly name in parentheses:
+3.1.1 The SDK projects live under `sdk/src/`, each folder (and its `.csproj`) named after its assembly. In pipeline order:
 
 | Project | Role | Start at |
 |---|---|---|
-| `Cql.Grammar` (`Hl7.Cql.CqlToElm.Grammar`) | ANTLR grammar `cql.g4` and its generated parser | `cqlParser.cs` |
-| `Cql.CqlToElm` (`Hl7.Cql.CqlToElm`) | CQL text to ELM: visitors, overload resolution, system library, translation messages | `Visitors/ExpressionVisitor.cs`, `InvocationBuilder.cs`, `Builtin/SystemLibrary.cs`, `MessageProvider.cs` |
-| `Elm` (`Hl7.Cql.Elm`) | ELM object model (generated from the XSD) and its JSON/XML serialization | `Elm.g.cs`, `Library.cs` |
-| `Cql.Model` (`Hl7.Cql.Model`) | Model info (FHIR and System types) | `Models/`, `Models.cs` |
-| `Cql.Compiler` (`Hl7.Cql.Compiler`) | ELM to a typed intermediate representation; binds each ELM node to an `ICqlOperators` method | `CodeBuilder.cs`, `CqlOperatorsBinder.*.cs`, `CodeModel/`, `Preprocessing/` |
-| `CodeGeneration.NET` (`Hl7.Cql.CodeGeneration.NET`) | Prints the IR as C# and compiles it; holds `GeneratorToolVersion` | `LibrarySetCSharpCodeGenerator.*.cs`, `CSharpEmitter.*.cs`, `AssemblyCompiler.cs`, `_CODE GENERATOR VERSION_.cs` |
-| `Cql.Invocation` (`Hl7.Cql.Invocation`) | Loads generated assemblies and invokes definitions; one `LibraryInvoker.<major>.<minor>.cs` per supported generator version | `Toolkit/InvocationToolkit.cs`, `Toolkit/LibrarySetInvoker.cs`, `Toolkit/Internal/` |
-| `Cql.Runtime` (`Hl7.Cql.Runtime`) | Everything generated code calls at run time: `ICqlOperators` and its `CqlOperators` implementation, `CqlContext`, comparers, type and unit conversion, value sets | `Operators/`, `Runtime/CqlContext.cs`, `Comparers/`, `Conversion/`, `ValueSets/` |
-| `Cql.Abstractions` (`HL7.Cql.Abstractions`) | CQL primitive types, `CqlException<TError>` and the `ICqlError` structs, `ReflectionUtility`, definition attributes | `Primitives/`, `Exceptions/`, `Abstractions/Infrastructure/` (see [its CLAUDE.md](../../sdk/src/HL7.Cql.Abstractions/CLAUDE.md)) |
-| `Iso8601` (`Hl7.Cql.Iso8601`) | `DateIso8601`, `DateTimeIso8601`, `TimeIso8601` and `DateTimePrecision`, the values inside `CqlDate`, `CqlDateTime` and `CqlTime` | the three `*Iso8601.cs` files |
-| `Cql.Firely` (`Hl7.Cql.Fhir`) | FHIR bindings on the Firely .NET SDK: `FhirCqlContext`, `FhirTypeConverter`, `FhirTypeResolver`, `BundleDataSource` | the files of those names |
-| `Cql.Packaging` (`Hl7.Cql.Packaging`), `PackagerCLI` (`Hl7.Cql.Packager`) | Packaging CQL/ELM/assemblies into FHIR `Library` resources; the `dotnet` tool that drives it | `ResourcePackager.cs`; `PackagerCLI/Commands.*` |
-| `Cql` (`Hl7.Cql`) | Meta-package, no code | |
+| `Hl7.Cql.CqlToElm.Grammar` | ANTLR grammar `cql.g4` and its generated parser | `cqlParser.cs` |
+| `Hl7.Cql.CqlToElm` | CQL text to ELM: visitors, overload resolution, system library, translation messages | `Visitors/ExpressionVisitor.cs`, `InvocationBuilder.cs`, `Builtin/SystemLibrary.cs`, `MessageProvider.cs` |
+| `Hl7.Cql.Elm` | ELM object model (generated from the XSD) and its JSON/XML serialization | `Elm.g.cs`, `Library.cs` |
+| `Hl7.Cql.Model` | Model info (FHIR and System types) | `Models/`, `Models.cs` |
+| `Hl7.Cql.Compiler` | ELM to a typed intermediate representation; binds each ELM node to an `ICqlOperators` method | `CodeBuilder.cs`, `CqlOperatorsBinder.*.cs`, `CodeModel/`, `Preprocessing/` |
+| `Hl7.Cql.CodeGeneration.NET` | Prints the IR as C# and compiles it; holds `GeneratorToolVersion` | `LibrarySetCSharpCodeGenerator.*.cs`, `CSharpEmitter.*.cs`, `AssemblyCompiler.cs`, `_CODE GENERATOR VERSION_.cs` |
+| `Hl7.Cql.Invocation` | Loads generated assemblies and invokes definitions; one `LibraryInvoker.<major>.<minor>.cs` per supported generator version | `Toolkit/InvocationToolkit.cs`, `Toolkit/LibrarySetInvoker.cs`, `Toolkit/Internal/` |
+| `Hl7.Cql.Runtime` | Everything generated code calls at run time: `ICqlOperators` and its `CqlOperators` implementation, `CqlContext`, comparers, type and unit conversion, value sets | `Operators/`, `Runtime/CqlContext.cs`, `Comparers/`, `Conversion/`, `ValueSets/` |
+| `HL7.Cql.Abstractions` | CQL primitive types, `CqlException<TError>` and the `ICqlError` structs, `ReflectionUtility`, definition attributes | `Primitives/`, `Exceptions/`, `Abstractions/Infrastructure/` (see [its CLAUDE.md](../../sdk/src/HL7.Cql.Abstractions/CLAUDE.md)) |
+| `Hl7.Cql.Iso8601` | `DateIso8601`, `DateTimeIso8601`, `TimeIso8601` and `DateTimePrecision`, the values inside `CqlDate`, `CqlDateTime` and `CqlTime` | the three `*Iso8601.cs` files |
+| `Hl7.Cql.Fhir` | FHIR bindings on the Firely .NET SDK: `FhirCqlContext`, `FhirTypeConverter`, `FhirTypeResolver`, `BundleDataSource` | the files of those names |
+| `Hl7.Cql.Packaging`; the CLI is `packager-cli/Hl7.Cql.Packager` | Packaging CQL/ELM/assemblies into FHIR `Library` resources; the `dotnet` tool that drives it | `ResourcePackager.cs`; the CLI's `Commands.*` |
+| `Hl7.Cql` | Meta-package, no code | |
 
 ## 3.2. Where an operator lives
 
@@ -45,7 +45,7 @@ Read this before searching the repository. Build `Cql-Sdk.slnf`; SDK and test pr
 
 ## 3.3. Test projects
 
-3.3.1 `Cql-Sdk.slnf` builds two test projects, both MSTest, under `Cql/`: `CoreTests` and `CqlToElmTests`. Other suites live beside what they test (`tools/XsdToCSharpConverterTests`).
+3.3.1 `Cql-Sdk.slnf` builds two test projects, both MSTest, under `sdk/tests/`: `CoreTests` and `CqlToElmTests` (their assembly names). Other suites live beside what they test (`tools/XsdToCSharpConverterTests`).
 
 3.3.2 `CoreTests`: unit tests for runtime, compiler, primitives and FHIR binding, one file per concern (`CqlDateTests.cs`, `AggregateOperatorTests.cs`, …). `CSharp/*.g.cs` are generated library classes compiled into CoreTests and exercised by unit tests; `Input/ELM/` contains test fixtures, including ELM in `Input/ELM/HL7/` used to generate those classes. `CSharpGenerationGoldenTests` compares generated C# for the dqm-content-qicore-2025 top library against the checked-in file in `Input/LibrarySets/dqm-content-qicore-2025/Extracted/CSharp`.
 

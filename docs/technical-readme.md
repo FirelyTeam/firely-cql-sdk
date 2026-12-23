@@ -74,7 +74,7 @@ This prevents generating the same artifacts once per framework, and ensures tool
 `GeneratorToolVersion` is a separate scale from the SDK package version, which uses EffVer — see [versioning.md](versioning.md). The generator version *does* follow SemVer.
 
 When modifying C# code generation logic in `CodeGeneration.NET`, always update `LibrarySetCSharpCodeGenerator.GeneratorToolVersion`:
-- The version is in `CodeGeneration.NET/_CODE GENERATOR VERSION_.cs`
+- The version is in `sdk/src/Hl7.Cql.CodeGeneration.NET/_CODE GENERATOR VERSION_.cs`
 - Follow semantic versioning (major.minor.patch.build) — this applies to the **generator** version only, not to the SDK package version
 - Ensure `LibraryInstanceInvoker` supports the new version range
 - Regenerate libraries after version changes

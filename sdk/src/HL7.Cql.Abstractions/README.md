@@ -122,7 +122,7 @@ public readonly record struct CqlExampleUnitError : ICqlArithmeticError
 ### File structure conventions
 
 - **Exception machinery** (`ICqlError`, `ICqlEvaluationError`, `ICqlArithmeticError`, `CqlException`, `CqlException<TError>`, `CqlErrorExtensions`, `CqlEvaluationFrame`) lives in `Exceptions/`, namespace `Hl7.Cql.Exceptions`.
-- **Every public error value** lives in an `Errors/` folder of the area that throws or returns it, with namespace `<namespace of that area>.Errors`, as `Cql.Invocation/Toolkit/Errors/` does with `Hl7.Cql.Invocation.Toolkit.Errors`. In this project, an error the primitives throw goes in `Primitives/Errors/`, namespace `Hl7.Cql.Primitives.Errors`. Internal errors, such as those in `Exceptions/Errors.cs`, may stay in the namespace of the code that uses them.
+- **Every public error value** lives in an `Errors/` folder of the area that throws or returns it, with namespace `<namespace of that area>.Errors`, as `Hl7.Cql.Invocation/Toolkit/Errors/` does with `Hl7.Cql.Invocation.Toolkit.Errors`. In this project, an error the primitives throw goes in `Primitives/Errors/`, namespace `Hl7.Cql.Primitives.Errors`. Internal errors, such as those in `Exceptions/Errors.cs`, may stay in the namespace of the code that uses them.
 - All public error types must be registered in `PublicAPI.Unshipped.txt`.
 
 ## Further Reading

@@ -42,7 +42,10 @@ deliberately kept to the standard library so that "install Python 3" is the whol
 
 ```
 firely-cql-sdk/
-├── Cql/            # Core SDK source — all Hl7.Cql.* packages and PackagerCLI
+├── sdk/            # The CQL SDK: one folder per Hl7.Cql.* package
+│   ├── src/        #   the libraries
+│   └── tests/      #   their tests
+├── packager-cli/   # The Packager CLI (Hl7.Cql.Packager)
 ├── examples/       # Runnable C# examples for common SDK scenarios
 │   └── CqlSdkExamples/   # Packaging (200s), Invocation (300s–400s), Extensions (500s)
 ├── docs/           # This documentation

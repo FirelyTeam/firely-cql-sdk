@@ -9,6 +9,8 @@
     <Project Path="tools/XsdToCSharpConverterTests/XsdToCSharpConverterTests.csproj" />
     <File Path="tools/CqlTooling/CqlTooling.Targets.xml" />
     <File Path="tools/CqlTooling/ElmTooling.Targets.xml" />
+    <File Path="tools/CqlTooling/packaging-tooling.props" />
+    <File Path="tools/CqlTooling/packaging-tooling.Targets.xml" />
     <File Path="tools/CqlTooling/pom.xml" />
   </Folder>
   <Folder Name="/(Solution Items)/">
@@ -24,8 +26,6 @@
     <File Path="cql-base.props" />
     <File Path="LICENSE" />
     <File Path="NuGet.config" />
-    <File Path="tools/CqlTooling/packaging-tooling.props" />
-    <File Path="tools/CqlTooling/packaging-tooling.Targets.xml" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/CQL Packaging CLI/">
@@ -60,7 +60,7 @@
   <Folder Name="/CQL SDK/55 Library Invocation/">
     <Project Path="sdk/src/Hl7.Cql.Invocation/Hl7.Cql.Invocation.csproj" />
   </Folder>
-  <Folder Name="/Examples/">
+  <Folder Name="/CQL Examples/">
     <File Path="examples/CqlSdkExamplesCodeGeneration.targets" />
     <Project Path="examples/CqlSdkExamples/CqlSdkExamples.csproj" />
   </Folder>
@@ -68,7 +68,7 @@
   <Folder Name="/submodules/firely-cql-sdk-test-corpus/">
     <Project Path="submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj" />
   </Folder>
-  <Folder Name="/Tests/">
+  <Folder Name="/CQL SDK/Tests/">
     <Project Path="sdk/tests/Hl7.Cql.Benchmarks/Hl7.Cql.Benchmarks.csproj" />
     <Project Path="sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj">
       <BuildDependency Project="packager-cli/Hl7.Cql.Packager/Hl7.Cql.Packager.csproj" />

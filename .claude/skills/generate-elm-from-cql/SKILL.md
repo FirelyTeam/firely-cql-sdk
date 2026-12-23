@@ -1,6 +1,6 @@
 ---
 name: generate-elm-from-cql
-description: Regenerate ELM JSON files after adding or changing CQL input files in a test/library-set project (e.g. CoreTests/Input/ELM/HL7). Use when the user adds CQL files and needs the corresponding ELM generated.
+description: Regenerate ELM JSON files after adding or changing CQL input files in a test/library-set project (e.g. sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7). Use when the user adds CQL files and needs the corresponding ELM generated.
 ---
 
 # Generate ELM from CQL
