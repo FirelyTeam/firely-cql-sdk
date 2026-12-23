@@ -300,6 +300,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 paramDef.parameterType = paramDef.parameterTypeSpecifier.TryToQualifiedName();
                 ConversionSignatures.Fill(paramDef, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
+                SubtypeArguments.RemoveCasts(paramDef, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
                 return paramDef.WithResultType(paramDef.parameterTypeSpecifier);
 
                 Expression coerceDefault(TypeSpecifier type, Expression defaultExpr)
@@ -436,6 +437,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 var ed = (ExpressionDef)Visit(edCtx);
                                 ed.context = statementContextName;
                                 ConversionSignatures.Fill(ed, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
+                                SubtypeArguments.RemoveCasts(ed, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
                                 return LibraryBuilder.ClaimErrors(ed);
                             });
                         if (!table.TryAdd(dd))
@@ -457,6 +459,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                                 var fd = createFunctionDef(access, fluent, name, signature, fdCtx);
                                 fd.context = statementContextName;
                                 ConversionSignatures.Fill(fd, LibraryBuilder.SymbolTable, CoercionProvider, MessagingProvider);
+                                SubtypeArguments.RemoveCasts(fd, LibraryBuilder.SymbolTable, CoercionProvider, ModelProvider);
                                 return LibraryBuilder.ClaimErrors(fd);
                             });
                         var writtenSignature = $"{name}({string.Join(",", fdCtx.operandDefinition().Select(op => op.typeSpecifier().GetText()))})";
