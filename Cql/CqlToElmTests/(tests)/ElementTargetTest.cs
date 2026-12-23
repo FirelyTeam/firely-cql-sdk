@@ -52,6 +52,27 @@ namespace Hl7.Cql.CqlToElm.Test
             return element.source;
         }
 
+        // The query that reads the list element `name` of a source as the reference translator writes it, for a target
+        // %value.<path>: from <element> $this return all $this.<path>, each value typed `type`. Returns the source.
+        private static Expression ShouldReadTheValueOfEach(Expression read, string name, TypeSpecifier type, string path = "value")
+        {
+            var query = read.Should().BeOfType<Query>().Subject;
+            query.Should().HaveType(type.ToListType());
+            var source = query.source.Should().ContainSingle().Subject;
+            source.alias.Should().Be("$this");
+            query.where.Should().BeNull();
+            query.@return.distinct.Should().BeFalse();
+            var value = query.@return.expression.Should().BeOfType<Property>().Subject;
+            value.path.Should().Be(path);
+            value.Should().HaveType(type);
+            value.source.Should().BeOfType<AliasRef>().Which.name.Should().Be("$this");
+            var element = source.expression.Should().BeOfType<Property>().Subject;
+            element.path.Should().Be(name);
+            element.resultTypeSpecifier.Should().BeNull();
+            element.resultTypeName.Should().BeNull();
+            return element.source;
+        }
+
         [TestMethod]
         public void An_Element_With_Target_Value_Value_Is_The_Value_Of_Its_Primitive()
         {
@@ -74,21 +95,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "Canonicals": First([CarePlan]).instantiatesCanonical
                 """);
 
-            // from <element> $this return $this.value, as the reference translator writes it.
-            var query = Defined(library, "Canonicals").Should().BeOfType<Query>().Subject;
-            query.Should().HaveType(SystemTypes.StringType.ToListType());
-            var source = query.source.Should().ContainSingle().Subject;
-            source.alias.Should().Be("$this");
-            var element = source.expression.Should().BeOfType<Property>().Subject;
-            element.path.Should().Be("instantiatesCanonical");
-            element.resultTypeSpecifier.Should().BeNull();
-            element.source.Should().BeOfType<First>();
-            query.where.Should().BeNull();
-            query.@return.distinct.Should().BeFalse();
-            var value = query.@return.expression.Should().BeOfType<Property>().Subject;
-            value.path.Should().Be("value");
-            value.Should().HaveType(SystemTypes.StringType);
-            value.source.Should().BeOfType<AliasRef>().Which.name.Should().Be("$this");
+            ShouldReadTheValueOfEach(Defined(library, "Canonicals"), "instantiatesCanonical", SystemTypes.StringType)
+                .Should().BeOfType<First>();
         }
 
         [TestMethod]
@@ -166,12 +174,9 @@ namespace Hl7.Cql.CqlToElm.Test
                   x.instantiatesCanonical
                 """);
 
-            var query = library.ShouldDefine<FunctionDef>("Canonicals").expression.Should().BeOfType<Query>().Subject;
-            query.Should().HaveType(SystemTypes.StringType.ToListType());
-            var element = query.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Property>().Subject;
-            element.path.Should().Be("instantiatesCanonical");
-            element.source.Should().BeOfType<OperandRef>();
-            query.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("value");
+            ShouldReadTheValueOfEach(library.ShouldDefine<FunctionDef>("Canonicals").expression, "instantiatesCanonical",
+                    SystemTypes.StringType)
+                .Should().BeOfType<OperandRef>();
         }
 
         [TestMethod]
@@ -242,6 +247,24 @@ namespace Hl7.Cql.CqlToElm.Test
             return LoadModelInfo(modelInfoXml);
         }
 
+        // A model that maps onto FHIR, so that the backend can bind its types. Its Patient has the given elements besides id.
+        private static Hl7.Cql.Model.ModelInfo MappedModel(string patientElements, string typeInfos) => LoadModelInfo($"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                       name="Mapped" version="1.0.0" url="urn:example:mapped" targetQualifier="mapped"
+                       targetUrl="http://hl7.org/fhir" targetVersion="4.0.1" patientClassName="Patient">
+              <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Patient" retrievable="true" baseType="System.Any"
+                        identifier="http://hl7.org/fhir/StructureDefinition/Patient">
+                <element name="id" elementType="System.String" target="%value.value"/>
+                {patientElements}
+              </typeInfo>
+              {typeInfos}
+              <contextInfo name="Patient" keyElement="id">
+                <contextType namespace="Mapped" name="Patient"/>
+              </contextInfo>
+            </modelInfo>
+            """);
+
         private static Hl7.Cql.Model.ModelInfo LoadModelInfo(string modelInfoXml)
         {
             using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(modelInfoXml));
@@ -300,15 +323,8 @@ namespace Hl7.Cql.CqlToElm.Test
             // from (from births $this return $this.wrapped) $this where $this.date is not null return $this.date
             var dates = Defined(library, "Dates").Should().BeOfType<Query>().Subject;
             dates.Should().HaveType(SystemTypes.DateType.ToListType());
-            var wrappedQuery = dates.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Query>().Subject;
-            wrappedQuery.Should().HaveType(BirthInfoType.ToListType());
-            var births = wrappedQuery.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Property>().Subject;
-            births.path.Should().Be("births");
-            births.resultTypeSpecifier.Should().BeNull();
-            var wrapped = wrappedQuery.@return.expression.Should().BeOfType<Property>().Subject;
-            wrapped.path.Should().Be("wrapped");
-            wrapped.Should().HaveType(BirthInfoType);
-            wrapped.source.Should().BeOfType<AliasRef>().Which.name.Should().Be("$this");
+            ShouldReadTheValueOfEach(dates.source.Should().ContainSingle().Subject.expression, "births", BirthInfoType, path: "wrapped")
+                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
             dates.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("date");
         }
 
@@ -389,14 +405,16 @@ namespace Hl7.Cql.CqlToElm.Test
 
             ShouldReadTheValueOf(Defined(library, "Born"), "born", SystemTypes.DateType, path: "a.b")
                 .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
-            shouldReadEach(Defined(library, "Moments")).source.Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
+            ShouldReadTheValueOfEach(Defined(library, "Moments"), "moments", SystemTypes.DateType, path: "a.b")
+                .Should().BeOfType<ExpressionRef>().Which.name.Should().Be("Patient");
 
             ShouldReadTheValueOf(query("By Alias").@return.expression, "born", SystemTypes.DateType, path: "a.b");
             query("By Alias").Should().HaveType(SystemTypes.DateType.ToListType());
-            shouldReadEach(query("List By Alias").@return.expression);
+            ShouldReadTheValueOfEach(query("List By Alias").@return.expression, "moments", SystemTypes.DateType, path: "a.b");
 
             ShouldReadTheValueOf(query("Where").where.Should().BeOfType<Equal>().Subject.operand[0], "born", SystemTypes.DateType, path: "a.b");
-            shouldReadEach(query("List Where").where.Should().BeOfType<Contains>().Subject.operand[0]);
+            ShouldReadTheValueOfEach(query("List Where").where.Should().BeOfType<Contains>().Subject.operand[0], "moments",
+                SystemTypes.DateType, path: "a.b");
 
             var sorted = query("Sorted").sort.by.Should().ContainSingle().Subject.Should().BeOfType<ByExpression>()
                 .Subject.expression.Should().BeOfType<Property>().Subject;
@@ -407,33 +425,17 @@ namespace Hl7.Cql.CqlToElm.Test
             born.resultTypeSpecifier.Should().BeNull();
 
             Query query(string name) => Defined(library, name).Should().BeOfType<Query>().Subject;
-
-            // from moments $this return all $this.a.b
-            static Property shouldReadEach(Expression read)
-            {
-                var values = read.Should().BeOfType<Query>().Subject;
-                values.Should().HaveType(SystemTypes.DateType.ToListType());
-                values.@return.distinct.Should().BeFalse();
-                var value = values.@return.expression.Should().BeOfType<Property>().Subject;
-                value.path.Should().Be("a.b");
-                value.Should().HaveType(SystemTypes.DateType);
-                value.source.Should().BeOfType<AliasRef>().Which.name.Should().Be("$this");
-                var moments = values.source.Should().ContainSingle().Subject.expression.Should().BeOfType<Property>().Subject;
-                moments.path.Should().Be("moments");
-                moments.resultTypeSpecifier.Should().BeNull();
-                return moments;
-            }
         }
 
         [TestMethod]
-        [DataRow("%value.other", "other")]
-        [DataRow("%value.a.b", "a.b")]
-        public void A_Birth_Date_Element_Of_One_Name_Is_Read_Through_Its_Target_By_The_Age_Operators(string target, string path)
+        [DataRow("other")]
+        [DataRow("a.b")]
+        public void A_Birth_Date_Element_Of_One_Name_Is_Read_Through_Its_Target_By_The_Age_Operators(string path)
         {
             // As the reference translator 5.0.0 writes it, run (#2308, models PO and PAB).
             var library = BirthLibrary("""
                 define "Years": AgeInYears()
-                """, dateTarget: target, birthDateProperty: "born");
+                """, dateTarget: $"%value.{path}", birthDateProperty: "born");
 
             ShouldReadTheValueOf(Defined(library, "Years").Should().BeOfType<CalculateAge>().Subject.operand, "born",
                     SystemTypes.DateType, path)
@@ -462,33 +464,23 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Members_After_A_Class_Element_With_A_Value_Target_Compile_And_Evaluate()
         {
-            // A model that maps onto FHIR, so that the backend can bind its types: an organization is the identifier of
-            // the reference FHIR holds, and a link is the reference in the link FHIR holds.
-            const string modelInfoXml = """
-                <?xml version="1.0" encoding="UTF-8"?>
-                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                           name="Mapped" version="1.0.0" url="urn:example:mapped" targetQualifier="mapped"
-                           targetUrl="http://hl7.org/fhir" targetVersion="4.0.1" patientClassName="Patient">
-                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Patient" retrievable="true" baseType="System.Any"
-                            identifier="http://hl7.org/fhir/StructureDefinition/Patient">
-                    <element name="id" elementType="System.String" target="%value.value"/>
-                    <element name="managingOrganization" elementType="Mapped.Identifier" target="%value.identifier"/>
-                    <element name="link" target="%value.other">
-                      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Mapped.Reference"/>
-                    </element>
-                  </typeInfo>
-                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Identifier" baseType="System.Any">
-                    <element name="value" elementType="System.String" target="%value.value"/>
-                  </typeInfo>
-                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Reference" baseType="System.Any">
-                    <element name="display" elementType="System.String" target="%value.value"/>
-                  </typeInfo>
-                  <contextInfo name="Patient" keyElement="id">
-                    <contextType namespace="Mapped" name="Patient"/>
-                  </contextInfo>
-                </modelInfo>
-                """;
-            var toolkit = CreateCqlToolkit(ModelInfos: [LoadModelInfo(modelInfoXml)]);
+            // An organization is the identifier of the reference FHIR holds, and a link the reference in the link FHIR holds.
+            var modelInfo = MappedModel(
+                patientElements: """
+                <element name="managingOrganization" elementType="Mapped.Identifier" target="%value.identifier"/>
+                <element name="link" target="%value.other">
+                  <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Mapped.Reference"/>
+                </element>
+                """,
+                typeInfos: """
+                <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Identifier" baseType="System.Any">
+                  <element name="value" elementType="System.String" target="%value.value"/>
+                </typeInfo>
+                <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Reference" baseType="System.Any">
+                  <element name="display" elementType="System.String" target="%value.value"/>
+                </typeInfo>
+                """);
+            var toolkit = CreateCqlToolkit(ModelInfos: [modelInfo]);
             var library = toolkit.MakeLibrary("""
                 library ElementTargetTest version '1.0.0'
                 using Mapped version '1.0.0'
@@ -521,34 +513,25 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Elements_With_A_Dotted_Target_Compile_And_Evaluate()
         {
-            // A model that maps onto FHIR, so that the backend can bind its types: an organization is the value of the
-            // identifier of the reference FHIR holds, and a link the display of the reference in the link FHIR holds.
-            const string modelInfoXml = """
-                <?xml version="1.0" encoding="UTF-8"?>
-                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                           name="Mapped" version="1.0.0" url="urn:example:mapped" targetQualifier="mapped"
-                           targetUrl="http://hl7.org/fhir" targetVersion="4.0.1" patientClassName="Patient">
-                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Patient" retrievable="true" baseType="System.Any"
-                            identifier="http://hl7.org/fhir/StructureDefinition/Patient">
-                    <element name="id" elementType="System.String" target="%value.value"/>
-                    <element name="managingOrganization" elementType="System.String" target="%value.identifier.value.value"/>
-                    <element name="link" target="%value.other.display.value">
-                      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="System.String"/>
-                    </element>
-                    <element name="contact" target="%value.organization.identifier">
-                      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Mapped.Identifier"/>
-                    </element>
-                  </typeInfo>
-                  <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Identifier" baseType="System.Any">
-                    <element name="value" elementType="System.String" target="%value.value"/>
-                    <element name="assigner" elementType="System.String" target="%value.identifier.value.value"/>
-                  </typeInfo>
-                  <contextInfo name="Patient" keyElement="id">
-                    <contextType namespace="Mapped" name="Patient"/>
-                  </contextInfo>
-                </modelInfo>
-                """;
-            var toolkit = CreateCqlToolkit(ModelInfos: [LoadModelInfo(modelInfoXml)]);
+            // An organization is the value of the identifier of the reference FHIR holds, a link the display of the reference in
+            // the link FHIR holds, and a contact the identifier of its organization.
+            var modelInfo = MappedModel(
+                patientElements: """
+                <element name="managingOrganization" elementType="System.String" target="%value.identifier.value.value"/>
+                <element name="link" target="%value.other.display.value">
+                  <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="System.String"/>
+                </element>
+                <element name="contact" target="%value.organization.identifier">
+                  <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Mapped.Identifier"/>
+                </element>
+                """,
+                typeInfos: """
+                <typeInfo xsi:type="ClassInfo" namespace="Mapped" name="Identifier" baseType="System.Any">
+                  <element name="value" elementType="System.String" target="%value.value"/>
+                  <element name="assigner" elementType="System.String" target="%value.identifier.value.value"/>
+                </typeInfo>
+                """);
+            var toolkit = CreateCqlToolkit(ModelInfos: [modelInfo]);
             var library = toolkit.MakeLibrary("""
                 library ElementTargetTest version '1.0.0'
                 using Mapped version '1.0.0'
