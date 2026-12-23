@@ -518,9 +518,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         return propertyExpression;
                 }
             }
-            var @ref = LibraryBuilder.Ref(MessagingProvider, null, identifier)
-                                     .WithLocator(context.Locator());
-            return @ref;
+            return LibraryBuilder.Ref(MessagingProvider, null, identifier)
+                                 .WithLocator(context.Locator());
         }
 
         // function  : referentialIdentifier '(' paramList? ')'
@@ -650,31 +649,24 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
-            Expression initializeFunctionRef(IHasSignature funcDef, string? libraryName, Expression[] arguments, bool fluent)
+            // The call to a function that takes the arguments. A function that is still being built has no result yet, so
+            // the call, which closes a cycle, has the type the function declares, or Any.
+            Expression initializeFunctionRef(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
-                if (closingCall(funcDef, libraryName, arguments, fluent) is { } closing)
-                    return closing;
-                var funcRef = InvocationBuilder.Invoke(funcDef, libraryName, withPatientBirthDate(funcDef, arguments));
-                if (funcRef is FunctionRef fr)
-                    fr.libraryName = libraryName;
-                if (callError(funcDef, libraryName, arguments, fluent) is { } error)
-                    funcRef.AddError(error);
-                if (funcRef.resultTypeSpecifier is null)
-                    throw new InvalidOperationException($"Missing result type specifier");
-                return funcRef.WithLocator(locator);
+                var call = LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
+                    ? new FunctionRef { name = function.Name, libraryName = libraryName, operand = arguments }
+                        .WithResultType(declaredType ?? SystemTypes.AnyType)
+                    : InvocationBuilder.Invoke(function, libraryName, withPatientBirthDate(function, arguments));
+                // Looked for once the function is built, which is when it is known to be in a cycle.
+                if (callError(function, libraryName, arguments, fluent) is { } error)
+                    call.AddError(error);
+                return call.WithLocator(locator);
             }
             Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 var result = InvocationBuilder.MatchSignature(function, arguments);
                 if (result.Compatible)
-                {
-                    if (closingCall(result.Function, libraryName, arguments, fluent) is { } closing)
-                        return closing;
-                    var expression = InvocationBuilder.Invoke(result.Function, libraryName, withPatientBirthDate(result.Function, arguments));
-                    if (callError(result.Function, libraryName, arguments, fluent) is { } error)
-                        expression.AddError(error);
-                    return expression.WithLocator(locator);
-                }
+                    return initializeFunctionRef(result.Function, libraryName, arguments, fluent);
                 else
                 {
                     // The arguments stay in the tree, so their own errors are reported too.
@@ -715,23 +707,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return null;
             }
 
-            // The call to a function that is still being built, which closes a cycle, or null for any other call. The function
-            // has no result yet, so the call has the type the function declares, or Any.
-            FunctionRef? closingCall(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent) =>
-                LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
-                    ? new FunctionRef { name = function.Name, libraryName = libraryName, operand = arguments }
-                        .WithResultType(declaredType ?? SystemTypes.AnyType)
-                        .WithLocator(locator)
-                        .AddError(callError(function, libraryName, arguments, fluent)!)
-                    : null;
-
             // Names the function as the author wrote it, with its operand types when its library overloads the name.
             string circularReference(IHasSignature function, string? libraryName)
             {
-                var symbols = libraryName is not null && LibraryBuilder.SymbolTable.TryResolveSymbol(libraryName, out var library) && library is ReferencedLibrary included
-                    ? included.Symbols
-                    : LibraryBuilder.SymbolTable;
-                return symbols.TryResolveLocalFunction(function.Name, out var functions) && functions is OverloadedFunctionDef { Functions.Count: > 1 }
+                IFunctionElement? functions;
+                if (libraryName is not null && LibraryBuilder.SymbolTable.TryResolveSymbol(libraryName, out var library) && library is ReferencedLibrary included)
+                    included.TryResolveOwnFunction(function.Name, out functions);
+                else
+                    LibraryBuilder.SymbolTable.TryResolveLocalFunction(function.Name, out functions);
+                return functions is OverloadedFunctionDef { Functions.Count: > 1 }
                     ? MessagingProvider.CannotResolveCircularReference(function.Name, function.Operands.Select(operand => operand.GetTypeSpecifier()))
                     : MessagingProvider.CannotResolveCircularReference(function.Name);
             }

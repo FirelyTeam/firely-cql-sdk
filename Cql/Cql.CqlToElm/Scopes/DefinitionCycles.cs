@@ -27,13 +27,11 @@ namespace Hl7.Cql.CqlToElm.Scopes
         /// </summary>
         private static readonly ConditionalWeakTable<IDefinitionElement, object> InCycle = new();
 
-        // The definitions being built, the innermost on top.
-        private readonly Stack<Node> building = new();
+        // The innermost definition being built, or null when none is.
+        private Node? current;
 
         // The definitions whose group is not complete yet: those being built, and those built that reach one being built.
         private readonly Stack<Node> open = new();
-
-        private int nextIndex;
 
         /// <summary>
         /// Builds <paramref name="definition"/> with <paramref name="build"/>, during which a reference to it closes a cycle.
@@ -43,19 +41,21 @@ namespace Hl7.Cql.CqlToElm.Scopes
         /// <param name="build">Builds the definition.</param>
         public T Build<T>(IDefinitionElement definition, TypeSpecifier? declaredType, Func<T> build)
         {
-            var node = new Node(definition, declaredType, nextIndex++);
-            building.Push(node);
+            var referencedFrom = current;
+            var node = new Node(definition, declaredType, open.Count);
             open.Push(node);
+            current = node;
             try
             {
                 return build();
             }
             finally
             {
-                building.Pop();
+                node.IsBeingBuilt = false;
+                current = referencedFrom;
                 if (node.LowestReached < node.Index)
                     // It reaches a definition still being built, and so does the definition that references it.
-                    building.Peek().Reach(node.LowestReached);
+                    current!.Reach(node.LowestReached);
                 else
                     CloseGroup(node);
             }
@@ -68,9 +68,9 @@ namespace Hl7.Cql.CqlToElm.Scopes
         /// <param name="declaredType">The type <paramref name="definition"/> declares, if any.</param>
         public bool IsBeingBuilt(IDefinitionElement definition, out TypeSpecifier? declaredType)
         {
-            var node = building.FirstOrDefault(n => ReferenceEquals(n.Definition, definition));
+            var node = FindOpen(definition);
             declaredType = node?.DeclaredType;
-            return node is not null;
+            return node is { IsBeingBuilt: true };
         }
 
         /// <summary>
@@ -82,14 +82,16 @@ namespace Hl7.Cql.CqlToElm.Scopes
         /// </returns>
         public bool AddReference(IDefinitionElement definition)
         {
-            if (open.FirstOrDefault(n => ReferenceEquals(n.Definition, definition)) is not { } node)
+            if (FindOpen(definition) is not { } node)
                 return InCycle.TryGetValue(definition, out _);
 
-            building.Peek().Reach(node.Index);
-            var closesCycle = building.Contains(node);
-            node.IsReferencedWhileBuilt |= closesCycle;
-            return closesCycle;
+            // While a definition is open, one is being built.
+            current!.Reach(node.Index);
+            node.IsReferencedWhileBuilt |= node.IsBeingBuilt;
+            return node.IsBeingBuilt;
         }
+
+        private Node? FindOpen(IDefinitionElement definition) => open.FirstOrDefault(node => ReferenceEquals(node.Definition, definition));
 
         // Closes the group of definitions that starts at first. A single definition is a cycle only if it references itself.
         private void CloseGroup(Node first)
@@ -109,11 +111,13 @@ namespace Hl7.Cql.CqlToElm.Scopes
             public IDefinitionElement Definition { get; } = definition;
             public TypeSpecifier? DeclaredType { get; } = declaredType;
 
-            /// <summary>The place of the definition in the order in which the definitions were started.</summary>
+            /// <summary>The place of the definition among the open definitions, in the order in which they were started.</summary>
             public int Index { get; } = index;
 
             /// <summary>The lowest <see cref="Index"/> of the open definitions this one reaches.</summary>
             public int LowestReached { get; private set; } = index;
+
+            public bool IsBeingBuilt { get; set; } = true;
 
             public bool IsReferencedWhileBuilt { get; set; }
 

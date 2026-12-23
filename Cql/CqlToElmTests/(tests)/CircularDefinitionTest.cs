@@ -346,15 +346,6 @@ namespace Hl7.Cql.CqlToElm.Test
         private static CqlToElmError[] Errors(Library library) =>
             [.. library.GetErrors().Where(error => error.errorSeverity == ErrorSeverity.error)];
 
-        // Translates the libraries in one toolkit and returns their ELM in the given order.
-        private static Library[] Translate(params string[] cqls)
-        {
-            var cqlLibraryStrings = cqls.Select(CqlLibraryString.Parse).ToArray();
-            var artifactsById = CreateCqlToolkit()
-                .AddCqlLibraries(cqlLibraryStrings)
-                .TranslateToElm()
-                .ArtifactsById;
-            return [.. cqlLibraryStrings.Select(cql => artifactsById[cql].ResultElmLibrary!)];
-        }
+        private static Library[] Translate(params string[] cqls) => CreateCqlToolkit().MakeLibraries(cqls);
     }
 }

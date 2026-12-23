@@ -278,16 +278,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 "CycleA version '1.0.0', which includes CycleB version '1.0.0', which includes CycleA version '1.0.0'.");
         }
 
-        // Translates the libraries in one toolkit, with one TranslateToElm call, and returns their ELM in the given order.
-        private static Library[] Translate(params string[] cqls)
-        {
-            var cqlLibraryStrings = cqls.Select(CqlLibraryString.Parse).ToArray();
-            var artifactsById = CreateCqlToolkit()
-                .AddCqlLibraries(cqlLibraryStrings)
-                .TranslateToElm()
-                .ArtifactsById;
-            return [.. cqlLibraryStrings.Select(cql => artifactsById[cql].ResultElmLibrary!)];
-        }
+        private static Library[] Translate(params string[] cqls) => CreateCqlToolkit().MakeLibraries(cqls);
 
         // Exactly one error among the libraries, which names the cycle; the libraries it does not land on translated.
         private static void ShouldReportOneCycle(Library[] libraries, string expectedError)
