@@ -186,6 +186,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("{ O.effective } in O.effective", "FHIRHelpers.ToInterval(As<Period>(O.effective))")]
         [DataRow("{ O.effective } included in Year", "Year")]
         [DataRow("{ O.effective } during P", "FHIRHelpers.ToInterval(P)")]
+        [DataRow("{ O.effective } within 3 days of Year", Around)]
         public void A_List_Of_Fhir_Choices_Is_Demoted_And_Its_Points_Compared(string expression, string right) =>
             Shape(X(expression)).Should().Be($"In({EffectivePoint.Replace("O.effective", "SingletonFrom({O.effective})")}, {right})");
 
@@ -222,16 +223,17 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Point_Types_That_Fit_Equally_Are_Ambiguous(string expression) =>
             X(expression, "*ambiguous*").Should().BeAssignableTo<BinaryExpression>();
 
-        // The string alternative on the right is promoted to a list, as it is for a String on the left; no interval is.
+        // The value promoted is cast to a string, or to the choice on the left, so its type has no interval
+        // alternative.
         [TestMethod]
-        [DataRow("(if true then 'a' else Code { code: 'a' }) in O.value")]
-        [DataRow("(if true then 'a' else Code { code: 'a' }) included in O.value")]
-        [DataRow("(if true then 'a' else Code { code: 'a' }) in (Year as Choice<Interval<DateTime>, String>)")]
-        public void A_Choice_In_A_Promoted_Point_Alternative_Is_List_Membership(string expression)
+        [DataRow("(if true then 'a' else Code { code: 'a' }) in O.value", "String")]
+        [DataRow("(if true then 'a' else Code { code: 'a' }) included in O.value", "String")]
+        [DataRow("(if true then 'a' else Code { code: 'a' }) in (Year as Choice<Interval<DateTime>, String>)", "Choice<String, Code>")]
+        public void A_Choice_In_A_Promoted_Point_Alternative_Is_List_Membership(string expression, string element)
         {
             var @in = X(expression).Should().BeOfType<In>().Subject;
-            @in.operand[0].resultTypeSpecifier.Should().Be(SystemTypes.StringType);
-            @in.operand[1].Should().BeOfType<ToList>().Which.resultTypeSpecifier.Should().Be(SystemTypes.StringType.ToListType());
+            @in.operand[0].resultTypeSpecifier.ToString().Should().Be(element);
+            @in.operand[1].Should().BeOfType<ToList>().Which.resultTypeSpecifier.ToString().Should().Be($"List<{element}>");
         }
 
         // A right operand that is no interval is left to list membership.

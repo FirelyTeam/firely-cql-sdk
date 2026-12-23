@@ -235,9 +235,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 && MatchMembership(properly ? SystemLibrary.ProperIn : SystemLibrary.In, args) is { Compatible: true } membership)
                 return InvocationBuilder.Invoke(membership);
 
-            // The interval on the right is not promoted to a list, which would test whether the list holds only that
-            // interval, and a list of intervals is not demoted to the interval it holds. Both are reported, as in reports
-            // an interval taken as an element.
+            // The right operand, an interval or a choice that can be one, is not promoted to a list, which would test
+            // whether the list holds only that value, and a list of intervals is not demoted to the interval it holds. Both
+            // are reported, as in reports an interval taken as an element.
             return match.Compatible && (match.Arguments[1].Cost == CoercionCost.ListPromotion || IsIntervalOperand(element, choice: true))
                 ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1], precision: args.ElementAtOrDefault(2))
                 : null;
