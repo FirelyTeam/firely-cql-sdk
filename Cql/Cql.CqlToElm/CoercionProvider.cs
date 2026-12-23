@@ -206,12 +206,17 @@ namespace Hl7.Cql.CqlToElm
                     ? Coerce(demotion.WithResultType(elementType), to).Result
                     : As(demotion.WithResultType(to), to);
 
-            Expression ChangeListType(Expression expression, ListTypeSpecifier fromList, ListTypeSpecifier toList)
+            // T to List<U> => list promotion
+            // List<T> to U => list demotion
+            // List<T> to List<U> => select with coerce
+            Expression ChangeListType(Expression expression, ListTypeSpecifier fromList, ListTypeSpecifier toList) =>
+                SingleSourceQuery(expression, fromList.elementType, aliasRef => Coerce(aliasRef, toList.elementType).Result, toList);
+
+            // A query with the expression as its only source, aliased X, that returns what the body builds from a
+            // reference to X, which has the given type: an element of the expression when it is a list, the
+            // expression itself otherwise.
+            Query SingleSourceQuery(Expression expression, TypeSpecifier aliasType, Func<AliasRef, Expression> body, TypeSpecifier resultType)
             {
-                Expression convert;
-                // T to List<U> => list promotion
-                // List<T> to U => list demotion
-                // List<T> to List<U> => select with coerce
                 var source = new AliasedQuerySource
                 {
                     alias = "X",
@@ -220,18 +225,16 @@ namespace Hl7.Cql.CqlToElm
                 var aliasRef = new AliasRef
                 {
                     name = source.alias,
-                }.WithResultType(fromList.elementType);
-                var @return = new ReturnClause
+                }.WithResultType(aliasType);
+                return new Query
                 {
-                    distinct = false,
-                    expression = Coerce(aliasRef, toList.elementType).Result,
-                };
-                convert = new Query
-                {
-                    source = new[] { source },
-                    @return = @return
-                }.WithResultType(toList);
-                return convert;
+                    source = [source],
+                    @return = new ReturnClause
+                    {
+                        distinct = false,
+                        expression = body(aliasRef),
+                    }
+                }.WithResultType(resultType);
             }
 
             Expression ChangeIntervalType(Expression expression, IntervalTypeSpecifier fromInterval, IntervalTypeSpecifier toInterval)
@@ -255,36 +258,30 @@ namespace Hl7.Cql.CqlToElm
 
                 // Any other interval is read through its boundary properties, as the reference translator does. It is
                 // bound once, as the single source of a query, so that it is evaluated once however often it is read.
-                var source = new AliasedQuerySource
+                return SingleSourceQuery(expression, fromInterval, readBoundaries, toInterval);
+
+                Expression readBoundaries(AliasRef aliasRef)
                 {
-                    alias = "X",
-                    expression = expression,
-                }.WithResultType(fromInterval);
-                var aliasRef = new AliasRef { name = source.alias }.WithResultType(fromInterval);
-                var low = new Property { source = aliasRef, path = "low" }.WithResultType(fromInterval.pointType);
-                var lowClosed = new Property { source = aliasRef, path = "lowClosed" }.WithResultType(SystemTypes.BooleanType);
-                var high = new Property { source = aliasRef, path = "high" }.WithResultType(fromInterval.pointType);
-                var highClosed = new Property { source = aliasRef, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
-                var interval = new Elm.Interval
-                {
-                    low = convertBoundary(low),
-                    high = convertBoundary(high),
-                    lowClosedExpression = lowClosed,
-                    highClosedExpression = highClosed
-                }.WithResultType(toInterval);
-                // Such an interval may be null, and the converted interval is then null too, not an interval with null
-                // boundaries.
-                var guarded = new If
-                {
-                    condition = new IsNull { operand = aliasRef }.WithResultType(SystemTypes.BooleanType),
-                    then = As(new Null().WithResultType(SystemTypes.AnyType), toInterval),
-                    @else = interval,
-                }.WithResultType(toInterval);
-                return new Query
-                {
-                    source = [source],
-                    @return = new ReturnClause { distinct = false, expression = guarded },
-                }.WithResultType(toInterval);
+                    var low = new Property { source = aliasRef, path = "low" }.WithResultType(fromInterval.pointType);
+                    var lowClosed = new Property { source = aliasRef, path = "lowClosed" }.WithResultType(SystemTypes.BooleanType);
+                    var high = new Property { source = aliasRef, path = "high" }.WithResultType(fromInterval.pointType);
+                    var highClosed = new Property { source = aliasRef, path = "highClosed" }.WithResultType(SystemTypes.BooleanType);
+                    var interval = new Elm.Interval
+                    {
+                        low = convertBoundary(low),
+                        high = convertBoundary(high),
+                        lowClosedExpression = lowClosed,
+                        highClosedExpression = highClosed
+                    }.WithResultType(toInterval);
+                    // Such an interval may be null, and the converted interval is then null too, not an interval with
+                    // null boundaries.
+                    return new If
+                    {
+                        condition = new IsNull { operand = aliasRef }.WithResultType(SystemTypes.BooleanType),
+                        then = As(new Null().WithResultType(SystemTypes.AnyType), toInterval),
+                        @else = interval,
+                    }.WithResultType(toInterval);
+                }
 
                 Expression? convertBoundary(Expression? boundary) =>
                     boundary is null ? null : Coerce(boundary, toInterval.pointType).Result;

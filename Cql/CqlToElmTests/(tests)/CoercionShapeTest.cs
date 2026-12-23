@@ -168,12 +168,12 @@ namespace Hl7.Cql.CqlToElm.Test
             """;
 
         [DataTestMethod]
-        [DataRow("Call", "FunctionRef", DisplayName = "a function call")]
-        [DataRow("Parameter", "ParameterRef", DisplayName = "a parameter")]
-        [DataRow("Reference", "ExpressionRef", DisplayName = "an expression reference")]
-        [DataRow("Conditional", "If", DisplayName = "an if")]
+        [DataRow("Call", "FunctionRef", 1, DisplayName = "a function call")]
+        [DataRow("Parameter", "ParameterRef", 1, DisplayName = "a parameter")]
+        [DataRow("Reference", "ExpressionRef", 1, DisplayName = "an expression reference")]
+        [DataRow("Conditional", "If", 2, DisplayName = "an if")]
         public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_And_Read_Through_Its_Boundary_Properties(
-            string definition, string sourceType)
+            string definition, string sourceType, int occurrences)
         {
             // Its boundaries and closedness are read through Property low, high, lowClosed and highClosed, as the
             // reference translator does, but of an alias: the interval is the single source of a query, so it is
@@ -182,8 +182,8 @@ namespace Hl7.Cql.CqlToElm.Test
             var call = library.statements.Single(d => d.name == definition).expression.Should().BeOfType<FunctionRef>().Subject;
             var query = AssertBoundOnce(call.operand.Should().ContainSingle().Subject);
             query.source[0].expression.GetType().Name.Should().Be(sourceType);
-            // The source appears once: the only other If is the guard of the null interval.
-            CountNodes(query, sourceType).Should().Be(sourceType == "If" ? 2 : 1);
+            // The source appears once; an If source is counted together with the guard of the null interval.
+            CountNodes(query, sourceType).Should().Be(occurrences);
 
             var result = RunDefinition<CqlInterval<decimal?>>(library, definition)!;
             result.low.Should().Be(1m);
