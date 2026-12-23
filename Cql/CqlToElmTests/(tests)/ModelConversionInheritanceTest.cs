@@ -64,6 +64,8 @@ namespace Hl7.Cql.CqlToElm.Test
             using M version '1'
             define function ToQ(b M.Base): System.Quantity { value: b.v, unit: 'a' }
             define function ToQMid(m M.Mid): System.Quantity { value: m.v, unit: 'a' }
+            define function ToDT(l M.Leaf): null as System.DateTime
+            define function ToI(m M.Mid): null as Interval<System.DateTime>
             """);
 
         private static readonly CqlLibraryString NHelpers = CqlLibraryString.Parse("""
@@ -296,6 +298,34 @@ namespace Hl7.Cql.CqlToElm.Test
 
             library.SerializeToJson().Should().NotContain("\"ToS\"").And.NotContain("\"ToQ\"");
         }
+
+        [TestMethod]
+        public void A_Class_That_Converts_To_A_Point_Is_Not_Taken_As_The_Interval_Of_Its_Base_Class()
+        {
+            // M.Leaf converts to DateTime, and its base class M.Mid to an interval of DateTime.
+            var library = Toolkit(M(Conversion("M.Mid", "MHelpers.ToI", "Interval&lt;System.DateTime&gt;"), Conversion("M.Leaf", "MHelpers.ToDT", "System.DateTime")))
+                .MakeLibrary("""
+                    library InheritanceTest version '1'
+                    using M version '1'
+                    include MHelpers version '1'
+                    parameter P M.Leaf
+                    parameter Q M.Mid
+                    parameter I Interval<DateTime>
+                    define Point: P during I
+                    define Whole: Q during I
+                    """);
+
+            library.ShouldDefine<ExpressionDef>("Point").expression.Should().BeOfType<In>()
+                .Which.operand[0].Should().BeOfType<FunctionRef>().Which.name.Should().Be("ToDT");
+            library.ShouldDefine<ExpressionDef>("Whole").expression.Should().BeOfType<IncludedIn>()
+                .Which.operand[0].Should().BeOfType<FunctionRef>().Which.name.Should().Be("ToI");
+        }
+
+        [TestMethod]
+        public void A_Model_Whose_Name_Starts_With_That_Of_Another_Is_Another_Model() =>
+            Translate(Toolkit(M(), Model("M2", Class("M2", "Sub", "M.Base"))), "using M2 version '1'", "M2.Sub",
+                "Could not resolve call to Less({urn:M2}Sub, Quantity).",
+                "Could not resolve call to G({urn:M2}Sub).");
 
         [TestMethod]
         public void A_Function_Hides_No_System_Operator_Through_A_Conversion_That_Is_Not_Available()

@@ -782,13 +782,18 @@ namespace Hl7.Cql.CqlToElm
         internal bool IsValidIntervalType(IntervalTypeSpecifier typeSpecifier) =>
             SystemTypes.IntervalPointTypes.Contains(typeSpecifier.pointType);
 
+        /// <summary>
+        /// Whether <paramref name="type"/>, or else its nearest base class with a conversion, converts to an interval. An
+        /// interval that only a more distant class converts to does not count, so a class that converts to a point is a point.
+        /// </summary>
         internal bool HasConversionToIntervalThroughModel(TypeSpecifier type, [NotNullWhen(true)] out TypeSpecifier? intervalPointType)
         {
             if (type is NamedTypeSpecifier fromNts)
             {
                 if (ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified))
                 {
-                    foreach (var conversion in ModelConversions(fromQualified!))
+                    var conversions = ModelConversions(fromQualified!).ToArray();
+                    foreach (var conversion in conversions.TakeWhile(conversion => conversion.From == conversions[0].From))
                     {
                         var to = conversion.To.Trim();
                         if (to.StartsWith("Interval<"))
