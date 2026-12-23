@@ -8,6 +8,11 @@
   them on the right, which `contains` would demote to its element, is reported too. A list of Periods that contains a
   Period, such as `{ E.period } contains E.period`, stays list membership.
   ([#2295](https://github.com/FirelyTeam/firely-cql-sdk/issues/2295))
+- **CQL to ELM translation** — `included in` and `during` no longer take an interval on the right as a one-element list
+  when the left operand is a list, which made the test true only when the list held just that interval. A list of
+  Periods or Ranges on the left with a Period, a Range, or a choice with such an alternative on the right, as in
+  `{ E.period } during E.period`, is now reported at translation time. A list included in a list stays list inclusion.
+  ([#2295](https://github.com/FirelyTeam/firely-cql-sdk/issues/2295))
 - **CQL to ELM translation** — a list with a precision, such as `{ 1, 2 } contains day of 1`, is reported, as the list
   `contains` takes no precision. It translated as list membership, without the precision and without a message.
   ([#2295](https://github.com/FirelyTeam/firely-cql-sdk/issues/2295))

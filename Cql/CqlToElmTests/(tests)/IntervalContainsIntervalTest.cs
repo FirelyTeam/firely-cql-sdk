@@ -112,6 +112,16 @@ namespace Hl7.Cql.CqlToElm.Test
             EvaluateFhir(expression).Should().Be(expected);
         }
 
+        // A list that the match does not demote, but casts to a choice with a list alternative, is not an interval taken
+        // as an element, so it is left to list membership.
+        [TestMethod]
+        [DataRow("(if true then { P } else 5) contains { P }")]
+        [DataRow("(if true then { Interval[2, 3] } else 5) contains { Interval[2, 3] }")]
+        public void A_Choice_With_A_List_Alternative_Containing_A_List_Is_List_Membership(string expression) =>
+            FhirLibrary(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Contains>()
+                .Which.operand[1].Should().BeOfType<As>()
+                .Which.operand.resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+
         // A point on the left of contains is still promoted to a list.
         [TestMethod]
         public void A_Point_Containing_A_Point_Is_List_Membership()

@@ -366,10 +366,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private static TypeSpecifier? InnermostElement(TypeSpecifier? type) =>
             type is ListTypeSpecifier list ? InnermostElement(list.elementType) : type;
 
-        // An operand of in or contains is an interval when it is one or is a model value, such as a FHIR Period, that converts to
-        // one; a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
-        // alternative is one too, as included in takes it; on the left, included in takes a choice as a point. For
-        // contains the sides swap: includes takes such a choice on the left as an interval and on the right as a point.
+        // An operand of in or contains is an interval when it is one or is a model value, such as a FHIR Period, that
+        // converts to one; a list or a null is not, though included in would demote or cast it. On the right, a choice
+        // with such an alternative is one too, as included in takes it; on the left, included in takes a choice as a
+        // point. For contains the sides swap: includes takes such a choice on the left as an interval and on the right
+        // as a point.
         private bool IsIntervalOperand(TypeSpecifier? type, bool choice) => type switch
         {
             IntervalTypeSpecifier => true,
