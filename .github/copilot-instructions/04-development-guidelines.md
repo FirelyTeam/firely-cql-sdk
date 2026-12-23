@@ -92,7 +92,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 4.4. Reflection
 
-4.4.1 Use [`ReflectionUtility`](../../Cql/Cql.Abstractions/Abstractions/Infrastructure/ReflectionUtility.cs) (`MethodOf`, `PropertyOf`, `ConstructorOf`, `GenericMethodDefinitionOf`) instead of `typeof(X).GetMethod("Name")` / `GetProperty("Name")`.
+4.4.1 Use [`ReflectionUtility`](../../sdk/src/HL7.Cql.Abstractions/Abstractions/Infrastructure/ReflectionUtility.cs) (`MethodOf`, `PropertyOf`, `ConstructorOf`, `GenericMethodDefinitionOf`) instead of `typeof(X).GetMethod("Name")` / `GetProperty("Name")`.
 
 4.4.2 The expression form is compiler-verified, rename-safe, and returns a non-null result or throws with the offending expression, so `!` and string-lookup null-guards disappear.
 

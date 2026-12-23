@@ -164,7 +164,7 @@ public class ElmJsonWriteOptionsTests
     [DataRow(true)]
     public void WriteJson_WhenSerializationThrows_WritesNothingToTheStream(bool writeIndented)
     {
-        var library = Library.ParseFromJson(ReadFile("Cql/CoreTests/Input/ELM/HL7/FHIRHelpers-4.0.1.json"));
+        var library = Library.ParseFromJson(ReadFile("sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7/FHIRHelpers-4.0.1.json"));
         Expression expression = new Literal { value = "true", valueType = new System.Xml.XmlQualifiedName("Boolean", "urn:hl7-org:elm-types:r1") };
         for (var i = 0; i < 5000; i++)
             expression = new Not { operand = expression };

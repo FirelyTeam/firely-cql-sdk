@@ -1,6 +1,6 @@
 # Cql.Abstractions
 
-See the root [CLAUDE.md](../../CLAUDE.md) for when to use `CqlException<TError>` vs plain .NET exceptions.
+See the root [CLAUDE.md](../../../CLAUDE.md) for when to use `CqlException<TError>` vs plain .NET exceptions.
 
 Error types follow one rule across the repository:
 

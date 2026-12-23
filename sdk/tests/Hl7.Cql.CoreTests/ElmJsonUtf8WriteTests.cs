@@ -111,7 +111,7 @@ public class ElmJsonUtf8WriteTests
     [TestMethod]
     public void ToJsonUtf8_IndentedOutput_UsesLfWhateverThePlatformNewLineIs()
     {
-        var path = Path.Combine(ElmJsonRoundTripTests.RepositoryRoot.FullName, "Cql", "CoreTests", "Input", "ELM", "Libs", "FHIRHelpers-4.0.1.json");
+        var path = Path.Combine(ElmJsonRoundTripTests.RepositoryRoot.FullName, "sdk", "tests", "Hl7.Cql.CoreTests", "Input", "ELM", "Libs", "FHIRHelpers-4.0.1.json");
         var withSource = Library.LoadFromJson(new FileInfo(path));
         var withoutSource = Library.ParseFromJson(File.ReadAllText(path));
 

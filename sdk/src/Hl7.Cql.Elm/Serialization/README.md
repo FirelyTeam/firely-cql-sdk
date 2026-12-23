@@ -301,7 +301,7 @@ toolkit turns the flag off to avoid interrupting bulk processing.
 ## 1.11. File structure
 
 ```
-Cql/Elm/Serialization/
+sdk/src/Hl7.Cql.Elm/Serialization/
 ├─ README.md                              # This document
 ├─ LibraryJsonSerializer.cs               # Option sets, legacy corrections, modifiers
 ├─ PolymorphicTypeResolver.cs             # Native polymorphism from [XmlInclude]
@@ -310,7 +310,7 @@ Cql/Elm/Serialization/
 ├─ TopLevelDefinitionConverterFactory.cs  # Creates the array converter
 └─ XmlQualifiedNameConverter.cs           # XmlQualifiedName
 
-Cql/Elm/
+sdk/src/Hl7.Cql.Elm/
 ├─ Library.Serialization.cs               # Public API on Library
 └─ ...
 ```

@@ -45,7 +45,7 @@ public class CodeModelPipelineTests : Base
     /// expression-builder chain constructed by hand with
     /// <see cref="NullLogger{T}"/>/<see cref="NullLoggerFactory"/> instances — rather than
     /// resolved from the <c>ElmToolkitServices.AddCqlCompilerServices</c> DI composition (see
-    /// <c>Cql\CodeGeneration.NET\Toolkit\Internal\ElmToolkitServices.cs</c>) — so these tests
+    /// <c>sdk\src\Hl7.Cql.CodeGeneration.NET\Toolkit\Internal\ElmToolkitServices.cs</c>) — so these tests
     /// exercise the builder chain directly, independent of the toolkit's service wiring.
     /// </summary>
     private static (Library library, CqlDefinitionDictionary definitions) BuildIr(string cql)

@@ -65,7 +65,7 @@ Three rules apply when pooling:
 
 A pooled invoker is safe to share between concurrently evaluating threads, provided each evaluation uses its own `CqlContext`.
 
-See **[Caching strategies](../../docs/caching-strategies.md)** for how pooling relates to the SDK's other caches — in particular per-context evaluation caching, which solves a different problem and composes with pooling.
+See **[Caching strategies](../../../docs/caching-strategies.md)** for how pooling relates to the SDK's other caches — in particular per-context evaluation caching, which solves a different problem and composes with pooling.
 
 ## Usage
 
@@ -198,4 +198,4 @@ var result = invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, "Gr
 
 ## Further Reading
 
-This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). See the [main README](../../README.md) for an overview, the [getting started guide](../../docs/getting-started.md) for setup instructions, and the [Examples project](../../Examples/CqlSdkExamples/) for complete runnable samples.
+This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). See the [main README](../../../README.md) for an overview, the [getting started guide](../../../docs/getting-started.md) for setup instructions, and the [Examples project](../../../examples/CqlSdkExamples/) for complete runnable samples.

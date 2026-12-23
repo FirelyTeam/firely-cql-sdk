@@ -23,7 +23,7 @@ This repository contains deeply nested file paths that exceed Windows' default 2
 ### Repository tooling
 
 Building and using the SDK needs nothing but the .NET SDK (the projects target `net10.0`). The
-maintenance scripts under [tools/](../tools/README.md) and [Cql/CoreTests/Input/LibrarySets/](../Cql/CoreTests/Input/LibrarySets/) are a
+maintenance scripts under [tools/](../tools/README.md) and [sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/](../sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/) are a
 separate matter, and each brings its own toolchain — none of which is required to build, test or
 consume the SDK itself:
 
@@ -31,7 +31,7 @@ consume the SDK itself:
 |---|---|
 | [tools/condense_spec/](../tools/condense_spec/README.md) — CQL/FHIR spec condensing<br>[tools/dqic_sync/](../tools/dqic_sync/README.md) — conformance-suite comparison | **Python 3**, standard library only — no `pip install` step |
 | [tools/mermaid/](../tools/mermaid/README.md) — rendering diagrams to SVG | **Node.js** (the scripts call `npx -y @mermaid-js/mermaid-cli`, so nothing is installed globally) and **PowerShell** or bash, whichever half of the script pair you run |
-| [Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1](../Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
+| [sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/sync-dqm-2025.ps1](../sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/sync-dqm-2025.ps1) — refreshing the CMS measure content | **PowerShell**, **git** and a **Java** runtime (it runs the `cql-to-elm` compiler) |
 | [tools/XsdToCSharpConverter/](../tools/XsdToCSharpConverter/README.md) — XSD to C# generation | nothing extra; it is a .NET project |
 
 Python was chosen for the scripts that parse or emit structured data — a JSON or XML tool wants a
@@ -43,7 +43,7 @@ deliberately kept to the standard library so that "install Python 3" is the whol
 ```
 firely-cql-sdk/
 ├── Cql/            # Core SDK source — all Hl7.Cql.* packages and PackagerCLI
-├── Examples/       # Runnable C# examples for common SDK scenarios
+├── examples/       # Runnable C# examples for common SDK scenarios
 │   └── CqlSdkExamples/   # Packaging (200s), Invocation (300s–400s), Extensions (500s)
 ├── docs/           # This documentation
 ├── tools/          # Build tooling, including the CQL-to-ELM-to-C# pipeline in CqlTooling/
@@ -63,7 +63,7 @@ Build the core SDK using the `Cql-Sdk.slnf` solution filter (recommended):
 dotnet build Cql-Sdk.slnf
 ```
 
-To build the examples or the benchmarks, build their project directly, for example `dotnet build Examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update --init submodules/firely-cql-sdk-test-corpus`).
+To build the examples or the benchmarks, build their project directly, for example `dotnet build examples/CqlSdkExamples/CqlSdkExamples.csproj`. The `Cql-Sdk-All.slnx` solution includes submodule projects and requires them to be initialized first (`git submodule update --init submodules/firely-cql-sdk-test-corpus`).
 
 ## Invoking CQL — The Recommended Approach
 
@@ -127,15 +127,15 @@ var results = invoker
     .ToList();
 ```
 
-See the **[Examples project](../Examples/CqlSdkExamples/)** for complete, runnable samples:
+See the **[Examples project](../examples/CqlSdkExamples/)** for complete, runnable samples:
 - **210–251**: Packaging CQL/ELM into FHIR Library resources
 - **310–350**: Invoking CQL definitions, parameters, functions, caching, and pooling library sets
 - **400–420**: Loading and invoking from FHIR resource directories, and checking assemblies before loading them
 - **500**: Extending SDK functionality
 
-Run one by passing its number, for example `dotnet run --project Examples/CqlSdkExamples -- 400`; `000` runs them
+Run one by passing its number, for example `dotnet run --project examples/CqlSdkExamples -- 400`; `000` runs them
 all, waiting for Enter after each. Examples that write files open Windows Explorer on their output folder; add `--no-explorer` to stop that. To run every example in turn without Explorer, as CI does on Windows and Linux, use
-[`Examples/run-examples.ps1`](../Examples/run-examples.ps1) or [`Examples/run-examples.sh`](../Examples/run-examples.sh); it
+[`examples/run-examples.ps1`](../examples/run-examples.ps1) or [`examples/run-examples.sh`](../examples/run-examples.sh); it
 fails when an example exits with a non-zero code, which example 400 does when a definition fails to evaluate.
 
 If you are running the same CQL repeatedly — evaluating a measure over a population, for instance — read

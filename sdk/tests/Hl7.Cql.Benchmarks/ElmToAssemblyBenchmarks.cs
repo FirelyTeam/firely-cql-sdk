@@ -141,7 +141,7 @@ public class ElmToAssemblyBenchmarks
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var elm = new DirectoryInfo(Path.Combine(directory.FullName, "Cql", "CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Elm"));
+            var elm = new DirectoryInfo(Path.Combine(directory.FullName, "sdk", "tests", "Hl7.Cql.CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Elm"));
             if (elm.Exists)
                 return elm;
         }

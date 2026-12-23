@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<AssemblyName>HL7.Cql.Abstractions</AssemblyName>
@@ -12,7 +12,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Iso8601\Iso8601.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Iso8601\Hl7.Cql.Iso8601.csproj" />
   </ItemGroup>
 
 	<ItemGroup>

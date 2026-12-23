@@ -15,7 +15,7 @@ using Hl7.Cql.Compiler;
 namespace CoreTests;
 
 /// <summary>
-/// Golden-file tests: regenerate C# from the checked-in ELM corpora under <c>Cql/CoreTests/Input/LibrarySets/</c>
+/// Golden-file tests: regenerate C# from the checked-in ELM corpora under <c>sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/</c>
 /// and verify the output is identical to the checked-in <c>.g.cs</c> files, modulo line-ending
 /// differences and a trailing newline (git may rewrite line endings on checkout, so the
 /// comparison normalizes those before asserting equality).

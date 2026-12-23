@@ -26,7 +26,7 @@ This package provides the conversion functionality that transforms Clinical Qual
 ## 1.4. Reference Configuration
 
 The translator's defaults reproduce the configuration the repository's reference ELM is produced with: the Java CQL
-translator run by [`tools/CqlTooling/CqlTooling.Targets.xml`](../../tools/CqlTooling/CqlTooling.Targets.xml) with
+translator run by [`tools/CqlTooling/CqlTooling.Targets.xml`](../../../tools/CqlTooling/CqlTooling.Targets.xml) with
 `-locators true -result-types true -signatures All` and no promotion or demotion flags. That ELM records
 `translatorOptions = EnableLocators,EnableResultTypes`.
 
@@ -57,4 +57,4 @@ This package is used in the CQL compilation pipeline to convert CQL source to EL
 
 ## 1.7. Further Reading
 
-This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). For getting started, release notes, and contribution guidelines, see the [main README](../../README.md).
+This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). For getting started, release notes, and contribution guidelines, see the [main README](../../../README.md).

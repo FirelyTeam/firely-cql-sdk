@@ -16,13 +16,13 @@ internal static class LibrarySetsDirs
 
     public static class Demo
     {
-        public static DirectoryInfo ElmDir { get; } = GetDir("Cql", "CoreTests", "Input", "LibrarySets", "Demo", "Elm");
+        public static DirectoryInfo ElmDir { get; } = GetDir("sdk", "tests", "Hl7.Cql.CoreTests", "Input", "LibrarySets", "Demo", "Elm");
     }
 
     public static class DqmQiCore2025
     {
-        public static DirectoryInfo ElmDir { get; } = GetDir("Cql", "CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Elm");
-        public static DirectoryInfo ExtractedCSharpDir { get; } = GetDir("Cql", "CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Extracted", "CSharp");
+        public static DirectoryInfo ElmDir { get; } = GetDir("sdk", "tests", "Hl7.Cql.CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Elm");
+        public static DirectoryInfo ExtractedCSharpDir { get; } = GetDir("sdk", "tests", "Hl7.Cql.CoreTests", "Input", "LibrarySets", "dqm-content-qicore-2025", "Extracted", "CSharp");
     }
 
     private static DirectoryInfo GetDir(params string[] subPaths)

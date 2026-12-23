@@ -19,7 +19,7 @@ namespace CoreTests;
 [TestClass]
 public partial class ElmJsonRoundTripTests
 {
-    private static readonly string[] SearchedFolders = ["Cql/CoreTests/Input/ELM", "Cql/CoreTests/Input/LibrarySets", "Examples"];
+    private static readonly string[] SearchedFolders = ["sdk/tests/Hl7.Cql.CoreTests/Input/ELM", "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets", "examples"];
 
     [GeneratedRegex(@"\A\uFEFF?\s*\{\s*""library""")]
     private static partial Regex LibraryDocumentStart();

@@ -40,7 +40,7 @@ Full rules, including where this deviates from EffVer as published: [docs/versio
 ## Getting Started
 
 - Read the [Getting Started guide](docs/getting-started.md) included in the repository.
-- Explore the [Examples](Examples/CqlSdkExamples/) for runnable code samples covering packaging and invocation.
+- Explore the [Examples](examples/CqlSdkExamples/) for runnable code samples covering packaging and invocation.
 - There is a great presentation on the engine from [DevDays 2023](https://youtu.be/CkTbgfbttJc).
 - The [CQL Engine Architecture](docs/cql-engine-architecture.md) document with background on the design.
 - The [Toolkit Services Dependency Diagrams](docs/dependency-diagrams.md) showing the internal dependencies of the CQL SDK toolkit services.
@@ -79,9 +79,9 @@ var result = invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, "He
 Console.WriteLine(result); // Hello from CQL!
 ```
 
-This path translates CQL with the .NET CQL-to-ELM translator, which is not production ready (see [Hl7.Cql.CqlToElm](Cql/Cql.CqlToElm/README.md)). For production use, generate ELM with the Java tooling and load it with `ElmToolkit`, as described in the [Invocation Toolkit README](Cql/Cql.Invocation/README.md#invoke-from-elm-files).
+This path translates CQL with the .NET CQL-to-ELM translator, which is not production ready (see [Hl7.Cql.CqlToElm](sdk/src/Hl7.Cql.CqlToElm/README.md)). For production use, generate ELM with the Java tooling and load it with `ElmToolkit`, as described in the [Invocation Toolkit README](sdk/src/Hl7.Cql.Invocation/README.md#invoke-from-elm-files).
 
-See the [Examples](Examples/CqlSdkExamples/) project for more complete samples including parameters, function arguments, FHIR resource loading, and caching.
+See the [Examples](examples/CqlSdkExamples/) project for more complete samples including parameters, function arguments, FHIR resource loading, and caching.
 
 ## SDK Packages
 
@@ -151,8 +151,8 @@ Further information can be found in [docs/getting-started.md](docs/getting-start
 
 ```bash
 # Unit tests
-dotnet test Cql/CoreTests/CoreTests.csproj -c Debug
-dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
+dotnet test sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj -c Debug
+dotnet test sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj -c Debug
 ```
 
 **CI/CD Testing:**

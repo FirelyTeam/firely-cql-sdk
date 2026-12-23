@@ -1,6 +1,6 @@
 ﻿ <Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<AssemblyName>Hl7.Cql.Runtime</AssemblyName>
@@ -11,8 +11,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Cql.Abstractions\Cql.Abstractions.csproj" />
-		<ProjectReference Include="..\Cql.Grammar\Cql.Grammar.csproj" />
+		<ProjectReference Include="..\HL7.Cql.Abstractions\HL7.Cql.Abstractions.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.CqlToElm.Grammar\Hl7.Cql.CqlToElm.Grammar.csproj" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 		<PackageReference Include="Fhir.Metrics" />
 	</ItemGroup>

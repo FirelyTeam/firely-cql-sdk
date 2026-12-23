@@ -90,7 +90,7 @@ A .NET (`net10.0`) console application that implements XSD to C# code generation
 
 ### 3. Generation Scripts
 
-Updated scripts in `Cql/Elm` directory:
+Updated scripts in `sdk/src/Hl7.Cql.Elm` directory:
 
 **Current script:**
 - `Elm.g.cs-Generate-xsd2cs.cmd` (Windows)
@@ -108,11 +108,11 @@ Updated scripts in `Cql/Elm` directory:
 
 Unit tests validating generated ELM types:
 - Round-trip JSON serialization/deserialization
-- Loads every library in Cql/CoreTests/Input/LibrarySets/Demo/Elm
+- Loads every library in sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm
 - Tests without ElmToolkit dependency
 - Robust directory discovery (searches for .sln/.slnx files)
 
-#### ElmSerializerTests (`Cql/CoreTests`)
+#### ElmSerializerTests (`sdk/tests/Hl7.Cql.CoreTests`)
 
 Fourteen comprehensive tests covering the quirks of the generated code:
 

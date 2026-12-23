@@ -136,12 +136,12 @@ public class TranslatorCensusTest
     /// </summary>
     public static IEnumerable<object[]> Corpora()
     {
-        yield return [new CensusCorpus("demo", "Cql/CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/Demo/Elm", ReferenceTranslatorVersion: "5.0.0")];
-        yield return [new CensusCorpus("coretests-hl7", "Cql/CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "Cql/CoreTests/Input/ELM/HL7", ReferenceTranslatorVersion: "5.0.0")];
-        yield return [new CensusCorpus("authoring", "Cql/CqlToElmTests/Input/Census/authoring", [])];
-        yield return [new CensusCorpus("authoring-qicore-4.1.1", "Cql/CqlToElmTests/Input/Census/authoring", QiCore411)];
-        yield return [new CensusCorpus("dqm-qicore-2025", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", [])];
-        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("demo", "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Cql", [], ReferenceElmDirectory: "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("coretests-hl7", "sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7", [], ReferenceElmDirectory: "sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7", ReferenceTranslatorVersion: "5.0.0")];
+        yield return [new CensusCorpus("authoring", "sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/authoring", [])];
+        yield return [new CensusCorpus("authoring-qicore-4.1.1", "sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/authoring", QiCore411)];
+        yield return [new CensusCorpus("dqm-qicore-2025", "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", [])];
+        yield return [new CensusCorpus("dqm-qicore-2025-qicore-6.0.0", "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql", QiCore600, ReferenceElmDirectory: "sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm", ReferenceTranslatorVersion: "5.0.0")];
         yield return [new CensusCorpus("hedis", "submodules/firely-cql-sdk-test-corpus/HEDIS/Cql", [], Confidential: true, InconclusiveWhenAbsent: true, ReferenceElmDirectory: "submodules/firely-cql-sdk-test-corpus/HEDIS/Elm", ReferenceTranslatorVersion: "5.0.0", BaselineDirectory: "submodules/firely-cql-sdk-test-corpus/HEDIS/Census")];
     }
 
@@ -771,7 +771,7 @@ public class TranslatorCensusTest
     /// </remarks>
     private ElmCheckSummary CheckElm(CensusCorpus corpus, DirectoryInfo repositoryRoot, IReadOnlyList<LibraryResult> results, string outputDirectory)
     {
-        var checkers = _elmOutputCheckers ??= new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema"));
+        var checkers = _elmOutputCheckers ??= new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "sdk", "src", "Hl7.Cql.Elm", "Schema"));
         var checks = CheckLibraries(results, checkers.Check);
 
         var checkedLibraries = results.Count(r => r.Outcome == Outcome.Clean);

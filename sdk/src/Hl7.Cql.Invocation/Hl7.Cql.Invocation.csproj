@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -23,9 +23,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CodeGeneration.NET\CodeGeneration.NET.csproj" />
-		<ProjectReference Include="..\Cql.CqlToElm\Cql.CqlToElm.csproj" />
-		<ProjectReference Include="..\Cql.Packaging\Cql.Packaging.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.CqlToElm\Hl7.Cql.CqlToElm.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Packaging\Hl7.Cql.Packaging.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

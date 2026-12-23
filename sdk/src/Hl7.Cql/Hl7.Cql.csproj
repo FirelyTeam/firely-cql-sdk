@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<ImplicitUsings>disable</ImplicitUsings>
@@ -12,14 +12,14 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CodeGeneration.NET\CodeGeneration.NET.csproj" />
-		<ProjectReference Include="..\Cql.Abstractions\Cql.Abstractions.csproj" />
-		<ProjectReference Include="..\Cql.Compiler\Cql.Compiler.csproj" />
-		<ProjectReference Include="..\Cql.Firely\Cql.Firely.csproj" />
-		<ProjectReference Include="..\Cql.Invocation\Cql.Invocation.csproj" />
-		<ProjectReference Include="..\Cql.Model\Cql.Model.csproj" />
-		<ProjectReference Include="..\Cql.Runtime\Cql.Runtime.csproj" />
-		<ProjectReference Include="..\Elm\Elm.csproj" />
-		<ProjectReference Include="..\Iso8601\Iso8601.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\HL7.Cql.Abstractions\HL7.Cql.Abstractions.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Invocation\Hl7.Cql.Invocation.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Iso8601\Hl7.Cql.Iso8601.csproj" />
 	</ItemGroup>
 </Project>

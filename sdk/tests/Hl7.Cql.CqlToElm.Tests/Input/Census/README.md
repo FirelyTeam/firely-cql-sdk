@@ -16,15 +16,15 @@ The test has one row per corpus run:
 
 | Run | Directory | Additional models | Reference ELM (see [1.5.](#15-elm-checks)) |
 |---|---|---|---|
-| `demo` | `Cql/CoreTests/Input/LibrarySets/Demo/Cql` | none | `Cql/CoreTests/Input/LibrarySets/Demo/Elm` |
-| `coretests-hl7` | `Cql/CoreTests/Input/ELM/HL7` | none | the same directory |
-| `authoring` | `Cql/CqlToElmTests/Input/Census/authoring` | none | none |
-| `authoring-qicore-4.1.1` | `Cql/CqlToElmTests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 | none |
-| `dqm-qicore-2025` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | none | none: the reference was produced with QICore |
-| `dqm-qicore-2025-qicore-6.0.0` | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 | `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm` |
+| `demo` | `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Cql` | none | `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm` |
+| `coretests-hl7` | `sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7` | none | the same directory |
+| `authoring` | `sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/authoring` | none | none |
+| `authoring-qicore-4.1.1` | `sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/authoring` | QICore 4.1.1, US Core 3.1.1 | none |
+| `dqm-qicore-2025` | `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | none | none: the reference was produced with QICore |
+| `dqm-qicore-2025-qicore-6.0.0` | `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Cql` | QICore 6.0.0, US Core 6.1.0 | `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm` |
 | `hedis` | `submodules/firely-cql-sdk-test-corpus/HEDIS/Cql` | none | `submodules/firely-cql-sdk-test-corpus/HEDIS/Elm` |
 
-Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore runs add the QICore and US Core model infos bundled in `Hl7.Cql.Model`, selected through `CqlToolkitConfig.Models` (see [`Cql/Cql.Model/README.md`](../../../Cql.Model/README.md)). The QICore corpora run both without and with them, so the effect of the model infos stays visible.
+Every run uses the toolkit's default models (System and FHIR 4.0.1). The QICore runs add the QICore and US Core model infos bundled in `Hl7.Cql.Model`, selected through `CqlToolkitConfig.Models` (see [`sdk/src/Hl7.Cql.Model/README.md`](../../../../src/Hl7.Cql.Model/README.md)). The QICore corpora run both without and with them, so the effect of the model infos stays visible.
 
 ## 1.2. Baseline files
 
@@ -41,7 +41,7 @@ The HEDIS corpus is licensed content in the private submodule `submodules/firely
 
 A refresh of the HEDIS baselines is a commit in the corpus repository, and a submodule pointer bump in this one.
 
-In CI, the HEDIS row runs in the HEDIS job (`TestHedisNet10` in [`build/build-test-sign.yml`](../../../../build/build-test-sign.yml)), which checks out the submodules and runs the census on .NET 10. The other test jobs check out no submodules, so the row is inconclusive there.
+In CI, the HEDIS row runs in the HEDIS job (`TestHedisNet10` in [`build/build-test-sign.yml`](../../../../../build/build-test-sign.yml)), which checks out the submodules and runs the census on .NET 10. The other test jobs check out no submodules, so the row is inconclusive there.
 
 ### 1.2.3. Compile baseline files
 
@@ -66,7 +66,7 @@ Every run with reference ELM has a known-parity file; the HEDIS run's lives in t
 
 ## 1.3. The report
 
-Every run writes its files into a `TranslatorCensus` folder in the test results directory (the `--results-directory` of `dotnet test`, by default `Cql/CqlToElmTests/TestResults`) and attaches them to the test result, so a TRX logger, and with it CI, keeps them with the test results. The exceptions are the reports and candidate baselines of the HEDIS run, which name libraries and definitions of licensed content: they are written but not attached, and stay on the machine that ran the test.
+Every run writes its files into a `TranslatorCensus` folder in the test results directory (the `--results-directory` of `dotnet test`, by default `sdk/tests/Hl7.Cql.CqlToElm.Tests/TestResults`) and attaches them to the test result, so a TRX logger, and with it CI, keeps them with the test results. The exceptions are the reports and candidate baselines of the HEDIS run, which name libraries and definitions of licensed content: they are written but not attached, and stay on the machine that ran the test.
 
 - `<run>.report.txt`: the summary counts, a histogram of error messages and a line per library with its outcome and messages. The histogram groups messages after replacing quoted strings by `'…'` or `"…"` and digit runs by `N`, and is sorted by the number of libraries affected, so the dominant root cause is at the top. Crashes appear as `Crash: <exception type>: <message>` followed by the first stack frame inside the translator.
 - the candidate baseline, named exactly like the committed file it would replace.
@@ -80,7 +80,7 @@ The path of each file is printed in the test output.
 After a translator change, run only the census:
 
 ```shell
-dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj --filter FullyQualifiedName~TranslatorCensus
+dotnet test sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj --filter FullyQualifiedName~TranslatorCensus
 ```
 
 Then copy each candidate baseline from the `TranslatorCensus` folder over the committed file in this directory (for HEDIS, in the corpus repository), and review the diff: removed lines are regressions that need a reason, added lines are libraries that now translate cleanly or compile, or statements that now match their reference ELM. Never edit the files by hand.
@@ -94,7 +94,7 @@ Every run also checks the ELM the translator emits, in two ways.
 The ELM of every library that does not crash is written as JSON and checked by three checkers that do not depend on how it was produced:
 
 - **Read-back.** The `Hl7.Cql.Elm` reader reads the JSON, and writing what it read gives the same JSON. An absent collection and an empty one count as the same, since the reader materializes the empty definition lists the writer leaves out.
-- **Schema.** The library as read is written as ELM XML and validated against the ELM schema in [`Cql/Elm/Schema`](../../../Elm/Schema). The library as read is checked, not the translator's own object graph, because what matters is what a consumer of the JSON gets.
+- **Schema.** The library as read is written as ELM XML and validated against the ELM schema in [`sdk/src/Hl7.Cql.Elm/Schema`](../../../../src/Hl7.Cql.Elm/Schema). The library as read is checked, not the translator's own object graph, because what matters is what a consumer of the JSON gets.
 - **Signatures.** The signature of every function call that has one, in a statement or a parameter default, must name exactly one definition of the function it calls, in the same library or in an included library of the same corpus ([`ElmSignatureCheck`](../../ElmComparison/ElmSignatureCheck.cs)). The ELM-to-C# compiler converts each argument to the type the signature gives, so a signature naming another overload changes what the generated code calls. This needs no reference ELM. A call without a signature is not checked: this translator writes none on the model conversions it inserts itself, such as calls to the overloaded `FHIRHelpers.ToString`, so those are not covered. Neither is a call into a library that is not in the corpus, or that crashed. The ELM report gives the number of calls in clean libraries that were checked, and of those skipped for either reason, so that a drop in coverage shows; and the structural comparison (see [1.5.2.](#152-structural-comparison-with-the-reference-elm-a-gate-per-definition)) reports a call without a signature where the reference writes one.
 
 A clean library that fails any of these checks, or whose ELM cannot be normalized for the comparison, **fails** the test. A library with translation errors carries placeholders where translation failed, so its findings are listed in the report but do not fail the test.

@@ -17,12 +17,12 @@ Utility scripts for the Firely CQL SDK.
 
 MSBuild targets for the CQL-to-measure pipeline. `CqlTooling.Targets.xml` translates CQL to ELM
 through the Java `cql-to-elm-cli`, whose JARs Maven downloads into `target/dependency/` from the
-versions in `pom.xml`. `ElmTooling.Targets.xml` runs the PackagerCLI from `Cql/PackagerCLI/bin` to
+versions in `pom.xml`. `ElmTooling.Targets.xml` runs the PackagerCLI from `packager-cli/Hl7.Cql.Packager/bin` to
 turn ELM into C#, assemblies and FHIR resources.
 
 **Location:** `tools/CqlTooling/`
 
-**Usage:** projects import `packaging-tooling.props` and `packaging-tooling.Targets.xml` from the
+**Usage:** projects import `tools/CqlTooling/packaging-tooling.props` and `tools/CqlTooling/packaging-tooling.Targets.xml` from the
 repository root, and switch the stages on with `CqlToolingEnabled` and `ElmToolingEnabled`. The
 [generate-elm-from-cql](../.claude/skills/generate-elm-from-cql/SKILL.md) skill regenerates test ELM
 this way.
@@ -77,7 +77,7 @@ authoring workflow.
 
 ### dqic_sync
 
-Compares `Cql/CqlToElmTests/Input/DQIC/*.xml` against the official CQL test suite
+Compares `sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/DQIC/*.xml` against the official CQL test suite
 (https://cql.hl7.org/tests.zip) and produces a markdown report of missing/added/modified tests, for
 manual review — it does not modify any test files itself.
 

@@ -1,9 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-base.props" />
+	<Import Project="..\..\..\cql-base.props" />
 
 	<PropertyGroup>
 		<TargetFrameworks>net10.0</TargetFrameworks>
+		<AssemblyName>CoreTests</AssemblyName>
+		<RootNamespace>CoreTests</RootNamespace>
 		<Configurations>Debug;Release</Configurations>
 	</PropertyGroup>
 
@@ -32,16 +34,16 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CodeGeneration.NET\CodeGeneration.NET.csproj" />
-		<ProjectReference Include="..\Cql.Compiler\Cql.Compiler.csproj" />
-		<ProjectReference Include="..\Cql.Firely\Cql.Firely.csproj" />
-		<ProjectReference Include="..\Cql.Invocation\Cql.Invocation.csproj" />
-		<ProjectReference Include="..\Cql.Model\Cql.Model.csproj" />
-		<ProjectReference Include="..\Cql.Packaging\Cql.Packaging.csproj" />
-		<ProjectReference Include="..\PackagerCLI\PackagerCLI.csproj" />
-		<ProjectReference Include="..\Cql.Runtime\Cql.Runtime.csproj" />
-		<ProjectReference Include="..\Elm\Elm.csproj" />
-		<ProjectReference Include="..\Iso8601\Iso8601.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Invocation\Hl7.Cql.Invocation.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Packaging\Hl7.Cql.Packaging.csproj" />
+		<ProjectReference Include="..\..\..\packager-cli\Hl7.Cql.Packager\Hl7.Cql.Packager.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Iso8601\Hl7.Cql.Iso8601.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -71,7 +73,7 @@
 	Packaging tooling properties. Put these last
 	-->
 
-	<Import Project="..\..\packaging-tooling.props" />
+	<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.props" />
 
 	<PropertyGroup>
 		<LibrarySet>CoreTests.HL7</LibrarySet>
@@ -82,6 +84,6 @@
 		<!-- <ResourcesDirectory>$(MSBuildProjectDirectory)/Resources</ResourcesDirectory> -->
 	</PropertyGroup>
 
-	<Import Project="..\..\packaging-tooling.Targets.xml" />
+	<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.Targets.xml" />
 
 </Project>

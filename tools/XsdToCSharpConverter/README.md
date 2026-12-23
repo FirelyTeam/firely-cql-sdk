@@ -119,11 +119,11 @@ This is the one roadmap for the tool; [implementation-summary.md](implementation
 
 ## Using with Elm.g.cs Generation
 
-The `Cql/Elm` directory contains a script that uses this tool:
+The `sdk/src/Hl7.Cql.Elm` directory contains a script that uses this tool:
 
 **Windows:**
 ```cmd
-cd Cql\Elm
+cd sdk\src\Hl7.Cql.Elm
 Elm.g.cs-Generate-xsd2cs.cmd
 ```
 
@@ -177,10 +177,10 @@ The tool includes comprehensive unit tests validating all features:
 
 **XsdToCSharpConverterTests** (`tools/XsdToCSharpConverterTests/`):
 - Round-trip JSON serialization/deserialization tests
-- Tests loading from Cql/CoreTests/Input/LibrarySets/Demo/Elm directory
+- Tests loading from sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm directory
 - Validates default value initialization
 
-**ElmSerializerTests** (`Cql/CoreTests/`):
+**ElmSerializerTests** (`sdk/tests/Hl7.Cql.CoreTests/`):
 - Comprehensive tests covering all quirks and features
 - DefaultValueAttribute with constructor initialization
 - *Specified pattern behavior

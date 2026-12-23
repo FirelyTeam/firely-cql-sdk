@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 from html_to_markdown import convert_html_to_markdown
 
-# The FHIR version this SDK targets by default (see Cql/Cql.Model/Models/fhir-modelinfo-4.0.1.xml).
+# The FHIR version this SDK targets by default (see sdk/src/Hl7.Cql.Model/Models/fhir-modelinfo-4.0.1.xml).
 # Individual fetched pages may belong to a differently-versioned IG (tracked per-URL in README.md);
 # this is just the baseline recorded there.
 FHIR_BASELINE_VERSION = "R4"
@@ -66,7 +66,7 @@ def write_readme(readme_file: Path, entries: dict):
     lines = [
         "# FHIR Specification (Condensed)",
         "",
-        f"- **Baseline version:** {FHIR_BASELINE_VERSION} (see `Cql/Cql.Model/Models/fhir-modelinfo-4.0.1.xml`)",
+        f"- **Baseline version:** {FHIR_BASELINE_VERSION} (see `sdk/src/Hl7.Cql.Model/Models/fhir-modelinfo-4.0.1.xml`)",
         "- **Condensed by:** `tools/condense_spec/fetch_fhir_page.py`",
         "",
         "Unlike the CQL spec, this isn't vendored wholesale — only specific pages needed for",

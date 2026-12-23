@@ -15,8 +15,8 @@ variables:
   # Test Project Configuration
   # Unit tests (published as flat DLLs and run on .NET 10)
   unitTestProjects: |
-    Cql/CoreTests/CoreTests.csproj
-    Cql/CqlToElmTests/CqlToElmTests.csproj
+    sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj
+    sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj
 
   # HEDIS golden tests, in the private test corpus submodule (run in parallel as their own separate job)
   hedisIntegrationTestProjects: |

@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<AssemblyName>Hl7.Cql.Compiler</AssemblyName>
@@ -16,9 +16,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Cql.Model\Cql.Model.csproj" />
-		<ProjectReference Include="..\Cql.Runtime\Cql.Runtime.csproj" />
-		<ProjectReference Include="..\Elm\Elm.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

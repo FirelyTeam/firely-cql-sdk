@@ -23,7 +23,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.5 Add every new project to `Cql-Sdk-All.slnx`, and to `Cql-Sdk.slnf` unless it needs the submodules
 
-5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
+5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
 
 5.1.7 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
 
@@ -71,7 +71,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 5.3.1.3 Changes to `ICqlOperators` signatures or constraints that flow into generated call sites
 
 5.3.2 **When modifying C# code generation logic, always update the `LibrarySetCSharpCodeGenerator.GeneratorToolVersion`**:
-5.3.2.1 **Locate the version**: The version is hardcoded in `Cql/CodeGeneration.NET/_CODE GENERATOR VERSION_.cs` as `GeneratorToolVersion`
+5.3.2.1 **Locate the version**: The version is hardcoded in `sdk/src/Hl7.Cql.CodeGeneration.NET/_CODE GENERATOR VERSION_.cs` as `GeneratorToolVersion`
 
 5.3.2.2 **Apply semantic versioning**:
 5.3.2.2.1 **Major version** (x.0.0.0): Breaking changes to generated code that require new `LibraryInstanceInvoker` support
@@ -80,7 +80,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
       5.3.2.2.3 **Patch version** (x.y.z.0): Bug fixes that don't change the generated API
 
-5.3.2.3 **Check compatibility**: Ensure the applicable `LibraryInstanceInvoker_<major>_<minor>.SupportsVersion` covers the new version (check `MinSupportedGeneratorToolVersion` and `FirstUnsupportedGeneratorToolVersion` in `Cql/Cql.Invocation/Toolkit/Internal/LibraryInvoker.<major>.<minor>.cs`)
+5.3.2.3 **Check compatibility**: Ensure the applicable `LibraryInstanceInvoker_<major>_<minor>.SupportsVersion` covers the new version (check `MinSupportedGeneratorToolVersion` and `FirstUnsupportedGeneratorToolVersion` in `sdk/src/Hl7.Cql.Invocation/Toolkit/Internal/LibraryInvoker.<major>.<minor>.cs`)
 
 5.3.2.4 **Create new invoker if needed**: For major version changes, a new `LibraryInstanceInvoker_X_Y` may be required
 
@@ -99,5 +99,5 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 5.4. Generating ELM Files from CQL
 
-5.4.1 Follow the shared procedure in [generate-elm-from-cql](../../.claude/skills/generate-elm-from-cql/SKILL.md) to regenerate ELM JSON after adding or changing CQL input files (e.g. in `Cql/CoreTests/Input/ELM/HL7`).
+5.4.1 Follow the shared procedure in [generate-elm-from-cql](../../.claude/skills/generate-elm-from-cql/SKILL.md) to regenerate ELM JSON after adding or changing CQL input files (e.g. in `sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7`).
 

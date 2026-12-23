@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-	<Import Project="..\..\cql-sdk.props" />
+	<Import Project="..\..\..\cql-sdk.props" />
 
 	<PropertyGroup>
 		<AssemblyName>Hl7.Cql.CodeGeneration.NET</AssemblyName>
@@ -17,9 +17,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Cql.Compiler\Cql.Compiler.csproj" />
-		<ProjectReference Include="..\Cql.CqlToElm\Cql.CqlToElm.csproj" />
-		<ProjectReference Include="..\Cql.Runtime\Cql.Runtime.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.CqlToElm\Hl7.Cql.CqlToElm.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

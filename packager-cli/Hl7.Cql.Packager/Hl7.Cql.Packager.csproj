@@ -4,9 +4,9 @@
 
 	<PropertyGroup>
 		<CqlSolutionDir>$(MSBuildProjectDirectory)/../../</CqlSolutionDir>
-		<DqmContentQiCoreLibrarySetDir>$(CqlSolutionDir)/Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/</DqmContentQiCoreLibrarySetDir>
-		<DemoLibrarySetDir>$(CqlSolutionDir)/Cql/CoreTests/Input/LibrarySets/Demo/</DemoLibrarySetDir>
-		<CoreTestsDir>$(CqlSolutionDir)/Cql/CoreTests/</CoreTestsDir>
+		<DqmContentQiCoreLibrarySetDir>$(CqlSolutionDir)/sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/</DqmContentQiCoreLibrarySetDir>
+		<DemoLibrarySetDir>$(CqlSolutionDir)/sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/</DemoLibrarySetDir>
+		<CoreTestsDir>$(CqlSolutionDir)/sdk/tests/Hl7.Cql.CoreTests/</CoreTestsDir>
 
 		<OutputType>Exe</OutputType>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -61,7 +61,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Cql.Packaging\Cql.Packaging.csproj" />
+		<ProjectReference Include="..\..\sdk\src\Hl7.Cql.Packaging\Hl7.Cql.Packaging.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

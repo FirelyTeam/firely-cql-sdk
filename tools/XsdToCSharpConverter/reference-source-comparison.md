@@ -158,7 +158,7 @@ All features have been tested and validated against xsd.exe output:
 
 **Test Suite:**
 - ElmSerializerTests: 14 comprehensive tests covering all features
-- XsdToCSharpConverterTests: Round-trip serialization tests over the libraries in `Cql/CoreTests/Input/LibrarySets/Demo/Elm`
+- XsdToCSharpConverterTests: Round-trip serialization tests over the libraries in `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm`
 - All tests pass on the generated `Elm.g.cs`
 - Build: 0 errors
 

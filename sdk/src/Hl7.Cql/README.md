@@ -69,8 +69,8 @@ var result = invoker.InvokeLibraryDefinition(
 - Built-in error handling and logging support
 - Dependency injection support
 
-For more examples, see the [Examples/CqlSdkExamples](../../Examples/CqlSdkExamples) directory.
+For more examples, see the [examples/CqlSdkExamples](../../../examples/CqlSdkExamples) directory.
 
 ## Further Reading
 
-This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). For getting started, release notes, and contribution guidelines, see the [main README](../../README.md).
+This package is part of the [Firely CQL SDK](https://github.com/FirelyTeam/firely-cql-sdk). For getting started, release notes, and contribution guidelines, see the [main README](../../../README.md).

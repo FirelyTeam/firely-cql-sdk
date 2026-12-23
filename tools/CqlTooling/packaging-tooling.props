@@ -6,8 +6,8 @@
 	-->
 
 	<PropertyGroup>
-		<CqlSolutionDir>$(MSBuildThisFileDirectory)</CqlSolutionDir>
-		<CqlToolingTargetsDir>$(CqlSolutionDir)/tools/CqlTooling/</CqlToolingTargetsDir>
+		<CqlSolutionDir>$(MSBuildThisFileDirectory)../../</CqlSolutionDir>
+		<CqlToolingTargetsDir>$(MSBuildThisFileDirectory)</CqlToolingTargetsDir>
 
 		<JsonPretty>true</JsonPretty>
 

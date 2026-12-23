@@ -5,7 +5,7 @@ Syncs the dqm-content-qicore-2025 library set (CQL + ELM).
 .DESCRIPTION
 This script:
   1. clones cqframework/dqm-content-qicore-2025, copies its CQL files into
-     Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025 and applies the documented patches
+     sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025 and applies the documented patches
   2. compiles the CQL to ELM with the Java reference compiler
 #>
 [CmdletBinding()]
@@ -22,7 +22,7 @@ $repoUrl      = "https://github.com/cqframework/dqm-content-qicore-2025.git"
 $tempPath     = Join-Path $scriptPath "dqm-content-qicore-2025-temp"
 $repoCommitId = "c89ea1a7a6ac80e42609b55eafc05a86448bdea4"  # Set to specific commit hash, or leave as $null for latest
 
-$repoRoot     = (Resolve-Path (Join-Path $scriptPath "../../../..")).Path
+$repoRoot     = (Resolve-Path (Join-Path $scriptPath "../../../../..")).Path
 
 # -----------------------------
 # TOOL INFORMATION

@@ -14,7 +14,7 @@ using Hl7.Cql.Elm;
 namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
-    /// Pins the toolkit's defaults to the reference configuration recorded in <c>Cql/Cql.CqlToElm/README.md</c>:
+    /// Pins the toolkit's defaults to the reference configuration recorded in <c>sdk/src/Hl7.Cql.CqlToElm/README.md</c>:
     /// the options the Java translator produces the repository's reference ELM with.
     /// </summary>
     [TestClass]

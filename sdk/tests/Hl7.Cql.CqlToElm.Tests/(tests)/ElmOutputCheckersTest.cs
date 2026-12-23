@@ -24,7 +24,7 @@ public class ElmOutputCheckersTest : Base
     {
         var repositoryRoot = new DirectoryInfo(AppContext.BaseDirectory).FindParentDirectoryContaining("Cql-Sdk.slnf")
                              ?? throw new InvalidOperationException("Could not find the repository root.");
-        return new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "Cql", "Elm", "Schema"));
+        return new ElmOutputCheckers(Path.Combine(repositoryRoot.FullName, "sdk", "src", "Hl7.Cql.Elm", "Schema"));
     });
 
     [TestMethod]

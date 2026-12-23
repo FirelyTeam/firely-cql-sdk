@@ -29,7 +29,7 @@
 
 	<!-- OR, Use a direct project reference to the Cql.Invocation project, this is useful for debugging the library -->
 	<ItemGroup>
-		<ProjectReference Include="..\..\Cql\Cql.Invocation\Cql.Invocation.csproj" />
+		<ProjectReference Include="..\..\sdk\src\Hl7.Cql.Invocation\Hl7.Cql.Invocation.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

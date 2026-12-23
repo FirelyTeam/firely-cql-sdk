@@ -16,7 +16,7 @@ namespace Hl7.Cql.CqlToElm.Test.ElmComparison;
 /// <summary>
 /// Checks ELM this translator emits against checkers that do not depend on how it was produced: the
 /// <c>Hl7.Cql.Elm</c> JSON reader must read it back to the same JSON, and the library it reads must be valid
-/// against the ELM XML schema (<c>Cql/Elm/Schema</c>).
+/// against the ELM XML schema (<c>sdk/src/Hl7.Cql.Elm/Schema</c>).
 /// </summary>
 /// <remarks>
 /// The schema is checked on the library read back from the JSON, not on the translator's own object graph, which
