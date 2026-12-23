@@ -84,6 +84,12 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, ArgumentTypes(arguments));
         public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
             string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
+        public string FunctionHidesSystemOperator(string name, IEnumerable<TypeSpecifier?> operandTypes, IEnumerable<TypeSpecifier?> systemOperandTypes) =>
+            string.Format(Culture, Messages.FunctionHidesSystemFunction, name, string.Join(", ", operandTypes.Select(TypeName)),
+                $"the System operator {name}({string.Join(", ", systemOperandTypes.Select(TypeName))})", "the System operator");
+        public string FunctionHidesFhirPathMethod(string name, IEnumerable<TypeSpecifier?> operandTypes) =>
+            string.Format(Culture, Messages.FunctionHidesSystemFunction, name, string.Join(", ", operandTypes.Select(TypeName)),
+                $"the FHIRPath method {name}", "the FHIRPath method");
         public string FunctionRedefined(string name) =>
             string.Format(Culture, Messages.FunctionRedefined, name);
         public string IdentifierAlreadyInUse(string name) =>

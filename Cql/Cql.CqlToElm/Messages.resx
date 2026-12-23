@@ -192,6 +192,10 @@
     <value>Function {0}({1}) differs only by profile from an overload defined before it: both are written as {0}({2}) in ELM, so a call cannot tell them apart.</value>
     <comment>{0} = unquoted identifier, {1} = the operand types as declared, {2} = the operand types as written in ELM</comment>
   </data>
+  <data name="FunctionHidesSystemFunction" xml:space="preserve">
+    <value>Function {0}({1}) hides {2}: a call to {0} goes to this function wherever this function applies, and to {3} only where it does not.</value>
+    <comment>{0} = unquoted identifier, {1} = the operand types of the function, {2} = what is hidden: the System operator {0}(operand types) or the FHIRPath method {0}, {3} = the same without its name: the System operator or the FHIRPath method</comment>
+  </data>
   <data name="IdentifierAlreadyInScope" xml:space="preserve">
     <value>Identifier {0} is already in use in this scope.</value>
     <comment>{0} = identifier name unquoted</comment>

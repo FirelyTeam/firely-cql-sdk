@@ -68,6 +68,36 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         public IEnumerable<ReferencedLibrary> ReferencedLibraries => Enumerable.Empty<ReferencedLibrary>();
 
+        /// <summary>
+        /// The FHIRPath functions that the spec's FHIRPath translation appendix maps onto CQL, by the names they are
+        /// invoked with in method syntax, as <c>X.first()</c>.
+        /// </summary>
+        public static readonly IReadOnlySet<string> FhirPathMethodNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "aggregate", "abs", "all", "allFalse", "allTrue", "anyFalse", "anyTrue", "as", "ceiling", "children", "combine",
+            "conformsTo", "contains", "convertsToBoolean", "convertsToDate", "convertsToDateTime", "convertsToDecimal",
+            "convertsToInteger", "convertsToQuantity", "convertsToTime", "count", "descendants", "distinct", "empty",
+            "endsWith", "exclude", "exists", "exp", "first", "floor", "hasValue", "iif", "indexOf", "intersect", "is",
+            "isDistinct", "last", "lastIndexOf", "length", "ln", "log", "lower", "matches", "memberOf", "ofType", "not",
+            "now", "power", "repeat", "replace", "replaceMatches", "round", "select", "single", "skip", "sqrt", "startsWith",
+            "subsetOf", "substring", "subsumes", "subsumedBy", "supersetOf", "tail", "take", "timeOfDay", "toBoolean",
+            "toChars", "toDate", "toDateTime", "today", "toDecimal", "toInteger", "toQuantity", "toString", "toTime", "trace",
+            "truncate", "union", "upper", "where",
+        };
+
+        /// <summary>
+        /// The System operator a FHIRPath method translates to, for the methods this translator implements:
+        /// <c>X.union(Y)</c>, <c>X.intersect(Y)</c> and <c>X.exclude(Y)</c>, which the spec defines as <c>X union Y</c>,
+        /// <c>X intersect Y</c> and <c>X except Y</c>; null for any other name.
+        /// </summary>
+        public static OverloadedFunctionDef? FhirPathMethod(string name) => name switch
+        {
+            "union" => Union,
+            "intersect" => Intersect,
+            "exclude" => Except,
+            _ => null,
+        };
+
         private static SystemFunction<T> nullary<T>(TypeSpecifier result, string? name = null) where T : Expression =>
             new(EmptyOperands, result, name ?? typeof(T).Name);
         private static SystemFunction<T> unary<T>(TypeSpecifier argument, TypeSpecifier result, string? name = null,

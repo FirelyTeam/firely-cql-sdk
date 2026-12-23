@@ -1,0 +1,519 @@
+/*
+ * Copyright (c) 2026, Firely, NCQA and contributors
+ * See the file CONTRIBUTORS for details.
+ *
+ * This file is licensed under the BSD 3-Clause license
+ * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
+ */
+
+using System.Collections;
+using System.Text.RegularExpressions;
+using Hl7.Cql.CodeGeneration.NET.Toolkit;
+using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
+using Hl7.Cql.Elm;
+using Hl7.Cql.Fhir;
+
+namespace Hl7.Cql.CqlToElm.Test
+{
+    /// <summary>
+    /// A library function that shares its name with a System function, operator or FHIRPath method. A name is resolved
+    /// in the library's own functions first (local, or in the named library for a qualified call), and a System function
+    /// or method comes into view only when no own function applies: the name matches case-sensitively, the arguments fit,
+    /// through an implicit conversion if need be, and in method syntax the function is defined as fluent. An infix
+    /// operator always means the System operator. A function that hides a System operator or FHIRPath method of its
+    /// name is reported with a warning. The probes are those of the spec expert's report on the fluent functions.
+    /// </summary>
+    [TestClass]
+    public class OwnFunctionsFirstTest : Base
+    {
+        private const string LibraryName = "OwnFunctions";
+
+        private static Library Translate(string body, params string[] expectedErrors) =>
+            CreateCqlToolkit().MakeLibrary($"""
+                library {LibraryName} version '1.0.0'
+                {body}
+                """, expectedErrors);
+
+        // The library that the probes with an include include, and the library that includes it.
+        private static (Library Included, Library Library) TranslateWithInclude(string included, string body)
+        {
+            var toolkit = CreateCqlToolkit();
+            var includedLibrary = toolkit.MakeLibrary($"""
+                library Included version '1.0.0'
+                {included}
+                """);
+            var library = toolkit.MakeLibrary($"""
+                library {LibraryName} version '1.0.0'
+                include Included version '1.0.0'
+                {body}
+                """);
+            return (includedLibrary, library);
+        }
+
+        private static Expression Statement(Library library, string name = "T") =>
+            library.ShouldDefine<ExpressionDef>(name).expression;
+
+        // A warning that a function hides the System operator or FHIRPath method of its name, as Warnings writes it.
+        private static string Warning(string name, string hidden) => $"{name} hides {hidden}";
+
+        // The same warning, as a pattern for the expected errors of a translation.
+        private static string WarningPattern(string name, string hidden) => $"Function {name}(*) hides {hidden}*";
+
+        // The warnings of a library, which every probe that defines a function of a hidden name carries: a warning that a
+        // function hides something is written as Warning writes it, without the operand types.
+        private static string[] Warnings(Library library) =>
+            library.GetErrors().Where(e => e.errorSeverity == ErrorSeverity.warning)
+                .Select(e => Regex.Match(e.message, @"^Function (\w+)\(.*?\) hides (the System operator|the FHIRPath method)") is { Success: true } match
+                    ? Warning(match.Groups[1].Value, match.Groups[2].Value)
+                    : e.message)
+                .ToArray();
+
+        private static object? Evaluate(string definition, params Library[] libraries)
+        {
+            object? result = null;
+            CreateElmToolkit()
+                .AddElmLibraries(libraries)
+                .UseLibrarySetInvoker(invoker =>
+                    result = invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(),
+                        libraries[^1].VersionedLibraryIdentifier!, definition));
+            return result;
+        }
+
+        private static IEnumerable<object?> EvaluateList(string definition, params Library[] libraries) =>
+            ((IEnumerable)Evaluate(definition, libraries)!).Cast<object?>();
+
+        private static FunctionRef ShouldCallOwnFunction(Expression expression, string name, string? libraryName, params string[] signature)
+        {
+            var call = expression.Should().BeOfType<FunctionRef>().Subject;
+            call.GetErrors().Should().BeEmpty();
+            call.name.Should().Be(name);
+            call.libraryName.Should().Be(libraryName);
+            call.signature.Select(type => type.ToString()).Should().Equal(signature);
+            return call;
+        }
+
+        #region Class 1: an own fluent function in lower case, called in method syntax, is called
+
+        [TestMethod]
+        public void Q5D01_An_Own_Fluent_Union_Is_Called()
+        {
+            var library = Translate("""
+                define fluent function union(a List<Integer>, b List<Integer>): a
+                define T: {1}.union({2})
+                """);
+
+            ShouldCallOwnFunction(Statement(library), "union", null, "List<Integer>", "List<Integer>")
+                .operand.Should().AllBeOfType<List>();
+            Warnings(library).Should().Equal(Warning("union", "the FHIRPath method"));
+            EvaluateList("T", library).Should().Equal(1);
+        }
+
+        [TestMethod]
+        public void Q5D04_Q5D05_An_Included_Fluent_Function_Is_Called()
+        {
+            var (included, library) = TranslateWithInclude("""
+                define fluent function union(a List<Integer>, b List<Integer>): a
+                define fluent function count(L List<Integer>): 42
+                """, """
+                define T: {1}.union({2})
+                define C: {1, 2}.count()
+                """);
+
+            ShouldCallOwnFunction(Statement(library), "union", "Included", "List<Integer>", "List<Integer>");
+            ShouldCallOwnFunction(Statement(library, "C"), "count", "Included", "List<Integer>");
+            Warnings(included).Should().Equal(Warning("union", "the FHIRPath method"), Warning("count", "the FHIRPath method"));
+            Warnings(library).Should().BeEmpty();
+            EvaluateList("T", included, library).Should().Equal(1);
+            Evaluate("C", included, library).Should().Be(42);
+        }
+
+        [TestMethod]
+        [DataRow("first(L List<Integer>): 42", "{1}.first()", "first", 42, new[] { "List<Integer>" })]
+        [DataRow("intersect(a List<Integer>, b List<Integer>): 42", "{1}.intersect({2})", "intersect", 42, new[] { "List<Integer>", "List<Integer>" })]
+        [DataRow("where(a List<Integer>, b Boolean): 42", "{1}.where(true)", "where", 42, new[] { "List<Integer>", "Boolean" })]
+        public void Q5D06_Q5D16_Q5D19_An_Own_Fluent_Function_Named_Like_A_FHIRPath_Method_Is_Called(string function, string call, string name, int expected, string[] signature)
+        {
+            var library = Translate($"""
+                define fluent function {function}
+                define T: {call}
+                """);
+
+            ShouldCallOwnFunction(Statement(library), name, null, signature);
+            Warnings(library).Should().Equal(Warning(name, "the FHIRPath method"));
+            Evaluate("T", library).Should().Be(expected);
+        }
+
+        #endregion
+
+        #region Class 2: an own function that is not fluent is not called in method syntax
+
+        [TestMethod]
+        [DataRow("define function Union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}", "Union")]        // Q5D12
+        [DataRow("define function Union(a List<Decimal>, b List<Decimal>): a", "{1}.union({2})", "{1} union {2}", "Union")]        // Q5D26
+        [DataRow("define function Except(a List<Integer>, b List<Integer>): a", "{1}.exclude({2})", "{1} except {2}", "Except")]   // Q5D30
+        // The same name in the same case, but not fluent: it hides neither the FHIRPath method nor a System function.
+        [DataRow("define function union(a List<Integer>, b List<Integer>): a", "{1}.union({2})", "{1} union {2}", null)]
+        public void Q5D12_Q5D26_Q5D30_An_Own_Function_That_Is_Not_Fluent_Leaves_The_FHIRPath_Method(string function, string method, string infix, string? hides)
+        {
+            var library = Translate($"""
+                {function}
+                define T: {method}
+                define Infix: {infix}
+                """);
+
+            var expression = Statement(library);
+            expression.GetErrors().Should().BeEmpty();
+            Warnings(library).Should().Equal(hides is null ? [] : [Warning(hides, "the System operator")]);
+            ShouldBeTheSameElm(expression, Statement(library, "Infix"));
+            Evaluate("T", library).Should().BeAssignableTo<IEnumerable>();
+        }
+
+        [TestMethod]
+        public void Q5D25_An_Own_Function_Is_Called_In_Function_Syntax_And_Not_In_Method_Syntax()
+        {
+            var library = Translate("""
+                define H: Union({3}, {4})
+                define T: {1}.union({2})
+                define function Union(a List<Integer>, b List<Integer>): a
+                """);
+
+            ShouldCallOwnFunction(Statement(library, "H"), "Union", null, "List<Integer>", "List<Integer>");
+            Statement(library).Should().BeOfType<Union>();
+            Warnings(library).Should().Equal(Warning("Union", "the System operator"));
+            EvaluateList("H", library).Should().Equal(3);
+            EvaluateList("T", library).Should().Equal(1, 2);
+        }
+
+        #endregion
+
+        #region Class 3: the FHIRPath method behind an own function that does not apply
+
+        // The own function does not apply: it is not fluent, and its name differs in case. The call is therefore
+        // translated as it is without the own function. That the FHIRPath method first itself does not translate yet is
+        // tracked in #2183.
+        [TestMethod]
+        public void Q5D22_An_Own_First_That_Is_Not_Fluent_Leaves_The_Call_As_It_Is_Without_It()
+        {
+            const string error = "Could not resolve call to first(List<Integer>).";
+            var without = Translate("define T: {1}.first()", error);
+            var with = Translate("""
+                define function First(L List<Integer>): 42
+                define T: {1}.first()
+                """, WarningPattern("First", "the System operator"), error);
+
+            ShouldBeTheSameElm(Statement(with), Statement(without));
+        }
+
+        // Integer converts implicitly to both Long and Decimal, and both are implicit conversions to a simple type, of
+        // the same precedence: both own functions apply, so the System method does not come into view, and the call
+        // is ambiguous between the two.
+        [TestMethod]
+        public void Q5D08_Two_Own_Fluent_Overloads_That_Apply_Equally_Are_Ambiguous()
+        {
+            var library = Translate("""
+                define fluent function union(a List<Decimal>, b List<Decimal>): a
+                define fluent function union(a List<Long>, b List<Long>): a
+                define T: {1}.union({2})
+                """,
+                WarningPattern("union", "the FHIRPath method"),
+                "Call to union(List<Integer>, List<Integer>) is ambiguous with:*");
+
+            Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
+        }
+
+        #endregion
+
+        #region Class 4: an own function of another case or other operand types
+
+        // A fluent function whose name differs in case does not apply: the FHIRPath method is called. In function syntax
+        // the fluent function takes the call, which is reported as one that needs method syntax (#2290).
+        [TestMethod]
+        [DataRow("define fluent function Union(a List<Integer>, b List<Integer>): a")]   // Q5D10
+        [DataRow("define fluent function Union(a List<Decimal>, b List<Decimal>): a")]   // Q5D24
+        public void Q5D10_Q5D24_An_Own_Fluent_Function_Of_Another_Case_Leaves_The_FHIRPath_Method(string function)
+        {
+            var library = Translate($"""
+                {function}
+                define T: {"{1}.union({2})"}
+                define Infix: {"{1} union {2}"}
+                define F: Union({"{3}"}, {"{4}"})
+                """,
+                WarningPattern("Union", "the System operator"),
+                "Function Union(List<Integer>, List<Integer>) is a fluent function and can only be invoked with fluent syntax.");
+
+            ShouldBeTheSameElm(Statement(library), Statement(library, "Infix"));
+            Statement(library, "F").Should().BeOfType<FunctionRef>();
+            EvaluateList("T", Translate($"""
+                {function}
+                define T: {"{1}.union({2})"}
+                """, WarningPattern("Union", "the System operator"))).Should().Equal(1, 2);
+        }
+
+        // An own fluent function that takes the arguments is called, whatever the FHIRPath method would make of them.
+        [TestMethod]
+        [DataRow("union(a List<Integer>, b List<String>): 42", "{1}.union({'a'})", "union", new[] { "List<Integer>", "List<String>" })]   // Q5D02
+        [DataRow("first(L List<Integer>, n Integer): 42", "{1}.first(1)", "first", new[] { "List<Integer>", "Integer" })]                  // Q5D07
+        public void Q5D02_Q5D07_An_Own_Fluent_Function_With_Other_Operands_Is_Called(string function, string call, string name, string[] signature)
+        {
+            var library = Translate($"""
+                define fluent function {function}
+                define T: {call}
+                """);
+
+            ShouldCallOwnFunction(Statement(library), name, null, signature);
+            Warnings(library).Should().Equal(Warning(name, "the FHIRPath method"));
+            Evaluate("T", library).Should().Be(42);
+        }
+
+        #endregion
+
+        #region Function syntax and System functions in method syntax
+
+        // An own function that applies only through an implicit conversion is called rather than the System function,
+        // which takes the argument without one.
+        [TestMethod]
+        [DataRow("First")]
+        [DataRow("Count")]
+        public void An_Own_Function_That_Applies_Through_A_Conversion_Is_Called_In_Function_Syntax(string name)
+        {
+            var library = Translate($"""
+                define function {name}(L List<Decimal>): 42
+                define T: {name}({"{1}"})
+                """);
+
+            ShouldCallOwnFunction(Statement(library), name, null, "List<Decimal>");
+            Warnings(library).Should().Equal(Warning(name, "the System operator"));
+            Evaluate("T", library).Should().Be(42);
+        }
+
+        // An own function that does not take the arguments leaves the System function.
+        [TestMethod]
+        public void An_Own_Function_That_Does_Not_Apply_Leaves_The_System_Function()
+        {
+            var library = Translate("""
+                define function First(L List<String>): 'own'
+                define T: First({1})
+                """);
+
+            Statement(library).Should().BeOfType<First>();
+            // First({'a'}) would go to the own function.
+            Warnings(library).Should().Equal(Warning("First", "the System operator"));
+            Evaluate("T", library).Should().Be(1);
+        }
+
+        // An infix operator is a keyword and always the System operator.
+        [TestMethod]
+        public void An_Infix_Operator_Is_The_System_Operator()
+        {
+            var library = Translate("""
+                define function Union(a List<Integer>, b List<Integer>): a
+                define T: {1} union {2}
+                """);
+
+            Statement(library).Should().BeOfType<Union>();
+        }
+
+        // A fluent function of an included library is called in method syntax, also where a System function of its name
+        // takes the arguments: the System function is not fluent.
+        [TestMethod]
+        public void An_Included_Fluent_Function_Named_Like_A_System_Function_Is_Called()
+        {
+            var (included, library) = TranslateWithInclude("""
+                define fluent function Overlaps(a Interval<Integer>, b Interval<Integer>): 'own'
+                """, """
+                define T: Interval[1, 2].Overlaps(Interval[2, 3])
+                """);
+
+            ShouldCallOwnFunction(Statement(library), "Overlaps", "Included", "Interval<Integer>", "Interval<Integer>");
+            Warnings(included).Should().Equal(Warning("Overlaps", "the System operator"));
+            Evaluate("T", included, library).Should().Be("own");
+        }
+
+        // A fluent function that takes a call in function syntax, also through a conversion, reports that the call needs
+        // method syntax rather than leave it to the System function (#2290), unqualified or qualified by its library.
+        [TestMethod]
+        [DataRow("List<Decimal>")]
+        [DataRow("List<Integer>")]
+        public void An_Own_Fluent_Function_Called_In_Function_Syntax_Is_Reported(string operand)
+        {
+            var library = Translate($"""
+                define fluent function First(L {operand}): 42
+                define T: First({"{1}"})
+                """,
+                WarningPattern("First", "the System operator"),
+                "Function First(List<Integer>) is a fluent function and can only be invoked with fluent syntax.");
+
+            Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("First");
+        }
+
+        // A call in function syntax that is ambiguous over fluent own functions is reported as such, not left to the System
+        // function.
+        [TestMethod]
+        public void A_Call_In_Function_Syntax_Ambiguous_Over_Own_Fluent_Functions_Is_Reported() =>
+            Translate("""
+                define fluent function Truncate(x Long): 1
+                define fluent function Truncate(x Decimal): 2
+                define T: Truncate(1)
+                """,
+                WarningPattern("Truncate", "the System operator"),
+                "Call to Truncate(Integer) is ambiguous with:*");
+
+        [TestMethod]
+        public void An_Included_Fluent_Function_Called_In_Function_Syntax_Is_Reported()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library Included version '1.0.0'
+                define fluent function First(L List<Decimal>): 42
+                """, WarningPattern("First", "the System operator"));
+            toolkit.MakeLibrary($"""
+                library {LibraryName} version '1.0.0'
+                include Included version '1.0.0'
+                define T: Included.First({"{1}"})
+                """,
+                "Function First(List<Integer>) is a fluent function and can only be invoked with fluent syntax.");
+        }
+
+        // The function that is not fluent takes a call in function syntax that it applies to, also where the fluent one
+        // takes the arguments without a conversion; where only the System function applies, it takes the call.
+        [TestMethod]
+        [DataRow("First({1})", 1.0)]
+        [DataRow("First({1.0})", 1.0)]
+        [DataRow("First({'a'})", "a")]
+        public void A_Function_That_Is_Not_Fluent_Comes_Before_A_Fluent_One_In_Function_Syntax(string call, object expected)
+        {
+            var library = Translate($"""
+                define fluent function First(L List<Integer>): 42
+                define function First(L List<Decimal>): 1.0
+                define T: {call}
+                """, WarningPattern("First", "the System operator"));
+
+            Evaluate("T", library).Should().Be(expected is double d ? (decimal)d : expected);
+        }
+
+        // An own function with the operand types of a System overload, which takes optional operands, does not apply to a
+        // call without them: the System function takes that call.
+        [TestMethod]
+        [DataRow("define function Round(x Decimal, p Integer): 42.0", "Round(1.4)", 1.0)]
+        [DataRow("define function Combine(source List<String>, separator String): 'own'", "Combine({'a', 'b'})", "ab")]
+        public void An_Own_Function_That_Does_Not_Apply_Leaves_The_System_Overload_With_Its_Operands(string function, string call, object expected)
+        {
+            var library = Translate($"""
+                {function}
+                define T: {call}
+                """);
+
+            Statement(library).Should().NotBeOfType<FunctionRef>();
+            Evaluate("T", library).Should().Be(expected is double d ? (decimal)d : expected);
+        }
+
+        // In method syntax, a function that takes the arguments but is not fluent is the one the call is reported against.
+        [TestMethod]
+        public void A_Call_In_Method_Syntax_Is_Reported_Against_The_Function_That_Takes_It_But_Is_Not_Fluent() =>
+            Translate("""
+                define function Truncate(x Integer): x
+                define T: 1.Truncate()
+                """,
+                WarningPattern("Truncate", "the System operator"),
+                "Call to Truncate(Integer) uses fluent syntax, but its definition is not marked as fluent.");
+
+        // A call in method syntax that is ambiguous over the fluent functions of the library is reported as such, also where
+        // a System function of the name takes the arguments.
+        [TestMethod]
+        public void A_Call_In_Method_Syntax_Ambiguous_Over_Own_Fluent_Functions_Is_Reported_As_Ambiguous() =>
+            Translate("""
+                define fluent function Truncate(x Long): 1
+                define fluent function Truncate(x Decimal): 2
+                define T: 1.Truncate()
+                """,
+                WarningPattern("Truncate", "the System operator"),
+                "Call to Truncate(Integer) is ambiguous with:*");
+
+        // A qualified call goes to a fluent function of the named library only in method syntax: in function syntax,
+        // a function of that library that is not fluent and takes the arguments is called.
+        [TestMethod]
+        public void A_Qualified_Call_Does_Not_Go_To_A_Fluent_Function()
+        {
+            var (included, library) = TranslateWithInclude("""
+                define fluent function F(x Integer): 'fluent'
+                define function F(x Decimal): 'not fluent'
+                """, """
+                define T: Included.F(1)
+                """);
+
+            ShouldCallOwnFunction(Statement(library), "F", "Included", "Decimal");
+            Evaluate("T", included, library).Should().Be("not fluent");
+        }
+
+        // A call without a target in a sort is a call on $this only where a fluent function takes it: Round(2) here is the
+        // constant 2, which leaves the order as it is.
+        [TestMethod]
+        public void A_Call_In_A_Sort_Is_On_This_Only_For_A_Fluent_Function()
+        {
+            var library = Translate("define T: ({2.5, 1.5}) X sort by Round(2)");
+
+            library.GetErrors().Should().BeEmpty();
+            EvaluateList("T", library).Should().Equal(2.5m, 1.5m);
+        }
+
+        #endregion
+
+        #region The warning
+
+        [TestMethod]
+        public void The_Warning_Is_Reported_Once_Per_Name_At_Its_First_Definition()
+        {
+            var library = Translate("""
+                define function First(L List<Decimal>): 1
+                define function First(L List<String>): 2
+                """);
+
+            var warning = library.GetErrors().Should().ContainSingle().Subject;
+            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
+            warning.errorType.Should().Be(ErrorType.semantic);
+            warning.message.Should().Be("Function First(List<Decimal>) hides the System operator First(List<T>): a call to First goes to this function wherever this function applies, and to the System operator only where it does not.");
+            $"{warning.startLine}:{warning.startChar}".Should().Be("2:1");
+        }
+
+        [TestMethod]
+        [DataRow("define fluent function union(a List<Integer>, b List<Integer>): a", "the FHIRPath method")]
+        [DataRow("define function Count(L List<Decimal>): 42", "the System operator")]
+        // A fluent function takes a call in function syntax to report that it needs method syntax.
+        [DataRow("define fluent function Overlaps(a Interval<Integer>, b Interval<Integer>): true", "the System operator")]
+        // Integer converts to Decimal, so Ln(1) goes to the own function, although Ln(1.0) does not.
+        [DataRow("define function Ln(x Integer): 42.0", "the System operator")]
+        [DataRow("define function Ceiling(x Long): 42", "the System operator")]
+        // The set operators take any two lists.
+        [DataRow("define function Union(a Any, b Any): a", "the System operator")]
+        public void A_Function_That_Hides_Is_Reported(string function, string hidden)
+        {
+            var library = Translate(function);
+            var name = function.Split("function ")[1].Split('(')[0];
+
+            Warnings(library).Should().Equal(Warning(name, hidden));
+        }
+
+        // A function that is not fluent hides no FHIRPath method, a name that differs in case hides nothing, and a function
+        // that shares no call with the System function or FHIRPath method of its name hides neither: Abs takes numbers
+        // and quantities, and the FHIRPath method union takes two operands.
+        [TestMethod]
+        [DataRow("define function Abs(x String): x")]
+        [DataRow("define fluent function union(a String): a")]
+        [DataRow("define function where(a List<Integer>, b Boolean): a")]
+        [DataRow("define function first(L List<Integer>): 42")]
+        [DataRow("define fluent function First2(L List<Integer>): 42")]
+        [DataRow("define function count(L List<Integer>): 42")]
+        public void A_Function_That_Hides_Nothing_Is_Not_Reported(string function) =>
+            Translate(function).GetErrors().Should().BeEmpty();
+
+        #endregion
+
+        private static void ShouldBeTheSameElm(Expression actual, Expression expected)
+        {
+            var actualJson = WithoutIdsAndLocators(actual);
+            var expectedJson = WithoutIdsAndLocators(expected);
+            System.Text.Json.Nodes.JsonNode.DeepEquals(actualJson, expectedJson).Should().BeTrue(
+                $"{Environment.NewLine}actual: {actualJson}{Environment.NewLine}expected: {expectedJson}");
+        }
+    }
+}
