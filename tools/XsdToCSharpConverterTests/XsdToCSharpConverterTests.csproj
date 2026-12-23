@@ -17,8 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Cql\Elm\Elm.csproj" />
-    <ProjectReference Include="..\..\Cql\Cql.Runtime\Cql.Runtime.csproj" />
+    <ProjectReference Include="..\..\sdk\src\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+    <ProjectReference Include="..\..\sdk\src\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
   </ItemGroup>
 
 </Project>

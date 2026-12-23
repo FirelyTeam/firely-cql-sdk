@@ -24,12 +24,12 @@
 
 	<!-- Windows: Use .exe extension -->
 	<PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
-		<PackagerCLI>$(CqlSolutionDir)/Cql/PackagerCLI/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager.exe</PackagerCLI>
+		<PackagerCLI>$(CqlSolutionDir)/packager-cli/Hl7.Cql.Packager/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager.exe</PackagerCLI>
 	</PropertyGroup>
 
 	<!-- Unix: No .exe extension -->
 	<PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
-		<PackagerCLI>$(CqlSolutionDir)/Cql/PackagerCLI/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager</PackagerCLI>
+		<PackagerCLI>$(CqlSolutionDir)/packager-cli/Hl7.Cql.Packager/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager</PackagerCLI>
 	</PropertyGroup>
 
 	<Target Name="GenerateCSharp"

@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	
+	<Import Project="..\..\..\cql-base.props" />
+
+	<PropertyGroup>
+		<TargetFrameworks>net10.0</TargetFrameworks>
+		<AssemblyName>Benchmarks</AssemblyName>
+		<RootNamespace>Benchmarks</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <Configurations>Debug;Release</Configurations>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <Configuration>Release</Configuration>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="BenchmarkDotNet.Diagnostics.Windows" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+    <ProjectReference Include="..\..\src\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+    <ProjectReference Include="..\..\src\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+    <ProjectReference Include="..\..\src\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Hl7.Cql.CoreTests\Input\ELM\Libs\FHIRHelpers-4.0.1.json" Link="ElmJson\FHIRHelpers-4.0.1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Hl7.Cql.CoreTests\Input\ELM\Libs\CMS133FHIRCataracts2040BCVA90Days.json" Link="ElmJson\CMS133FHIRCataracts2040BCVA90Days.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="..\..\..\cql-sdk.props" />
+
+	<PropertyGroup>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AssemblyName>Hl7.Cql.Packaging</AssemblyName>
+		<RootNamespace>Hl7.Cql.Packaging</RootNamespace>
+		<Product>FHIR Library export for CQL artifacts.</Product>
+		<Description>Support package for Hl7.Cql. Contains support for packaging CQL artifacts as a FHIR Library resource.</Description>
+		<Configurations>Debug;Release</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Hl7.Fhir.R4" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Hl7.Cql.Packager" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="CoreTests" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="CqlToElmTests" Key="$(LibraryPKHash)" />
+	</ItemGroup>
+</Project>

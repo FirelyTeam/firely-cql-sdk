@@ -31,7 +31,7 @@ dotnet test
 
 **ElmSerializerTests** (Comprehensive feature validation):
 ```bash
-cd Cql/CoreTests
+cd sdk/tests/Hl7.Cql.CoreTests
 dotnet test --filter "FullyQualifiedName~ElmSerializer"
 ```
 
@@ -43,7 +43,7 @@ dotnet test --filter "FullyQualifiedName~ElmSerializer"
 
 **Windows:**
 ```cmd
-cd Cql\Elm
+cd sdk\src\Hl7.Cql.Elm
 Elm.g.cs-Generate-xsd2cs.cmd
 ```
 
@@ -83,13 +83,13 @@ dotnet tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll
 
 **Test with schema files:**
 ```bash
-cd Cql/Elm/Schema
+cd sdk/src/Hl7.Cql.Elm/Schema
 dotnet ../../../tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll /c /o:.. /n:Hl7.Cql.Elm /out:TestElm.g.cs library.xsd expression.xsd clinicalexpression.xsd cqlannotations.xsd
 ```
 
 **Success criteria:**
 - ✅ No errors or exceptions
-- ✅ TestElm.g.cs created in Cql/Elm directory
+- ✅ TestElm.g.cs created in sdk/src/Hl7.Cql.Elm directory
 - ✅ File is non-empty
 
 ### Test 3: Generated Code Validation
@@ -101,7 +101,7 @@ dotnet ../../../tools/XsdToCSharpConverter/bin/Debug/net10.0/xsd2cs.dll /c /o:..
 2. Build the solution
 
 ```cmd
-cd Cql\Elm
+cd sdk\src\Hl7.Cql.Elm
 Elm.g.cs-Generate-xsd2cs.cmd
 cd ..\..
 dotnet build Cql-Sdk.slnf
@@ -175,7 +175,7 @@ dotnet build Cql-Sdk.slnf
 
 **Run all tests:**
 ```bash
-cd Cql/CoreTests
+cd sdk/tests/Hl7.Cql.CoreTests
 dotnet test --filter "FullyQualifiedName~ElmSerializer"
 ```
 
@@ -201,7 +201,7 @@ dotnet test
 
 **Success criteria:**
 - ✅ All tests pass
-- ✅ Every library in `Cql/CoreTests/Input/LibrarySets/Demo/Elm` loads successfully
+- ✅ Every library in `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm` loads successfully
 - ✅ JSON serialization produces identical output
 - ✅ Round-trip preserves structure
 
@@ -217,7 +217,7 @@ dotnet test
 
 1. Generate with xsd.exe:
 ```cmd
-cd Cql\Elm
+cd sdk\src\Hl7.Cql.Elm
 Elm.g.cs-Generate-xsd.cmd
 copy Elm.g.cs Elm.g.cs.old
 ```
@@ -255,7 +255,7 @@ fc Elm.g.cs.old Elm.g.cs
 
 1. Run CqlSdkExamples:
 ```bash
-cd Examples/CqlSdkExamples
+cd examples/CqlSdkExamples
 dotnet run
 ```
 
@@ -277,11 +277,11 @@ dotnet run
 
 **Windows:**
 ```cmd
-cd Cql\Elm
+cd sdk\src\Hl7.Cql.Elm
 Elm.g.cs-Generate-xsd2cs.cmd
 ```
 
-**Linux and macOS:** `Cql/Elm` has the generation script for Windows only. Build the tool and run it as shown in Test 2.
+**Linux and macOS:** `sdk/src/Hl7.Cql.Elm` has the generation script for Windows only. Build the tool and run it as shown in Test 2.
 
 **Success criteria:**
 - ✅ Tool builds and runs on all platforms
@@ -304,10 +304,10 @@ Elm.g.cs-Generate-xsd2cs.cmd
 **Symptom:** Test failures in ElmSerializerTests or XsdToCSharpConverterTests
 
 **Solutions:**
-1. Regenerate Elm.g.cs: `cd Cql\Elm && Elm.g.cs-Generate-xsd2cs.cmd`
+1. Regenerate Elm.g.cs: `cd sdk\src\Hl7.Cql.Elm && Elm.g.cs-Generate-xsd2cs.cmd`
 2. Rebuild solution: `dotnet build Cql-Sdk.slnf`
 3. Check test output for specific failure details
-4. Verify Cql/CoreTests/Input/LibrarySets/Demo/Elm directory exists and contains files
+4. Verify sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Elm directory exists and contains files
 
 ### Issue: Generated Code Doesn't Compile
 

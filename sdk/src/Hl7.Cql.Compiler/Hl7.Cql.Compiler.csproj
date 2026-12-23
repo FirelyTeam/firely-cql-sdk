@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="..\..\..\cql-sdk.props" />
+
+	<PropertyGroup>
+		<AssemblyName>Hl7.Cql.Compiler</AssemblyName>
+		<RootNamespace>Hl7.Cql.Compiler</RootNamespace>
+		<Product>CQL measure compiler</Product>
+		<Description>Support package for Hl7.Cql. Translates ELM into a typed intermediate representation (IR) of C# code constructs.</Description>
+		<Configurations>Debug;Release</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Hl7.Cql.CodeGeneration.NET" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Hl7.Cql.Packager" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Benchmarks" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="CoreTests" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Hl7.Cql.Packaging" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Hl7.Cql" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="Hl7.Cql.Invocation" Key="$(LibraryPKHash)" />
+		<InternalsVisibleTo Include="CqlToElmTests" Key="$(LibraryPKHash)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Update="CqlOperatorsBinder.*.cs">
+			<DependentUpon>CqlOperatorsBinder.cs</DependentUpon>
+		</Compile>
+		<Compile Update="CodeBuilderContext.*.cs">
+			<DependentUpon>CodeBuilderContext.cs</DependentUpon>
+		</Compile>
+		<Compile Update="LibraryCodeBuilderContext.*.cs">
+			<DependentUpon>LibraryCodeBuilderContext.cs</DependentUpon>
+		</Compile>
+		<Compile Update="LibrarySetCodeBuilderContext.*.cs">
+			<DependentUpon>LibrarySetCodeBuilderContext.cs</DependentUpon>
+		</Compile>
+	</ItemGroup>
+
+</Project>

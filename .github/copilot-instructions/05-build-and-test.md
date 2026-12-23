@@ -23,7 +23,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.5 Add every new project to `Cql-Sdk-All.slnx`, and to `Cql-Sdk.slnf` unless it needs the submodules
 
-5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `Cql/CqlToElmTests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
+5.1.6 The HEDIS census baselines (`HEDIS/Census/hedis.known-pass.txt`, `HEDIS/Census/hedis.known-compile.txt`, and `HEDIS/Census/hedis.known-parity.txt`) live in the `submodules/firely-cql-sdk-test-corpus` submodule, not in `sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/Census/`. When a translator change moves the HEDIS census, commit the refreshed baselines in [FirelyTeam/firely-cql-sdk-test-corpus](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus) and bump the submodule pointer in the same SDK PR. See the [corpus README](https://github.com/FirelyTeam/firely-cql-sdk-test-corpus#readme) for how to refresh the corpus itself.
 
 5.1.7 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
 
@@ -63,15 +63,15 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 5.3. Code Generation Version Management
 
-5.3.1 **What counts as a code generation change**: `GeneratorToolVersion` marks the ELM-to-C# pipeline. The test is whether identical ELM now produces different C#. Changes in `Cql.CqlToElm` that alter the ELM for a given CQL do not bump this version, even if the resulting C# changes. Record translator changes that affect CQL evaluation results in a `docs/releases/vnext/` fragment under `## Potentially Breaking` or `## Fixes`; the golden generation tests over checked-in ELM verify that the ELM-to-C# pipeline remains stable. Pipeline changes that require a version update include:
-5.3.1.1 Changes in `CodeGeneration.NET` (the C# writer itself)
+5.3.1 **What counts as a code generation change**: `GeneratorToolVersion` marks the ELM-to-C# pipeline. The test is whether identical ELM now produces different C#. Changes in `Hl7.Cql.CqlToElm` that alter the ELM for a given CQL do not bump this version, even if the resulting C# changes. Record translator changes that affect CQL evaluation results in a `docs/releases/vnext/` fragment under `## Potentially Breaking` or `## Fixes`; the golden generation tests over checked-in ELM verify that the ELM-to-C# pipeline remains stable. Pipeline changes that require a version update include:
+5.3.1.1 Changes in `Hl7.Cql.CodeGeneration.NET` (the C# writer itself)
 
-5.3.1.2 Changes in `Cql.Compiler` that affect type resolution or the intermediate representation it builds for the same ELM — for example, `CqlOperatorsBinder` selecting a different `ICqlOperators` method or overload (e.g., binding `Coalesce<T>` instead of `CoalesceValueTypes<T>`), changed generic type arguments, or changed conversions
+5.3.1.2 Changes in `Hl7.Cql.Compiler` that affect type resolution or the intermediate representation it builds for the same ELM — for example, `CqlOperatorsBinder` selecting a different `ICqlOperators` method or overload (e.g., binding `Coalesce<T>` instead of `CoalesceValueTypes<T>`), changed generic type arguments, or changed conversions
 
 5.3.1.3 Changes to `ICqlOperators` signatures or constraints that flow into generated call sites
 
 5.3.2 **When modifying C# code generation logic, always update the `LibrarySetCSharpCodeGenerator.GeneratorToolVersion`**:
-5.3.2.1 **Locate the version**: The version is hardcoded in `Cql/CodeGeneration.NET/_CODE GENERATOR VERSION_.cs` as `GeneratorToolVersion`
+5.3.2.1 **Locate the version**: The version is hardcoded in `sdk/src/Hl7.Cql.CodeGeneration.NET/_CODE GENERATOR VERSION_.cs` as `GeneratorToolVersion`
 
 5.3.2.2 **Apply semantic versioning**:
 5.3.2.2.1 **Major version** (x.0.0.0): Breaking changes to generated code that require new `LibraryInstanceInvoker` support
@@ -80,11 +80,11 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
       5.3.2.2.3 **Patch version** (x.y.z.0): Bug fixes that don't change the generated API
 
-5.3.2.3 **Check compatibility**: Ensure the applicable `LibraryInstanceInvoker_<major>_<minor>.SupportsVersion` covers the new version (check `MinSupportedGeneratorToolVersion` and `FirstUnsupportedGeneratorToolVersion` in `Cql/Cql.Invocation/Toolkit/Internal/LibraryInvoker.<major>.<minor>.cs`)
+5.3.2.3 **Check compatibility**: Ensure the applicable `LibraryInstanceInvoker_<major>_<minor>.SupportsVersion` covers the new version (check `MinSupportedGeneratorToolVersion` and `FirstUnsupportedGeneratorToolVersion` in `sdk/src/Hl7.Cql.Invocation/Toolkit/Internal/LibraryInvoker.<major>.<minor>.cs`)
 
 5.3.2.4 **Create new invoker if needed**: For major version changes, a new `LibraryInstanceInvoker_X_Y` may be required
 
-5.3.2.5 **Regenerate checked-in generated code, but commit only real changes**: The version is embedded in every checked-in `*.g.cs` file via `GeneratedCodeAttribute` (`CoreTests/CSharp` and the library sets' `Extracted/CSharp` golden files). Regenerate these libraries as part of the same pull request, then revert (`git checkout`) every file whose sole difference is that version header, committing only the files whose content actually changed. Checked-in generated files therefore carry a mix of versions, which is intentional: the version is an internal marker, the invoker toolkit accepts any version within its supported range (see 5.3.2.3), and the golden tests normalize it away before comparing. This keeps the pull request diff reviewable instead of burying one real change in dozens of one-line header updates. The exception is a bump that moves the invoker's minimum supported version past the version in a checked-in file's header — in practice a major bump with a new invoker (see 5.3.2.4). The invoker reads each library type's `GeneratedCodeAttribute` and skips a library outside its range, so such a file is committed with its new header even when nothing else changed. Put those header-only changes in a commit of their own, separate from the content changes, so the content diff stays reviewable
+5.3.2.5 **Regenerate checked-in generated code, but commit only real changes**: The version is embedded in every checked-in `*.g.cs` file via `GeneratedCodeAttribute` (`Hl7.Cql.CoreTests/CSharp` and the library sets' `Extracted/CSharp` golden files). Regenerate these libraries as part of the same pull request, then revert (`git checkout`) every file whose sole difference is that version header, committing only the files whose content actually changed. Checked-in generated files therefore carry a mix of versions, which is intentional: the version is an internal marker, the invoker toolkit accepts any version within its supported range (see 5.3.2.3), and the golden tests normalize it away before comparing. This keeps the pull request diff reviewable instead of burying one real change in dozens of one-line header updates. The exception is a bump that moves the invoker's minimum supported version past the version in a checked-in file's header — in practice a major bump with a new invoker (see 5.3.2.4). The invoker reads each library type's `GeneratedCodeAttribute` and skips a library outside its range, so such a file is committed with its new header even when nothing else changed. Put those header-only changes in a commit of their own, separate from the content changes, so the content diff stays reviewable
 
 5.3.2.6 **Examples**:
 5.3.2.6.1 Adding `CqlFunctionParameterAttribute` → Minor version increment (3.0.0.0 → 3.1.0.0)
@@ -99,5 +99,5 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 5.4. Generating ELM Files from CQL
 
-5.4.1 Follow the shared procedure in [generate-elm-from-cql](../../.claude/skills/generate-elm-from-cql/SKILL.md) to regenerate ELM JSON after adding or changing CQL input files (e.g. in `Cql/CoreTests/Input/ELM/HL7`).
+5.4.1 Follow the shared procedure in [generate-elm-from-cql](../../.claude/skills/generate-elm-from-cql/SKILL.md) to regenerate ELM JSON after adding or changing CQL input files (e.g. in `sdk/tests/Hl7.Cql.CoreTests/Input/ELM/HL7`).
 

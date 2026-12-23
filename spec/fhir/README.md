@@ -1,6 +1,6 @@
 # FHIR Specification (Condensed)
 
-- **Baseline version:** R4 (see `Cql/Cql.Model/Models/fhir-modelinfo-4.0.1.xml`)
+- **Baseline version:** R4 (see `sdk/src/Hl7.Cql.Model/Models/fhir-modelinfo-4.0.1.xml`)
 - **Condensed by:** `tools/condense_spec/fetch_fhir_page.py`
 
 Unlike the CQL spec, this isn't vendored wholesale — only specific pages needed for

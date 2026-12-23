@@ -39,7 +39,7 @@ Only an evaluation error implements **`ICqlEvaluationError`** (`Hl7.Cql.Exceptio
 
 ```csharp
 // ✅ CORRECT — struct holds metadata, GetMessage() constructs the message
-// (CqlUnsupportedTemporalUnitError in Cql/Cql.Abstractions/Primitives/Errors/Errors.cs, abridged)
+// (CqlUnsupportedTemporalUnitError in sdk/src/HL7.Cql.Abstractions/Primitives/Errors/Errors.cs, abridged)
 public readonly record struct CqlUnsupportedTemporalUnitError : ICqlArithmeticError
 {
     internal CqlUnsupportedTemporalUnitError(string unit, string type)
@@ -86,8 +86,8 @@ catch (CqlException<CqlUnsupportedTemporalUnitError> e) { ... }
 
 ## 10.4. Key Points
 
-10.4.1 Exception infrastructure (`ICqlError`, `ICqlEvaluationError`, `ICqlArithmeticError`, `CqlException`, `CqlException<TError>`, `CqlErrorExtensions`, `CqlEvaluationFrame`) lives in `Cql/Cql.Abstractions/Exceptions/`, namespace `Hl7.Cql.Exceptions`.
+10.4.1 Exception infrastructure (`ICqlError`, `ICqlEvaluationError`, `ICqlArithmeticError`, `CqlException`, `CqlException<TError>`, `CqlErrorExtensions`, `CqlEvaluationFrame`) lives in `sdk/src/HL7.Cql.Abstractions/Exceptions/`, namespace `Hl7.Cql.Exceptions`.
 
-10.4.2 Every public `ICqlError` value lives in an `Errors/` folder of the area that throws or returns it, with namespace `<namespace of that area>.Errors`, as `Cql.Invocation/Toolkit/Errors/` does with `Hl7.Cql.Invocation.Toolkit.Errors`. An error the primitives throw goes in `Cql.Abstractions/Primitives/Errors/`, namespace `Hl7.Cql.Primitives.Errors`. This holds whether the error is thrown inside a `CqlException` or returned as a value. `Hl7.Cql.Exceptions` keeps only the exception machinery (10.4.1). Internal errors may stay in the namespace of the code that uses them.
+10.4.2 Every public `ICqlError` value lives in an `Errors/` folder of the area that throws or returns it, with namespace `<namespace of that area>.Errors`, as `Hl7.Cql.Invocation/Toolkit/Errors/` does with `Hl7.Cql.Invocation.Toolkit.Errors`. An error the primitives throw goes in `HL7.Cql.Abstractions/Primitives/Errors/`, namespace `Hl7.Cql.Primitives.Errors`. This holds whether the error is thrown inside a `CqlException` or returned as a value. `Hl7.Cql.Exceptions` keeps only the exception machinery (10.4.1). Internal errors may stay in the namespace of the code that uses them.
 
 10.4.3 A public error struct must also be registered in the `PublicAPI.Unshipped.txt` of its project.

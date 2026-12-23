@@ -19,7 +19,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 9.1.2.3 Ensures operator binding system works correctly across all operators
 
-9.1.3 **Implementation (`CqlOperators`)**: also declares `bool?`, in `Cql/Cql.Runtime/Operators/CqlOperators.NullologicalOperators.cs`
+9.1.3 **Implementation (`CqlOperators`)**: also declares `bool?`, in `sdk/src/Hl7.Cql.Runtime/Operators/CqlOperators.NullologicalOperators.cs`
 9.1.3.1 Example: `public bool? IsNull<T>(T value) => value is null;`
 
 9.1.3.2 The bodies compare with `is null`, `== true` and `== false`, so the result is always `true` or `false`, as CQL specification §9.B requires
