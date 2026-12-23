@@ -211,16 +211,27 @@ namespace Hl7.Cql.CqlToElm
             return type;
         }
 
-        internal static IEnumerable<TypeInfo> FindDerivedTypes(this IModelProvider provider, ClassInfo baseType)
+        /// <summary>
+        /// The name of <paramref name="typeInfo"/>, a type of <paramref name="model"/>, qualified with the name of the
+        /// model, such as <c>FHIR.Quantity</c>: the form in which a <c>baseType</c> names it, and in which the translator
+        /// looks up its conversions. A model info gives the model in the <c>namespace</c> of the class
+        /// (<c>namespace="FHIR" name="Quantity"</c>), or gives no namespace and names the class with the model prefix
+        /// (<c>name="FHIR.Quantity"</c>) or without it (<c>name="Quantity"</c>). The name is the one
+        /// <see cref="TypeInfoHelpers.GetNameFromTypeInfo(TypeInfo)"/> gives, as for every type the translator looks up,
+        /// so a name without a namespace loses its first segment even when that is not the model:
+        /// <c>name="OccupationalData.UsualOccupation"</c> qualifies as <c>FHIR.UsualOccupation</c>.
+        /// </summary>
+        internal static string QualifiedNameOf(this ModelInfo model, TypeInfo typeInfo) =>
+            $"{model.name}.{typeInfo.GetNameFromTypeInfo()}";
+
+        /// <summary>
+        /// The types of <paramref name="model"/> whose <c>baseType</c> is <paramref name="baseType"/>, a class of the
+        /// same model.
+        /// </summary>
+        internal static IEnumerable<TypeInfo> FindDerivedTypes(this ModelInfo model, ClassInfo baseType)
         {
-            var qualified = $"{baseType.@namespace}.{baseType.name}";
-            foreach(var type in provider.AllTypes)
-            {
-                if (type.baseType is not null && 
-                    baseType.identifier is not null && 
-                    type.baseType == qualified)
-                    yield return type;
-            }
+            var qualified = model.QualifiedNameOf(baseType);
+            return (model.typeInfo ?? []).Where(type => type.baseType == qualified);
         }
 
         internal static string? Name(this TypeInfo t) => t switch
