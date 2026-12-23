@@ -41,7 +41,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var qc = quantityType.Should().BeOfType<ClassInfo>().Subject;
             var ageType = fhirModel.FindTypeInfo("Age");
             var ac = ageType.Should().BeOfType<ClassInfo>().Subject;
-            var derived = provider.FindDerivedTypes(fhirModel, qc).ToArray();
+            var derived = fhirModel.FindDerivedTypes(qc).ToArray();
             derived.Should().HaveCount(6);
             derived.Any(t => t.Name == ac.Name).Should().BeTrue();
         }

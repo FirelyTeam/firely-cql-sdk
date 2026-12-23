@@ -26,8 +26,10 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // A model Dated whose Patient has a birthDate of the class Dated.date, with a subclass Dated.birthdate, and a
         // conversion from Dated.date to System.Date by DatedHelpers.ToDate. The classes are named in the given style;
-        // the conversion names its fromType as given. No class has an identifier, which the older model infos never give.
-        private static ModelInfo DatedModel(string style, string fromType, string conversionInfos = "")
+        // the conversion names its fromType as given. The classes have no identifier, as the FHIR model infos before
+        // 4.0.1 give none, unless dateIdentifier gives one to Dated.date. The further type infos come before the classes.
+        private static ModelInfo DatedModel(string style, string fromType, string conversionInfos = "",
+            string typeInfos = "", bool dateIdentifier = false)
         {
             string Class(string name) => style switch
             {
@@ -40,12 +42,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                            name="Dated" version="1.0.0" url="urn:example:dated" targetQualifier="dated"
                            patientClassName="Dated.Patient" patientBirthDatePropertyName="birthDate">
+                  {typeInfos}
                   <typeInfo xsi:type="ClassInfo" {Class("Patient")} retrievable="true" baseType="System.Any">
                     <element name="id" elementType="System.String"/>
                     <element name="birthDate" elementType="Dated.date"/>
                     <element name="registered" elementType="Dated.birthdate"/>
                   </typeInfo>
-                  <typeInfo xsi:type="ClassInfo" {Class("date")} baseType="System.Any">
+                  <typeInfo xsi:type="ClassInfo" {Class("date")} {(dateIdentifier ? """identifier="urn:example:dated:date" """ : "")}baseType="System.Any">
                     <element name="value" elementType="System.Date"/>
                   </typeInfo>
                   <typeInfo xsi:type="ClassInfo" {Class("birthdate")} baseType="Dated.date"/>
@@ -85,11 +88,28 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow(Namespace, "Dated.date")]
         [DataRow(Prefix, "Dated.date")]
         [DataRow(Bare, "Dated.date")]
-        public void A_Subclass_That_Declares_A_Conversion_To_The_Same_Type_Keeps_Its_Own(string style, string fromType)
+        public void A_Conversion_Is_Found_For_The_Class_And_Not_For_A_Simple_Type_Of_The_Same_Name(string style, string fromType)
         {
-            // The subclass's own conversion is listed before that of its base class; the order does not matter.
+            // As in FHIR 1.6, where xs.base64Binary comes before FHIR.base64Binary.
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(style, fromType,
+                typeInfos: """<typeInfo xsi:type="SimpleTypeInfo" name="xs.date" baseType="System.Any"/>"""));
+
+            provider.TryGetConversionFunctionName("Dated.date", "System.Date", out var function).Should().BeTrue();
+            function.Should().Be("DatedHelpers.ToDate");
+        }
+
+        [TestMethod]
+        [DataRow(Namespace, "Dated.date", true)]
+        [DataRow(Namespace, "Dated.date", false)]
+        [DataRow(Prefix, "Dated.date", false)]
+        [DataRow(Bare, "Dated.date", false)]
+        public void A_Subclass_That_Declares_A_Conversion_To_The_Same_Type_Keeps_Its_Own(string style, string fromType, bool dateIdentifier)
+        {
+            // The subclass's own conversion is listed before that of its base class; the order does not matter, and
+            // the model loads, as FHIR 3.0.1 does with FHIR.positiveInt and its base class FHIR.integer.
             var model = DatedModel(style, fromType,
-                """<conversionInfo fromType="Dated.birthdate" toType="System.Date" functionName="DatedHelpers.BirthToDate"/>""");
+                """<conversionInfo fromType="Dated.birthdate" toType="System.Date" functionName="DatedHelpers.BirthToDate"/>""",
+                dateIdentifier: dateIdentifier);
             var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, model);
 
             provider.TryGetConversionFunctionName("Dated.birthdate", "System.Date", out var own).Should().BeTrue();

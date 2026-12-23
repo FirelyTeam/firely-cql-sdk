@@ -39,10 +39,18 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 ModelsByUriAndVersion.Add(model.url, modelsByVersion);
             }
             modelsByVersion!.Add(model.version, model);
+            // The class a conversion is from, looked up among the classes only: a simple type of the model can carry
+            // the same name without its prefix, as xs.base64Binary does next to FHIR.base64Binary in FHIR 1.6.
+            var classesByName = (model.typeInfo ?? []).OfType<ClassInfo>()
+                .GroupBy(model.QualifiedNameOf)
+                .ToDictionary(classes => classes.Key, classes => classes.First());
             var declared = new List<(ConversionInfo conversionInfo, ClassInfo fromClass)>();
             foreach (var conversionInfo in model.conversionInfo ?? [])
             {
-                if (model.TryGetTypeInfoFor(conversionInfo.fromType, out var fromType) && fromType is ClassInfo fromClass)
+                var fromName = conversionInfo.fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
+                    ? conversionInfo.fromType
+                    : $"{model.name}.{conversionInfo.fromType}";
+                if (classesByName.TryGetValue(fromName, out var fromClass))
                     declared.Add((conversionInfo, fromClass));
             }
 
@@ -59,7 +67,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
             // System.Integer in FHIR 3.0.1, keeps its own.
             foreach (var (conversionInfo, fromClass) in declared)
             {
-                foreach (var derived in this.FindDerivedTypes(model, fromClass).OfType<ClassInfo>())
+                foreach (var derived in model.FindDerivedTypes(fromClass).OfType<ClassInfo>())
                     conversionsFrom(derived).TryAdd(conversionInfo.toType, conversionInfo.functionName);
             }
             return this;
