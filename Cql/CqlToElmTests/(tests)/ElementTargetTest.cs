@@ -215,8 +215,8 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         // A model whose Patient has a class-typed element birth, of type BirthInfo with a System.Date element date, each
-        // with the given target, if any; the System.Date elements born and moments of Patient have the target of date. It has
-        // no targetUrl, so its types are written as they are.
+        // with the given target, if any; the System.Date elements born and moments of Patient, and born of BirthInfo, have
+        // the target of date. It has no targetUrl, so its types are written as they are.
         private static Hl7.Cql.Model.ModelInfo BirthModel(string? birthTarget, string? dateTarget, string birthDateProperty)
         {
             static string target(string? value) => value is null ? "" : $""" target="{value}" """;
@@ -238,6 +238,7 @@ namespace Hl7.Cql.CqlToElm.Test
                   </typeInfo>
                   <typeInfo xsi:type="ClassInfo" namespace="Birth" name="BirthInfo" baseType="System.Any">
                     <element name="date" elementType="System.Date"{target(dateTarget)}/>
+                    <element name="born" elementType="System.Date"{target(dateTarget)}/>
                   </typeInfo>
                   <contextInfo name="Patient" keyElement="id">
                     <contextType namespace="Birth" name="Patient"/>
@@ -291,6 +292,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             // As the reference translator 5.0.0 writes CalculateAgeInYears(Patient.birth.date) with %value.wrapped, run (#2238,
             // probe MD1): Property(date, Property(wrapped, Property(birth, Patient))), the element itself not typed.
+            // It was not run for a dotted target before a further member.
             var library = BirthLibrary("""
                 define "Date": Patient.birth.date
                 """, birthTarget: $"%value.{member}");
@@ -401,6 +403,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "Where": ({ Patient }) P where P.born = @2000-01-01
                 define "List Where": ({ Patient }) P where P.moments contains @2000-01-01
                 define "Sorted": ({ Patient }) P sort by born
+                define "List Sorted": ({ Patient }) P sort by moments
+                define function "Of A Choice"(x Choice<Patient, BirthInfo>): x.born
                 """, dateTarget: "%value.a.b");
 
             ShouldReadTheValueOf(Defined(library, "Born"), "born", SystemTypes.DateType, path: "a.b")
@@ -416,15 +420,26 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReadTheValueOfEach(query("List Where").where.Should().BeOfType<Contains>().Subject.operand[0], "moments",
                 SystemTypes.DateType, path: "a.b");
 
-            var sorted = query("Sorted").sort.by.Should().ContainSingle().Subject.Should().BeOfType<ByExpression>()
-                .Subject.expression.Should().BeOfType<Property>().Subject;
+            // Not run on the reference translator, which writes a choice whose alternatives share %value.value this way.
+            ShouldReadTheValueOf(library.ShouldDefine<FunctionDef>("Of A Choice").expression, "born", SystemTypes.DateType, path: "a.b")
+                .Should().BeOfType<OperandRef>();
+
+            var sorted = sortedBy("Sorted").Should().BeOfType<Property>().Subject;
             sorted.path.Should().Be("a.b");
             sorted.Should().HaveType(SystemTypes.DateType);
             var born = sorted.source.Should().BeOfType<IdentifierRef>().Subject;
             born.name.Should().Be("born");
             born.resultTypeSpecifier.Should().BeNull();
 
+            var listSorted = sortedBy("List Sorted").Should().BeOfType<Query>().Subject;
+            listSorted.source.Should().ContainSingle().Subject.expression.Should().BeOfType<IdentifierRef>()
+                .Which.name.Should().Be("moments");
+            listSorted.@return.expression.Should().BeOfType<Property>().Which.path.Should().Be("a.b");
+
             Query query(string name) => Defined(library, name).Should().BeOfType<Query>().Subject;
+
+            Expression sortedBy(string name) =>
+                query(name).sort.by.Should().ContainSingle().Subject.Should().BeOfType<ByExpression>().Subject.expression;
         }
 
         [TestMethod]
@@ -449,8 +464,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("%value.a.b", "%value.c.d")]
         public void The_Birth_Date_Path_Of_The_Age_Operators_Applies_No_Target(string? birthTarget, string? dateTarget)
         {
-            // Unlike the explicit Patient.birth.date, as decided on #2238, and as the reference translator 5.0.0 writes it,
-            // run (#2308, models PDHead, PDLeaf and PDBoth).
+            // Unlike the explicit Patient.birth.date, as decided on #2238. The reference translator 5.0.0 writes it so for
+            // targets of one name, run (#2308, models PDHead, PDLeaf and PDBoth); it was not run for dotted targets.
             var library = BirthLibrary("""
                 define "Years": AgeInYears()
                 """, birthTarget, dateTarget);
