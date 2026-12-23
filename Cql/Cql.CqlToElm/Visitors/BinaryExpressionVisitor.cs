@@ -304,7 +304,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (!match.Compatible && !match.IsAmbiguous && precision is not null
                     && InvocationBuilder.MatchSignature(SystemLibrary.Contains, lhs, rhs) is { Compatible: true } listMatch)
                     match = listMatch;
-                match = WithoutPromotedInterval(match, SystemLibrary.Contains, elementIndex: 1, args);
+                match = PreferInterval(match, SystemLibrary.Contains, elementIndex: 1, args);
                 if (match.Compatible)
                     expression = InvocationBuilder.Invoke(match);
                 else
@@ -360,17 +360,46 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return MessagingProvider.IntervalContainsIntervalSuggestsIncludes(WithPrecision("includes", precision), args[0], args[1]);
         }
 
-        // The match of in, or of a timing phrase that tests for membership, that does not take an interval as a list.
+        // The match of in, or of a timing phrase that tests for membership (In or ProperIn), that does not take an
+        // interval as a list. An untyped null is a point, typed by the point type of the interval; where that is Any,
+        // neither operand is cast.
         private SignatureMatchResult MatchMembership(OverloadedFunctionDef function, params Expression[] args) =>
-            WithoutPromotedInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex: 0, args);
+            args[0].resultTypeSpecifier == SystemTypes.AnyType && args[1].resultTypeSpecifier == SystemTypes.AnyType.ToIntervalType()
+            && AnyIntervalOverload(function, args) is { } overload
+                ? InvocationBuilder.MatchSignature(overload, args)
+                : PreferInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex: 0, args);
 
-        // The match itself, unless it promotes an interval to a list; then the match of the interval overloads alone.
-        // The element is the left operand of in, the right operand of contains, at elementIndex. The interval overloads
-        // compare the point alternatives of a choice with the interval, and do not take an interval as a point.
-        private SignatureMatchResult WithoutPromotedInterval(SignatureMatchResult match, OverloadedFunctionDef function, int elementIndex, Expression[] args) =>
-            match.Compatible && PromotesIntervalToList(args, elementIndex, match)
-                ? InvocationBuilder.MatchSignature(IntervalOverloads(function, 1 - elementIndex), args)
+        // The overload of in or properly in for an interval of Any. The ELM-to-C# backend has no properly in with a
+        // precision for a point of type Any, so that one is left to the overloads per point type, which are ambiguous.
+        private static OverloadedFunctionDef? AnyIntervalOverload(OverloadedFunctionDef function, Expression[] args) =>
+            function == SystemLibrary.In ? SystemLibrary.InAnyInterval
+            : function == SystemLibrary.ProperIn && args.Length == 2 ? SystemLibrary.ProperInAnyInterval
+            : null;
+
+        // The match itself, or the match of the interval overloads alone where that goes first. The element is the left
+        // operand of in, the right operand of contains, at elementIndex. The interval overloads compare the point
+        // alternatives of a choice with the interval, and do not take an interval as a point. They go first:
+        // - when the match promotes an interval to a list;
+        // - when both operands are choices and the match takes a list alternative of the one that holds the elements,
+        //   while an interval alternative of it fits at no higher cost: an interval goes before a list. The list overload
+        //   costs less in all only because its element type is bound to the choice, which leaves the element uncast.
+        private SignatureMatchResult PreferInterval(SignatureMatchResult match, OverloadedFunctionDef function, int elementIndex, Expression[] args)
+        {
+            var otherIndex = 1 - elementIndex;
+            if (!match.Compatible)
+                return match;
+            if (PromotesIntervalToList(args, elementIndex, match))
+                return intervalMatch();
+            return args[elementIndex].resultTypeSpecifier is ChoiceTypeSpecifier
+                   && args[otherIndex].resultTypeSpecifier is ChoiceTypeSpecifier
+                   && match.Arguments[otherIndex].Result.resultTypeSpecifier is ListTypeSpecifier
+                   && intervalMatch() is { Compatible: true } interval
+                   && interval.Arguments[otherIndex].Score <= match.Arguments[otherIndex].Score
+                ? interval
                 : match;
+
+            SignatureMatchResult intervalMatch() => InvocationBuilder.MatchSignature(IntervalOverloads(function, otherIndex), args);
+        }
 
         // The overloads of a function that take an interval at operandIndex.
         private static OverloadedFunctionDef IntervalOverloads(OverloadedFunctionDef function, int operandIndex) =>
@@ -379,22 +408,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .ToArray());
 
         // Whether included in, during and within read the left operand, with an interval on the right, as an interval.
-        private bool ReadsLeftAsInterval(params Expression[] args) =>
-            IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || ReadsChoiceAsInterval(args);
+        private bool ReadsLeftAsInterval(Expression[] args, bool pointFirst = false) =>
+            IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || ReadsChoiceAsInterval(args, pointFirst);
 
         // Whether included in, during and within read a choice on the left, with an interval on the right, as an
         // interval: when only an interval alternative fits, or when one fits at a lower cost than any point alternative,
         // as in a choice of Date and Interval<DateTime> with an Interval<DateTime>, where the Date needs a conversion.
+        // The latter not when a point goes first whatever it costs, as it does for within, which is defined for a point.
         // Otherwise the choice is read as a point, and the alternatives it is not cast to or converted from are left out:
         // a value of one of them, such as the Period of a FHIR Observation.effective, gives null.
-        private bool ReadsChoiceAsInterval(params Expression[] args)
+        private bool ReadsChoiceAsInterval(Expression[] args, bool pointFirst)
         {
             if (args[0].resultTypeSpecifier is not ChoiceTypeSpecifier || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true))
                 return false;
             var interval = InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.IncludedIn, 1), args);
             var point = InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.In, 1), args);
             return point.Compatible
-                ? interval.Compatible && interval.TotalCost < point.TotalCost
+                ? !pointFirst && interval.Compatible && interval.TotalCost < point.TotalCost
                 : !point.IsAmbiguous && (interval.Compatible || interval.IsAmbiguous);
         }
 
@@ -415,8 +445,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return IsIntervalOperand(element, choice: false)
                    || element is ChoiceTypeSpecifier
                    && IsIntervalOperand(args[1 - elementIndex].resultTypeSpecifier, choice: true)
-                   && IsIntervalOperand(InnermostElement(match.Arguments[1 - elementIndex].Result.resultTypeSpecifier), choice: true);
+                   && HoldsInterval(match.Arguments[1 - elementIndex]);
         }
+
+        // Whether the elements of an operand that was converted to a list can be intervals.
+        private bool HoldsInterval(CoercionResult<Expression> list) =>
+            IsIntervalOperand(InnermostElement(list.Result.resultTypeSpecifier), choice: true);
 
         // The element type of a list, of the innermost list for a nested one; any other type itself.
         private static TypeSpecifier? InnermostElement(TypeSpecifier? type) =>

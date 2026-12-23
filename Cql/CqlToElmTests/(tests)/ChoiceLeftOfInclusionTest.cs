@@ -16,7 +16,8 @@ namespace Hl7.Cql.CqlToElm.Test
     /// right, is resolved once, to one overload: to the interval overload when only an interval alternative fits, or one
     /// fits at a lower cost than any point alternative, and otherwise to the point overload. The alternatives that do not
     /// fit are left out, so that a value of one of them gives null.
-    /// No interval is promoted to a list to make a phrase fit.
+    /// No interval is promoted to a list to make a phrase fit. An untyped null there is a point, and a choice on the right
+    /// is read as its interval alternative before a list alternative.
     /// </summary>
     [TestClass]
     public class ChoiceLeftOfInclusionTest : Base
@@ -35,12 +36,20 @@ namespace Hl7.Cql.CqlToElm.Test
             parameter Intervals Choice<Interval<DateTime>, Interval<Date>>
             parameter Mixed Choice<DateTime, Interval<DateTime>>
             parameter DateOrInterval Choice<Date, Interval<DateTime>>
+            parameter DateInterval Choice<Interval<Date>, Integer>
+            parameter IntervalOrList Choice<Interval<DateTime>, List<DateTime>>
+            parameter ListOrInterval Choice<List<DateTime>, Interval<DateTime>>
+            parameter DateIntervalOrList Choice<Interval<Date>, List<DateTime>>
+            parameter IntervalOrString Choice<Interval<DateTime>, String>
+            parameter StringOrCode Choice<String, Code>
+            parameter DT DateTime
             parameter Year Interval<DateTime>
             define P: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-04-01T00:00:00.000Z } }
             define Y2020: Interval[@2020-01-01T00:00:00.000Z, @2020-12-31T00:00:00.000Z]
             define DateTimeObservation: FHIR.Observation { effective: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } }
             define LateObservation: FHIR.Observation { effective: FHIR.dateTime { value: @2022-03-01T00:00:00.000Z } }
             define PeriodObservation: FHIR.Observation { effective: P }
+            define StringObservation: FHIR.Observation { value: FHIR.string { value: 'a' } }
             {{string.Join('\n', expressions.Select((expression, index) => $"define X{index}: {expression}"))}}
             """);
 
@@ -166,7 +175,14 @@ namespace Hl7.Cql.CqlToElm.Test
         // interval overload, so there the point is compared.
         [TestMethod]
         [DataRow("DateOrInterval included in Year", "IncludedIn(As<Interval<DateTime>>(DateOrInterval), Year)")]
+        [DataRow("DateOrInterval properly during Year", "ProperIncludedIn(As<Interval<DateTime>>(DateOrInterval), Year)")]
         [DataRow("DateOrInterval in Year", "In(ToDateTime(As<Date>(DateOrInterval)), Year)")]
+        // within is defined for a point, so it takes the point alternative whatever that costs; starts and ends take the interval.
+        [DataRow("DateOrInterval within 3 days of Year", $"In(ToDateTime(As<Date>(DateOrInterval)), {Around})")]
+        [DataRow("DateOrInterval occurs properly within 3 days of Year", $"In(ToDateTime(As<Date>(DateOrInterval)), {ProperlyAround})")]
+        [DataRow("DateOrInterval within 3 days of start Year", $"And(In(ToDateTime(As<Date>(DateOrInterval)), {AroundStart}), Not(IsNull(Start(Year))))")]
+        [DataRow("DateOrInterval starts within 3 days of Year", $"In(Start(As<Interval<DateTime>>(DateOrInterval)), {Around})")]
+        [DataRow("DateOrInterval ends within 3 days of Year", $"In(End(As<Interval<DateTime>>(DateOrInterval)), {Around})")]
         // Only the interval alternative fits.
         [DataRow("(P as Choice<FHIR.Period, Integer>) during Year", "IncludedIn(FHIRHelpers.ToInterval(As<Period>(As<Choice<{http://hl7.org/fhir}Period, Integer>>(P))), Year)")]
         // An interval on the right that is an alternative of a choice, or a FHIR Period.
@@ -219,9 +235,108 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         [DataRow("Points during Intervals")]
         [DataRow("Points properly during Intervals")]
-        [DataRow("null properly included in Interval[null, null]")]
+        // The ELM-to-C# backend has no properly in with a precision for a point of type Any.
+        [DataRow("null properly included in day of Interval[null, null]")]
         public void Point_Types_That_Fit_Equally_Are_Ambiguous(string expression) =>
             X(expression, "*ambiguous*").Should().BeAssignableTo<BinaryExpression>();
+
+        // An untyped null is a point of the point type of the interval on the right. An interval of Any has none, so the
+        // null is not cast there.
+        [TestMethod]
+        [DataRow("Interval[null, null]", "Null<Any>", "Interval[Null<Any>, Null<Any>]")]
+        [DataRow("Interval[1, 4]", "As<Integer>(Null<Any>)", "Interval[Literal, Literal]")]
+        [DataRow("Year", "As<DateTime>(Null<Any>)", "Year")]
+        [DataRow("P", "As<DateTime>(Null<Any>)", "FHIRHelpers.ToInterval(P)")]
+        [DataRow("IntervalOrList", "As<DateTime>(Null<Any>)", "As<Interval<DateTime>>(IntervalOrList)")]
+        public void A_Null_Is_Read_As_A_Point(string interval, string left, string right) =>
+            Shapes([.. NullPhrases.Select(phrase => $"null {phrase} {interval}")])
+                .Should().Equal(NullPhrases.Select(phrase => $"{(phrase.StartsWith("properly") ? "ProperIn" : "In")}({left}, {right})"));
+
+        private static readonly string[] NullPhrases = ["in", "included in", "during", "properly included in", "properly during"];
+
+        [TestMethod]
+        public void A_Null_In_An_Interval_Evaluates_To_Null()
+        {
+            string[] intervals = ["Interval[null, null]", "Interval[1, 4]", "Y2020", "P"];
+            string[] expressions = [.. intervals.SelectMany(interval => NullPhrases.Select(phrase => $"null {phrase} {interval}")), "null in day of Interval[null, null]"];
+
+            Evaluate(expressions).Should().Equal(expressions.Select(_ => (object?)null));
+        }
+
+        // The reference translator lets the uses of an operator earlier in the library decide the overload of a later one.
+        [TestMethod]
+        public void A_Null_Is_Read_The_Same_Whatever_Is_Defined_Around_It()
+        {
+            string[] others =
+            [
+                "3 in Interval[1, 4]", "3.0 in Interval[1.0, 4.0]", "DT in Year", "@2020-01-01 in Interval[@2020-01-01, @2020-01-02]",
+                "3.0 properly included in Interval[1.0, 4.0]", "DT properly included in Year", "Year properly included in Year", "1 in { 1 }",
+            ];
+            string[] nulls =
+            [
+                .. new[] { "Interval[null, null]", "Interval[1, 4]", "Interval[@2020-01-01, @2020-01-02]", "Year" }
+                    .SelectMany(interval => NullPhrases.Select(phrase => $"null {phrase} {interval}")),
+            ];
+            var alone = Shapes(nulls);
+
+            Shapes([.. others, .. nulls])[others.Length..].Should().Equal(alone);
+            Shapes([.. nulls, .. others])[..nulls.Length].Should().Equal(alone);
+        }
+
+        // The alternatives of the choice on the right are ranked by the conversion they need, and an interval goes before
+        // a list, in whichever order the choice names them.
+        [TestMethod]
+        [DataRow("DT in IntervalOrList", "In(DT, As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("DT in ListOrInterval", "In(DT, As<Interval<DateTime>>(ListOrInterval))")]
+        [DataRow("DT properly included in IntervalOrList", "ProperIn(DT, As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("Year during IntervalOrList", "IncludedIn(Year, As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("Mixed in IntervalOrList", "In(As<DateTime>(Mixed), As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("Mixed in ListOrInterval", "In(As<DateTime>(Mixed), As<Interval<DateTime>>(ListOrInterval))")]
+        [DataRow("Mixed during IntervalOrList", "In(As<DateTime>(Mixed), As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("Mixed properly during IntervalOrList", "ProperIn(As<DateTime>(Mixed), As<Interval<DateTime>>(IntervalOrList))")]
+        [DataRow("IntervalOrList contains Mixed", "Contains(As<Interval<DateTime>>(IntervalOrList), As<DateTime>(Mixed))")]
+        // The interval alternative needs a conversion here, the list alternative does not.
+        [DataRow("DT in DateIntervalOrList", "In(DT, As<List<DateTime>>(DateIntervalOrList))")]
+        public void An_Interval_Alternative_On_The_Right_Goes_Before_A_List(string expression, string shape) =>
+            Shape(X(expression)).Should().Be(shape);
+
+        // A point alternative of the choice on the right is promoted to a list for a list on the left. The list itself is
+        // not promoted, and a choice that keeps its interval alternative is not.
+        [TestMethod]
+        [DataRow("{ 'a' } included in O.value", "IncludedIn({Literal}, ToList(FHIRHelpers.ToString(As<string>(O.value))))")]
+        [DataRow("{ 'a' } during O.value", "IncludedIn({Literal}, ToList(FHIRHelpers.ToString(As<string>(O.value))))")]
+        [DataRow("{ 'a' } properly included in O.value", "ProperIncludedIn({Literal}, ToList(FHIRHelpers.ToString(As<string>(O.value))))")]
+        [DataRow("{ 'a' } in O.value", "In(SingletonFrom({Literal}), ToList(FHIRHelpers.ToString(As<string>(O.value))))")]
+        [DataRow("{ 'a' } included in IntervalOrString", "IncludedIn({Literal}, ToList(As<String>(IntervalOrString)))")]
+        [DataRow("{ StringOrCode } included in IntervalOrString", "IncludedIn({StringOrCode}, ToList(As<Choice<String, Code>>(IntervalOrString)))")]
+        public void A_List_In_A_Choice_With_A_Point_Alternative_Is_List_Inclusion(string expression, string shape) =>
+            Shape(X(expression)).Should().Be(shape);
+
+        [TestMethod]
+        [DataRow("{ StringOrCode } in IntervalOrString", "In(List<Choice<*>>, Choice<*>)")]
+        [DataRow("{ DT } included in IntervalOrString", "IncludedIn(List<DateTime>, Choice<*>)")]
+        [DataRow("{ (if true then P else 5) } included in IntervalOrString", "IncludedIn(List<Choice<*>>, Choice<*>)")]
+        [DataRow("{ 'a' } included in day of O.value", "IncludedIn(List<String>, Choice<*>) with precision day")]
+        public void A_List_That_Fits_No_Alternative_Of_A_Choice_Is_Reported(string expression, string error) =>
+            X(expression, $"Could not resolve call to {error}.").GetErrors().Should().ContainSingle();
+
+        // An interval alternative is cast to and then converted by its point type, as an interval that is no choice is.
+        [TestMethod]
+        [DataRow("DateInterval included in Year", "IncludedIn(Query, Year)")]
+        [DataRow("DateInterval during day of Year", "IncludedIn.Day(Query, Year)")]
+        [DataRow("DateInterval properly included in Year", "ProperIncludedIn(Query, Year)")]
+        [DataRow("DateInterval within 3 days of Year", $"IncludedIn(Query, {Around})")]
+        [DataRow("DateInterval during P", "IncludedIn(Query, FHIRHelpers.ToInterval(P))")]
+        [DataRow("DateInterval overlaps Year", "Overlaps(Query, Year)")]
+        public void An_Interval_Alternative_Is_Converted_By_Its_Point_Type(string expression, string shape)
+        {
+            var result = X(expression);
+            Shape(result).Should().Be(shape);
+
+            var conversion = ((BinaryExpression)result).operand[0].Should().BeOfType<Query>().Subject;
+            conversion.resultTypeSpecifier.ToString().Should().Be("Interval<DateTime>");
+            Shape(conversion.source.Should().ContainSingle().Subject.expression).Should().Be("As<Interval<Date>>(DateInterval)");
+        }
 
         // The value promoted is cast to a string, or to the choice on the left, so its type has no interval
         // alternative.
@@ -288,6 +403,27 @@ namespace Hl7.Cql.CqlToElm.Test
                 // Only point alternatives.
                 ("(@2020-02-01T00:00:00.000Z as Choice<DateTime, Integer>) in Y2020", true),
                 ("(5 as Choice<DateTime, Integer>) in Y2020", null),
+                // A choice of a Date and an interval.
+                ($"(@2020-01-02 as Choice<Date, Interval<DateTime>>) within 3 days of {DateTimes}", false),
+                ($"(@2020-01-31 as Choice<Date, Interval<DateTime>>) within 3 days of {DateTimes}", true),
+                ($"({DateTimes} as Choice<Date, Interval<DateTime>>) within 3 days of {DateTimes}", null),
+                // A choice on the right.
+                ("(@2020-02-01T00:00:00.000Z as Choice<DateTime, Integer>) in (Y2020 as Choice<Interval<DateTime>, List<DateTime>>)", true),
+                ("@2020-02-01T00:00:00.000Z in (Y2020 as Choice<Interval<DateTime>, List<DateTime>>)", true),
+                ("@2021-02-01T00:00:00.000Z in (Y2020 as Choice<Interval<DateTime>, List<DateTime>>)", false),
+                ("@2020-02-01T00:00:00.000Z in ({ @2020-02-01T00:00:00.000Z } as Choice<Interval<DateTime>, List<DateTime>>)", false),
+                // A list on the left of a choice with a point alternative.
+                ("{ 'a' } included in ('a' as Choice<Interval<DateTime>, String>)", true),
+                ("{ 'a', 'b' } included in ('a' as Choice<Interval<DateTime>, String>)", false),
+                ("{ 'a' } included in StringObservation.value", true),
+                ("{ 'b' } included in StringObservation.value", false),
+                ("{ 'a' } properly included in StringObservation.value", false),
+                // An interval alternative whose points are converted.
+                ("(Interval[1, 2] as Choice<Interval<Integer>, String>) included in Interval[1.0, 4.0]", true),
+                ("(Interval[1, 7] as Choice<Interval<Integer>, String>) included in Interval[1.0, 4.0]", false),
+                ("('a' as Choice<Interval<Integer>, String>) included in Interval[1.0, 4.0]", null),
+                ("(Interval[1, 2] as Choice<Interval<Integer>, Interval<Long>>) included in Interval[1.0, 4.0]", true),
+                ("(Interval[@2020-02-01, @2020-03-01] as Choice<Interval<Date>, Integer>) during day of Y2020", true),
                 // A list of choices.
                 ("{ DateTimeObservation.effective } in Y2020", true),
                 ("{ PeriodObservation.effective } in Y2020", null),
