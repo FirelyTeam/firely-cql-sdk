@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Elm;
+using Hl7.Cql.Fhir;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -28,6 +29,31 @@ namespace Hl7.Cql.CqlToElm.Test
                 library IntervalInInterval version '1.0.0'
                 define X: {expression}
                 """, expectedErrors).ShouldDefine<ExpressionDef>("X").expression;
+
+        // A library that defines X as expression, over a FHIR Period P, a FHIR Range R, a FHIR Encounter E and a FHIR
+        // Observation O.
+        private static CqlLibraryString FhirCql(string expression) => CqlLibraryString.Parse($$"""
+            library IntervalInIntervalFhir version '1.0.0'
+            using FHIR version '4.0.1'
+            include FHIRHelpers version '4.0.1'
+            parameter E FHIR.Encounter
+            parameter O FHIR.Observation
+            define P: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } }
+            define R: FHIR.Range { low: FHIR.SimpleQuantity { value: FHIR.decimal { value: 1.0 } } }
+            define X: {{expression}}
+            """);
+
+        private static Library FhirLibrary(string expression, params string[] expectedErrors) =>
+            CreateCqlToolkit().AddFHIRHelpers().MakeLibrary(FhirCql(expression).Cql, expectedErrors);
+
+        private static bool? EvaluateFhir(string expression)
+        {
+            var cql = FhirCql(expression);
+            var toolkit = CreateCqlToolkit().AddFHIRHelpers().AddCqlLibraries([cql]);
+            toolkit.TranslateToElm().ArtifactsById[cql].ResultElmLibrary!.ShouldSucceed();
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            return (bool?)invoker.InvokeLibraryDefinition(FhirCqlContext.CreateContext(), cql.LibraryIdentifier, "X");
+        }
 
         // The error suggests included in, with the precision written, which tests whether an interval lies within another.
         private static string SuggestsIncludedIn(string signature, string includedIn) =>
@@ -72,10 +98,18 @@ namespace Hl7.Cql.CqlToElm.Test
 
         // A choice with an interval alternative on the right is an interval too, as included in takes it.
         [TestMethod]
+        [DataRow("in", "included in")]
         [DataRow("in day of", "included in day of")]
         public void An_Interval_In_A_Choice_With_An_Interval_Alternative_Is_Reported(string phrase, string includedIn) =>
             X($"{DT1} {phrase} (if true then @2020-01-01T00:00:00 else {DT2})",
                 SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
+                .Should().BeOfType<In>();
+
+        // Without a precision too, where the list overload would cast the interval to the choice.
+        [TestMethod]
+        public void An_Interval_In_A_Choice_With_An_Interval_Or_A_Point_Is_Reported() =>
+            X("Interval[2, 3] in (if true then Interval[1, 4] else 5)",
+                SuggestsIncludedIn("Interval<Integer>, Choice<*>", "included in"))
                 .Should().BeOfType<In>();
 
         [TestMethod]
@@ -90,6 +124,90 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: {{DT1}} {{phrase}} O.effective
                 """, SuggestsIncludedIn("Interval<DateTime>, Choice<*>", includedIn))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // A model value that converts to an interval on both sides is an interval on both sides: in does not promote the
+        // right one to a list, which would test whether the two are equal.
+        [TestMethod]
+        [DataRow("P in P", "*Period, *Period", "included in")]
+        [DataRow("E.period in E.period", "*Period, *Period", "included in")]
+        [DataRow("P in day of P", "*Period, *Period", "included in day of")]
+        [DataRow("R in R", "*Range, *Range", "included in")]
+        // A choice with a Period alternative on the right is an interval too, as included in takes it.
+        [DataRow("P in O.effective", "*Period, Choice<*>", "included in")]
+        public void A_Fhir_Period_In_A_Fhir_Period_Is_Reported(string expression, string signature, string includedIn) =>
+            FhirLibrary(expression, SuggestsIncludedIn(signature, includedIn))
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        // A list of Periods or of intervals on the left is demoted to its element, which in does not take as an element
+        // of the right operand promoted to a list either; as a list is no interval, there is no suggestion.
+        [TestMethod]
+        [DataRow("{ P } in P", "List<*Period>, *Period")]
+        [DataRow("{ { P } } in P", "List<List<*Period>>, *Period")]
+        [DataRow("{ P } in O.effective", "List<*Period>, Choice<*>")]
+        public void A_List_Of_Fhir_Periods_In_A_Fhir_Period_Is_Reported(string expression, string signature) =>
+            FhirLibrary(expression, $"Could not resolve call to In({signature}).")
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        [TestMethod]
+        [DataRow("{ Interval[2, 3] } in Interval[1, 4]", "List<Interval<Integer>>, Interval<Integer>")]
+        [DataRow("{ Interval[2, 3] } in (if true then Interval[1, 4] else 5)", "List<Interval<Integer>>, Choice<*>")]
+        public void A_List_Of_Intervals_In_An_Interval_Is_Reported(string expression, string signature) =>
+            X(expression, $"Could not resolve call to In({signature}).")
+                .Should().BeOfType<In>();
+
+        // A list that the match does not demote, but casts to a choice with a list alternative, is not an interval taken
+        // as an element, so it is left to list membership.
+        [TestMethod]
+        [DataRow("{ P } in (if true then { P } else 5)")]
+        [DataRow("{ Interval[2, 3] } in (if true then { Interval[2, 3] } else 5)")]
+        public void A_List_In_A_Choice_With_A_List_Alternative_Is_List_Membership(string expression) =>
+            FhirLibrary(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>()
+                .Which.operand[0].Should().BeOfType<As>()
+                .Which.operand.resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+
+        // A Period in a list of Periods is list membership; so is a Period or an interval in a null, which the list
+        // overload takes as a null list, so that the result is false. Neither has a right operand that is promoted.
+        [TestMethod]
+        [DataRow("P in { P }", typeof(List), true)]
+        [DataRow("P in null", typeof(As), false)]
+        public void A_Fhir_Period_In_A_List_Is_List_Membership(string expression, Type right, bool expected)
+        {
+            var @in = FhirLibrary(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>().Subject;
+            @in.operand[0].Should().BeOfType<ExpressionRef>();
+            @in.operand[1].Should().BeOfType(right);
+            @in.operand[1].resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>()
+                .Which.elementType.Should().Be(@in.operand[0].resultTypeSpecifier);
+
+            EvaluateFhir(expression).Should().Be(expected);
+        }
+
+        [TestMethod]
+        [DataRow("Interval[2, 3] in null")]
+        [DataRow("(null as Interval<Integer>) in null")]
+        public void An_Interval_In_A_Null_Is_List_Membership(string expression)
+        {
+            var @in = X(expression).Should().BeOfType<In>().Subject;
+            @in.operand[1].Should().BeOfType<As>()
+                .Which.resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+
+            Run<bool?>(@in, CreateTempLibrary()).Should().BeFalse();
+        }
+
+        // A point on the right of in is still promoted to a list.
+        [TestMethod]
+        public void A_Point_In_A_Point_Is_List_Membership()
+        {
+            var @in = X("5 in 5").Should().BeOfType<In>().Subject;
+            @in.operand[1].Should().BeOfType<ToList>();
+
+            Run<bool?>(@in, CreateTempLibrary()).Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void A_Fhir_Point_In_A_Fhir_Point_Is_List_Membership() =>
+            FhirLibrary("P.start in P.start")
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>()
+                .Which.operand[1].Should().BeOfType<ToList>();
 
         // Only an interval on the left of in with an interval on the right is told to write included in; the other
         // operands in does not take are reported as any call that does not resolve.
