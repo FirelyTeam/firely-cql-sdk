@@ -78,6 +78,31 @@ namespace Hl7.Cql.CqlToElm
             Literal(value.ToString(CultureInfo.InvariantCulture), SystemTypes.DecimalType);
         internal Literal Literal(string value) =>
             Literal(value, SystemTypes.StringType);
+
+        /// <summary>
+        /// The precision literals that stand for a precision the author wrote as a keyword of a timing phrase, such as
+        /// <c>day of</c> in <c>before day of</c>, rather than as an argument of the call. A literal is held only as long
+        /// as it is in use, and nothing is added to the ELM.
+        /// </summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Literal, string> PhrasePrecisions = new();
+
+        /// <summary>
+        /// The precision argument of the call a timing phrase translates to, for the precision written in the phrase:
+        /// a string literal naming the precision, as the call takes it.
+        /// </summary>
+        internal Literal PhrasePrecision(string name)
+        {
+            var literal = Literal(name);
+            PhrasePrecisions.Add(literal, name);
+            return literal;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="argument"/> is the precision of a timing phrase, which a message does not list among
+        /// the argument types of the call, as the author did not write it as an argument.
+        /// </summary>
+        internal static bool IsPhrasePrecision(Expression argument) =>
+            argument is Literal literal && PhrasePrecisions.TryGetValue(literal, out _);
         internal Elm.Quantity Quantity(decimal value, string unit) =>
             new Elm.Quantity
             {
@@ -330,7 +355,7 @@ namespace Hl7.Cql.CqlToElm
                 {
                     if (io.Message == "ValueFactory attempted to access the Value property of this instance.")
                     {
-                        @ref.AddError(Messaging.CannotResolveCircularReference());
+                        @ref.AddError(Messaging.CannotResolveCircularReference(function.Name));
                     }
                 }
             }

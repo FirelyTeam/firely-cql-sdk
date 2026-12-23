@@ -126,7 +126,8 @@
     <comment>{0} = unquoted, unqualified name of the operator or function called, {1} = comma delimited type names</comment>
   </data>
   <data name="CannotResolveCircularReference" xml:space="preserve">
-    <value>Cannot resolve reference to expression or function a because it results in a circular reference.</value>
+    <value>Cannot resolve reference to expression or function {0} because it results in a circular reference.</value>
+    <comment>{0} = unquoted name of the expression or function referenced</comment>
   </data>
   <data name="ConstructNotImplemented" xml:space="preserve">
     <value>Translation of {0} '{1}' is not implemented.</value>

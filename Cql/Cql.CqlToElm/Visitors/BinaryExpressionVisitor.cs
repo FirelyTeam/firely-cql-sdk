@@ -375,20 +375,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "intersect" => SystemLibrary.Intersect,
                 _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {writtenName}")
             };
-            return setOperation(function, writtenName, left, right, context.Locator());
+            return setOperation(function, writtenName, left, right, context.Locator(), infix: true);
         }
 
         // The set operator union, intersect or except over two operands, as the infix operators, the FHIRPath methods and
         // the functions Union, Intersect and Except that stand for them translate it. The warnings name the operator as
         // the author wrote it, writtenName: exclude for the method that stands for except, Intersect for the function.
-        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator)
+        // So does the error of a method or function call that does not resolve; that of an infix operator names the
+        // operator, as for any other infix operator.
+        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator,
+            bool infix = false)
         {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
             var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
-            var result = InvocationBuilder.Invoke(function,
-                    choice is null ? left : castTo(left, choice),
-                    choice is null ? right : castTo(right, choice))
+            var result = InvocationBuilder.Invoke(function, infix ? null : writtenName,
+                    [choice is null ? left : castTo(left, choice),
+                     choice is null ? right : castTo(right, choice)])
                 .WithId()
                 .WithLocator(locator);
             if (choice is null)

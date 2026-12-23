@@ -31,8 +31,11 @@ namespace Hl7.Cql.CqlToElm
 
         /// <summary>
         /// Renders the types of the arguments of a call, as a message writes them between the parentheses of Name(types).
+        /// The precision of a timing phrase is not listed: the author wrote it as a keyword, not as an argument.
         /// </summary>
-        private static string ArgumentTypes(Expression[] arguments) => string.Join(", ", arguments.Select(a => TypeName(a.resultTypeSpecifier)));
+        private static string ArgumentTypes(IEnumerable<Expression> arguments) => string.Join(", ", arguments
+            .Where(a => !ElmFactory.IsPhrasePrecision(a))
+            .Select(a => TypeName(a.resultTypeSpecifier)));
 
         public string AmbiguousType(string name, params string[] modelNames)
             => string.Format(Culture, Messages.AmbiguousTypeName, name, string.Join(", ", modelNames));
@@ -44,14 +47,14 @@ namespace Hl7.Cql.CqlToElm
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
             foreach (var match in others)
             {
-                var matchTypeString = string.Join(", ", match.Arguments.Select(od => TypeName(od.Result.resultTypeSpecifier)));
+                var matchTypeString = ArgumentTypes(match.Arguments.Select(od => od.Result));
                 errorSb.AppendLine(CultureInfo.InvariantCulture, $"\t- {name}({matchTypeString})");
             }
             return errorSb.ToString();
         }
 
-        public string CannotResolveCircularReference() =>
-             Messages.CannotResolveCircularReference;
+        public string CannotResolveCircularReference(string name) =>
+             string.Format(Culture, Messages.CannotResolveCircularReference, name);
         public string ConstructNotImplemented(string ruleName, string sourceText) =>
             string.Format(Culture, Messages.ConstructNotImplemented, ruleName, sourceText);
         public string ConversionLibraryNotIncluded(TypeSpecifier? from, TypeSpecifier? to, string library, string function) =>
