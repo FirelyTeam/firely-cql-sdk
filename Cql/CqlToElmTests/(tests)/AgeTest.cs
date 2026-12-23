@@ -644,6 +644,31 @@ namespace Hl7.Cql.CqlToElm.Test
             invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Weeks").Should().Be(1304);
         }
 
+        [DataTestMethod]
+        [DataRow("AgeInDays()", 2025, 6, 2, 1)]
+        [DataRow("AgeInWeeks()", 2025, 6, 8, 1)]
+        public void AgeInDays_And_AgeInWeeks_Count_At_The_Offset_Of_The_Evaluation_Request(string call, int year, int month, int day, int expected)
+        {
+            // ToDateTime gives the birth date the offset of the evaluation request (09-b, ToDateTime), so a patient born on
+            // 1 June 2025 is a day old at half past midnight on 2 June at +02:00, although it is still 1 June in UTC.
+            var toolkit = CreateCqlToolkit();
+            var library = toolkit.MakeLibrary($$"""
+                library AgeAtAnOffset version '1.0.0'
+                using FHIR version '4.0.1'
+                context Patient
+                define "Age": {{call}}
+                """);
+            ShouldReadTheBirthDate(ShouldConvertToDateTime(Defined(library, "Age").Should().BeOfType<CalculateAge>().Subject.operand),
+                "birthDate.value");
+
+            var bundle = new Hl7.Fhir.Model.Bundle { Type = Hl7.Fhir.Model.Bundle.BundleType.Collection };
+            bundle.Entry.Add(new() { Resource = new Hl7.Fhir.Model.Patient { Id = "p", BirthDate = "2025-06-01" } });
+            var context = FhirCqlContext.ForBundle(bundle, now: new DateTimeOffset(year, month, day, 0, 30, 0, TimeSpan.FromHours(2)));
+
+            using var invoker = toolkit.CreateLibrarySetInvoker();
+            invoker.InvokeLibraryDefinition(context, library.VersionedLibraryIdentifier!, "Age").Should().Be(expected);
+        }
+
         [TestMethod]
         public void Hour_Minute_And_Second_Precision_Convert_A_Date_To_A_DateTime()
         {
