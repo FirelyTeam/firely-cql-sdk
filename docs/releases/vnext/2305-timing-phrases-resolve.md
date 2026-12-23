@@ -3,8 +3,8 @@
 - **CQL to ELM translation** — `same as`, `same or before`, `same or after`, `meets`, `meets before` and `meets after`,
   with or without a precision, and with `starts`, `ends`, `start` or `end`, check the types of their operands. Operands
   that do not fit, as in `1 same day as 'a'` or `1 meets 'a'`, are reported at translation time; they used to translate
-  without a message. Two forms that used to evaluate are reported too, as `before` and `after` already do: a FHIR `date`
-  compared with a `DateTime` or a FHIR `dateTime`, as in `Patient.birthDate same day as Now()`, and two untyped nulls, as
+  without a message. Some forms that used to evaluate are reported too, as `before` and `after` already do: a FHIR `date`
+  compared with a `DateTime` or a FHIR `dateTime`, as in `Patient.birthDate same day as Now()`, and untyped nulls, as
   in `null same as null`. Take the `Date` of the `DateTime` with `date from`, or cast one of the nulls.
   ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
 - **CQL to ELM translation** — `same as` between a point and an interval, as in
@@ -25,3 +25,6 @@
   `Interval<Decimal>`. ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
 - **CQL to ELM translation** — `Meets`, `MeetsBefore` and `MeetsAfter` can be called as functions, as `Overlaps` can.
   ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
+- **CQL to ELM translation** — `on or before`, `on or after`, `same or before` and `same or after` between a FHIR
+  `Period` and a `Date` or a FHIR `dateTime` convert both operands, as they do for a `DateTime`; the `on or` phrases used
+  to report them. ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))

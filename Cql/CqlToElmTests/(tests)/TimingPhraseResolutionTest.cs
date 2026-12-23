@@ -102,6 +102,11 @@ namespace Hl7.Cql.CqlToElm.Test
             ["Jan same day or after NoDT", $"SameOrAfter.Day(Jan, {PointInterval("NoDT")})", null],
             ["P same day or before DT", $"SameOrBefore.Day(ToInterval(P), {PointInterval("DT")})", false],
             ["DT same or before P", $"SameOrBefore({PointInterval("DT")}, ToInterval(P))", false],
+            ["D same day or before P", $"SameOrBefore.Day({PointInterval("ToDateTime(D)")}, ToInterval(P))", false],
+            ["P same or after D", $"SameOrAfter(ToInterval(P), {PointInterval("ToDateTime(D)")})", false],
+            ["D on or before P", $"SameOrBefore({PointInterval("ToDateTime(D)")}, ToInterval(P))", false],
+            // The reference translator reports a FHIR dateTime with a Period; before and after take it here, and so do these.
+            ["P same day or after FDT", $"SameOrAfter.Day(ToInterval(P), {PointInterval("ToDateTime(FDT)")})", false],
             ["P ends same day or before Feb", $"SameOrBefore.Day({PointInterval("End(ToInterval(P))")}, Feb)", true],
             // The reference translator takes the point from the interval here (PointFrom), which fails at run time for an
             // interval of more than one point; this translator makes the point an interval, as for on or before.
@@ -136,10 +141,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("1 same or before 'a'", "SameOrBefore(Integer, String)")]
         [DataRow("Interval[1, 4] same or before 'a'", "SameOrBefore(Interval<Integer>, String)")]
         [DataRow("1 same or after 'a'", "SameOrAfter(Integer, String)")]
+        [DataRow("P same or before 1", "SameOrBefore({http://hl7.org/fhir}Period, Integer)")]
+        [DataRow("null meets null", "Meets(Any, Any)")]
         // One conversion is applied, not the two from a FHIR date through a Date to a DateTime, as for before and after.
         [DataRow("FD same day as DT", "SameAs({http://hl7.org/fhir}date, DateTime) with precision day")]
         [DataRow("DT same or before FD", "SameOrBefore(DateTime, {http://hl7.org/fhir}date)")]
-        [DataRow("null meets null", "Meets(Any, Any)")]
         [DataRow("1 meets 'a'", "Meets(Integer, String)")]
         [DataRow("DT meets Jan", "Meets(DateTime, Interval<DateTime>)")]
         [DataRow("Interval[1, 4] meets Jan", "Meets(Interval<Integer>, Interval<DateTime>)")]

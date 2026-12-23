@@ -319,18 +319,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         /// <summary>
-        /// <paramref name="expression"/> converted implicitly to an interval of the type of <paramref name="point"/>
-        /// (a FHIR <c>Period</c> to <c>Interval&lt;DateTime&gt;</c> through <c>FHIRHelpers.ToInterval</c>), or
-        /// <see langword="null"/> when its type has no such conversion.
+        /// <paramref name="expression"/> converted to the interval its model defines for it (a FHIR <c>Period</c> to
+        /// <c>Interval&lt;DateTime&gt;</c> through <c>FHIRHelpers.ToInterval</c>), when <paramref name="point"/> is of
+        /// the point type of that interval or converts to it implicitly, such as a <c>Date</c> or a FHIR <c>dateTime</c>
+        /// to a <c>DateTime</c>; <see langword="null"/> otherwise, or when its type has no such conversion.
         /// </summary>
         private Expression? ToModelInterval(Expression expression, Expression point)
         {
-            if (expression.resultTypeSpecifier is IntervalTypeSpecifier or ChoiceTypeSpecifier || expression.resultTypeSpecifier == SystemTypes.AnyType)
+            if (!CoercionProvider.HasConversionToIntervalThroughModel(expression.resultTypeSpecifier, out var pointType)
+                || !(point.resultTypeSpecifier == pointType || convert(point, pointType) is not null))
                 return null;
-            return CoercionProvider.Coerce(expression, point.resultTypeSpecifier.ToIntervalType())
-                       is { Cost: CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType } converted
-                       ? converted.Result
-                       : null;
+            return convert(expression, pointType.ToIntervalType());
+
+            Expression? convert(Expression from, TypeSpecifier to) =>
+                CoercionProvider.Coerce(from, to) is { Cost: CoercionCost.ImplicitToSimpleType or CoercionCost.ImplicitToClassType } converted
+                    ? converted.Result
+                    : null;
         }
 
         /// <summary>
