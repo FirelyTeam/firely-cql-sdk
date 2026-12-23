@@ -236,6 +236,42 @@ namespace Hl7.Cql.CqlToElm.Test
                 define X: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z } } 3 days or less before @2020-05-02T00:00:00.000Z
                 """, "Could not resolve call to In(*Period, Interval<DateTime>).");
 
+        // A list of Periods on the left of included in or during, without a precision, is not included in a Period on the
+        // right promoted to a list, which would test whether the list holds only that Period; it is reported.
+        [TestMethod]
+        [DataRow("{ P } included in P", "IncludedIn(List<*Period>, *Period)")]
+        [DataRow("{ P } during P", "IncludedIn(List<*Period>, *Period)")]
+        [DataRow("{ E.period } during E.period", "IncludedIn(List<*Period>, *Period)")]
+        [DataRow("{ R } included in R", "IncludedIn(List<*Range>, *Range)")]
+        [DataRow("{ P } properly included in P", "ProperIncludedIn(List<*Period>, *Period)")]
+        // A choice with a Period alternative on the right is an interval too, as for in.
+        [DataRow("{ P } during O.effective", "IncludedIn(List<*Period>, Choice<*>)")]
+        public void A_List_Of_Fhir_Periods_Included_In_A_Fhir_Period_Is_Reported(string expression, string signature) =>
+            FhirLibrary(expression, $"Could not resolve call to {signature}.")
+                .ShouldDefine<ExpressionDef>("X").expression.Should().BeAssignableTo<BinaryExpression>()
+                .Which.operand[1].Should().NotBeOfType<ToList>();
+
+        // A list included in a list is list inclusion.
+        [TestMethod]
+        public void A_List_Of_Fhir_Periods_Included_In_A_List_Is_List_Inclusion()
+        {
+            const string expression = "{ P } included in { P }";
+            var includedIn = FhirLibrary(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<IncludedIn>().Subject;
+            includedIn.operand[0].Should().BeOfType<List>();
+            includedIn.operand[1].Should().BeOfType<List>();
+
+            EvaluateFhir(expression).Should().BeTrue();
+        }
+
+        // A list of points included in an interval of them does not resolve: the right interval is not promoted to a list
+        // of points.
+        [TestMethod]
+        [DataRow("{ 1 } included in Interval[1, 2]")]
+        [DataRow("{ 1 } during Interval[1, 2]")]
+        public void A_List_Of_Points_Included_In_An_Interval_Is_Reported(string expression) =>
+            X(expression, "Could not resolve call to IncludedIn(List<Integer>, Interval<Integer>).")
+                .Should().BeOfType<IncludedIn>();
+
         [TestMethod]
         [DataRow("Interval[2, 3] during Interval[1, 4]", true)]
         [DataRow("Interval[2, 3] included in Interval[1, 4]", true)]
