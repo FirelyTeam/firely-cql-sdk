@@ -138,12 +138,22 @@ namespace Hl7.Cql.CqlToElm.Test
             FhirLibrary(expression, SuggestsIncludedIn(signature, includedIn))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
 
-        // A list of Periods on the left is demoted to a Period, which in does not take as an element of the right one
-        // promoted to a list either; as a list is no interval, there is no suggestion.
+        // A list of Periods or of intervals on the left is demoted to its element, which in does not take as an element
+        // of the right operand promoted to a list either; as a list is no interval, there is no suggestion.
         [TestMethod]
-        public void A_List_Of_Fhir_Periods_In_A_Fhir_Period_Is_Reported() =>
-            FhirLibrary("{ P } in P", "Could not resolve call to In(List<*Period>, *Period).")
+        [DataRow("{ P } in P", "List<*Period>, *Period")]
+        [DataRow("{ { P } } in P", "List<List<*Period>>, *Period")]
+        [DataRow("{ P } in O.effective", "List<*Period>, Choice<*>")]
+        public void A_List_Of_Fhir_Periods_In_A_Fhir_Period_Is_Reported(string expression, string signature) =>
+            FhirLibrary(expression, $"Could not resolve call to In({signature}).")
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<In>();
+
+        [TestMethod]
+        [DataRow("{ Interval[2, 3] } in Interval[1, 4]", "List<Interval<Integer>>, Interval<Integer>")]
+        [DataRow("{ Interval[2, 3] } in (if true then Interval[1, 4] else 5)", "List<Interval<Integer>>, Choice<*>")]
+        public void A_List_Of_Intervals_In_An_Interval_Is_Reported(string expression, string signature) =>
+            X(expression, $"Could not resolve call to In({signature}).")
+                .Should().BeOfType<In>();
 
         // A Period in a list of Periods is list membership; so is a Period or an interval in a null, which the list
         // overload takes as a null list, so that the result is false. Neither has a right operand that is promoted.

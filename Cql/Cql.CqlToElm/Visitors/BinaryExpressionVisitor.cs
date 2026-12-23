@@ -337,14 +337,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // Whether the match of in takes an interval on the left as an element of the right operand promoted to a list.
         // In is never read so. A System interval does not bind the element type of the list overload, but a model value
         // that converts to an interval, such as a FHIR Period, does, and an interval cast to a choice on the right does
-        // too, so such a match is refused here. The left operand counts as it is written and as the match converts it,
-        // so a list demoted to a Period counts too; a choice on the left does not. A list on the right, or a null cast
-        // to one, is no promotion and stays list membership.
+        // too, so such a match is refused here. The left operand counts as it is written, and a list on the left by its
+        // elements, which the match demotes it to; a choice on the left does not count. A list on the right, or a null
+        // cast to one, is no promotion and stays list membership.
         private bool PromotesIntervalToList(Expression lhs, SignatureMatchResult match) =>
-            (IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
-                || lhs.resultTypeSpecifier is not ChoiceTypeSpecifier
-                   && IsIntervalOperand(match.Arguments[0].Result.resultTypeSpecifier, choice: false))
-            && match.Arguments[1].Cost == CoercionCost.ListPromotion;
+            match.Arguments[1].Cost == CoercionCost.ListPromotion
+            && IsIntervalOperand(InnermostElement(lhs.resultTypeSpecifier), choice: false);
+
+        // The element type of a list, of the innermost list for a nested one; any other type itself.
+        private static TypeSpecifier? InnermostElement(TypeSpecifier? type) =>
+            type is ListTypeSpecifier list ? InnermostElement(list.elementType) : type;
 
         // An operand of in is an interval when it is one or is a model value, such as a FHIR Period, that converts to
         // one; a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
