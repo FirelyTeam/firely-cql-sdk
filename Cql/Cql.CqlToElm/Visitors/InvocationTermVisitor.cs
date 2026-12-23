@@ -649,18 +649,27 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithResultType(SystemTypes.AnyType)
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
-            // The call to a function that takes the arguments. A function that is still being built has no result yet, so
-            // the call, which closes a cycle, has the type the function declares, or Any.
+            // The call to a function that takes the arguments. A function that is still being built has no result yet, and
+            // the call closes a cycle.
             Expression initializeFunctionRef(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 var call = LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
-                    ? new FunctionRef { name = function.Name, libraryName = libraryName, operand = arguments }
-                        .WithResultType(declaredType ?? SystemTypes.AnyType)
+                    ? closingCall(function, declaredType, arguments)
                     : InvocationBuilder.Invoke(function, libraryName, withPatientBirthDate(function, arguments));
                 // Looked for once the function is built, which is when it is known to be in a cycle.
                 if (callError(function, libraryName, arguments, fluent) is { } error)
                     call.AddError(error);
                 return call.WithLocator(locator);
+            }
+            // Stands for the call that closes a cycle, with the type the function declares, or Any. It is no FunctionRef, as
+            // the C# generated for that would call the function without end. The errors of the arguments, which it has no
+            // place for, are reported on it at their own positions.
+            Expression closingCall(IHasSignature function, Elm.TypeSpecifier? declaredType, Expression[] arguments)
+            {
+                Expression call = new IdentifierRef { name = function.Name }.WithResultType(declaredType ?? SystemTypes.AnyType);
+                foreach (var error in arguments.SelectMany(argument => LibraryBuilder.ClaimErrors(argument).GetErrors()))
+                    call.AddError(error);
+                return call;
             }
             Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent)
             {
@@ -690,9 +699,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // The error, if any, of a call that resolved to a function. A private function can only be called from the
             // library that defines it. As the reference translator does, that error names the library that defines the
             // function, not the alias it is included under, and it is the only error reported on the call. Otherwise, a
-            // function is called fluently exactly when it is defined as fluent. A call without those errors is one if it closes a
-            // cycle, or calls a function in a cycle from outside it. The alias is looked up among the
-            // includes of the library, which an operand, alias or let of the same name in the current scope hides.
+            // function is called fluently exactly when it is defined as fluent. Otherwise, the call must not close a cycle, or
+            // lead from outside a cycle to a function in one. The alias is looked up among the includes of the library,
+            // which an operand, alias or let of the same name in the current scope hides.
             string? callError(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 if (libraryName is not null && function.Access == AccessModifier.Private)
@@ -806,6 +815,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return ElmFactory.Null(SystemTypes.DateType).AddError(MessagingProvider.CouldNotResolveInCurrent(patient));
 
             var source = LibraryBuilder.Ref(MessagingProvider, null, patient);
+            // A reference that is an error, such as one that closes a cycle, has that error only.
+            if (navigationErrors(source) is { Length: > 0 } errors)
+            {
+                var unresolved = ElmFactory.Null(SystemTypes.DateType);
+                foreach (var error in errors)
+                    unresolved.AddError(error);
+                return unresolved;
+            }
             ModelInfo? model = null;
             if (source.resultTypeSpecifier is Elm.NamedTypeSpecifier patientType)
             {

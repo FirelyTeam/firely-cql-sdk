@@ -42,6 +42,8 @@ namespace Hl7.Cql.CqlToElm.Test
             new[] { "2:31 f" }, DisplayName = "null argument")]
         [DataRow("define function f(i Integer): (({ i }) X return f(X))",
             new[] { "2:49 f" }, DisplayName = "in a query")]
+        [DataRow("define function f(i Integer): f(i).value",
+            new[] { "2:31 f" }, DisplayName = "as the source of a member")]
         [DataRow("define function f(i Integer) returns Integer: f(i)",
             new[] { "2:47 f" }, DisplayName = "returns, whole body")]
         [DataRow("define function f(i Integer) returns Integer: if i <= 1 then 1 else i * f(i - 1)",
@@ -105,7 +107,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void FluentFunctionsInACycle_AreReported(string definitions, string[] errors) =>
             ShouldReportCycles(definitions, errors);
 
-        // One error on each reference that leads into the cycle, and none further on: Y references X, which has the error.
+        // One error on each reference that leads into the cycle. Y references X, which has the error, and gets none.
         [DataTestMethod]
         [DataRow("define function f(i Integer): f(i)\ndefine X: f(1)",
             new[] { "2:31 f", "3:11 f" }, DisplayName = "after the function")]
@@ -278,19 +280,46 @@ namespace Hl7.Cql.CqlToElm.Test
             clean.expression.Should().BeOfType<Add>().Which.operand.Should().AllBeOfType<Literal>();
         }
 
-        // The call that closes the cycle has the type the function declares, so nothing that uses it is untyped.
+        // The call has the type the function declares, so nothing that uses it is untyped, and is no FunctionRef, which would
+        // compile to a function that calls itself without end.
         [TestMethod]
-        public void TheCallThatClosesACycle_HasTheDeclaredType()
+        public void TheCallThatClosesACycle_IsAPlaceholderWithTheDeclaredType()
         {
             var library = Translate("library Test\ndefine function f(i Integer) returns String: f(i)")[0];
 
             var function = library.statements.Should().ContainSingle().Which.Should().BeOfType<FunctionDef>().Subject;
             function.resultTypeSpecifier.Should().Be(SystemTypes.StringType);
-            var call = function.expression.Should().BeOfType<FunctionRef>().Subject;
+            var call = function.expression.Should().BeOfType<IdentifierRef>().Subject;
             call.name.Should().Be("f");
-            call.operand.Should().ContainSingle().Which.Should().BeOfType<OperandRef>();
             call.resultTypeSpecifier.Should().Be(SystemTypes.StringType);
         }
+
+        [DataTestMethod]
+        [DataRow("define function f(i Integer) returns Integer: f(i)\ndefine X: f(1)", DisplayName = "itself")]
+        [DataRow("define function f(i Integer) returns Integer: g(i)\ndefine function g(i Integer) returns Integer: f(i)\ndefine X: f(1)", DisplayName = "each other")]
+        [DataRow("define fluent function f(i Integer) returns Integer: f(i)\ndefine X: (1).f()", DisplayName = "in the wrong syntax")]
+        public void ALibraryWithACycle_DoesNotCompile(string definitions)
+        {
+            var library = Translate($"library Test version '1.0.0'\n{definitions}")[0];
+
+            // Compiled only: a function that calls itself without end would take the test host down.
+            var compile = () => CreateElmToolkit().AddElmLibraries(library).CompileToAssemblies();
+            compile.Should().Throw<Exception>();
+        }
+
+        [TestMethod]
+        public void TheErrorsInTheArgumentsOfTheCallThatClosesACycle_AreReportedAtTheirPositions() =>
+            Errors(Translate("library Test\ndefine function f(i Integer): f(Missing)")[0])
+                .Select(error => $"{error.startLine}:{error.startChar} {error.message}")
+                .Should().BeEquivalentTo(
+                    "2:33 Could not resolve identifier Missing in the current library.",
+                    $"2:31 {CircularReference("f")}");
+
+        // The birth date an age operator reads comes from the Patient definition.
+        [TestMethod]
+        public void APatientDefinitionThatReadsItsOwnAge_IsReported() =>
+            Errors(Translate("library Test\nusing FHIR version '4.0.1'\ndefine Patient: AgeInYears()")[0])
+                .Should().ContainSingle().Which.message.Should().Be(CircularReference("Patient"));
 
         // The include that closes the cycle is not resolved, so a call through it does not resolve either.
         [DataTestMethod]

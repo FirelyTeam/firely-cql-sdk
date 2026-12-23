@@ -23,7 +23,8 @@ namespace Hl7.Cql.CqlToElm.Scopes
     internal sealed class DefinitionCycles
     {
         /// <summary>
-        /// The definitions that are in a cycle, of all libraries, since a library can reference a cycle in one it includes.
+        /// The definitions that are in a cycle, of all libraries translated from CQL, since a library can reference a cycle in
+        /// one it includes.
         /// </summary>
         private static readonly ConditionalWeakTable<IDefinitionElement, object> InCycle = new();
 
