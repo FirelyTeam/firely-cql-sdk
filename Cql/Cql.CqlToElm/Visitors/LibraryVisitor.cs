@@ -528,9 +528,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
                             "Encountered unknown statement type in statement rule.");
                 }
 
-                // A call resolves to the library's own functions before the System ones, so a function that is not fluent
-                // and shares a call with a System operator of its name hides that operator in function syntax, and a
-                // fluent one that shares a call with the FHIRPath method of its name hides that method in method syntax.
+                // A call resolves to the library's own functions before the System ones, so a function that shares a call
+                // with a System operator of its name hides that operator in function syntax: a function that is not fluent
+                // takes the call, and a fluent one takes it to report that it needs method syntax. A fluent function that
+                // shares a call with the FHIRPath method of its name hides that method in method syntax.
                 // A FHIRPath method this translator does not implement yet has no signature to compare, so there the name
                 // alone hides it. Reported once per name, at the first definition that hides.
                 void reportHiding(DeferredFunctionDef function, string locator)
@@ -538,8 +539,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (hidingNamesReported.Contains(function.Name))
                         return;
                     var operandTypes = function.Operands.Select(operand => operand.GetTypeSpecifier()).ToArray();
-                    if (!function.Fluent
-                        && table.Parent?.TryResolveFunction(function.Name, out var system) == true
+                    if (table.Parent?.TryResolveFunction(function.Name, out var system) == true
                         && sharedCallOverload(function, system!) is { } overload)
                         report(MessagingProvider.FunctionHidesSystemOperator(function.Name, operandTypes,
                             overload.Operands.Select(operand => operand.GetTypeSpecifier())));

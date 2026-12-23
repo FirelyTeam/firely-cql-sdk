@@ -605,9 +605,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 // The library's own functions come first: when one applies to the arguments, or several do and the
                 // call is ambiguous between them, the call is to the library's function, even where a System function
-                // of the same name would need fewer conversions. A fluent function applies only in method syntax.
-                if (ownOverloads(symbolDef) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
-                    return invoke(own, null, paramList, fluent: false);
+                // of the same name would need fewer conversions.
+                if (ownFunctionCall(symbolDef, null) is { } ownCall)
+                    return ownCall;
 
                 // Union(X, Y), Intersect(X, Y) and Except(X, Y) are the operators X union Y, X intersect Y and X except Y
                 // invoked as functions, and translate as those do.
@@ -631,15 +631,29 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         if (!refLib.TryResolveOwnFunction(funcName, out symbolDef))
                             return unresolved(libraryName);
 
-                        // As in the library itself, a fluent function applies only in method syntax.
-                        if (ownOverloads(symbolDef) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
-                            return invoke(own, libraryName, paramList, fluent: false);
+                        // The functions of the named library are matched as a library's own functions are.
+                        if (ownFunctionCall(symbolDef, libraryName) is { } ownCall)
+                            return ownCall;
                     }
                     else
                         return unresolved();
                 }
             }
             return invoke(symbolDef, libraryName, paramList, fluent);
+
+            // A call in function syntax to the functions a library defines itself: to the functions that are not fluent
+            // when one applies or several do ambiguously; else, when a fluent function applies, the call is reported as
+            // one that needs method syntax, rather than left to a System function of the name; else null.
+            Expression? ownFunctionCall(IFunctionElement functions, string? library)
+            {
+                if (ownOverloads(functions) is { } own && InvocationBuilder.MatchSignature(own, paramList) is { Compatible: true } or { IsAmbiguous: true })
+                    return invoke(own, library, paramList, fluent: false);
+                if (overloadsWhere(functions, function => function is not SystemFunction && function.Fluent) is { } ownFluent
+                    && InvocationBuilder.MatchSignature(ownFluent, paramList) is { Compatible: true } or { IsAmbiguous: true })
+                    return invoke(ownFluent, library, paramList, fluent: false);
+                return null;
+            }
+
             // An unresolved call names the library only when it was searched: an include of this library.
             FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
                     .WithResultType(SystemTypes.AnyType)
@@ -733,7 +747,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 overloadsWhere(functions, function => function.Fluent);
 
             // The overloads the libraries in scope define themselves, without those of the System library, that a call in
-            // function syntax can invoke: those not defined as fluent.
+            // function syntax invokes: those not defined as fluent.
             static OverloadedFunctionDef? ownOverloads(IFunctionElement functions) =>
                 overloadsWhere(functions, function => function is not SystemFunction && !function.Fluent);
 
