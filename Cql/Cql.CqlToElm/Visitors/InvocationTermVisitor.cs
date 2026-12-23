@@ -449,8 +449,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// name of one member, such as <c>%value.value</c>, is read as a <c>Property</c> of that member on top of the
         /// element, and for a list as a query that returns the member of each, the shapes the reference ELM has for
         /// <c>%value.value</c>. The element itself, which holds a type of the model mapped onto, is not typed, as in the
-        /// reference ELM. Every other <c>target</c> is not interpreted (#407). In a sort, <see cref="readSortedElement"/> rewrites the element
-        /// in each shape this returns, so a new shape needs a case there too.
+        /// reference ELM. Every other <c>target</c> is not interpreted (#407). In a sort,
+        /// <see cref="readSortedElement"/> rewrites the element in each shape this returns, so a new shape needs a case
+        /// there too.
         /// </summary>
         private Expression readElement(Property element, string? target, Elm.TypeSpecifier elementType)
         {
