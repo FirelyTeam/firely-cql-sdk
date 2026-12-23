@@ -7,6 +7,7 @@
  */
 
 using System.Text.RegularExpressions;
+using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Primitives;
 
@@ -220,11 +221,14 @@ namespace Hl7.Cql.CqlToElm.Test
             result.high.Should().Be(2m);
         }
 
-        [TestMethod]
-        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Query_That_Uses_The_Same_Alias()
+        [DataTestMethod]
+        [DataRow(true, DisplayName = "a backend that allows an alias to be redefined")]
+        [DataRow(false, DisplayName = "a backend that does not allow an alias to be redefined")]
+        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Query(bool allowScopeRedefinition)
         {
-            // The source reads the enclosing query's alias X, and the query that binds it declares X as well; the
-            // source is evaluated outside the query it is the source of, so it still reads the enclosing X.
+            // The source reads the enclosing query's alias X; it is evaluated outside the query it is the source of,
+            // and that query's own alias differs from X, so a backend that refuses to redefine an alias compiles it.
+            var config = ElmToolkitConfig.Default with { AllowScopeRedefinition = allowScopeRedefinition };
             var library = CreateCqlToolkit().MakeLibrary("""
                 library SameAlias version '1.0.0'
 
@@ -237,15 +241,18 @@ namespace Hl7.Cql.CqlToElm.Test
             query.source[0].expression.Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle()
                 .Which.Should().BeOfType<AliasRef>().Which.name.Should().Be("X");
 
-            RunDefinition<IEnumerable<int?>>(library, "T").Should().Equal(2, 3);
-            RunDefinition<IEnumerable<int?>>(library, "W").Should().Equal(2, 3);
+            RunDefinition<IEnumerable<int?>>(library, "T", config).Should().Equal(2, 3);
+            RunDefinition<IEnumerable<int?>>(library, "W", config).Should().Equal(2, 3);
         }
 
-        [TestMethod]
-        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Converted_List()
+        [DataTestMethod]
+        [DataRow(true, DisplayName = "a backend that allows an alias to be redefined")]
+        [DataRow(false, DisplayName = "a backend that does not allow an alias to be redefined")]
+        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Converted_List(bool allowScopeRedefinition)
         {
             // Converting a list of intervals binds each element as X, and each element is an interval that is not a
-            // selector, bound again as X.
+            // selector, bound again under an alias of its own.
+            var config = ElmToolkitConfig.Default with { AllowScopeRedefinition = allowScopeRedefinition };
             var library = CreateCqlToolkit().MakeLibrary("""
                 library ListOfIntervals version '1.0.0'
 
@@ -258,7 +265,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var query = AssertBoundOnce(list.@return.expression);
             query.source[0].expression.Should().BeOfType<AliasRef>().Which.name.Should().Be("X");
 
-            var result = RunDefinition<IEnumerable<CqlInterval<decimal?>>>(library, "T")!.ToList();
+            var result = RunDefinition<IEnumerable<CqlInterval<decimal?>>>(library, "T", config)!.ToList();
             result.Should().HaveCount(2);
             (result[0].low, result[0].high, result[0].lowClosed, result[0].highClosed).Should().Be((1m, 2m, true, true));
             (result[1].low, result[1].high, result[1].lowClosed, result[1].highClosed).Should().Be((3m, 4m, true, true));

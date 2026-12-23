@@ -89,10 +89,13 @@ namespace Hl7.Cql.CqlToElm.Test
         /// Evaluates the definition named <paramref name="definition"/> of <paramref name="library"/> through the
         /// ELM-to-C# backend, together with the rest of the library, such as the functions it calls.
         /// </summary>
-        protected static T? RunDefinition<T>(Library library, string definition)
+        /// <param name="library">The library that holds the definition.</param>
+        /// <param name="definition">The name of the definition to evaluate.</param>
+        /// <param name="config">The configuration of the backend; the tests' default when <see langword="null"/>.</param>
+        protected static T? RunDefinition<T>(Library library, string definition, ElmToolkitConfig? config = null)
         {
             T? result = default;
-            CreateElmToolkit()
+            (config is null ? CreateElmToolkit() : CreateCqlToolkit().CreateElmToolkit(config))
                 .AddElmLibraries(library)
                 .UseLibrarySetInvoker(librarySetInvoker =>
                     result = (T?)librarySetInvoker.InvokeLibraryDefinition(

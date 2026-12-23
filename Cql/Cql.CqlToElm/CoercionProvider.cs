@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2025, Firely, NCQA and contributors
  * See the file CONTRIBUTORS for details.
  *
@@ -210,16 +210,16 @@ namespace Hl7.Cql.CqlToElm
             // List<T> to U => list demotion
             // List<T> to List<U> => select with coerce
             Expression ChangeListType(Expression expression, ListTypeSpecifier fromList, ListTypeSpecifier toList) =>
-                SingleSourceQuery(expression, fromList.elementType, aliasRef => Coerce(aliasRef, toList.elementType).Result, toList);
+                SingleSourceQuery(expression, "X", fromList.elementType, aliasRef => Coerce(aliasRef, toList.elementType).Result, toList);
 
-            // A query with the expression as its only source, aliased X, that returns what the body builds from a
-            // reference to X, which has the given type: an element of the expression when it is a list, the
-            // expression itself otherwise.
-            Query SingleSourceQuery(Expression expression, TypeSpecifier aliasType, Func<AliasRef, Expression> body, TypeSpecifier resultType)
+            // A query with the expression as its only source, under the given alias, that returns what the body builds
+            // from a reference to that alias, which has the given type: an element of the expression when it is a
+            // list, the expression itself otherwise.
+            Query SingleSourceQuery(Expression expression, string alias, TypeSpecifier aliasType, Func<AliasRef, Expression> body, TypeSpecifier resultType)
             {
                 var source = new AliasedQuerySource
                 {
-                    alias = "X",
+                    alias = alias,
                     expression = expression,
                 }.WithResultType(expression.resultTypeSpecifier);
                 var aliasRef = new AliasRef
@@ -258,7 +258,10 @@ namespace Hl7.Cql.CqlToElm
 
                 // Any other interval is read through its boundary properties, as the reference translator does. It is
                 // bound once, as the single source of a query, so that it is evaluated once however often it is read.
-                return SingleSourceQuery(expression, fromInterval, readBoundaries, toInterval);
+                // Its alias differs from the list conversion's and from the aliases CQL authors usually write, so that
+                // the query seldom redefines the alias of a query it is nested in, which a code builder may refuse. Its
+                // return reads only that alias, so it is never nested in another interval binding.
+                return SingleSourceQuery(expression, "$interval", fromInterval, readBoundaries, toInterval);
 
                 Expression readBoundaries(AliasRef aliasRef)
                 {
