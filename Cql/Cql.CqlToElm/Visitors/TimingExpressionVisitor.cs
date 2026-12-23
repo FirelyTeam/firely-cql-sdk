@@ -355,6 +355,36 @@ namespace Hl7.Cql.CqlToElm.Visitors
         private bool ConvertsToInterval(TypeSpecifier type) =>
             CoercionProvider.HasConversionToIntervalThroughModel(type, out _);
 
+        /// <summary>
+        /// The <c>SameOrBefore</c> or <c>SameOrAfter</c> that <c>on or before</c>, <c>on or after</c>,
+        /// <c>same or before</c> and <c>same or after</c> stand for.
+        /// </summary>
+        /// <remarks>
+        /// These operators have no point-interval overloads, so, as the reference translator does whatever the interval
+        /// promotion option says, a point compared with an interval becomes a point interval: <c>Interval[6, 10] on or
+        /// after 6</c> is valid with interval promotion disabled. <c>Before</c> and <c>After</c> take the point as it is.
+        /// </remarks>
+        private Expression SameOrBeforeOrAfter(bool isBefore, Expression left, Expression right, cqlParser.DateTimePrecisionContext? precision)
+        {
+            // A model value that converts to an interval itself, such as a FHIR Period, is converted first when
+            // the other operand is a point, as the reference translator does: E.period on or after @2020-01-01
+            // compares FHIRHelpers.ToInterval(E.period) with a point interval.
+            if (IsIntervalPoint(right.resultTypeSpecifier) && ToModelInterval(left, right) is { } leftInterval)
+                left = leftInterval;
+            else if (IsIntervalPoint(left.resultTypeSpecifier) && ToModelInterval(right, left) is { } rightInterval)
+                right = rightInterval;
+
+            (left, right) = (left.resultTypeSpecifier, right.resultTypeSpecifier) switch
+            {
+                (IntervalTypeSpecifier interval, var point) when IsIntervalPoint(point) => (left, PointInterval(right, interval)),
+                (var point, IntervalTypeSpecifier interval) when IsIntervalPoint(point) => (PointInterval(left, interval), right),
+                _ => (left, right),
+            };
+
+            return InvocationBuilder.Invoke(isBefore ? SystemLibrary.SameOrBefore : SystemLibrary.SameOrAfter,
+                                            CreateArgArray(left, right, precision));
+        }
+
         // ('starts' | 'ends' | 'occurs')? quantityOffset? temporalRelationship dateTimePrecisionSpecifier? ('start' | 'end')?
         private Expression HandleBeforeOrAfter(cqlParser.BeforeOrAfterIntervalOperatorPhraseContext context,
             Expression lhs,
@@ -417,37 +447,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // No quantity offset, so a simple "a is before/after (or on) b"
             if (context.quantityOffset() == null)
             {
-                // SameOrBefore and SameOrAfter have no point-interval overloads, so, as the reference translator does
-                // whatever the interval promotion option says, a point compared with an interval becomes a point
-                // interval: Interval[6, 10] on or after 6 is valid with interval promotion disabled. Before and After
-                // take the point as it is.
-                if (isInclusive)
-                {
-                    // A model value that converts to an interval itself, such as a FHIR Period, is converted first when
-                    // the other operand is a point, as the reference translator does: E.period on or after @2020-01-01
-                    // compares FHIRHelpers.ToInterval(E.period) with a point interval.
-                    if (IsIntervalPoint(right.resultTypeSpecifier) && ToModelInterval(left, right) is { } leftInterval)
-                        left = leftInterval;
-                    else if (IsIntervalPoint(left.resultTypeSpecifier) && ToModelInterval(right, left) is { } rightInterval)
-                        right = rightInterval;
-
-                    (left, right) = (left.resultTypeSpecifier, right.resultTypeSpecifier) switch
-                    {
-                        (IntervalTypeSpecifier interval, var point) when IsIntervalPoint(point) => (left, PointInterval(right, interval)),
-                        (var point, IntervalTypeSpecifier interval) when IsIntervalPoint(point) => (PointInterval(left, interval), right),
-                        _ => (left, right),
-                    };
-                }
-
-                var lrArgs = CreateArgArray(left, right, dateTimePrecision);
-                var result = (isInclusive, isBefore) switch
-                {
-                    (true, true)   => InvocationBuilder.Invoke(SystemLibrary.SameOrBefore, lrArgs),
-                    (true, false)  => InvocationBuilder.Invoke(SystemLibrary.SameOrAfter, lrArgs),
-                    (false, true)  => InvocationBuilder.Invoke(SystemLibrary.Before, lrArgs),
-                    (false, false) => InvocationBuilder.Invoke(SystemLibrary.After, lrArgs)
-                };
-
+                var result = isInclusive
+                    ? SameOrBeforeOrAfter(isBefore, left, right, dateTimePrecision)
+                    : InvocationBuilder.Invoke(isBefore ? SystemLibrary.Before : SystemLibrary.After, CreateArgArray(left, right, dateTimePrecision));
                 return result.WithLocator(context.Locator());
             }
 
@@ -543,18 +545,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     // If the offset or comparison is inclusive, add a null check for B to ensure correct interpretation
                     if (isOffsetInclusive || isInclusive)
                     {
-                        var not = new Not
-                        {
-                            operand = new IsNull
-                            {
-                                operand = rhs
-                            }.WithResultType(SystemTypes.BooleanType)
-                        }.WithResultType(SystemTypes.BooleanType);
-                        var and = new And
-                        {
-                            operand = [@in, not]
-                        }.WithResultType(SystemTypes.BooleanType);
-                        return and
+                        var not = InvocationBuilder.Invoke(SystemLibrary.Not, InvocationBuilder.Invoke(SystemLibrary.IsNull, rhs));
+                        return InvocationBuilder.Invoke(SystemLibrary.And, @in, not)
                                .WithId()
                                .WithLocator(context.Locator());
                     }
@@ -571,32 +563,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 Expression lhs,
                 Expression rhs)
         {
-            DateTimePrecision? precision = context.dateTimePrecisionSpecifier()?.dateTimePrecision().Parse();
-
             var boa = context.ChildCount > 1 && context.GetChild(1) is ITerminalNode term ? term.GetText() : null;
 
-            BinaryExpression result = boa switch
+            SystemFunction function = boa switch
             {
-                null => new Meets
-                {
-                    precisionSpecified = precision is not null,
-                    precision = precision ?? default,
-                },
-                "before" => new MeetsBefore
-                {
-                    precisionSpecified = precision is not null,
-                    precision = precision ?? default,
-                },
-                "after" => new MeetsAfter
-                {
-                    precisionSpecified = precision is not null,
-                    precision = precision ?? default,
-                },
+                null => SystemLibrary.Meets,
+                "before" => SystemLibrary.MeetsBefore,
+                "after" => SystemLibrary.MeetsAfter,
                 _ => throw new InvalidOperationException($"Parser returned unknown token '{boa}' in a meets interval expression.")
             };
 
-            result.operand = new[] { lhs, rhs };
-            return result.WithResultType(SystemTypes.BooleanType).WithLocator(context.Locator());
+            return InvocationBuilder.Invoke(function, CreateArgArray(lhs, rhs, context.dateTimePrecisionSpecifier()?.dateTimePrecision()))
+                                    .WithLocator(context.Locator());
         }
 
         //| 'starts' dateTimePrecisionSpecifier?                                                                                  #startsIntervalOperatorPhrase
@@ -683,98 +661,46 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 Expression lhs,
                 Expression rhs)
         {
-            var skipPointConversion = context.ChildCount == 3 && context.dateTimePrecision() is not null;
-
             var qualifier = (context.relativeQualifier() is { } tree ? tree.Parse() : CqlKeyword.As) ??
                 throw new InvalidOperationException($"Parser returned an unknown relative time qualifier '{context.relativeQualifier().GetText()}' in a concurrent-with interval expression.");
 
-            if (!skipPointConversion)
+            // Start and End go through the invocation builder, so a FHIR Period is converted to an interval first.
+            var first = context.GetChild(0);
+            var leftPoint = first.Parse() switch
             {
-                var leftPoint = context.GetChild(0).Parse() switch
-                {
-                    CqlKeyword.Same => CqlKeyword.Occurs,
-                    CqlKeyword.Starts => CqlKeyword.Starts,
-                    CqlKeyword.Ends => CqlKeyword.Ends,
-                    CqlKeyword.Occurs => CqlKeyword.Occurs,
-                    _ => throw new InvalidOperationException($"Parser returned an unknown keyword '{context.GetChild(0).GetText()}' at the start of a concurrent-with interval expression.")
-                };
-                var leftLocator = context.GetChild(0).Locator()!;
+                CqlKeyword.Starts => InvocationBuilder.Invoke(SystemLibrary.Start, lhs).WithLocator(first.Locator()!),
+                CqlKeyword.Ends => InvocationBuilder.Invoke(SystemLibrary.End, lhs).WithLocator(first.Locator()!),
+                CqlKeyword.Same or CqlKeyword.Occurs => null,
+                _ => throw new InvalidOperationException($"Parser returned an unknown keyword '{first.GetText()}' at the start of a concurrent-with interval expression.")
+            };
 
-                var rightPoint = context.children[^1].Parse() switch
-                {
-                    CqlKeyword.Start => CqlKeyword.Start,
-                    CqlKeyword.End => CqlKeyword.End,
-                    var q when qualifier == q => CqlKeyword.Occurs,
-                    _ => throw new InvalidOperationException($"Parser returned an unknown keyword '{context.children[^1].GetText()}' at the end of a concurrent-with interval expression.")
-                };
-                var rightLocator = context.children[^1].Locator()!;
-
-                // Start and End go through the invocation builder, so a FHIR Period is converted to an interval first.
-                lhs = leftPoint switch
-                {
-                    CqlKeyword.Starts => InvocationBuilder.Invoke(SystemLibrary.Start, lhs).WithLocator(leftLocator),
-                    CqlKeyword.Ends => InvocationBuilder.Invoke(SystemLibrary.End, lhs).WithLocator(leftLocator),
-                    _ => lhs,
-                };
-
-                // Only wrap lhs in an interval when the rhs is (and will remain) an interval.
-                // If rhs is a point type (e.g. DateTime), both operands should be passed directly.
-                if (lhs.resultTypeSpecifier is not IntervalTypeSpecifier
-                    && rightPoint == CqlKeyword.Occurs
-                    && rhs.resultTypeSpecifier is IntervalTypeSpecifier)
-                {
-                    lhs = new Elm.Interval
-                    {
-                        low = lhs,
-                        high = lhs,
-                    }.WithLocator(leftLocator).WithResultType(lhs.resultTypeSpecifier.ToIntervalType());
-                }
-
-                rhs = rightPoint switch
-                {
-                    CqlKeyword.Start => InvocationBuilder.Invoke(SystemLibrary.Start, rhs).WithLocator(rightLocator),
-                    CqlKeyword.End => InvocationBuilder.Invoke(SystemLibrary.End, rhs).WithLocator(rightLocator),
-                    _ => rhs,
-                };
-
-                // Only wrap rhs in an interval when lhs ended up as an interval (after any wrapping above).
-                // If lhs is a point type, both operands should be passed directly.
-                if (rhs.resultTypeSpecifier is not IntervalTypeSpecifier
-                    && lhs.resultTypeSpecifier is IntervalTypeSpecifier)
-                {
-                    rhs = new Elm.Interval
-                    {
-                        low = rhs,
-                        high = rhs,
-                    }.WithLocator(rightLocator).WithResultType(rhs.resultTypeSpecifier.ToIntervalType());
-                }
-            }
-
-            var hasPrecision = context.dateTimePrecision() is not null;
-            var precision = hasPrecision ? context.dateTimePrecision()!.Parse() : default;
-
-            return qualifier switch
+            var last = context.children[^1];
+            var rightPoint = last.Parse() switch
             {
-                CqlKeyword.Or_Before => new SameOrBefore
-                {
-                    precision = precision,
-                    precisionSpecified = hasPrecision,
-                    operand = new[] { lhs, rhs },
-                }.WithResultType(SystemTypes.BooleanType).WithLocator(context.Locator()),
-                CqlKeyword.Or_After => new SameOrAfter
-                {
-                    precision = precision,
-                    precisionSpecified = hasPrecision,
-                    operand = new[] { lhs, rhs },
-                }.WithResultType(SystemTypes.BooleanType).WithLocator(context.Locator()),
-                CqlKeyword.As => new SameAs
-                {
-                    precision = precision,
-                    precisionSpecified = hasPrecision,
-                    operand = new[] { lhs, rhs },
-                }.WithResultType(SystemTypes.BooleanType).WithLocator(context.Locator()),
+                CqlKeyword.Start => InvocationBuilder.Invoke(SystemLibrary.Start, rhs).WithLocator(last.Locator()!),
+                CqlKeyword.End => InvocationBuilder.Invoke(SystemLibrary.End, rhs).WithLocator(last.Locator()!),
+                var keyword when keyword == qualifier => null,
+                _ => throw new InvalidOperationException($"Parser returned an unknown keyword '{last.GetText()}' at the end of a concurrent-with interval expression.")
+            };
+
+            lhs = leftPoint ?? lhs;
+            rhs = rightPoint ?? rhs;
+            // An operand without a start or end, such as a point, is reported at the keyword, once: the comparison built
+            // on it would only add an error of its own.
+            if (leftPoint?.HasOwnError() == true || rightPoint?.HasOwnError() == true)
+                return UnresolvedIn(context, lhs, rhs);
+
+            var precision = context.dateTimePrecision();
+            var expression = qualifier switch
+            {
+                CqlKeyword.Or_Before => SameOrBeforeOrAfter(isBefore: true, lhs, rhs, precision),
+                CqlKeyword.Or_After => SameOrBeforeOrAfter(isBefore: false, lhs, rhs, precision),
+                // The specification compares two points or two intervals, not a point with an interval, so a point is not
+                // made an interval here.
+                CqlKeyword.As => InvocationBuilder.Invoke(SystemLibrary.SameAs, CreateArgArray(lhs, rhs, precision)),
                 _ => throw new InvalidOperationException("Cannot happen, we have already checked for all possible values of qualifier.")
             };
+            return expression.WithLocator(context.Locator());
         }
 
     }
