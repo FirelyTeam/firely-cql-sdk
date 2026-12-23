@@ -106,6 +106,12 @@ namespace Hl7.Cql.CqlToElm
         /// </summary>
         public string IntervalInIntervalSuggestsIncludedIn(string includedIn, params Expression[] arguments) =>
             string.Format(Culture, Messages.IntervalInIntervalSuggestsIncludedIn, CouldNotResolveFunction("In", arguments), includedIn);
+        /// <summary>
+        /// The error on an interval on the left of <c>contains</c> with an interval on the right: the call does not
+        /// resolve, and <paramref name="includes"/>, the <c>includes</c> phrase with the precision written, is suggested.
+        /// </summary>
+        public string IntervalContainsIntervalSuggestsIncludes(string includes, params Expression[] arguments) =>
+            string.Format(Culture, Messages.IntervalContainsIntervalSuggestsIncludes, CouldNotResolveFunction("Contains", arguments), includes);
         public string ModelResolvedThroughUsedModel(string modelName, string typeName, string usedModel, string modelUrl) =>
             string.Format(Culture, Messages.ModelResolvedThroughUsedModel, modelName, typeName, usedModel, modelUrl);
         public string NamedTypeRequiredInContext() => Messages.NamedTypeRequiredInContext;
