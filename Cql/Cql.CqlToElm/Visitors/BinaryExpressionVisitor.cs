@@ -288,7 +288,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 else
                 {
                     var match = InvocationBuilder.MatchSignature(SystemLibrary.In, args);
-                    if (match.Compatible)
+                    if (match.Compatible && !PromotesIntervalToList(lhs, match))
                         expression = InvocationBuilder.Invoke(match);
                     else
                         expression = UnresolvedMembership(new In(), match, lhs, rhs,
@@ -327,23 +327,31 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // precision written, which tests whether the left interval lies within the right one. Null for other operands.
         private string? IntervalInIntervalError(Expression[] args, cqlParser.DateTimePrecisionSpecifierContext? precision)
         {
-            if (!isInterval(args[0].resultTypeSpecifier, choice: false) || !isInterval(args[1].resultTypeSpecifier, choice: true)
+            if (!IsIntervalOperand(args[0].resultTypeSpecifier, choice: false) || !IsIntervalOperand(args[1].resultTypeSpecifier, choice: true)
                 || !InvocationBuilder.MatchSignature(SystemLibrary.IncludedIn, args).Compatible)
                 return null;
             var includedIn = precision is null ? "included in" : $"included in {precision.dateTimePrecision().GetText()} of";
             return MessagingProvider.IntervalInIntervalSuggestsIncludedIn(includedIn, args[0], args[1]);
-
-            // An operand is an interval when it is one or is a model value, such as a FHIR Period, that converts to one;
-            // a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
-            // alternative is one too, as included in takes it; on the left, included in takes a choice as a point.
-            bool isInterval(TypeSpecifier? type, bool choice) => type switch
-            {
-                IntervalTypeSpecifier => true,
-                ChoiceTypeSpecifier choiceType => choice && (choiceType.choice ?? []).Any(alternative => isInterval(alternative, choice)),
-                { } other => ConvertsToInterval(other),
-                null => false,
-            };
         }
+
+        // Whether the match of in takes the interval lhs as an element of the right operand promoted to a list. In is
+        // never read so. A System interval does not bind the element type of the list overload, but a model value that
+        // converts to an interval, such as a FHIR Period, does, so such a match is refused here. A list on the right,
+        // or a null cast to one, is no promotion and stays list membership.
+        private bool PromotesIntervalToList(Expression lhs, SignatureMatchResult match) =>
+            IsIntervalOperand(lhs.resultTypeSpecifier, choice: false)
+            && match.Arguments[1].Cost == CoercionCost.ListPromotion;
+
+        // An operand of in is an interval when it is one or is a model value, such as a FHIR Period, that converts to
+        // one; a list or a null is not, though included in would demote or cast it. On the right, a choice with such an
+        // alternative is one too, as included in takes it; on the left, included in takes a choice as a point.
+        private bool IsIntervalOperand(TypeSpecifier? type, bool choice) => type switch
+        {
+            IntervalTypeSpecifier => true,
+            ChoiceTypeSpecifier choiceType => choice && (choiceType.choice ?? []).Any(alternative => IsIntervalOperand(alternative, choice)),
+            { } other => ConvertsToInterval(other),
+            null => false,
+        };
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 
         public override Expression VisitInFixSetExpression([NotNull] cqlParser.InFixSetExpressionContext context)
