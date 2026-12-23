@@ -495,6 +495,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("f(Communication { id: id { value: 'a' } }, Quantity { unit: string { value: 'a' } })", "first", 1, DisplayName = "no better overload")]
         [DataRow("c(Communication { id: id { value: 'a' } }, 'a')", "string", 1, DisplayName = "an overload whose canonical takes a String")]
         [DataRow("\"get id\"(Communication { id: id { value: 'a' } })", "right", 1, DisplayName = "a function of the same C# name")]
+        [DataRow("x(Communication { id: id { value: 'a' } })", "resource", 0, DisplayName = "an overload that takes an element")]
+        [DataRow("x(Age { unit: string { value: 'a' } })", "element", 0, DisplayName = "an overload that takes a resource")]
         [DataRow("k(Communication { id: id { value: 'a' } }, 'a')", "string", 0, DisplayName = "an overload that takes another kind of argument")]
         [DataRow("k({ Communication { id: id { value: 'a' } } }, Patient { id: id { value: 'a' } })", "list", 0, DisplayName = "an overload that takes a list")]
         public void Argument_Of_A_Subtype_Is_Cast_Where_Another_Overload_Could_Apply(string call, string expected, int casts)
@@ -508,6 +510,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 define function c(r Communication, u canonical): 'canonical'
                 define function "get id"(r DomainResource): 'right'
                 define function "get_id"(r Communication): 'wrong'
+                define function x(r DomainResource): 'resource'
+                define function x(e Element): 'element'
                 define function k(r DomainResource, s String): 'string'
                 define function k(r DomainResource, o Resource): 'resource'
                 define function k(l List<Communication>, o Resource): 'list'
@@ -534,6 +538,23 @@ namespace Hl7.Cql.CqlToElm.Test
                 .AddElmLibraries(helper, library)
                 .UseLibrarySetInvoker(invoker =>
                     invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, "T").Should().Be(expected));
+        }
+
+        [TestMethod]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_An_Overload_Takes_A_Model_Type_With_The_Class_Of_A_System_Type()
+        {
+            // The class of a NotDoneRecorded is that of a System.DateTime.
+            var library = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.QICore600]).MakeLibrary("""
+                library SubtypeOfSystemType version '1.0.0'
+                using QICore version '6.0.0'
+
+                define function f(r DomainResource, d DateTime): 'right'
+                define function f(r Encounter, n NotDoneRecorded): 'wrong'
+                define T: f(First([Encounter]), @2020-01-01T00:00:00.0)
+                """);
+            library.ShouldSucceed();
+
+            RunDefinition<string>(library, "T").Should().Be("right");
         }
 
         [TestMethod]

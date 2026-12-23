@@ -23,8 +23,8 @@ namespace Hl7.Cql.CqlToElm
     /// <item>The class of the subtype does not derive from the class of the supertype. That is so for a type that holds a
     /// System value, such as <c>FHIR.integer</c> with its subtype <c>FHIR.positiveInt</c>, and for some subtypes of
     /// <c>BackboneElement</c>, such as <c>Timing</c> and <c>Dosage</c>: an operand of that type keeps the cast for all.</item>
-    /// <item>Another function of the same C# name could take the value. The C# call has no signature, so C# chooses the overload by the
-    /// classes of the arguments, and one class can hold several types of a model.</item>
+    /// <item>Another function of the same C# name could take the value. The C# call has no signature, so C# chooses
+    /// the overload by the classes of the arguments, and one class can hold several types of a model.</item>
     /// </list>
     /// </remarks>
     internal static class SubtypeArguments
@@ -132,12 +132,31 @@ namespace Hl7.Cql.CqlToElm
                 if (holdsAnyKind(left) || holdsAnyKind(right))
                     return true;
                 if (left is NamedTypeSpecifier l && right is NamedTypeSpecifier r)
-                    return IsSystemType(l) == IsSystemType(r) || holdsSystemValue(IsSystemType(l) ? r : l);
+                    return (IsSystemType(l), IsSystemType(r)) switch
+                    {
+                        (true, true) => true,
+                        // A type that derives from neither, such as QICore.NotDoneRecorded, can have the class of a System type.
+                        (true, false) => rootOf(r) is null || holdsSystemValue(r),
+                        (false, true) => rootOf(l) is null || holdsSystemValue(l),
+                        // The class of a resource never derives from that of an element, nor the other way around.
+                        _ => rootOf(l) is not { } leftRoot || rootOf(r) is not { } rightRoot || leftRoot == rightRoot,
+                    };
                 return left!.GetType() == right!.GetType();
             }
 
             static bool holdsAnyKind(TypeSpecifier? type) =>
                 type is null or ChoiceTypeSpecifier || type == SystemTypes.AnyType;
+
+            // Resource or Element, whichever the type derives from in its model, or null when that cannot be told.
+            string? rootOf(NamedTypeSpecifier type)
+            {
+                var (uri, typeName) = type;
+                return modelProvider.TryFindTypeInfoByName(uri, typeName, out var typeInfo, out _)
+                    ? modelProvider.GetBaseTypes(typeInfo!)
+                        .Select(baseType => baseType.Name()?.Split('.')[^1])
+                        .LastOrDefault(name => name is "Resource" or "Element")
+                    : null;
+            }
 
             bool holdsSystemValue(NamedTypeSpecifier type)
             {
