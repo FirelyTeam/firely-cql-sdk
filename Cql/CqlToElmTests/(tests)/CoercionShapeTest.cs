@@ -142,7 +142,7 @@ namespace Hl7.Cql.CqlToElm.Test
         public void Interval_Selector_Converted_Keeps_The_Errors_Reported_On_It()
         {
             CreateCqlToolkit().MakeLibraryFromExpression("Interval[1, 'a'] union Interval[2.0, 3.0]",
-                ["Could not resolve call to operator Interval with signature (Integer, String)*"]);
+                ["Could not resolve call to Interval(Integer, String)*"]);
         }
 
         // Intervals that are not selectors, passed to F, whose operand is an Interval<Decimal>: a function call, a

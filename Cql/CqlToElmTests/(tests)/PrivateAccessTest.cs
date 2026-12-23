@@ -143,7 +143,7 @@ public class PrivateAccessTest
         string[] expected = (privateIdentifier, call.StartsWith("A.")) switch
         {
             ({ } identifier, _) => [PrivateError(identifier)],
-            (null, true) => ["Function Mixed with signature (Integer) is a fluent function and can only be invoked with fluent syntax."],
+            (null, true) => ["Function Mixed(Integer) is a fluent function and can only be invoked with fluent syntax."],
             (null, false) => [],
         };
         toolkit.MakeLibrary(Caller($"define ref: {call}"), expected);

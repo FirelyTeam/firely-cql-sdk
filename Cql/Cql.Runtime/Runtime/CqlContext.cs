@@ -6,7 +6,9 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators;
+using Hl7.Cql.Operators.Errors;
 
 namespace Hl7.Cql.Runtime
 {
@@ -87,6 +89,94 @@ namespace Hl7.Cql.Runtime
             add => Operators.MessageReceived += value;
             remove => Operators.MessageReceived -= value;
         }
+
+        /// <summary>
+        /// Whether a CQL <c>Message</c> of severity <c>Error</c> is recorded on this context instead of stopping
+        /// the evaluation. The default is <see langword="false"/>.
+        /// </summary>
+        /// <remarks>
+        /// <para>By default such a message stops the evaluation, as the CQL specification (§9.B, Message) has
+        /// it: a <see cref="CqlException{TError}"/> of <see cref="CqlMessageError"/> is thrown from the
+        /// <c>Message</c> call, through the definition being invoked. The severity is compared without regard to
+        /// casing.</para>
+        /// <para>A list result can be computed while it is enumerated, as the result of a <c>sort</c> is. A
+        /// <c>Message</c> in its sort key is only reached then, so the exception is thrown from the enumeration
+        /// and not from the invocation; read a result to the end inside the same error handling as the
+        /// invocation.</para>
+        /// <para>A definition that was stopped has no cached result. Each further read of it evaluates it again,
+        /// reports the message to the <see cref="MessageReceived"/> listeners again and throws again.</para>
+        /// <para>Set this property to <see langword="true"/> for a host that wants the results of an evaluation
+        /// together with the errors its logic reported. Nothing is thrown then and definitions still return a
+        /// value; the host reads <see cref="HasMessageErrors"/> and <see cref="MessageErrors"/> afterwards and
+        /// decides what the results are worth.</para>
+        /// <para>Set it before the evaluation starts, and leave it as it is while the context is in use: results
+        /// that were cached while errors were recorded stay cached. Only a context created by the SDK, such as
+        /// those of <c>FhirCqlContext</c>, can record errors; what an <c>Error</c> message does on a context
+        /// built over another <see cref="ICqlOperators"/> implementation is up to that implementation.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The property is set to <see langword="true"/> on a context
+        /// built over an <see cref="ICqlOperators"/> implementation that is not the SDK's own.</exception>
+        public bool RecordMessageErrors
+        {
+            get => Operators is CqlOperators { RecordMessageErrors: true };
+            set
+            {
+                if (Operators is CqlOperators operators)
+                    operators.RecordMessageErrors = value;
+                else if (value)
+                    throw new NotSupportedException(
+                        "Message errors can only be recorded on a context whose operators are the SDK's own.");
+            }
+        }
+
+        /// <summary>
+        /// Whether the evaluation over this context recorded a CQL <c>Message</c> of severity <c>Error</c>.
+        /// Errors are only recorded while <see cref="RecordMessageErrors"/> is set.
+        /// </summary>
+        /// <remarks>
+        /// <para>Read it once the results have been read to the end: a list result can be computed while it is
+        /// enumerated, as the result of a <c>sort</c> is, and its messages are only reported then.</para>
+        /// <para>An operand of <c>and</c>, <c>or</c> or <c>implies</c> can be evaluated even where the other
+        /// operand decides the result, and a <c>Message</c> in it is then reported; the branches of <c>if</c> and
+        /// <c>case</c> that are not taken report nothing.</para>
+        /// <para>The errors stay until <see cref="ClearMessageErrors"/> is called. Replacing or disabling the
+        /// definition cache does not forget them, so an error that has not been read is never lost.</para>
+        /// </remarks>
+        public bool HasMessageErrors => Operators is CqlOperators { HasMessageErrors: true };
+
+        /// <summary>
+        /// The CQL <c>Message</c> calls of severity <c>Error</c> that the evaluation over this context recorded,
+        /// in the order they were reported. Each read takes a snapshot. Errors are only recorded while
+        /// <see cref="RecordMessageErrors"/> is set.
+        /// </summary>
+        /// <remarks>
+        /// <para>The number of entries says little about the number of failures. A <c>Message</c> inside a query
+        /// is reported for each element that reaches it; identical calls within one expression can be reported
+        /// once; a definition whose result is cached reports its messages once, and one that is evaluated again,
+        /// by a second thread or without a cache, reports them again. At most
+        /// <see cref="MaxRecordedMessageErrors"/> errors are kept, and those reported after that are dropped.
+        /// Use <see cref="HasMessageErrors"/> for the decision and this list for the explanation.</para>
+        /// <para>Each entry refers to the <c>source</c> value of its call, which stays alive as long as the
+        /// entry does.</para>
+        /// </remarks>
+        public IReadOnlyCollection<CqlMessageError> MessageErrors =>
+            Operators is CqlOperators operators ? operators.MessageErrors : [];
+
+        /// <summary>
+        /// The largest number of errors <see cref="MessageErrors"/> keeps.
+        /// </summary>
+        public static int MaxRecordedMessageErrors => CqlOperators.MaxRecordedMessageErrors;
+
+        /// <summary>
+        /// Forgets the errors in <see cref="MessageErrors"/>.
+        /// </summary>
+        /// <remarks>
+        /// To use a context for another evaluation, call this method together with
+        /// <see cref="UseNewCache(int)"/>: a definition whose result is still cached is not evaluated again and
+        /// so does not report its messages again. Call it only while no evaluation runs over the context: an
+        /// error reported during the call can be lost.
+        /// </remarks>
+        public void ClearMessageErrors() => (Operators as CqlOperators)?.ClearMessageErrors();
 
         /// <summary>
         /// Notifies subscribers when a generic event is raised in the engine.

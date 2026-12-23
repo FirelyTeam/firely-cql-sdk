@@ -578,7 +578,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // functions of that name is reported as a call of any other name is.
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2
                     && !candidates().Any(c => matchCandidate(c.Functions, paramList)?.IsAmbiguous == true))
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
 
                 // None is applicable: report the call against the only candidate, or as unresolved when there are
                 // none or several.
@@ -597,7 +597,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // the call resolves to it or is ambiguous.
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2
                     && !resolvesToLibraryFunction(symbolDef, paramList))
-                    return setOperation(setOperator, paramList[0], paramList[1], locator);
+                    return setOperation(setOperator, funcName, paramList[0], paramList[1], locator);
             }
             else if (libraryName is not null)
             {
@@ -672,7 +672,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return MessagingProvider.IdentifierIsPrivate(function.Name,
                         LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(libraryName, out var name) ? name! : libraryName);
                 if (fluent && !definedFluent)
-                    return $"Function '{function.Name}' is called fluently, but its definition is not marked as fluent.";
+                    return MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments);
                 if (!fluent && definedFluent)
                     return MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(function.Name, arguments);
                 return null;

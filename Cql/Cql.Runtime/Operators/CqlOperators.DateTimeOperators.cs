@@ -126,8 +126,8 @@ namespace Hl7.Cql.Operators
                     // used" (CQL 1.5.3 Errata 2, Author's Guide, "Date, DateTime, and Time Values"). The offset only takes
                     // part in normalization at hour precision or finer, so it is defaulted only when an hour is present;
                     // TimezoneOffsetFrom applies the same default to coarser values.
-                    osHours = NowValue.Value.OffsetHour ?? 0;
-                    osMinutes = NowValue.Value.OffsetMinute ?? 0;
+                    osHours = EvaluationRequestOffset.Hours;
+                    osMinutes = EvaluationRequestOffset.Minutes;
                 }
                 return new CqlDateTime(year.Value, month, day, hour, minute, second, millisecond, osHours, osMinutes);
             }
@@ -165,7 +165,7 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null;
-            return argument.Value.RationalOffset ?? NowValue.Value.RationalOffset ?? 0m;
+            return argument.Value.RationalOffset ?? (decimal)EvaluationRequestOffset.TotalHours;
         }
 
         public CqlDate? DateFrom(CqlDateTime? argument)
@@ -182,10 +182,9 @@ namespace Hl7.Cql.Operators
             // Extracting Time from a DateTime normalizes to the timezone offset of the evaluation request.
             var value = argument.Value;
             if (value.Precision > DateTimePrecision.Day && value.RationalOffset is { } offset
-                && offset != (NowValue.Value.RationalOffset ?? 0m))
+                && offset != (decimal)EvaluationRequestOffset.TotalHours)
             {
-                var requestOffset = new TimeSpan(NowValue.Value.OffsetHour ?? 0, NowValue.Value.OffsetMinute ?? 0, 0);
-                return new CqlDateTime(value.DateTimeOffsetUtc.ToOffset(requestOffset), value.Precision).TimeOnly;
+                return new CqlDateTime(value.DateTimeOffsetUtc.ToOffset(EvaluationRequestOffset), value.Precision).TimeOnly;
             }
             return argument.TimeOnly;
         }
@@ -205,7 +204,7 @@ namespace Hl7.Cql.Operators
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.BoundariesBetween(high, precision);
+            else return low.BoundariesBetween(high, precision, EvaluationRequestOffset);
         }
 
         public int? DifferenceBetween(CqlTime? low, CqlTime? high, string? precision)
@@ -230,8 +229,14 @@ namespace Hl7.Cql.Operators
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.WholeCalendarPeriodsBetween(high, precision);
+            else return low.WholeCalendarPeriodsBetween(high, precision, EvaluationRequestOffset);
         }
+
+        // "If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used" (CQL
+        // 1.5.3 Errata 2, Author's Guide, "Date, DateTime, and Time Values"), and ToDateTime gives a Date that offset
+        // (Appendix B, "ToDateTime"). A DateTime below hour precision stores no offset, so the operators that need one
+        // read it here.
+        private TimeSpan EvaluationRequestOffset => NowValue.Value.DateTimeOffset.Offset;
 
         public int? DurationBetween(CqlTime? low, CqlTime? high, string? precision)
         {

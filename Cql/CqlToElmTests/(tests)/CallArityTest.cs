@@ -76,7 +76,7 @@ public class CallArityTest
     [DataRow("Flatten()", "Flatten", "")]
     public void A_System_Function_Called_With_The_Wrong_Number_Of_Arguments_Is_Not_Resolved(string call, string name, string signature)
     {
-        var expression = Translate($"define ref: {call}", $"Could not resolve call to operator {name} with signature ({signature}).");
+        var expression = Translate($"define ref: {call}", $"Could not resolve call to {name}({signature}).");
 
         expression.Should().BeOfType<FunctionRef>().Which.name.Should().Be(name);
         expression.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
@@ -100,7 +100,7 @@ public class CallArityTest
             context Patient
 
             define ref: {call}
-            """, $"Could not resolve call to operator {name} with signature (*).");
+            """, $"Could not resolve call to {name}(*).");
         library.GetErrors().Where(error => !error.startLineSpecified).Should().BeEmpty();
 
         var expression = library.statements.Single(d => d.name == "ref").expression;
@@ -116,7 +116,7 @@ public class CallArityTest
     [DataRow("DateTimeComponentFrom(@2020, 'foo')", "DateTimeComponentFrom", "Date, String")]
     public void A_Precision_Argument_That_Names_No_Precision_Is_Reported(string call, string name, string signature)
     {
-        var expression = Translate($"define ref: {call}", $"Could not resolve call to operator {name} with signature ({signature}).");
+        var expression = Translate($"define ref: {call}", $"Could not resolve call to {name}({signature}).");
 
         ((IHasPrecision)expression).precisionSpecified.Should().BeFalse();
     }
@@ -125,9 +125,9 @@ public class CallArityTest
     public void A_Precision_Argument_That_Names_No_Precision_In_A_Call_That_Does_Not_Resolve_Is_Reported_Once()
     {
         Translate("define ref: Overlaps(Interval[1, 2], Interval[1, 2], 3)",
-            "Could not resolve call to operator Overlaps with signature (Interval<Integer>, Interval<Integer>, Integer).");
+            "Could not resolve call to Overlaps(Interval<Integer>, Interval<Integer>, Integer).");
         Translate("define ref: Overlaps(null, Interval[1, 2], 3)",
-            "Could not resolve call to operator Overlaps with signature (*).");
+            "Could not resolve call to Overlaps(*).");
     }
 
     [DataTestMethod]
