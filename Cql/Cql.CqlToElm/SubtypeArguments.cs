@@ -18,12 +18,12 @@ namespace Hl7.Cql.CqlToElm
     /// </summary>
     /// <remarks>
     /// <para><see cref="InvocationBuilder"/> writes the cast, and it is taken off afterwards, in the scope of the library being
-    /// built, where all functions of the name are known. The cast stays where the ELM-to-C# compiler needs it:</para>
+    /// built, where all functions of a library are known. The cast stays where the ELM-to-C# compiler needs it:</para>
     /// <list type="bullet">
     /// <item>The class of the subtype does not derive from the class of the supertype. That is so for a type that holds a
     /// System value, such as <c>FHIR.integer</c> with its subtype <c>FHIR.positiveInt</c>, and for some subtypes of
     /// <c>BackboneElement</c>, such as <c>Timing</c> and <c>Dosage</c>: an operand of that type keeps the cast for all.</item>
-    /// <item>Another overload could take the value. The C# call has no signature, so C# chooses the overload by the
+    /// <item>Another function of the same C# name could take the value. The C# call has no signature, so C# chooses the overload by the
     /// classes of the arguments, and one class can hold several types of a model.</item>
     /// </list>
     /// </remarks>
