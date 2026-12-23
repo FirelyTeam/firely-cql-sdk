@@ -25,6 +25,7 @@
   `Interval<Decimal>`. ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
 - **CQL to ELM translation** — `Meets`, `MeetsBefore` and `MeetsAfter` can be called as functions, as `Overlaps` can.
   ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
-- **CQL to ELM translation** — `on or before`, `on or after`, `same or before` and `same or after` between a FHIR
-  `Period` and a `Date` or a FHIR `dateTime` convert both operands, as they do for a `DateTime`; the `on or` phrases used
-  to report them. ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))
+- **CQL to ELM translation** — `on or before`, `on or after`, `same or before` and `same or after` convert both operands
+  when one is a FHIR `Period` and the other a `Date`, a FHIR `dateTime` or a FHIR `instant`, as they do for a
+  `DateTime`, and when one is a FHIR `Range` and the other a number or a FHIR `Quantity`, as they do for a `Quantity`.
+  The `on or` phrases used to report these. ([#2305](https://github.com/FirelyTeam/firely-cql-sdk/issues/2305))

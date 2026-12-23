@@ -31,6 +31,7 @@ namespace Hl7.Cql.CqlToElm.Test
             define Jan: Interval[@2020-01-01T00:00:00.000Z, @2020-01-31T23:59:59.999Z]
             define Feb: Interval[@2020-02-01T00:00:00.000Z, @2020-02-29T23:59:59.999Z]
             define P: FHIR.Period { start: FHIR.dateTime { value: @2020-01-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-01-31T23:59:59.999Z } }
+            define R: FHIR.Range { low: FHIR.Quantity { value: FHIR.decimal { value: 5.0 } }, high: FHIR.Quantity { value: FHIR.decimal { value: 8.0 } } }
             define Mixed: if true then DT else Jan
             define NoDT: if true then null else DT
             {{string.Join('\n', expressions.Select((expression, index) => $"define X{index}: {expression}"))}}
@@ -107,6 +108,7 @@ namespace Hl7.Cql.CqlToElm.Test
             ["D on or before P", $"SameOrBefore({PointInterval("ToDateTime(D)")}, ToInterval(P))", false],
             // The reference translator reports a FHIR dateTime with a Period; before and after take it here, and so do these.
             ["P same day or after FDT", $"SameOrAfter.Day(ToInterval(P), {PointInterval("ToDateTime(FDT)")})", false],
+            ["1 same or before R", $"SameOrBefore({PointInterval("ToQuantity(1)")}, ToInterval(R))", true],
             ["P ends same day or before Feb", $"SameOrBefore.Day({PointInterval("End(ToInterval(P))")}, Feb)", true],
             // The reference translator takes the point from the interval here (PointFrom), which fails at run time for an
             // interval of more than one point; this translator makes the point an interval, as for on or before.
