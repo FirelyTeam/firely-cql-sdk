@@ -42,8 +42,8 @@ namespace Hl7.Cql.CqlToElm.Test
             new[] { "2:31 f" }, DisplayName = "null argument")]
         [DataRow("define function f(i Integer): (({ i }) X return f(X))",
             new[] { "2:49 f" }, DisplayName = "in a query")]
-        [DataRow("define function f(i Integer): f(i).value",
-            new[] { "2:31 f" }, DisplayName = "as the source of a member")]
+        [DataRow("define function f(i Integer) returns Tuple { a Integer }: Tuple { a: Abs(f(i).a) }",
+            new[] { "2:74 f" }, DisplayName = "as the source of a member")]
         [DataRow("define function f(i Integer) returns Integer: f(i)",
             new[] { "2:47 f" }, DisplayName = "returns, whole body")]
         [DataRow("define function f(i Integer) returns Integer: if i <= 1 then 1 else i * f(i - 1)",
@@ -280,17 +280,18 @@ namespace Hl7.Cql.CqlToElm.Test
             clean.expression.Should().BeOfType<Add>().Which.operand.Should().AllBeOfType<Literal>();
         }
 
-        // The call has the type the function declares, so nothing that uses it is untyped, and is no FunctionRef, which would
-        // compile to a function that calls itself without end.
+        // The call has the type the function declares, so nothing that uses it is untyped, and a name that is no definition's, so
+        // that no function that calls itself without end is compiled.
         [TestMethod]
-        public void TheCallThatClosesACycle_IsAPlaceholderWithTheDeclaredType()
+        public void TheCallThatClosesACycle_HasTheDeclaredTypeAndNamesNoDefinition()
         {
             var library = Translate("library Test\ndefine function f(i Integer) returns String: f(i)")[0];
 
             var function = library.statements.Should().ContainSingle().Which.Should().BeOfType<FunctionDef>().Subject;
             function.resultTypeSpecifier.Should().Be(SystemTypes.StringType);
-            var call = function.expression.Should().BeOfType<IdentifierRef>().Subject;
-            call.name.Should().Be("f");
+            var call = function.expression.Should().BeOfType<FunctionRef>().Subject;
+            call.name.Should().Be("f(Integer)");
+            call.operand.Should().ContainSingle().Which.Should().BeOfType<OperandRef>();
             call.resultTypeSpecifier.Should().Be(SystemTypes.StringType);
         }
 
@@ -298,13 +299,14 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("define function f(i Integer) returns Integer: f(i)\ndefine X: f(1)", DisplayName = "itself")]
         [DataRow("define function f(i Integer) returns Integer: g(i)\ndefine function g(i Integer) returns Integer: f(i)\ndefine X: f(1)", DisplayName = "each other")]
         [DataRow("define fluent function f(i Integer) returns Integer: f(i)\ndefine X: (1).f()", DisplayName = "in the wrong syntax")]
+        [DataRow("define function rank(t Tuple { rank Integer }) returns Integer: First((({ t }) X sort by rank($this))).rank\ndefine X: rank(Tuple { rank: 1 })", DisplayName = "in a sort, named as the element sorted by")]
         public void ALibraryWithACycle_DoesNotCompile(string definitions)
         {
             var library = Translate($"library Test version '1.0.0'\n{definitions}")[0];
 
             // Compiled only: a function that calls itself without end would take the test host down.
             var compile = () => CreateElmToolkit().AddElmLibraries(library).CompileToAssemblies();
-            compile.Should().Throw<Exception>();
+            compile.Should().Throw<Exception>().Which.ToString().Should().Contain("does not contain a definition for");
         }
 
         [TestMethod]
@@ -314,6 +316,19 @@ namespace Hl7.Cql.CqlToElm.Test
                 .Should().BeEquivalentTo(
                     "2:33 Could not resolve identifier Missing in the current library.",
                     $"2:31 {CircularReference("f")}");
+
+        // The error of a conversion whose library is not included is found after the function is built.
+        [TestMethod]
+        public void AConversionInTheArgumentsOfTheCallThatClosesACycle_IsReported() =>
+            Errors(Translate("""
+                library Test
+                using FHIR version '4.0.1'
+                context Patient
+                define function f(b Boolean): f(First([Patient]).active = true)
+                """)[0])
+                .Select(error => error.message).Should().HaveCount(2)
+                .And.Contain(CircularReference("f"))
+                .And.Contain(message => message.Contains("FHIRHelpers.ToBoolean"));
 
         // The birth date an age operator reads comes from the Patient definition.
         [TestMethod]

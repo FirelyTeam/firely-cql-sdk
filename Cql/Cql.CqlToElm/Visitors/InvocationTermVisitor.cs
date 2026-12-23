@@ -661,26 +661,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(locator)
                     .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
             // The call to a function that takes the arguments. A function that is still being built has no result yet, and
-            // the call closes a cycle.
+            // the call closes a cycle: it has the type the function declares, or Any. It is written under the name of the
+            // function with its operand types, which names no definition, so that no C# that calls itself without end is
+            // compiled from it.
             Expression initializeFunctionRef(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 var call = LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
-                    ? closingCall(function, declaredType, arguments)
+                    ? new FunctionRef
+                    {
+                        name = MessageProvider.WithOperandTypes(function.Name, function.Operands.Select(operand => operand.GetTypeSpecifier())),
+                        libraryName = libraryName,
+                        operand = arguments,
+                    }.WithResultType(declaredType ?? SystemTypes.AnyType)
                     : InvocationBuilder.Invoke(function, libraryName, withPatientBirthDate(function, arguments));
                 // Looked for once the function is built, which is when it is known to be in a cycle.
                 if (callError(function, libraryName, arguments, fluent) is { } error)
                     call.AddError(error);
                 return call.WithLocator(locator);
-            }
-            // Stands for the call that closes a cycle, with the type the function declares, or Any. It is no FunctionRef, as
-            // the C# generated for that would call the function without end. The errors of the arguments, which it has no
-            // place for, are reported on it at their own positions.
-            Expression closingCall(IHasSignature function, Elm.TypeSpecifier? declaredType, Expression[] arguments)
-            {
-                Expression call = new IdentifierRef { name = function.Name }.WithResultType(declaredType ?? SystemTypes.AnyType);
-                foreach (var error in arguments.SelectMany(argument => LibraryBuilder.ClaimErrors(argument).GetErrors()))
-                    call.AddError(error);
-                return call;
             }
             Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent)
             {
@@ -827,13 +824,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             var source = LibraryBuilder.Ref(MessagingProvider, null, patient);
             // A reference that is an error, such as one that closes a cycle, has that error only.
-            if (navigationErrors(source) is { Length: > 0 } errors)
-            {
-                var unresolved = ElmFactory.Null(SystemTypes.DateType);
-                foreach (var error in errors)
-                    unresolved.AddError(error);
-                return unresolved;
-            }
+            if (source.HasOwnError())
+                return new Null { annotation = source.annotation }.WithResultType(SystemTypes.DateType);
             ModelInfo? model = null;
             if (source.resultTypeSpecifier is Elm.NamedTypeSpecifier patientType)
             {
