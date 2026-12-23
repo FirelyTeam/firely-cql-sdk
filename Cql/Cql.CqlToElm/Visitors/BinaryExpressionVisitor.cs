@@ -299,8 +299,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             else
             {
                 var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, args);
-                // The list overload takes no precision; a list with one is read as list membership without it.
-                if (!match.Compatible && precision is not null
+                // The list overload takes no precision; a list with one, or a point promoted to one, is read as list
+                // membership without it.
+                if (!match.Compatible && !match.IsAmbiguous && precision is not null
                     && InvocationBuilder.MatchSignature(SystemLibrary.Contains, lhs, rhs) is { Compatible: true } listMatch)
                     match = listMatch;
                 if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))

@@ -20,5 +20,5 @@
 - **CQL to ELM translation** — `contains` with a precision on an interval, such as
   `Interval[@2020-01-01T00:00:00, @2020-12-31T00:00:00] contains day of @2020-12-31T10:00:00`, writes the precision to
   the ELM `Contains` node, so the point is compared at that precision. The precision was dropped without a message. A
-  list with a precision, such as `{ 1, 2 } contains day of 1`, is still list membership without it.
+  list or a point with a precision, such as `{ 1, 2 } contains day of 1`, is still list membership without it.
   ([#2295](https://github.com/FirelyTeam/firely-cql-sdk/issues/2295))

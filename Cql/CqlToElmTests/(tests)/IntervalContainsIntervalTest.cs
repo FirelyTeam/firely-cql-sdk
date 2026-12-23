@@ -81,8 +81,8 @@ namespace Hl7.Cql.CqlToElm.Test
             FhirLibrary(expression, SuggestsIncludes(signature, includes))
                 .ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<Contains>();
 
-        // Without a precision, includes takes a Period on the left as a list that contains the right Period, so the error
-        // does not suggest it.
+        // Without a precision, P includes P still translates as list membership, so the error does not suggest includes
+        // there. Tracked in #2164.
         [TestMethod]
         [DataRow("P contains P", "*Period, *Period")]
         [DataRow("E.period contains E.period", "*Period, *Period")]
@@ -181,15 +181,18 @@ namespace Hl7.Cql.CqlToElm.Test
             EvaluateFhir(expression).Should().BeTrue();
         }
 
-        // The list overload of contains takes no precision: a list with one is list membership without it.
+        // The list overload of contains takes no precision: a list with one, or a point promoted to one, is currently list
+        // membership without it, where the reference translator keeps the precision.
         [TestMethod]
         [DataRow("{ 1, 2 } contains day of 1", true)]
         [DataRow("{ @2020-01-01T00:00:00 } contains day of @2020-01-01T10:00:00", false)]
+        [DataRow("5 contains day of 5", true)]
         public void A_List_Containing_An_Element_With_A_Precision_Is_List_Membership_Without_It(string expression, bool expected)
         {
             var contains = X(expression).Should().BeOfType<Contains>().Subject;
             contains.precisionSpecified.Should().BeFalse();
             contains.operand[0].resultTypeSpecifier.Should().BeOfType<ListTypeSpecifier>();
+            contains.GetErrors().Should().BeEmpty();
 
             Run<bool?>(contains, CreateTempLibrary()).Should().Be(expected);
         }
