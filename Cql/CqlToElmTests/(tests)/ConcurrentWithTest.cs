@@ -271,7 +271,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(true, result);
@@ -299,7 +299,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(true, result);
@@ -327,7 +327,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(false, result);
@@ -355,7 +355,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(false, result);
@@ -383,7 +383,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(true, result);
@@ -411,7 +411,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(true, result);
@@ -439,7 +439,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(false, result);
@@ -467,7 +467,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
                 Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
-                Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[1], typeof(If));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(false, result);
@@ -498,7 +498,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.AreEqual($"{{{SystemUri}}}Boolean", ((NamedTypeSpecifier)same.resultTypeSpecifier).name.Name);
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
-                Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[0], typeof(If));
                 Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
@@ -526,7 +526,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.AreEqual($"{{{SystemUri}}}Boolean", ((NamedTypeSpecifier)same.resultTypeSpecifier).name.Name);
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
-                Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[0], typeof(If));
                 Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
@@ -555,7 +555,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
 
-                Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[0], typeof(If));
                 Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
@@ -584,7 +584,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
 
-                Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[0], typeof(If));
                 Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));
@@ -613,7 +613,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(same.operand);
                 Assert.AreEqual(2, same.operand.Length);
 
-                Assert.IsInstanceOfType(same.operand[0], typeof(Interval));
+                Assert.IsInstanceOfType(same.operand[0], typeof(If));
                 Assert.IsInstanceOfType(same.operand[1], typeof(Interval));
                 var result = Run(same, library);
                 Assert.IsInstanceOfType(result, typeof(bool?));

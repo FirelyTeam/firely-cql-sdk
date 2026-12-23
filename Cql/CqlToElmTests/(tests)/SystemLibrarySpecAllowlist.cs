@@ -29,9 +29,6 @@ namespace Hl7.Cql.CqlToElm.Test
             { "NotEquivalent", "ELM has no NotEquivalent; `!~` translates to Not(Equivalent(...)) in BinaryExpressionVisitor." },
 
             // Built directly by a visitor, bypassing overload resolution.
-            { "Meets", "Operator syntax only, built directly in TimingExpressionVisitor (#1736)." },
-            { "MeetsBefore", "Operator syntax only, built directly in TimingExpressionVisitor (#1736)." },
-            { "MeetsAfter", "Operator syntax only, built directly in TimingExpressionVisitor (#1736)." },
             { "Negate", "Unary minus is built directly in LiteralVisitor (#1736)." },
             { "Indexer(List<T>, Integer) T", "Only the String overload is declared; the list indexer is built directly in BinaryExpressionVisitor (#1736)." },
 
