@@ -458,42 +458,41 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static Expression AgeInSeconds(InvocationBuilder builder, Expression[] args) =>
             builder.Invoke(SystemLibrary.CalculateAgeInSeconds, args);
 
-        // An AgeIn…At operator, ageAt, as the CalculateAgeIn…At operator calculate. The argument, the second of args, is
-        // converted first, to the operand of the overload of ageAt that takes it, whatever the type of the birth date: a
-        // FHIR.date is a Date. The birth date is then read as that type.
+        // An AgeIn…At operator, ageAt, invoked as the CalculateAgeIn…At operator calculate. The argument, the second of
+        // args, is converted first, whatever the type of the birth date, and the birth date is then read as the type of
+        // the converted argument: at a FHIR.date, as a Date.
         private static Expression calculateAgeAt(InvocationBuilder builder, OverloadedFunctionDef ageAt, OverloadedFunctionDef calculate, Expression[] args)
         {
-            if (args is not [var birthDate, var argument]
+            if (args is not [_, var argument]
                 || builder.MatchSignature(ageAt, argument) is not { Compatible: true, Arguments: [var converted] })
                 return builder.Invoke(calculate, args);
-            return calculateAge(builder, calculate, [birthDate, converted.Result], converted.Result.resultTypeSpecifier);
+            return calculateAge(builder, calculate, [args[0], converted.Result], converted.Result.resultTypeSpecifier);
         }
 
         /// <summary>
-        /// Invokes the overload of the <c>CalculateAgeIn…</c> operator <paramref name="calculate"/> that takes a birth
-        /// date of <paramref name="type"/>, a <c>Date</c> or a <c>DateTime</c>, on <paramref name="args"/>, the first of
-        /// which is the birth date. The birth date is converted to that type as the reference translator converts it: by
-        /// an implicit conversion, a model's conversion function included, or else by the explicit conversion
-        /// <c>ToDate</c> or <c>ToDateTime</c> takes it with, from a <c>String</c>, or from a <c>DateTime</c> to a
-        /// <c>Date</c>. A birth date that converts in neither way is an error, and so is one of a model type that
-        /// converts only to the other of <c>Date</c> and <c>DateTime</c>: the two conversions are not chained. A choice,
-        /// which a cast to one alternative would read as null for the others, is left to the overloads of the operator,
-        /// and so is an <c>Any</c> unless it is the untyped birth date of an element that was reported as not found.
+        /// Invokes the overload of the <c>CalculateAgeIn…</c> operator <paramref name="calculate"/> that takes
+        /// <paramref name="type"/>, a <c>Date</c> or a <c>DateTime</c>, on <paramref name="args"/>, the first of which is
+        /// the birth date. The birth date is converted to that type as the reference translator converts it: implicitly,
+        /// by a conversion function of its model included, or explicitly from a <c>String</c>, or from a <c>DateTime</c>
+        /// to a <c>Date</c>. A birth date that does not convert to that type is an error.
         /// </summary>
         private static Expression calculateAge(InvocationBuilder builder, OverloadedFunctionDef calculate, Expression[] args, TypeSpecifier type)
         {
-            if (args is not [var birthDate, .. var rest]
-                || birthDate.resultTypeSpecifier is ChoiceTypeSpecifier
-                || (birthDate.resultTypeSpecifier == AnyType && birthDate.GetErrors().Length == 0))
+            var birthDate = args[0];
+            var from = birthDate.resultTypeSpecifier;
+            // A choice, or an Any, is left to the overloads of the operator: a cast to one type would read a value of any
+            // other as null. The untyped birth date of an element that was reported as not found is cast.
+            if (from is ChoiceTypeSpecifier || (from == AnyType && birthDate.GetErrors().Length == 0))
                 return builder.Invoke(calculate, args);
 
-            var from = birthDate.resultTypeSpecifier;
             if (from == StringType || (from == DateTimeType && type == DateType))
                 birthDate = builder.Invoke(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate)
                     .WithLocator(birthDate.locator);
 
+            // Only the overload for the type is invoked: a model type that converts only to the other of Date and DateTime
+            // is not converted twice, nor compared as that other type.
             var overload = calculate.Functions.OfType<SystemFunction>().Single(function => function.operand[0].operandTypeSpecifier == type);
-            return builder.Invoke(overload, [birthDate, .. rest]);
+            return builder.Invoke(overload, [birthDate, .. args[1..]]);
         }
 
         /// <summary>
