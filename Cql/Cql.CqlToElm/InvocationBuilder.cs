@@ -132,6 +132,8 @@ namespace Hl7.Cql.CqlToElm
             // A system function reached by function syntax gets the same validators as one reached by its operator.
             if (function is SystemFunction sysFn)
                 expression = sysFn.Validate(expression);
+            else if (expression is FunctionRef call)
+                SubtypeArguments.MarkCasts(call, arguments);
             var newResultType = ReplaceGenericType(function.ResultTypeSpecifier!, result.GenericInferences);
             return expression
                 .WithResultType(newResultType);

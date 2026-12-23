@@ -8,7 +8,9 @@
 
 using System.Text.RegularExpressions;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
+using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.Elm;
+using Hl7.Cql.Fhir;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.CqlToElm.Test
@@ -420,6 +422,300 @@ namespace Hl7.Cql.CqlToElm.Test
             call.signature.Should().ContainSingle().Which.Should().Be(SystemTypes.AnyType);
 
             RunDefinition<string>(library, "T").Should().Be("any");
+        }
+
+        #endregion
+
+        #region An argument of a subtype
+
+        // The reference translator writes no cast where a value of a subtype is passed to a function: a Communication for a
+        // DomainResource (DRCommunicationWithPhysicianManagingDiabetesFHIR, line 110) or a SimpleQuantity for a Quantity.
+        [DataTestMethod]
+        [DataRow("id(Communication { id: id { value: 'c1' } })", "DomainResource", DisplayName = "a resource for a DomainResource")]
+        [DataRow("(Communication { id: id { value: 'c1' } }).fluentId()", "DomainResource", DisplayName = "a resource for a DomainResource, called fluently")]
+        [DataRow("quantity(Age { unit: string { value: 'c1' } })", "Quantity", DisplayName = "an Age for a Quantity")]
+        [DataRow("quantity(SimpleQuantity { unit: string { value: 'c1' } })", "Quantity", DisplayName = "a SimpleQuantity for a Quantity")]
+        public void Function_Argument_Of_A_Subtype_Is_Passed_Without_A_Cast(string call, string declaredType)
+        {
+            var library = MakeSubtypeArgumentLibrary(call);
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
+            function.operand.Should().ContainSingle().Which.Should().BeOfType<Instance>();
+            // The signature names the declared type, not the type of the argument.
+            function.signature.Should().ContainSingle().Which.Should().BeOfType<NamedTypeSpecifier>()
+                .Which.name.Name.Should().Be($"{{http://hl7.org/fhir}}{declaredType}");
+
+            RunDefinition<string>(library, "T").Should().Be("c1");
+        }
+
+        // The class of a positiveInt does not derive from that of an integer, so the ELM-to-C# compiler needs the cast.
+        [DataTestMethod]
+        [DataRow("number(positiveInt { value: 1 })", DisplayName = "a positiveInt for an integer")]
+        [DataRow("ids({ Communication { id: id { value: 'c1' } } })", DisplayName = "a list of a resource for a list of DomainResource")]
+        public void Function_Argument_Of_A_Subtype_Is_Still_Cast(string call)
+        {
+            var library = MakeSubtypeArgumentLibrary(call);
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
+            CountNodes(function, "As").Should().Be(1);
+
+            RunDefinition<string>(library, "T").Should().Be("c1");
+        }
+
+        // The class of a Timing does not derive from that of a BackboneElement either. The value is not asserted, because it
+        // is wrong: the ELM-to-C# compiler makes the cast null.
+        [TestMethod]
+        public void Function_Argument_For_A_BackboneElement_Is_Still_Cast()
+        {
+            var library = MakeSubtypeArgumentLibrary("backbone(Timing { id: 'c1' })");
+            var function = library.ShouldDefine<ExpressionDef>("T").expression.Should().BeOfType<FunctionRef>().Subject;
+            CountNodes(function, "As").Should().Be(1);
+        }
+
+        private Library MakeSubtypeArgumentLibrary(string call)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeArgument version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define function id(r DomainResource): r.id.value
+                define fluent function fluentId(r DomainResource): r.id.value
+                define function ids(l List<DomainResource>): First(l L return L.id.value)
+                define function quantity(q Quantity): q.unit.value
+                define function backbone(b BackboneElement): b.id
+                define function number(i integer): 'c' + ToString(i.value)
+                define T: {{call}}
+                """);
+            library.ShouldSucceed();
+            return library;
+        }
+
+        // The C# call has no signature, so without the cast C# would choose the overload: by the class of the argument, which
+        // a SimpleQuantity shares with a MoneyQuantity, or not at all, where no overload is the better one for each argument.
+        [DataTestMethod]
+        [DataRow("s(SimpleQuantity { unit: string { value: 'a' } })", "element", 1, DisplayName = "another overload for the class of the argument")]
+        [DataRow("Helper.s(SimpleQuantity { unit: string { value: 'a' } })", "element", 1, DisplayName = "another overload in another library")]
+        [DataRow("f(Communication { id: id { value: 'a' } }, Quantity { unit: string { value: 'a' } })", "first", 1, DisplayName = "no better overload")]
+        [DataRow("c(Communication { id: id { value: 'a' } }, 'a')", "string", 1, DisplayName = "an overload whose canonical takes a String")]
+        [DataRow("\"get id\"(Communication { id: id { value: 'a' } })", "right", 1, DisplayName = "a function of the same C# name")]
+        [DataRow("x(Communication { id: id { value: 'a' } })", "resource", 0, DisplayName = "an overload that takes an element")]
+        [DataRow("x(Age { unit: string { value: 'a' } })", "element", 0, DisplayName = "an overload that takes a resource")]
+        [DataRow("k(Communication { id: id { value: 'a' } }, 'a')", "string", 0, DisplayName = "an overload that takes another kind of argument")]
+        [DataRow("k({ Communication { id: id { value: 'a' } } }, Patient { id: id { value: 'a' } })", "list", 0, DisplayName = "an overload that takes a list")]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_Another_Overload_Could_Apply(string call, string expected, int casts)
+        {
+            const string functions = """
+                define function s(e Element): 'element'
+                define function s(m MoneyQuantity): 'money'
+                define function f(r Resource, q Quantity): 'first'
+                define function f(r DomainResource, e Element): 'second'
+                define function c(r DomainResource, s String): 'string'
+                define function c(r Communication, u canonical): 'canonical'
+                define function "get id"(r DomainResource): 'right'
+                define function "get_id"(r Communication): 'wrong'
+                define function x(r DomainResource): 'resource'
+                define function x(e Element): 'element'
+                define function k(r DomainResource, s String): 'string'
+                define function k(r DomainResource, o Resource): 'resource'
+                define function k(l List<Communication>, o Resource): 'list'
+                """;
+            var toolkit = CreateCqlToolkit();
+            var helper = toolkit.MakeLibrary($$"""
+                library Helper version '1.0.0'
+                using FHIR version '4.0.1'
+
+                {{functions}}
+                """);
+            var library = toolkit.MakeLibrary($$"""
+                library SubtypeOverload version '1.0.0'
+                using FHIR version '4.0.1'
+                include Helper version '1.0.0'
+
+                {{functions}}
+                define T: {{call}}
+                """);
+            library.ShouldSucceed();
+            CountNodes(library.ShouldDefine<ExpressionDef>("T").expression, "As").Should().Be(casts);
+
+            CreateElmToolkit()
+                .AddElmLibraries(helper, library)
+                .UseLibrarySetInvoker(invoker =>
+                    invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, "T").Should().Be(expected));
+        }
+
+        [TestMethod]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_An_Overload_Takes_A_Model_Type_With_The_Class_Of_A_System_Type()
+        {
+            // The class of a NotDoneRecorded is that of a System.DateTime.
+            var library = CreateCqlToolkit(Models: [CqlModel.ElmR1, CqlModel.Fhir401, CqlModel.QICore600]).MakeLibrary("""
+                library SubtypeOfSystemType version '1.0.0'
+                using QICore version '6.0.0'
+
+                define function f(r DomainResource, d DateTime): 'right'
+                define function f(r Encounter, n NotDoneRecorded): 'wrong'
+                define T: f(First([Encounter]), @2020-01-01T00:00:00.0)
+                """);
+            library.ShouldSucceed();
+
+            RunDefinition<string>(library, "T").Should().Be("right");
+        }
+
+        [TestMethod]
+        public void Argument_Of_A_Subtype_Is_Passed_Without_A_Cast_In_A_Function_And_A_Parameter_Default()
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library SubtypeArgumentHelper version '1.0.0'
+                using FHIR version '4.0.1'
+
+                define function id(r DomainResource): r.id.value
+                """);
+            var library = toolkit.MakeLibrary("""
+                library SubtypeArgumentPlaces version '1.0.0'
+                using FHIR version '4.0.1'
+                include SubtypeArgumentHelper version '1.0.0' called Helper
+
+                parameter P default Helper.id(Communication { id: id { value: 'c1' } })
+                define function idOf(c Communication): Helper.id(c)
+                """);
+            foreach (var expression in new[] { library.parameters.Single().@default, library.ShouldDefine<FunctionDef>("idOf").expression })
+            {
+                expression.Should().BeOfType<FunctionRef>();
+                CountNodes(expression, "As").Should().Be(0);
+            }
+        }
+
+        // Whether the cast is needed depends on every function of the library, also on those declared after the call.
+        private static readonly string[] OverloadsForOneClass =
+        [
+            "define function s(e Element): 'element'",
+            "define function s(m MoneyQuantity): 'money'",
+        ];
+
+        private const string CallInDefinition = "define T: s(SimpleQuantity { unit: string { value: 'a' } })";
+
+        private const string CallInFunction = """
+            define T: caller(SimpleQuantity { unit: string { value: 'a' } })
+            define function caller(q SimpleQuantity): s(q)
+            """;
+
+        [DataTestMethod]
+        [DataRow(CallInDefinition, "T", false, DisplayName = "in a definition")]
+        [DataRow(CallInDefinition, "T", true, DisplayName = "in a definition, overloads reversed")]
+        [DataRow(CallInFunction, "caller", false, DisplayName = "in a function")]
+        [DataRow(CallInFunction, "caller", true, DisplayName = "in a function, overloads reversed")]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_The_Overloads_Are_Declared_After_The_Call(string callers, string caller, bool reversed)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeOverloadsLater version '1.0.0'
+                using FHIR version '4.0.1'
+
+                {{callers}}
+                {{string.Join("\n", reversed ? OverloadsForOneClass.Reverse() : OverloadsForOneClass)}}
+                """);
+            library.ShouldSucceed();
+            CountNodes(library.statements.Single(statement => statement.name == caller).expression, "As").Should().Be(1);
+
+            RunDefinition<string>(library, "T").Should().Be("element");
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Argument_Of_A_Subtype_Is_Cast_Where_An_Included_Library_Has_The_Overloads(bool reversed)
+        {
+            var toolkit = CreateCqlToolkit();
+            var helper = toolkit.MakeLibrary($$"""
+                library Helper version '1.0.0'
+                using FHIR version '4.0.1'
+
+                {{string.Join("\n", reversed ? OverloadsForOneClass.Reverse() : OverloadsForOneClass)}}
+                """);
+            var library = toolkit.MakeLibrary("""
+                library SubtypeOverloadsIncluded version '1.0.0'
+                using FHIR version '4.0.1'
+                include Helper version '1.0.0'
+
+                parameter P default Helper.s(SimpleQuantity { unit: string { value: 'a' } })
+                define InParameter: P
+                define InDefinition: Helper.s(SimpleQuantity { unit: string { value: 'a' } })
+                define InFunction: caller(SimpleQuantity { unit: string { value: 'a' } })
+                define function caller(q SimpleQuantity): Helper.s(q)
+                """);
+            library.ShouldSucceed();
+            CountNodes(library.parameters.Single().@default, "As").Should().Be(1);
+            CountNodes(library.ShouldDefine<ExpressionDef>("InDefinition").expression, "As").Should().Be(1);
+            CountNodes(library.ShouldDefine<FunctionDef>("caller").expression, "As").Should().Be(1);
+
+            CreateElmToolkit()
+                .AddElmLibraries(helper, library)
+                .UseLibrarySetInvoker(invoker =>
+                {
+                    foreach (var name in new[] { "InParameter", "InDefinition", "InFunction" })
+                        invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), library.VersionedLibraryIdentifier!, name).Should().Be("element", because: name);
+                });
+        }
+
+        // A parameter default cannot reference a function of its own library (author's guide, Parameters), with or without
+        // another overload and in either order, so no cast is taken off there with only some of the functions known.
+        [DataTestMethod]
+        [DataRow(0)]
+        [DataRow(0, 1)]
+        [DataRow(1, 0)]
+        public void Parameter_Default_Does_Not_Resolve_A_Function_Of_Its_Own_Library(params int[] overloads)
+        {
+            CreateCqlToolkit().MakeLibrary($$"""
+                library SubtypeOverloadsOfParameter version '1.0.0'
+                using FHIR version '4.0.1'
+
+                parameter P default s(SimpleQuantity { unit: string { value: 'a' } })
+                {{string.Join("\n", overloads.Select(overload => OverloadsForOneClass[overload]))}}
+                """, "Could not resolve call to s({http://hl7.org/fhir}SimpleQuantity).");
+        }
+
+        [TestMethod]
+        public void Casts_Around_Arguments_Do_Not_Depend_On_The_Order_Of_The_Definitions()
+        {
+            string[] definitions =
+            [
+                .. OverloadsForOneClass,
+                "define function x(r DomainResource): 'resource'",
+                "define function x(e Element): 'element'",
+                "define function \"get id\"(r DomainResource): 'right'",
+                "define function \"get_id\"(r Communication): 'other'",
+                "define function caller(q SimpleQuantity): s(q) + x(q)",
+                "define Kept: s(SimpleQuantity { unit: string { value: 'a' } })",
+                "define KeptForName: \"get id\"(Communication { id: id { value: 'a' } })",
+                "define Removed: x(Communication { id: id { value: 'a' } })",
+                "define Through: caller(SimpleQuantity { unit: string { value: 'a' } })",
+            ];
+            var written = elmByDefinition(definitions);
+            var reversed = elmByDefinition(definitions.Reverse());
+
+            reversed.Should().BeEquivalentTo(written);
+            foreach (var (name, casts) in new[] { ("caller", 1), ("Kept", 1), ("KeptForName", 1), ("Removed", 0) })
+                Regex.Count(written[name], "\"type\":\"As\"").Should().Be(casts, because: name);
+
+            Dictionary<string, string> elmByDefinition(IEnumerable<string> texts)
+            {
+                var library = CreateCqlToolkit().MakeLibrary($$"""
+                    library SubtypeOrder version '1.0.0'
+                    using FHIR version '4.0.1'
+
+                    {{string.Join("\n", texts)}}
+                    """);
+                library.ShouldSucceed();
+                return library.statements
+                    .Where(statement => statement is not FunctionDef { name: not "caller" })
+                    .ToDictionary(statement => statement.name, statement => WithoutIdsAndLocators(statement.expression).ToJsonString());
+            }
+        }
+
+        [TestMethod]
+        public void Cast_The_Author_Writes_Around_An_Argument_Is_Kept()
+        {
+            var library = MakeSubtypeArgumentLibrary("id((Communication { id: id { value: 'c1' } }) as DomainResource)");
+            CountNodes(library.ShouldDefine<ExpressionDef>("T").expression, "As").Should().Be(1);
+
+            RunDefinition<string>(library, "T").Should().Be("c1");
         }
 
         #endregion
