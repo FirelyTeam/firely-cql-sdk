@@ -21,8 +21,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         private Dictionary<string, Dictionary<string, ModelInfo>> ModelsByUriAndVersion { get; } = new();
 
-        // The conversions each class declares itself, by its qualified name: the function by the type it converts to.
-        private Dictionary<string, Dictionary<string, string>> DeclaredConversions { get; } = new();
+        // The conversions each class declares itself, by its qualified name, and then by the type it converts to.
+        private Dictionary<string, Dictionary<string, ModelConversion>> DeclaredConversions { get; } = new();
 
         // The base type of each class, both by their qualified names.
         private Dictionary<string, string> BaseTypes { get; } = new();
@@ -62,9 +62,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 if (!classesByName.ContainsKey(fromName))
                     continue;
 
-                if (!DeclaredConversions.TryGetValue(fromName, out var toFunctions))
-                    DeclaredConversions.Add(fromName, toFunctions = new());
-                if (!toFunctions.TryAdd(conversionInfo.toType, conversionInfo.functionName))
+                if (!DeclaredConversions.TryGetValue(fromName, out var conversions))
+                    DeclaredConversions.Add(fromName, conversions = new());
+                if (!conversions.TryAdd(conversionInfo.toType, new(conversionInfo.toType, conversionInfo.functionName, model.name)))
                     throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
             }
             return this;
@@ -132,10 +132,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
         {
             for (var type = fromQualifiedTypeName; type is not null; type = BaseTypes.GetValueOrDefault(type))
             {
-                if (!DeclaredConversions.TryGetValue(type, out var toFunctions))
+                if (!DeclaredConversions.TryGetValue(type, out var conversions))
                     continue;
-                foreach (var (to, function) in toFunctions)
-                    yield return new ModelConversion(to, function, type[..type.IndexOf('.')]);
+                foreach (var conversion in conversions.Values)
+                    yield return conversion;
             }
         }
 
