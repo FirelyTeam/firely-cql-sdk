@@ -474,21 +474,21 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// <paramref name="type"/>, a <c>Date</c> or a <c>DateTime</c>, on <paramref name="args"/>, the first of which is
         /// the birth date. The birth date is converted to that type as the reference translator converts it: implicitly,
         /// by a conversion function of its model included, or explicitly from a <c>String</c>, or from a <c>DateTime</c>
-        /// to a <c>Date</c>. A birth date that does not convert to that type is an error, whatever other type it converts to.
+        /// to a <c>Date</c>, or from a type derived from these. A birth date that does not convert to that type is an error, whatever other type it converts to.
         /// </summary>
         private static Expression calculateAge(InvocationBuilder builder, OverloadedFunctionDef calculate, Expression[] args, TypeSpecifier type)
         {
             var birthDate = args[0];
             var from = birthDate.resultTypeSpecifier;
-            if (builder.CoercionProvider.GetCoercionCost(from, type) != CoercionCost.Incompatible)
-            {
-                // A choice, or an Any, is left to the overloads of the operator, which report it as ambiguous when it can
-                // be read as either type and nothing else decides: a cast to one reads a value of the other as null. The
-                // untyped birth date of an element that was reported as not found is cast.
-                if (from is ChoiceTypeSpecifier || (from == AnyType && birthDate.GetErrors().Length == 0))
-                    return builder.Invoke(calculate, args);
-            }
-            else if (from == StringType || (type == DateType && builder.CoercionProvider.IsSubtype(from, DateTimeType)))
+            // A choice, or an Any, that can be read as a Date and as a DateTime equally well, with nothing else to decide, is
+            // reported as ambiguous: a cast to one reads a value of the other as null. The untyped birth date of an
+            // element that was reported as not found is cast.
+            if ((from is ChoiceTypeSpecifier || (from == AnyType && birthDate.GetErrors().Length == 0))
+                && builder.MatchSignature(calculate, args).IsAmbiguous)
+                return builder.Invoke(calculate, args);
+
+            if (builder.CoercionProvider.GetCoercionCost(from, type) == CoercionCost.Incompatible
+                && new[] { StringType, DateType, DateTimeType }.Any(convertible => builder.CoercionProvider.IsSubtype(from, convertible)))
                 birthDate = builder.Invoke(type == DateType ? SystemLibrary.ToDate : SystemLibrary.ToDateTime, birthDate)
                     .WithLocator(birthDate.locator);
 

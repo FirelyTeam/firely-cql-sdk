@@ -8,10 +8,11 @@
   converted with `ToDate`. No bundled model has a birth date that this affects.
   ([#2294](https://github.com/FirelyTeam/firely-cql-sdk/issues/2294))
 - **CQL to ELM translation** — `AgeInYearsAt`, `AgeInMonthsAt`, `AgeInWeeksAt` and `AgeInDaysAt` with an argument that is a
-  choice of a System type and a model type, such as `Choice<FHIR.date, DateTime>`, read the argument as the System type
+  choice of a `Date` or `DateTime` and a model type, such as `Choice<FHIR.date, DateTime>`, read it as the System type
   whatever the type of the birth date, as the reference translator does. On FHIR,
   `AgeInYearsAt(if X then Patient.birthDate else Now())` now gives the age at `Now()` and null for the birth date, where
-  before it gave the age at the birth date and null for `Now()`.
+  before it gave the age at the birth date and null for `Now()`. Branches of one System type,
+  such as `Patient.birthDate.value` and `date from Now()`, avoid the null.
   ([#2294](https://github.com/FirelyTeam/firely-cql-sdk/issues/2294))
 
 ## Fixes
