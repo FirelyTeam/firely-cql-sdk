@@ -619,7 +619,7 @@ namespace Hl7.Cql.CqlToElm.Test
             ShouldReadTheBornBirthDate(ShouldConvertWith<ToDateTime>(Defined(library, "YearsAtDateTime").Should().BeOfType<CalculateAgeAt>().Subject.operand[0], SystemTypes.DateTimeType));
 
             BornLibrary(BornModel("System.String"), """define "Hours": AgeInHours()""",
-                "Could not resolve call to operator CalculateAgeInHours with signature (String).");
+                "Could not resolve call to CalculateAgeInHours(String).");
         }
 
         [TestMethod]
@@ -676,7 +676,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define "YearsAtDateTime": AgeInYearsAt(@2024-01-01T00:00:00.0)
                 """,
-                "Could not resolve call to operator CalculateAgeInYearsAt with signature ({urn:example:born}date, DateTime).");
+                "Could not resolve call to CalculateAgeInYearsAt({urn:example:born}date, DateTime).");
         }
 
         [TestMethod]
@@ -692,12 +692,12 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
 
             var library = BornLibrary(model, """define "Years": AgeInYears()""",
-                "Call to operator CalculateAgeInYears(Choice<Date, DateTime>) is ambiguous with:*");
+                "Call to CalculateAgeInYears(Choice<Date, DateTime>) is ambiguous with:*");
             Defined(library, "Years").Should().BeOfType<CalculateAge>().Which.operand.Should().NotBeOfType<ToDate>();
 
             // Nor is a birth date element declared as Any cast without a word, which would read a DateTime value as null.
             BornLibrary(BornModel("System.Any"), """define "Years": AgeInYears()""",
-                "Call to operator CalculateAgeInYears(Any) is ambiguous with:*");
+                "Call to CalculateAgeInYears(Any) is ambiguous with:*");
         }
 
         [TestMethod]
