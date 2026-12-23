@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Runtime.CompilerServices;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.Elm;
 
@@ -84,7 +85,7 @@ namespace Hl7.Cql.CqlToElm
         /// <c>day of</c> in <c>before day of</c>, rather than as an argument of the call. A literal is held only as long
         /// as it is in use, and nothing is added to the ELM.
         /// </summary>
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Literal, string> PhrasePrecisions = new();
+        private static readonly ConditionalWeakTable<Literal, string> PhrasePrecisions = new();
 
         /// <summary>
         /// The precision argument of the call a timing phrase translates to, for the precision written in the phrase:
