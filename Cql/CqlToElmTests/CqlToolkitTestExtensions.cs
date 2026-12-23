@@ -62,6 +62,20 @@ internal static class CqlToolkitTestExtensions
         return library;
     }
 
+    /// <summary>
+    /// Translates the libraries with one <see cref="CqlToolkit.TranslateToElm"/> call and returns their ELM in the given
+    /// order, with any errors.
+    /// </summary>
+    public static Library[] MakeLibraries(this CqlToolkit cqlToolkit, params string[] cqls)
+    {
+        var cqlLibraryStrings = cqls.Select(CqlLibraryString.Parse).ToArray();
+        var artifactsById = cqlToolkit
+                            .AddCqlLibraries(cqlLibraryStrings)
+                            .TranslateToElm()
+                            .ArtifactsById;
+        return [.. cqlLibraryStrings.Select(cql => artifactsById[cql].ResultElmLibrary!)];
+    }
+
     public static Library MakeLibraryFromExpression(
         this CqlToolkit cqlToolkit,
         string expression,

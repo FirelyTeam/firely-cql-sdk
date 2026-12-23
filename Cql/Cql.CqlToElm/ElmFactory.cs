@@ -346,20 +346,6 @@ namespace Hl7.Cql.CqlToElm
 
         internal FunctionRef Populate(IHasSignature function, string? library, FunctionRef @ref, Expression[] arguments)
         {
-            if (function is DeferredFunctionDef dfd)
-            {
-                try
-                {
-                    function = dfd.Resolve();
-                }
-                catch(InvalidOperationException io)
-                {
-                    if (io.Message == "ValueFactory attempted to access the Value property of this instance.")
-                    {
-                        @ref.AddError(Messaging.CannotResolveCircularReference(function.Name));
-                    }
-                }
-            }
             @ref.name = function.Name;
             @ref.operand = arguments;
             @ref.libraryName = library;
