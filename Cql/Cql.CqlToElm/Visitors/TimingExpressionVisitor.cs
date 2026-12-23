@@ -398,7 +398,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // Port this code to C# and replace the current HandleBeforeOrAfter. Where Java creates Elm nodes (e.g. in Java of.createSameOrBefore),
             // use the equivalent C# call with the InvocationBuilder, for example InvocationBuilder.Invoke(SystemLibrary.SameOrBefore) is the same as the Java above."
             // Note that I added a conversion to Point Intervals for the left and right operands, which is something that
-            // the original Java code does in the method resolution, but we do not - so I added it here.
+            // the original Java code does in the method resolution, but we do not - so I added it (see SameOrBeforeOrAfter).
             Expression left = lhs;
             Expression right = rhs;
 

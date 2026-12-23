@@ -106,20 +106,18 @@ namespace Hl7.Cql.CqlToElm.Test
         ];
 
         [TestMethod]
-        [DynamicData(nameof(Resolved))]
-        public void An_Operand_That_Fits_Through_A_Conversion_Gets_It(string expression, string shape, bool? _) =>
-            Shape(X(expression)).Should().Be(shape);
-
-        [TestMethod]
-        public void The_Phrases_Evaluate()
+        public void An_Operand_That_Fits_Through_A_Conversion_Gets_It_And_The_Phrase_Evaluates()
         {
+            // One library with all the phrases, translated once.
             var rows = Resolved.ToArray();
             var cql = Cql([.. rows.Select(row => (string)row[0]!)]);
             var toolkit = CreateCqlToolkit().AddFHIRHelpers().AddCqlLibraries([cql]);
-            toolkit.TranslateToElm().ArtifactsById[cql].ResultElmLibrary!.ShouldSucceed();
+            var library = toolkit.TranslateToElm().ArtifactsById[cql].ResultElmLibrary!.ShouldSucceed();
+            rows.Select((row, index) => (row[0], Shape(library.ShouldDefine<ExpressionDef>($"X{index}").expression)))
+                .Should().Equal(rows.Select(row => (row[0], (string)row[1]!)));
+
             using var invoker = toolkit.CreateLibrarySetInvoker();
             var context = FhirCqlContext.CreateContext();
-
             rows.Select((row, index) => (row[0], invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, $"X{index}")))
                 .Should().Equal(rows.Select(row => (row[0], row[2])));
         }
