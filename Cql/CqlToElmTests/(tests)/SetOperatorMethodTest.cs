@@ -225,20 +225,34 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Call to other(List<Integer>, List<Integer>) is ambiguous with:*");
         }
 
-        // A set method whose operands the set operator does not take is reported as that operator, as the infix form is.
+        // A set method whose operands the set operator does not take translates as the infix form does, but its error names
+        // the method as the author wrote it, as the warnings do; the error of the infix form names the operator.
         [TestMethod]
-        [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]", "Could not resolve call to Union(List<Integer>, Interval<Integer>).")]
-        [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]", "Could not resolve call to Intersect(List<Integer>, Interval<Integer>).")]
-        [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]", "Could not resolve call to Except(List<Integer>, Interval<Integer>).")]
-        public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Operator(string method, string infix, string error)
+        [DataRow("{1, 2}.union(Interval[1, 2])", "{1, 2} union Interval[1, 2]",
+            "Could not resolve call to union(List<Integer>, Interval<Integer>).", "Could not resolve call to Union(List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.intersect(Interval[1, 2])", "{1, 2} intersect Interval[1, 2]",
+            "Could not resolve call to intersect(List<Integer>, Interval<Integer>).", "Could not resolve call to Intersect(List<Integer>, Interval<Integer>).")]
+        [DataRow("{1, 2}.exclude(Interval[1, 2])", "{1, 2} except Interval[1, 2]",
+            "Could not resolve call to exclude(List<Integer>, Interval<Integer>).", "Could not resolve call to Except(List<Integer>, Interval<Integer>).")]
+        public void Method_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Method(string method, string infix, string methodError, string infixError)
         {
             var library = Translate($"""
                 define Method: {method}
                 define Infix: {infix}
-                """, error, error);
+                """, methodError, infixError);
 
+            Statement(library, "Method").GetErrors().Should().ContainSingle().Which.message.Should().Be(methodError);
+            Statement(library, "Infix").GetErrors().Should().ContainSingle().Which.message.Should().Be(infixError);
             ShouldBeTheSameElm(Statement(library, "Method"), Statement(library, "Infix"));
         }
+
+        // The functions Union, Intersect and Except are written as the operators are named, so their error names them so.
+        [TestMethod]
+        [DataRow("Union({1, 2}, Interval[1, 2])", "Could not resolve call to Union(List<Integer>, Interval<Integer>).")]
+        [DataRow("Intersect({1, 2}, Interval[1, 2])", "Could not resolve call to Intersect(List<Integer>, Interval<Integer>).")]
+        [DataRow("Except({1, 2}, Interval[1, 2])", "Could not resolve call to Except(List<Integer>, Interval<Integer>).")]
+        public void Function_Over_Operands_The_Set_Operator_Does_Not_Take_Reports_The_Function(string function, string error) =>
+            Translate($"define Function: {function}", error);
 
         // FHIRPath has no except method, and a set method takes exactly one argument.
         [TestMethod]

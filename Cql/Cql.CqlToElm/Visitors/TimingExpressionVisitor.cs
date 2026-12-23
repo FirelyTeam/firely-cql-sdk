@@ -239,7 +239,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // interval, and a list of intervals is not demoted to the interval it holds. Both are reported, as in reports
             // an interval taken as an element.
             return match.Compatible && (match.Arguments[1].Cost == CoercionCost.ListPromotion || IsIntervalOperand(element, choice: true))
-                ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1])
+                ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1], precision: args.ElementAtOrDefault(2))
                 : null;
         }
 

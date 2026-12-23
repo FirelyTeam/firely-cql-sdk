@@ -126,7 +126,8 @@
     <comment>{0} = unquoted, unqualified name of the operator or function called, {1} = comma delimited type names</comment>
   </data>
   <data name="CannotResolveCircularReference" xml:space="preserve">
-    <value>Cannot resolve reference to expression or function a because it results in a circular reference.</value>
+    <value>Cannot resolve reference to expression or function {0} because it results in a circular reference.</value>
+    <comment>{0} = unquoted name of the expression or function referenced</comment>
   </data>
   <data name="ConstructNotImplemented" xml:space="preserve">
     <value>Translation of {0} '{1}' is not implemented.</value>
@@ -147,6 +148,10 @@
   <data name="CouldNotResolveFunction" xml:space="preserve">
     <value>Could not resolve call to {0}({1}).</value>
     <comment>{0} = unquoted, unqualified function name (no library name), {1} = comma-separated type names of signature</comment>
+  </data>
+  <data name="CouldNotResolveFunctionWithPrecision" xml:space="preserve">
+    <value>Could not resolve call to {0}({1}) with precision {2}.</value>
+    <comment>{0} = unquoted, unqualified name of the operator, {1} = comma-separated type names of the operands, without the precision, {2} = the precision the author wrote as a keyword of the timing phrase, such as day</comment>
   </data>
   <data name="CouldNotResolveInCurrent" xml:space="preserve">
     <value>Could not resolve identifier {0} in the current library.</value>
