@@ -34,7 +34,7 @@ namespace Hl7.Cql.CqlToElm
                 catch (InvalidOperationException io) 
                 {
                     if (io.Message == "ValueFactory attempted to access the Value property of this instance.")
-                        return MakeErrorReference(libraryAlias, identifier, messaging.CannotResolveCircularReference());
+                        return MakeErrorReference(libraryAlias, identifier, messaging.CannotResolveCircularReference(identifier));
                     else throw;
                 }
             }

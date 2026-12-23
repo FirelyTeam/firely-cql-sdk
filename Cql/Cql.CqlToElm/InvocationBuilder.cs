@@ -70,9 +70,22 @@ namespace Hl7.Cql.CqlToElm
         /// <param name="overloadedFunction">The overloaded function to invoke.</param>
         /// <param name="arguments">The arguments to invoke.</param>
         /// <returns>The invocation of the best-matching overload.</returns>
-        internal Expression Invoke(OverloadedFunctionDef overloadedFunction, params Expression[] arguments)
+        internal Expression Invoke(OverloadedFunctionDef overloadedFunction, params Expression[] arguments) =>
+            Invoke(overloadedFunction, writtenName: null, arguments);
+
+        /// <summary>
+        /// Invokes an overloaded function that the author called by another name, such as the method <c>exclude</c>
+        /// that stands for <c>Except</c>: a call that does not resolve names the function as the author wrote it.
+        /// </summary>
+        /// <param name="overloadedFunction">The overloaded function to invoke.</param>
+        /// <param name="writtenName">The name the author wrote the call with, or <see langword="null"/> to name the call by the overloads.</param>
+        /// <param name="arguments">The arguments to invoke.</param>
+        /// <returns>The invocation of the best-matching overload.</returns>
+        internal Expression Invoke(OverloadedFunctionDef overloadedFunction, string? writtenName, Expression[] arguments)
         {
             var result = MatchSignature(overloadedFunction, arguments);
+            if (writtenName is not null && !result.Compatible && !result.IsAmbiguous)
+                result = result with { Error = () => Messaging.CouldNotResolveFunction(writtenName, arguments) };
             var newArguments = result.Arguments
                 .Select(cr => cr.Result)
                 .ToArray();

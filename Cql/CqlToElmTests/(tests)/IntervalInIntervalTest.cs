@@ -210,20 +210,21 @@ namespace Hl7.Cql.CqlToElm.Test
                 .Which.operand[1].Should().BeOfType<ToList>();
 
         // Only an interval on the left of in with an interval on the right is told to write included in; the other
-        // operands in does not take are reported as any call that does not resolve.
+        // operands in does not take are reported as any call that does not resolve, naming the precision written as the
+        // other timing phrases do.
         [TestMethod]
-        [DataRow("Interval[2, 3] in {1, 2}", "Interval<Integer>, List<Integer>")]
+        [DataRow("Interval[2, 3] in {1, 2}", "Interval<Integer>, List<Integer>)")]
         // Included in would take a list of intervals or a null as an interval, but neither is one.
-        [DataRow($"{DT1} in day of {{ {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
-        [DataRow($"{DT1} in day of {{ {DT2}, {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>")]
-        [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any")]
-        [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
-        [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>")]
+        [DataRow($"{DT1} in day of {{ {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>) with precision day")]
+        [DataRow($"{DT1} in day of {{ {DT2}, {DT2} }}", "Interval<DateTime>, List<Interval<DateTime>>) with precision day")]
+        [DataRow($"{DT1} in day of null", "Interval<DateTime>, Any) with precision day")]
+        [DataRow($"{{ {DT1} }} in {DT2}", "List<Interval<DateTime>>, Interval<DateTime>)")]
+        [DataRow($"{{ {DT1} }} in day of {DT2}", "List<Interval<DateTime>>, Interval<DateTime>) with precision day")]
         // Included in takes a choice on the left as a point, so it is not told to write included in.
-        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>")]
-        [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>")]
+        [DataRow($"(if true then {DT1} else 5) in day of {DT2}", "Choice<*>, Interval<DateTime>) with precision day")]
+        [DataRow("'a' in Interval[1, 4]", "String, Interval<Integer>)")]
         public void Other_Operands_In_Does_Not_Take_Are_Reported_Without_A_Suggestion(string expression, string signature) =>
-            X(expression, $"Could not resolve call to In({signature}).");
+            X(expression, $"Could not resolve call to In({signature}.");
 
         // A Period in a timing phrase with a quantity offset is not reduced to its start or end, so it reaches in as an
         // interval and is reported. What the phrase should give for a Period is tracked in #2164.
