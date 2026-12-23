@@ -7,6 +7,7 @@
  */
 
 using System.Text.RegularExpressions;
+using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Primitives;
 
@@ -15,7 +16,8 @@ namespace Hl7.Cql.CqlToElm.Test
     /// <summary>
     /// The ELM written where an argument is converted to the type of its operand, in the shapes the reference
     /// translator writes: an interval selector converted to another point type converts each of its boundaries, and
-    /// an argument of an operand declared <c>Any</c> is passed without a cast.
+    /// an argument of an operand declared <c>Any</c> is passed without a cast. An interval that is not a selector is
+    /// the exception: it is bound once, where the reference translator repeats it for each boundary.
     /// </summary>
     [TestClass]
     public class CoercionShapeTest : Base
@@ -144,33 +146,158 @@ namespace Hl7.Cql.CqlToElm.Test
                 ["Could not resolve call to Interval(Integer, String)*"]);
         }
 
-        [TestMethod]
-        public void Interval_That_Is_Not_A_Selector_Is_Read_Through_Its_Boundary_Properties()
+        // Intervals that are not selectors, passed to F, whose operand is an Interval<Decimal>: a function call, a
+        // parameter, an expression reference, an if and an alias, each also null where it can be.
+        private const string NotASelectorLibrary = """
+            library NotASelector version '1.0.0'
+
+            parameter P Interval<Integer> default Interval[1, 2]
+            parameter Q Interval<Integer>
+
+            define function F(i Interval<Decimal>): i
+            define function I(n Integer): if n is null then null else Interval[1, n]
+            define E: Interval[1, 2]
+            define B: true
+            define Call: F(I(2))
+            define NullCall: F(I(null))
+            define Parameter: F(P)
+            define NullParameter: F(Q)
+            define Reference: F(E)
+            define Conditional: F(if B then I(2) else null)
+            define NullConditional: F(if B then null else I(2))
+            define Alias: (E) A return F(A)
+            """;
+
+        [DataTestMethod]
+        [DataRow("Call", "FunctionRef", 1, DisplayName = "a function call")]
+        [DataRow("Parameter", "ParameterRef", 1, DisplayName = "a parameter")]
+        [DataRow("Reference", "ExpressionRef", 1, DisplayName = "an expression reference")]
+        [DataRow("Conditional", "If", 2, DisplayName = "an if")]
+        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_And_Read_Through_Its_Boundary_Properties(
+            string definition, string sourceType, int occurrences)
         {
-            // As the reference translator does for an interval that is not a selector: its boundaries and closedness
-            // are read through Property low, high, lowClosed and highClosed, and a null interval stays null.
-            var library = CreateCqlToolkit().MakeLibrary("""
-                library NotASelector version '1.0.0'
+            // Its boundaries and closedness are read through Property low, high, lowClosed and highClosed, as the
+            // reference translator does, but of an alias: the interval is the single source of a query, so it is
+            // written, and evaluated, once.
+            var library = CreateCqlToolkit().MakeLibrary(NotASelectorLibrary);
+            var call = library.statements.Single(d => d.name == definition).expression.Should().BeOfType<FunctionRef>().Subject;
+            var query = AssertBoundOnce(call.operand.Should().ContainSingle().Subject);
+            query.source[0].expression.GetType().Name.Should().Be(sourceType);
+            // The source appears once; an If source is counted together with the guard of the null interval.
+            CountNodes(query, sourceType).Should().Be(occurrences);
 
-                define function I(n Integer): if n is null then null else Interval[1, n]
-                define T: I(2) union Interval[2.0, 3.0]
-                define N: I(null) union Interval[2.0, 3.0]
-                """);
-            var union = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<Union>().Subject;
-            var guard = union.operand[0].Should().BeOfType<If>().Subject;
-            guard.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<FunctionRef>();
-            var converted = guard.@else.Should().BeOfType<Elm.Interval>().Subject;
-            converted.low.Should().BeOfType<ToDecimal>().Which.operand.Should().BeOfType<Property>()
-                .Which.source.Should().BeOfType<FunctionRef>();
-            converted.lowClosedExpression.Should().BeOfType<Property>().Which.path.Should().Be("lowClosed");
-            converted.highClosedExpression.Should().BeOfType<Property>().Which.path.Should().Be("highClosed");
-
-            var result = RunDefinition<CqlInterval<decimal?>>(library, "T")!;
+            var result = RunDefinition<CqlInterval<decimal?>>(library, definition)!;
             result.low.Should().Be(1m);
             result.lowClosed.Should().BeTrue();
-            result.high.Should().Be(3m);
+            result.high.Should().Be(2m);
+            result.highClosed.Should().BeTrue();
+        }
 
-            RunDefinition<CqlInterval<decimal?>>(library, "N").Should().BeNull();
+        [DataTestMethod]
+        [DataRow("NullCall", DisplayName = "a function call")]
+        [DataRow("NullParameter", DisplayName = "a parameter")]
+        [DataRow("NullConditional", DisplayName = "an if")]
+        public void Interval_That_Is_Not_A_Selector_Converts_Null_To_Null(string definition)
+        {
+            // Not to an interval with null boundaries and closedness.
+            var library = CreateCqlToolkit().MakeLibrary(NotASelectorLibrary);
+            var call = library.statements.Single(d => d.name == definition).expression.Should().BeOfType<FunctionRef>().Subject;
+            AssertBoundOnce(call.operand.Should().ContainSingle().Subject);
+
+            RunDefinition<CqlInterval<decimal?>>(library, definition).Should().BeNull();
+        }
+
+        [TestMethod]
+        public void Interval_That_Is_Not_A_Selector_Can_Be_An_Alias_Of_An_Enclosing_Query()
+        {
+            var library = CreateCqlToolkit().MakeLibrary(NotASelectorLibrary);
+            var outer = library.statements.Single(d => d.name == "Alias").expression.Should().BeOfType<Query>().Subject;
+            var call = outer.@return.expression.Should().BeOfType<FunctionRef>().Subject;
+            var query = AssertBoundOnce(call.operand.Should().ContainSingle().Subject);
+            query.source[0].expression.Should().BeOfType<AliasRef>().Which.name.Should().Be("A");
+
+            var result = RunDefinition<CqlInterval<decimal?>>(library, "Alias")!;
+            result.low.Should().Be(1m);
+            result.high.Should().Be(2m);
+        }
+
+        [DataTestMethod]
+        [DataRow(true, DisplayName = "a backend that allows an alias to be redefined")]
+        [DataRow(false, DisplayName = "a backend that does not allow an alias to be redefined")]
+        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Query(bool allowScopeRedefinition)
+        {
+            // The source reads the enclosing query's alias X; it is evaluated outside the query it is the source of,
+            // and that query's own alias differs from X, so a backend that refuses to redefine an alias compiles it.
+            var config = ElmToolkitConfig.Default with { AllowScopeRedefinition = allowScopeRedefinition };
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library SameAlias version '1.0.0'
+
+                define function I(n Integer): Interval[1, n]
+                define T: ({ 1, 2, 3 }) X where 1.5 in I(X)
+                define W: ({ 1, 2, 3 }) X with ({ 2, 3 }) Y such that 1.5 in I(Y) and X = Y
+                """);
+            var where = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<Query>().Which.where;
+            var query = AssertBoundOnce(where.Should().BeOfType<In>().Which.operand[1]);
+            query.source[0].expression.Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle()
+                .Which.Should().BeOfType<AliasRef>().Which.name.Should().Be("X");
+
+            RunDefinition<IEnumerable<int?>>(library, "T", config).Should().Equal(2, 3);
+            RunDefinition<IEnumerable<int?>>(library, "W", config).Should().Equal(2, 3);
+        }
+
+        [DataTestMethod]
+        [DataRow(true, DisplayName = "a backend that allows an alias to be redefined")]
+        [DataRow(false, DisplayName = "a backend that does not allow an alias to be redefined")]
+        public void Interval_That_Is_Not_A_Selector_Is_Bound_Once_Inside_A_Converted_List(bool allowScopeRedefinition)
+        {
+            // Converting a list of intervals binds each element as X, and each element is an interval that is not a
+            // selector, bound again under an alias of its own.
+            var config = ElmToolkitConfig.Default with { AllowScopeRedefinition = allowScopeRedefinition };
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library ListOfIntervals version '1.0.0'
+
+                define function L(l List<Interval<Decimal>>): l
+                define E: { Interval[1, 2], Interval[3, 4] }
+                define T: L(E)
+                """);
+            var list = library.statements.Single(d => d.name == "T").expression.Should().BeOfType<FunctionRef>()
+                .Which.operand.Should().ContainSingle().Which.Should().BeOfType<Query>().Subject;
+            var query = AssertBoundOnce(list.@return.expression);
+            query.source[0].expression.Should().BeOfType<AliasRef>().Which.name.Should().Be("X");
+
+            var result = RunDefinition<IEnumerable<CqlInterval<decimal?>>>(library, "T", config)!.ToList();
+            result.Should().HaveCount(2);
+            (result[0].low, result[0].high, result[0].lowClosed, result[0].highClosed).Should().Be((1m, 2m, true, true));
+            (result[1].low, result[1].high, result[1].lowClosed, result[1].highClosed).Should().Be((3m, 4m, true, true));
+        }
+
+        // Asserts that a converted interval that is not a selector is the single source of a query whose return reads
+        // its boundaries and closedness through properties of the alias, and is null when the source is null. Returns
+        // that query.
+        private static Query AssertBoundOnce(Expression expression)
+        {
+            var query = expression.Should().BeOfType<Query>().Subject;
+            query.Should().HaveType(SystemTypes.DecimalType.ToIntervalType());
+            var source = query.source.Should().ContainSingle().Subject;
+            query.let.Should().BeNullOrEmpty();
+            query.relationship.Should().BeNullOrEmpty();
+            query.where.Should().BeNull();
+            query.@return.distinct.Should().BeFalse();
+            var guard = query.@return.expression.Should().BeOfType<If>().Subject;
+            guard.condition.Should().BeOfType<IsNull>().Which.operand.Should().BeOfType<AliasRef>().Which.name.Should().Be(source.alias);
+            var converted = guard.@else.Should().BeOfType<Elm.Interval>().Subject;
+            readsAlias(converted.low.Should().BeOfType<ToDecimal>().Which.operand, "low");
+            readsAlias(converted.high.Should().BeOfType<ToDecimal>().Which.operand, "high");
+            readsAlias(converted.lowClosedExpression, "lowClosed");
+            readsAlias(converted.highClosedExpression, "highClosed");
+            return query;
+
+            void readsAlias(Expression? read, string path)
+            {
+                var property = read.Should().BeOfType<Property>().Subject;
+                property.path.Should().Be(path);
+                property.source.Should().BeOfType<AliasRef>().Which.name.Should().Be(source.alias);
+            }
         }
 
         #endregion
