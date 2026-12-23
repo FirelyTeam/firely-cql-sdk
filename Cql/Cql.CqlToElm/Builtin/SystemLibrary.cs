@@ -289,6 +289,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<Matches> Matches = binary<Matches>(StringType, StringType, BooleanType);
         public static OverloadedFunctionDef Max = aggregate<Max>(T, T).For(T, IntegerType, LongType, DecimalType, QuantityType, DateType, DateTimeType, TimeType, StringType);
         public static OverloadedFunctionDef Median = aggregate<Median>(T, T).For(T, DecimalType, QuantityType);
+        public static SystemFunction<Meets> Meets = binaryWithPrecision<Meets>(T.ToIntervalType(), T.ToIntervalType(), BooleanType);
+        public static SystemFunction<MeetsAfter> MeetsAfter = binaryWithPrecision<MeetsAfter>(T.ToIntervalType(), T.ToIntervalType(), BooleanType);
+        public static SystemFunction<MeetsBefore> MeetsBefore = binaryWithPrecision<MeetsBefore>(T.ToIntervalType(), T.ToIntervalType(), BooleanType);
         public static OverloadedFunctionDef Message = nary<Message>(new TypeSpecifier[] { T, BooleanType, StringType, StringType, StringType }, 5, T)
             .Combine(
                 nary<Message>(new TypeSpecifier[] { T.ToListType(), BooleanType, StringType, StringType, StringType }, 5, T.ToListType()),
