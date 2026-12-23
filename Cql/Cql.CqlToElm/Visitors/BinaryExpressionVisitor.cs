@@ -401,9 +401,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // Whether the match of in or contains takes an interval as an element of the other operand promoted to a list.
         // It is never read so. A System interval does not bind the element type of the list overload, but a model value
         // that converts to an interval, such as a FHIR Period, does, and so does an interval cast to a choice on the list
-        // side. A choice as the element binds it too, and counts when the operand promoted is an interval. The element
-        // operand counts as it is written, and a list in its place that the match demotes by its elements as written. A
-        // list on the list side, or a null cast to one, is no promotion and stays list membership.
+        // side. A choice as the element binds it too, and counts when the promoted value can be an interval; a promoted
+        // choice that is cast to a point alternative, as in a choice of String and Code in Observation.value, cannot. The
+        // element operand counts as it is written, and a list in its place that the match demotes by its elements as
+        // written. A list on the list side, or a null cast to one, is no promotion and stays list membership.
         private bool PromotesIntervalToList(Expression[] args, int elementIndex, SignatureMatchResult match)
         {
             if (match.Arguments[1 - elementIndex].Cost != CoercionCost.ListPromotion)
@@ -412,7 +413,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (match.Arguments[elementIndex].Cost == CoercionCost.ListDemotion)
                 element = InnermostElement(element);
             return IsIntervalOperand(element, choice: false)
-                   || element is ChoiceTypeSpecifier && IsIntervalOperand(args[1 - elementIndex].resultTypeSpecifier, choice: true);
+                   || element is ChoiceTypeSpecifier
+                   && IsIntervalOperand(args[1 - elementIndex].resultTypeSpecifier, choice: true)
+                   && IsIntervalOperand(InnermostElement(match.Arguments[1 - elementIndex].Result.resultTypeSpecifier), choice: true);
         }
 
         // The element type of a list, of the innermost list for a nested one; any other type itself.

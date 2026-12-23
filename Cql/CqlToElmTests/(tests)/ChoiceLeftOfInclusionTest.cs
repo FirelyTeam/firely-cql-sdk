@@ -13,8 +13,9 @@ namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
     /// A choice on the left of <c>in</c>, <c>included in</c>, <c>during</c> or <c>within</c>, with an interval on the
-    /// right, is resolved once, to one overload: to the point overload when a point alternative fits, and otherwise to
-    /// the interval overload. The alternatives that do not fit are left out, so that a value of one of them gives null.
+    /// right, is resolved once, to one overload: to the interval overload when only an interval alternative fits, or one
+    /// fits at a lower cost than any point alternative, and otherwise to the point overload. The alternatives that do not
+    /// fit are left out, so that a value of one of them gives null.
     /// No interval is promoted to a list to make a phrase fit.
     /// </summary>
     [TestClass]
@@ -212,6 +213,26 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Choice_Of_Intervals_Is_Not_Taken_As_An_Element(string expression, string error) =>
             X(expression, $"Could not resolve call to {error}.").Should().BeAssignableTo<BinaryExpression>()
                 .Which.operand.Should().NotContain(operand => operand is ToList);
+
+        // Several point types fit equally well, with properly as without it.
+        [TestMethod]
+        [DataRow("Points during Intervals")]
+        [DataRow("Points properly during Intervals")]
+        [DataRow("null properly included in Interval[null, null]")]
+        public void Point_Types_That_Fit_Equally_Are_Ambiguous(string expression) =>
+            X(expression, "*ambiguous*").Should().BeAssignableTo<BinaryExpression>();
+
+        // The string alternative on the right is promoted to a list, as it is for a String on the left; no interval is.
+        [TestMethod]
+        [DataRow("(if true then 'a' else Code { code: 'a' }) in O.value")]
+        [DataRow("(if true then 'a' else Code { code: 'a' }) included in O.value")]
+        [DataRow("(if true then 'a' else Code { code: 'a' }) in (Year as Choice<Interval<DateTime>, String>)")]
+        public void A_Choice_In_A_Promoted_Point_Alternative_Is_List_Membership(string expression)
+        {
+            var @in = X(expression).Should().BeOfType<In>().Subject;
+            @in.operand[0].resultTypeSpecifier.Should().Be(SystemTypes.StringType);
+            @in.operand[1].Should().BeOfType<ToList>().Which.resultTypeSpecifier.Should().Be(SystemTypes.StringType.ToListType());
+        }
 
         // A right operand that is no interval is left to list membership.
         [TestMethod]
