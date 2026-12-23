@@ -307,6 +307,18 @@ namespace Hl7.Cql.CqlToElm.Test
                                            "Cannot resolve reference to expression or function a because it results in a circular reference.");
         }
 
+        // The error names the definition that is referenced, here the first one of the cycle, translated first.
+        [TestMethod]
+        public void DetectsCycle_NamesTheDefinitionReferenced()
+        {
+            _ = CreateCqlToolkit().MakeLibrary("""
+                                           library FuncTest version '1.0.0'
+                                           define "First": "Second"
+                                           define "Second": "First"
+                                           """,
+                                           "Cannot resolve reference to expression or function First because it results in a circular reference.");
+        }
+
         [TestMethod]
         public void CallsFluentOnMember()
         {

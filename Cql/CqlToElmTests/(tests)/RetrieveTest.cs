@@ -157,7 +157,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 context Patient
                 define "Obs": ["Obs" -> Observation]
                 """,
-                "Cannot resolve reference to expression or function a because it results in a circular reference.");
+                "Cannot resolve reference to expression or function Obs because it results in a circular reference.");
         }
 
         [TestMethod]

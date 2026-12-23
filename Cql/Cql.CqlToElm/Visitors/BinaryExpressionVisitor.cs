@@ -292,7 +292,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (match.Compatible && !PromotesIntervalToList(lhs, elementIndex: 0, match))
                         expression = InvocationBuilder.Invoke(match);
                     else
-                        expression = UnresolvedMembership(new In(), match, lhs, rhs,
+                        expression = UnresolvedMembership(new In(), match, lhs, rhs, precision,
                             () => IntervalInIntervalError(args, context.dateTimePrecisionSpecifier()));
                 }
             }
@@ -307,7 +307,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (match.Compatible && !PromotesIntervalToList(rhs, elementIndex: 1, match))
                     expression = InvocationBuilder.Invoke(match);
                 else
-                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs,
+                    expression = UnresolvedMembership(new Contains(), match, lhs, rhs, precision,
                         () => IntervalContainsIntervalError(args, context.dateTimePrecisionSpecifier()));
             }
             return expression
@@ -318,15 +318,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         // An ambiguous match is reported as ambiguous, naming the overloads that tie; any other as a call that does not
         // resolve, worded by unresolvedError where that gives a message. An operand left without a type because of its
-        // own error already has that error, so none is added.
+        // own error already has that error, so none is added. The error names the precision, where one is written, as for
+        // the other timing phrases.
         private Expression UnresolvedMembership(BinaryExpression membership, SignatureMatchResult match, Expression lhs, Expression rhs,
-            Func<string?>? unresolvedError = null)
+            Expression? precision = null, Func<string?>? unresolvedError = null)
         {
             membership.operand = [lhs, rhs];
             if (!IsUntypedWithError(lhs) && !IsUntypedWithError(rhs))
                 membership.AddError(match.IsAmbiguous && match.Error() is { } ambiguity
                     ? ambiguity
-                    : unresolvedError?.Invoke() ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, lhs, rhs));
+                    : unresolvedError?.Invoke()
+                      ?? MessagingProvider.CouldNotResolveFunction(match.Function.Name, precision is null ? [lhs, rhs] : new[] { lhs, rhs, precision }));
             return membership.WithResultType(SystemTypes.BooleanType);
         }
 
@@ -400,20 +402,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 "intersect" => SystemLibrary.Intersect,
                 _ => throw new InvalidOperationException($"Expectiong an infix set operator; found {writtenName}")
             };
-            return setOperation(function, writtenName, left, right, context.Locator());
+            return setOperation(function, writtenName, left, right, context.Locator(), calledAs: null);
         }
 
         // The set operator union, intersect or except over two operands, as the infix operators, the FHIRPath methods and
         // the functions Union, Intersect and Except that stand for them translate it. The warnings name the operator as
         // the author wrote it, writtenName: exclude for the method that stands for except, Intersect for the function.
-        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator)
+        // So does the error of a method or function call that does not resolve, calledAs; that of an infix operator, for
+        // which calledAs is null, names the operator, as for any other infix operator.
+        private Expression setOperation(OverloadedFunctionDef function, string writtenName, Expression left, Expression right, string locator,
+            string? calledAs)
         {
             // Lists of different element types are both cast to a list of the choice of their element types, as the
             // reference translator does, so that the operator applies to them.
             var choice = CoercionProvider.FindSetOperandChoice(left.resultTypeSpecifier, right.resultTypeSpecifier);
-            var result = InvocationBuilder.Invoke(function,
-                    choice is null ? left : castTo(left, choice),
-                    choice is null ? right : castTo(right, choice))
+            var result = InvocationBuilder.Invoke(function, calledAs,
+                    [choice is null ? left : castTo(left, choice),
+                     choice is null ? right : castTo(right, choice)])
                 .WithId()
                 .WithLocator(locator);
             if (choice is null)

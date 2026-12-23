@@ -149,11 +149,14 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         /// <summary>
-        /// The ELM JSON with the operator a set operator warning names left out. The warning names the operator as the
-        /// author wrote it, so that name is the one place the infix, method and function forms may differ.
+        /// The ELM JSON with the operator a set operator warning or error names left out. The warning names the operator as
+        /// the author wrote it, and so does the error of a method call, so that name is the one place the infix, method and
+        /// function forms may differ.
         /// </summary>
         protected static JsonNode WithoutOperatorName(JsonNode node) =>
-            JsonNode.Parse(Regex.Replace(node.ToJsonString(), "The operands of \\w+,", "The operands of the operator,"))!;
+            JsonNode.Parse(Regex.Replace(
+                Regex.Replace(node.ToJsonString(), "The operands of \\w+,", "The operands of the operator,"),
+                "Could not resolve call to \\w+\\(", "Could not resolve call to the operator("))!;
 
         protected static void AssertResult<T>(Expression be, T expected)
         {

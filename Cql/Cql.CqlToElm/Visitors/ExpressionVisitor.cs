@@ -264,9 +264,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
 
+        // The precision of a timing phrase, which a message does not list as an argument of the call.
         private Literal Precision(cqlParser.DateTimePrecisionContext context)
         {
-            return ElmFactory.Literal(Enum.GetName(context.Parse())!);
+            return ElmFactory.PhrasePrecision(Enum.GetName(context.Parse())!);
         }
 
         private Literal? Precision(cqlParser.PluralDateTimePrecisionContext context)
@@ -281,6 +282,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 else return ElmFactory.Literal(name);
             }
         }
+        // The precision of a timing phrase, which a message does not list as an argument of the call.
         private Literal? Precision(cqlParser.DateTimePrecisionSpecifierContext context)
         {
             var dtp = context?.dateTimePrecision();
@@ -291,7 +293,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var name = Enum.GetName(dtp.Parse());
                 if (name is null)
                     return null;
-                else return ElmFactory.Literal(name);
+                else return ElmFactory.PhrasePrecision(name);
             }
         }
 
