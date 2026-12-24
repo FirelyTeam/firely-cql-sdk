@@ -231,11 +231,20 @@ namespace Hl7.Cql.CqlToElm {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Call to {0}({1}) uses fluent syntax, but its definition is not marked as fluent..
+        ///   Looks up a localized string similar to Call to {0}({1}) uses fluent syntax, but {2} is not marked as fluent..
         /// </summary>
         internal static string FunctionCalledFluentlyIsNotFluent {
             get {
                 return ResourceManager.GetString("FunctionCalledFluentlyIsNotFluent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Function {0}({1}) hides the System operator {0}({2}): a call to {0} in function syntax that this function applies to does not go to the System operator, and is an error unless a function that is not fluent applies..
+        /// </summary>
+        internal static string FluentFunctionHidesSystemOperator {
+            get {
+                return ResourceManager.GetString("FluentFunctionHidesSystemOperator", resourceCulture);
             }
         }
 

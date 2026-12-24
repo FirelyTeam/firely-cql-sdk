@@ -216,6 +216,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define T: {1}.union({2})
                 """,
                 WarningPattern("union", "the FHIRPath method"),
+                WarningPattern("union", "the FHIRPath method"),
                 "Call to union(List<Integer>, List<Integer>) is ambiguous with:*");
 
             Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("union");
@@ -356,6 +357,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define T: Truncate(1)
                 """,
                 WarningPattern("Truncate", "the System operator"),
+                WarningPattern("Truncate", "the System operator"),
                 "Call to Truncate(Integer) is ambiguous with:*");
 
         [TestMethod]
@@ -386,7 +388,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define fluent function First(L List<Integer>): 42
                 define function First(L List<Decimal>): 1.0
                 define T: {call}
-                """, WarningPattern("First", "the System operator"));
+                """, WarningPattern("First", "the System operator"), WarningPattern("First", "the System operator"));
 
             Evaluate("T", library).Should().Be(expected is double d ? (decimal)d : expected);
         }
@@ -415,7 +417,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define T: 1.Truncate()
                 """,
                 WarningPattern("Truncate", "the System operator"),
-                "Call to Truncate(Integer) uses fluent syntax, but its definition is not marked as fluent.");
+                "Call to Truncate(Integer) uses fluent syntax, but the function Truncate(Integer) of this library is not marked as fluent.");
 
         // A call in method syntax that is ambiguous over the fluent functions of the library is reported as such, also where
         // a System function of the name takes the arguments.
@@ -426,6 +428,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define fluent function Truncate(x Decimal): 2
                 define T: 1.Truncate()
                 """,
+                WarningPattern("Truncate", "the System operator"),
                 WarningPattern("Truncate", "the System operator"),
                 "Call to Truncate(Integer) is ambiguous with:*");
 
@@ -458,21 +461,229 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #endregion
 
-        #region The warning
+        #region A call that no function takes, or several do (#2291)
 
+        // A call in a sort that is ambiguous over fluent functions on $this is reported, and not left to a function that
+        // takes it without $this.
         [TestMethod]
-        public void The_Warning_Is_Reported_Once_Per_Name_At_Its_First_Definition()
+        [DataRow("Long", "Decimal")]
+        [DataRow("Decimal", "Long")]
+        public void A_Call_In_A_Sort_Ambiguous_Over_Own_Fluent_Functions_Is_Reported(string first, string second)
+        {
+            var library = Translate($$"""
+                define T: ({2, 1}) X sort by Rank()
+                define fluent function Rank(x {{first}}): 1
+                define fluent function Rank(x {{second}}): 2
+                define function Rank(): 3
+                """,
+                "Call to Rank(Integer) is ambiguous with:*");
+
+            Statement(library).Should().BeOfType<Query>().Which.sort.by.Should().ContainSingle()
+                .Which.Should().BeOfType<ByExpression>().Which.expression.Should().BeOfType<FunctionRef>()
+                .Which.operand.Should().ContainSingle();
+        }
+
+        // The control: with one fluent function that takes $this, that is the one called.
+        [TestMethod]
+        public void A_Call_In_A_Sort_Goes_To_The_Fluent_Function_On_This()
         {
             var library = Translate("""
-                define function First(L List<Decimal>): 1
-                define function First(L List<String>): 2
+                define T: ({2, 1}) X sort by Rank()
+                define fluent function Rank(x Integer): x
+                define function Rank(): 3
                 """);
 
-            var warning = library.GetErrors().Should().ContainSingle().Subject;
-            warning.errorSeverity.Should().Be(ErrorSeverity.warning);
-            warning.errorType.Should().Be(ErrorType.semantic);
-            warning.message.Should().Be("Function First(List<Decimal>) hides the System operator First(List<T>): a call to First goes to this function wherever this function applies, and to the System operator only where it does not.");
-            $"{warning.startLine}:{warning.startChar}".Should().Be("2:1");
+            library.GetErrors().Should().BeEmpty();
+            EvaluateList("T", library).Should().Equal(1, 2);
+        }
+
+        // An own function that would tie with the System function on the cost of the conversions comes first all the same,
+        // each kind in its own syntax; a fluent one does not take a call in function syntax.
+        [TestMethod]
+        [DataRow("define function Width(I Interval<Integer>): 42", "Width(Interval[1, 3])", null)]
+        [DataRow("define fluent function Width(I Interval<Integer>): 42", "Interval[1, 3].Width()", null)]
+        [DataRow("define fluent function Width(I Interval<Integer>): 42", "Width(Interval[1, 3])",
+            "Function Width(Interval<Integer>) is a fluent function and can only be invoked with fluent syntax.")]
+        public void An_Own_Function_That_Ties_With_The_System_Function_Comes_First(string function, string call, string? error)
+        {
+            var library = Translate($"""
+                {function}
+                define T: {call}
+                """, error is null ? [] : [WarningPattern("Width", "the System operator"), error]);
+
+            Statement(library).Should().BeOfType<FunctionRef>();
+            if (error is null)
+                Evaluate("T", library).Should().Be(42);
+        }
+
+        // Where no own function applies, the call is reported against the System function, over which it can be ambiguous, or
+        // against none: never as ambiguous over functions that the syntax of the call does not reach.
+        [TestMethod]
+        [DataRow("fluent function", "Ln(x String)", "Ln('a', 1)", "Could not resolve call to Ln(String, Integer).")]
+        [DataRow("function", "Ln(x String)", "Ln('a', 1)", "Could not resolve call to Ln(String, Integer).")]
+        [DataRow("function", "Other(x String)", "Other(1, 2)", "Could not resolve call to Other(Integer, Integer).")]
+        public void A_Call_In_Function_Syntax_That_No_Function_Takes_Is_Not_Resolved(string kind, string function, string call, string error) =>
+            Translate($"""
+                define {kind} {function}: 1
+                define {kind} {function.Replace("String", "Boolean")}: 2
+                define T: {call}
+                """, error);
+
+        // Method syntax reaches neither of the functions the call is ambiguous over, so the call is reported as one to a
+        // function that is not fluent.
+        [TestMethod]
+        [DataRow("Long", "Decimal")]
+        [DataRow("Decimal", "Long")]
+        public void A_Call_In_Method_Syntax_Is_Not_Ambiguous_Over_Functions_That_Are_Not_Fluent(string first, string second)
+        {
+            var library = Translate($"""
+                define T: 1.F()
+                define function F(x {first}): 1
+                define function F(x {second}): 2
+                """,
+                "Call to F(Integer) uses fluent syntax, but the function F of this library is not marked as fluent.");
+
+            Statement(library).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle();
+        }
+
+        // A call in method syntax that only a function that is not fluent takes names that function, which need not be the
+        // author's own.
+        [TestMethod]
+        public void A_Call_In_Method_Syntax_To_A_Function_That_Is_Not_Fluent_Names_The_Function()
+        {
+            Translate("""
+                define fluent function Truncate(x String): 99
+                define T: 1.5.Truncate()
+                """,
+                "Call to Truncate(Decimal) uses fluent syntax, but the System operator Truncate(Decimal) is not marked as fluent.");
+
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary("""
+                library Included version '1.0.0'
+                define function F(x Decimal): x
+                """);
+            toolkit.MakeLibrary($"""
+                library {LibraryName} version '1.0.0'
+                include Included version '1.0.0' called Alias
+                define T: 1.F()
+                """,
+                "Call to F(Integer) uses fluent syntax, but the function F(Decimal) of library Included is not marked as fluent.");
+        }
+
+        // A call that several functions take equally well is ambiguous in every syntax, also where another function would
+        // take it.
+        [TestMethod]
+        [DataRow("define fluent function", "1.Truncate()")]
+        [DataRow("define function", "Truncate(1)")]
+        [DataRow("define function", "Included.Truncate(1)")]
+        public void An_Ambiguous_Call_Is_Reported_In_Every_Syntax(string define, string call)
+        {
+            string[] functions = [$"{define} Truncate(x Long): 1", $"{define} Truncate(x Decimal): 2"];
+            foreach (var definitions in new[] { functions, functions.Reverse() })
+            {
+                var body = string.Join(Environment.NewLine, definitions);
+                var qualified = call.StartsWith("Included.");
+                var toolkit = CreateCqlToolkit();
+                var hiding = Enumerable.Repeat(WarningPattern("Truncate", "the System operator"), 2).ToArray();
+                toolkit.MakeLibrary($"""
+                    library Included version '1.0.0'
+                    {(qualified ? body : "define fluent function Truncate(x Integer): 3")}
+                    """, qualified ? hiding : hiding[..1]);
+                toolkit.MakeLibrary($"""
+                    library {LibraryName} version '1.0.0'
+                    include Included version '1.0.0'
+                    define T: {call}
+                    {(qualified ? "" : body)}
+                    """, [.. qualified ? [] : hiding, "Call to Truncate(Integer) is ambiguous with:*"]);
+            }
+        }
+
+        #endregion
+
+        #region The FHIRPath method descendants, in both spellings (#2291)
+
+        // The spec spells the method descendants, and the ELM schema spells its node Descendents.
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void Descendants_Is_A_Method_In_Both_Spellings(string name)
+        {
+            var library = Translate($"define T: (null as Tuple {{ a Integer }}).{name}()");
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<Descendents>();
+            Evaluate("T", library).Should().BeNull();
+            Translate($"define T: {name}(1)", $"Function {name}(Integer) is a fluent function and can only be invoked with fluent syntax.");
+        }
+
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void An_Own_Fluent_Descendants_Hides_The_Method_In_Its_Own_Spelling(string name)
+        {
+            var other = name == "descendants" ? "descendents" : "descendants";
+            var library = Translate($"""
+                define fluent function {name}(x Integer): 42
+                define T: 1.{name}()
+                define Other: 1.{other}()
+                """);
+
+            Warnings(library).Should().Equal(Warning(name, "the FHIRPath method"));
+            ShouldCallOwnFunction(Statement(library), name, null, "Integer");
+            Statement(library, "Other").Should().BeOfType<Descendents>();
+            Evaluate("T", library).Should().Be(42);
+        }
+
+        // Function syntax does not reach the method, so a function that is not fluent hides nothing, and neither does one with
+        // another number of operands.
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void An_Own_Function_That_Shares_No_Call_With_Descendants_Hides_Nothing(string name)
+        {
+            var library = Translate($"""
+                define function {name}(x Integer): 42
+                define fluent function {name}(x Integer, depth Integer): 43
+                define T: 1.{name}()
+                define F: {name}(1)
+                """);
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<Descendents>();
+            ShouldCallOwnFunction(Statement(library, "F"), name, null, "Integer");
+            Evaluate("F", library).Should().Be(42);
+
+            // A call that neither takes is not reported as one to the method, which function syntax does not reach.
+            Translate($"""
+                define function {name}(x String): 42
+                define T: {name}(1)
+                """, $"Could not resolve call to {name}(Integer).");
+        }
+
+        #endregion
+
+        #region The warning
+
+        // Every overload that hides is reported, and named: the one that is not fluent takes a call in function syntax, and
+        // the fluent one does not. The order of the definitions makes no difference.
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void The_Warning_Is_Reported_Per_Overload_That_Hides(bool fluentFirst)
+        {
+            const string notFluent = "define function First(L List<Decimal>): 1";
+            const string fluent = "define fluent function First(L List<String>): 2";
+            const string hidesNothing = "define function First(L String, n Integer): 3";
+            var library = Translate(string.Join(Environment.NewLine,
+                fluentFirst ? [fluent, notFluent, hidesNothing] : new[] { notFluent, fluent, hidesNothing }));
+
+            var warnings = library.GetErrors();
+            warnings.Should().OnlyContain(warning => warning.errorSeverity == ErrorSeverity.warning && warning.errorType == ErrorType.semantic);
+            const string notFluentWarning = "Function First(List<Decimal>) hides the System operator First(List<T>): a call to First goes to this function wherever this function applies, and to the System operator only where it does not.";
+            const string fluentWarning = "Function First(List<String>) hides the System operator First(List<T>): a call to First in function syntax that this function applies to does not go to the System operator, and is an error unless a function that is not fluent applies.";
+            warnings.Select(warning => $"{warning.startLine}:{warning.startChar} {warning.message}").Should().Equal(fluentFirst
+                ? [$"2:1 {fluentWarning}", $"3:1 {notFluentWarning}"]
+                : new[] { $"2:1 {notFluentWarning}", $"3:1 {fluentWarning}" });
         }
 
         [TestMethod]

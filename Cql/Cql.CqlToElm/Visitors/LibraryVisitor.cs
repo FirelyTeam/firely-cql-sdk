@@ -413,9 +413,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // The functions defined so far, as their names and operand types are written.
                 var writtenSignatures = new HashSet<string>();
 
-                // The names of functions already reported as hiding a System function or FHIRPath method.
-                var hidingNamesReported = new HashSet<string>();
-
                 // Go over the statements in order, since they can be interleaved
                 // with context statements, which become active immediately.
                 foreach (var statementContext in context)
@@ -540,27 +537,29 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // A call resolves to the library's own functions before the System ones, so a function that shares a call
                 // with a System operator of its name hides that operator in function syntax: a function that is not fluent
                 // takes the call, and a fluent one takes it to report that it needs method syntax. A fluent function that
-                // shares a call with the FHIRPath method of its name hides that method in method syntax.
-                // A FHIRPath method this translator does not implement yet has no signature to compare, so there the name
-                // alone hides it. Reported once per name, at the first definition that hides.
+                // shares a call with the FHIRPath method of its name hides that method in method syntax, the only syntax
+                // that reaches the method. A FHIRPath method this translator does not implement yet has no signature to
+                // compare, so there the name alone hides it. Every overload that hides is reported, so that what the
+                // warnings say does not depend on the order of the definitions.
                 void reportHiding(DeferredFunctionDef function, string locator)
                 {
-                    if (hidingNamesReported.Contains(function.Name))
-                        return;
                     var operandTypes = function.Operands.Select(operand => operand.GetTypeSpecifier()).ToArray();
-                    if (table.Parent?.TryResolveFunction(function.Name, out var system) == true
-                        && sharedCallOverload(function, system!) is { } overload)
-                        report(MessagingProvider.FunctionHidesSystemOperator(function.Name, operandTypes,
-                            overload.Operands.Select(operand => operand.GetTypeSpecifier())));
+                    table.TryResolveSystemFunction(function.Name, out var system);
+                    // descendants, which the System library defines as a fluent function, is a method and no operator.
+                    var systemMethod = system is IHasSignature { Fluent: true } ? system : SystemLibrary.FhirPathMethod(function.Name);
+                    if (system is not null && system != systemMethod && sharedCallOverload(function, system) is { } overload)
+                    {
+                        var systemOperandTypes = overload.Operands.Select(operand => operand.GetTypeSpecifier());
+                        report(function.Fluent
+                            ? MessagingProvider.FluentFunctionHidesSystemOperator(function.Name, operandTypes, systemOperandTypes)
+                            : MessagingProvider.FunctionHidesSystemOperator(function.Name, operandTypes, systemOperandTypes));
+                    }
                     else if (function.Fluent && SystemLibrary.FhirPathMethodNames.Contains(function.Name)
-                             && (SystemLibrary.FhirPathMethod(function.Name) is not { } method || sharedCallOverload(function, method) is not null))
+                             && (systemMethod is null || sharedCallOverload(function, systemMethod) is not null))
                         report(MessagingProvider.FunctionHidesFhirPathMethod(function.Name, operandTypes));
 
-                    void report(string message)
-                    {
-                        if (hidingNamesReported.Add(function.Name))
-                            LibraryBuilder.AddError(message, ErrorType.semantic, locator, ErrorSeverity.warning);
-                    }
+                    void report(string message) =>
+                        LibraryBuilder.AddError(message, ErrorType.semantic, locator, ErrorSeverity.warning);
                 }
 
                 // The overload of system that shares a call with function, if any: a call with as many arguments as the

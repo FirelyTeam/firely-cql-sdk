@@ -530,11 +530,7 @@ namespace Hl7.Cql.CqlToElm
                 if (byCost.Length > 0)
                 {
                     var cheapest = byCost[0].ToArray();
-                    // A library's own function takes precedence over a System one it ties with, as
-                    // SymbolTable.TryResolveFunction lets it replace a System overload of the same signature.
-                    if (cheapest.Length > 1 && cheapest.Where(m => m.Function is not SystemFunction).ToArray() is [var libraryFunction])
-                        cheapest = [libraryFunction];
-                    // Among the rest, the overload whose operand types rank first takes precedence, as in the
+                    // Among those, the overload whose operand types rank first takes precedence, as in the
                     // reference translator: Before(DateTime, DateTime) over Before(Interval<DateTime>, DateTime) for
                     // a choice of DateTime and Interval<DateTime>. Not when an argument is typed Any, such as an
                     // untyped null, which ties the List and Interval overloads of contains and in (#2039).

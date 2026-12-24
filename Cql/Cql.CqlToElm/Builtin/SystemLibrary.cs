@@ -47,7 +47,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol) =>
             symbols.TryGetValue(identifier, out symbol);
 
-        public bool TryResolveFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
+        public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
         {
             if (symbols.TryGetValue(identifier, out var local) && local is IFunctionElement function)
             {
@@ -58,9 +58,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
             return false;
         }
 
-        public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier) => []; // there are no fluent functions in the system library
-
-
         public ISymbolScope EnterScope(string name) => throw new NotSupportedException($"You cannot enter a scope from the System scope.");
 
         public IEnumerator<IDefinitionElement> GetEnumerator() => symbols.Values.GetEnumerator();
@@ -70,13 +67,14 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         /// <summary>
         /// The FHIRPath functions that the spec's FHIRPath translation appendix maps onto CQL, by the names they are
-        /// invoked with in method syntax, as <c>X.first()</c>.
+        /// invoked with in method syntax, as <c>X.first()</c>, and <c>descendents</c>, the spelling of <c>descendants</c>
+        /// in the ELM schema, which is accepted as well (see <see cref="Descendants"/>).
         /// </summary>
         public static readonly IReadOnlySet<string> FhirPathMethodNames = new HashSet<string>(StringComparer.Ordinal)
         {
             "aggregate", "abs", "all", "allFalse", "allTrue", "anyFalse", "anyTrue", "as", "ceiling", "children", "combine",
             "conformsTo", "contains", "convertsToBoolean", "convertsToDate", "convertsToDateTime", "convertsToDecimal",
-            "convertsToInteger", "convertsToQuantity", "convertsToTime", "count", "descendants", "distinct", "empty",
+            "convertsToInteger", "convertsToQuantity", "convertsToTime", "count", "descendants", "descendents", "distinct", "empty",
             "endsWith", "exclude", "exists", "exp", "first", "floor", "hasValue", "iif", "indexOf", "intersect", "is",
             "isDistinct", "last", "lastIndexOf", "length", "ln", "log", "lower", "matches", "memberOf", "ofType", "not",
             "now", "power", "repeat", "replace", "replaceMatches", "round", "select", "single", "skip", "sqrt", "startsWith",
@@ -224,7 +222,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<Date> Date = nary<Date>(IntegerType, 3, 1, DateType);
         public static SystemFunction<DateFrom> DateFrom = unary<DateFrom>(DateTimeType, DateType);
         public static SystemFunction<Elm.DateTime> DateTime = nary<Elm.DateTime>(new[] { IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, DecimalType }, 1, DateTimeType);
-        public static SystemFunction<Descendents> Descendants = unary<Descendents>(AnyType, AnyType, "descendents").MakeFluent(); // this is always called like <any>.descendents()
+        // The FHIRPath method X.descendants(), and the same method under the spelling of the ELM schema, which names the
+        // node Descendents. These are the only fluent functions here: they are always called like <any>.descendants().
+        public static SystemFunction<Descendents> Descendants = unary<Descendents>(AnyType, AnyType, "descendants").MakeFluent();
+        public static SystemFunction<Descendents> Descendents = unary<Descendents>(AnyType, AnyType, "descendents").MakeFluent();
         public static OverloadedFunctionDef DifferenceBetween = binaryWithPrecision<DifferenceBetween>(T, T, IntegerType)
             .ValidateWith(Validators.Validate)
             .For(T, DateType, DateTimeType, TimeType);

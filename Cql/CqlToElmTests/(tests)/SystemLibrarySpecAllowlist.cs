@@ -34,7 +34,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             // Missing from the system library.
             { "Children", "Missing (#1737)." },
-            { "Descendants", "Missing under its spec name (#1737); only the fluent `descendents` is declared." },
+            { "Descendants", "Missing under its spec name (#1737); only the fluent `descendants` and `descendents` are declared." },
             { "InCodeSystem", "Missing (#1737)." },
             { "AnyInCodeSystem", "Missing (#1737)." },
             { "ExpandValueSet", "Missing as a callable (#1737); only built as an implicit conversion in CoercionProvider." },

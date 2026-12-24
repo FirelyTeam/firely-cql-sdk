@@ -186,8 +186,8 @@
     <comment>{0} = unquoted identifier, {1} = the argument types of the call</comment>
   </data>
   <data name="FunctionCalledFluentlyIsNotFluent" xml:space="preserve">
-    <value>Call to {0}({1}) uses fluent syntax, but its definition is not marked as fluent.</value>
-    <comment>{0} = unquoted identifier, {1} = the argument types of the call, the target first</comment>
+    <value>Call to {0}({1}) uses fluent syntax, but {2} is not marked as fluent.</value>
+    <comment>{0} = unquoted identifier, {1} = the argument types of the call, the target first, {2} = the function the call would go to: the System operator, the function of this library or the function of library X, each with its name and operand types</comment>
   </data>
   <data name="FunctionRedefined" xml:space="preserve">
     <value>A function named {0} with the same type of arguments is already defined in this library.</value>
@@ -196,6 +196,10 @@
   <data name="FunctionDiffersOnlyByProfile" xml:space="preserve">
     <value>Function {0}({1}) differs only by profile from an overload defined before it: both are written as {0}({2}) in ELM, so a call cannot tell them apart.</value>
     <comment>{0} = unquoted identifier, {1} = the operand types as declared, {2} = the operand types as written in ELM</comment>
+  </data>
+  <data name="FluentFunctionHidesSystemOperator" xml:space="preserve">
+    <value>Function {0}({1}) hides the System operator {0}({2}): a call to {0} in function syntax that this function applies to does not go to the System operator, and is an error unless a function that is not fluent applies.</value>
+    <comment>{0} = unquoted identifier, {1} = the operand types of the function, which is fluent, {2} = the operand types of the System operator</comment>
   </data>
   <data name="FunctionHidesSystemFunction" xml:space="preserve">
     <value>Function {0}({1}) hides {2}: a call to {0} goes to this function wherever this function applies, and to {3} only where it does not.</value>

@@ -180,7 +180,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("define fluent function f(i Integer) returns Integer: f(i)\ndefine X: (1).f()",
             "Function f(Integer) is a fluent function and can only be invoked with fluent syntax.")]
         [DataRow("define function f(i Integer): i.f()\ndefine X: f(1)",
-            "Call to f(Integer) uses fluent syntax, but its definition is not marked as fluent.")]
+            "Call to f(Integer) uses fluent syntax, but the function f(Integer) of this library is not marked as fluent.")]
         public void ACallToItselfInTheWrongSyntax_HasTheErrorOfTheSyntaxOnly(string definitions, string error) =>
             Errors(Translate($"library Test\n{definitions}")[0]).Should().ContainSingle().Which.message.Should().Be(error);
 

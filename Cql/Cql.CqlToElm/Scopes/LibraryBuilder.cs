@@ -331,14 +331,9 @@ namespace Hl7.Cql.CqlToElm
                 return CurrentScope.TryAdd(symbol);
             }
 
-            public IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier)
+            public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
             {
-                return CurrentScope.ResolveFluentFunctionCandidates(identifier);
-            }
-
-            public bool TryResolveFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
-            {
-                return CurrentScope.TryResolveFunction(identifier, out symbol);
+                return CurrentScope.TryResolveSystemFunction(identifier, out symbol);
             }
 
             public bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol)

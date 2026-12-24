@@ -245,83 +245,37 @@ namespace Hl7.Cql.CqlToElm.Test
 
 
 
+        // A function of the library and the System function of its name are found apart, whether or not they have the same
+        // operand types: neither replaces the other, nor joins its overloads.
         [TestMethod]
-        public void ResolveFunction_Local_System_Operator_New_Overload()
+        [DataRow("Integer")]
+        [DataRow("Code")]
+        public void ResolveFunction_Local_And_System_Functions_Are_Found_Apart(string operandType)
         {
-
-            // define function Add(a Code, b Code): true
-            // when resolving a function this overload should be combined since it does not conflict
-            // with any existing overloads.
-            SystemLibrary.TryResolveFunction("Add", out var sysAdd).Should().BeTrue();
-            var sysAddOverload = sysAdd.Should().BeOfType<OverloadedFunctionDef>().Subject;
+            NamedTypeSpecifier type = operandType == "Integer" ? SystemTypes.IntegerType : SystemTypes.CodeType;
+            SystemLibrary.TryResolveSystemFunction("Add", out var systemAdd).Should().BeTrue();
             var st = new SymbolTable(TestId.ToString()!, SystemLibrary);
             var function = new FunctionDef
             {
                 name = "Add",
                 operand = new[]
                 {
-                    new OperandDef { name = "a", operandTypeSpecifier = SystemTypes.CodeType },
-                    new OperandDef { name = "b", operandTypeSpecifier = SystemTypes.CodeType },
-                }
-            }.WithResultType(SystemTypes.CodeType);
-            st.TryAdd(function);
-            st.TryResolveFunction("Add", out var resolved).Should().BeTrue();
-            var overload = resolved.Should().BeOfType<OverloadedFunctionDef>().Subject;
-            overload.Functions.Should().HaveCount(sysAddOverload.Functions.Count + 1);
-            var codeOverload = overload.Functions
-                .Any(f => f.ResultTypeSpecifier == SystemTypes.CodeType)
-                .Should().BeTrue();
-        }
-
-        [TestMethod]
-        public void ResolveFunction_Local_System_Operator_Take_Local()
-        {
-
-            // define function Add(a Integer, b Integer):  a* b
-            // define callAdd: Add(2, 3)
-            // when resolving this function, all overloads should be returned, but the integer overload
-            // should be the local one.
-            SystemLibrary.TryResolveFunction("Add", out var sysAdd).Should().BeTrue();
-            var sysAddOverload = sysAdd.Should().BeOfType<OverloadedFunctionDef>().Subject;
-            var st = new SymbolTable(TestId.ToString()!, SystemLibrary);
-            var function = new FunctionDef
-            {
-                name = "Add",
-                operand = new[]
-                {
-                    new OperandDef { name = "a", operandTypeSpecifier = SystemTypes.IntegerType },
-                    new OperandDef { name = "b", operandTypeSpecifier = SystemTypes.IntegerType },
-                },
-                localId = "fixed"
-            }.WithResultType(SystemTypes.IntegerType);
-            st.TryAdd(function);
-            st.TryResolveFunction("Add", out var resolved).Should().BeTrue();
-            var overload = resolved.Should().BeOfType<OverloadedFunctionDef>().Subject;
-            // count should be unchanged.
-            overload.Functions.Should().HaveCount(sysAddOverload.Functions.Count);
-            var intOverload = overload.Functions.Where(f => f.ResultTypeSpecifier == SystemTypes.IntegerType).Single();
-            intOverload
-                .Should().BeOfType<FunctionDef>()
-                .Subject.localId.Should().Be("fixed");
-        }
-
-        [TestMethod]
-        public void ResolveFluent_Local()
-        {
-            var st = new SymbolTable(TestId.ToString()!, SystemLibrary);
-            var function = new FunctionDef
-            {
-                name = "Add",
-                operand = new[]
-                     {
-                    new OperandDef { name = "a", operandTypeSpecifier = SystemTypes.CodeType },
-                    new OperandDef { name = "b", operandTypeSpecifier = SystemTypes.CodeType },
+                    new OperandDef { name = "a", operandTypeSpecifier = type },
+                    new OperandDef { name = "b", operandTypeSpecifier = type },
                 },
                 fluent = true,
                 fluentSpecified = true,
-            }.WithResultType(SystemTypes.CodeType);
+            }.WithResultType(type);
             st.TryAdd(function);
-            st.TryResolveFunction("Add", out var resolved).Should().BeTrue();
+
+            st.TryResolveLocalFunction("Add", out var local).Should().BeTrue();
+            local.Should().BeOfType<OverloadedFunctionDef>().Which.Functions.Should().Equal(function);
+            st.TryResolveSystemFunction("Add", out var system).Should().BeTrue();
+            system.Should().BeSameAs(systemAdd);
+            using var nested = st.EnterScope("nested");
+            nested.TryResolveSystemFunction("Add", out system).Should().BeTrue();
+            system.Should().BeSameAs(systemAdd);
+            st.ResolveFluentFunctionCandidates("Add").Select(candidate => candidate.Functions).Should().Equal(local!, systemAdd!);
         }
 
         [TestMethod]
