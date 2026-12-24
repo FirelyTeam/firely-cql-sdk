@@ -10,7 +10,8 @@
   list on the right, is compared with the interval alternative when both alternatives fit equally well, as for a
   `Choice<DateTime, Interval<DateTime>>` in a `Choice<Interval<DateTime>, List<DateTime>>`. It used to be compared with
   the list alternative. The list still goes first when an alternative fits it with less conversion, as a `Date` fits
-  a `List<Date>` better than an `Interval<DateTime>`. The same holds for `contains`, with the operands the other way round.
+  a `List<Date>` better than an `Interval<DateTime>`, or when it is a list of the choice itself or of a wider one. The
+  same holds for `contains`, with the operands the other way round.
   ([#2310](https://github.com/FirelyTeam/firely-cql-sdk/issues/2310))
 - **CQL to ELM translation** — A choice with an interval alternative whose points convert to the point type wanted, such as
   a `Choice<Interval<Date>, Integer>` where an `Interval<DateTime>` is expected, is cast to that alternative and converted,

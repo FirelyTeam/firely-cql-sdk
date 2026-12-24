@@ -405,20 +405,23 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         // Whether the choice element fits the elements of a list alternative of the choice container at a lower cost than the
         // points of interval: Date fits List<Date> better than Interval<DateTime>. The cost is that of the alternative that
-        // fits best; a list of the choice itself fits exactly.
+        // fits best. A list of a choice that has all the alternatives of the element fits better than any interval, since
+        // it takes the element as it is, where the interval takes only one alternative.
         private bool FitsListBetter(TypeSpecifier element, TypeSpecifier container, TypeSpecifier interval)
         {
             if (element is not ChoiceTypeSpecifier elementChoice || container is not ChoiceTypeSpecifier containerChoice
                 || interval is not IntervalTypeSpecifier { pointType: { } pointType })
                 return false;
+            var alternatives = ElmFactory.FlattenChoice(elementChoice).ToArray();
             return ElmFactory.FlattenChoice(containerChoice)
                 .OfType<ListTypeSpecifier>()
-                .Any(list => lowestCost(list.elementType) < lowestCost(pointType));
+                .Any(list => takesElement(list.elementType) || lowestCost(list.elementType) < lowestCost(pointType));
+
+            bool takesElement(TypeSpecifier to) =>
+                to is ChoiceTypeSpecifier toChoice && !alternatives.Except(ElmFactory.FlattenChoice(toChoice)).Any();
 
             CoercionCost lowestCost(TypeSpecifier to) =>
-                CoercionProvider.IsExactMatch(element, to)
-                    ? CoercionCost.ExactMatch
-                    : ElmFactory.FlattenChoice(elementChoice).Min(alternative => CoercionProvider.GetCoercionCost(alternative, to));
+                alternatives.Min(alternative => CoercionProvider.GetCoercionCost(alternative, to));
         }
 
         // The overloads of a function that take an interval at operandIndex.

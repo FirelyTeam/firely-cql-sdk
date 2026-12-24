@@ -17,7 +17,7 @@ namespace Hl7.Cql.CqlToElm.Test
     /// fits at a lower cost than any point alternative, and otherwise to the point overload. The alternatives that do not
     /// fit are left out, so that a value of one of them gives null.
     /// No interval is promoted to a list to make a phrase fit. An untyped null there is a point, and a choice on the right
-    /// is read as its interval alternative before a list alternative.
+    /// is read as its interval alternative before a list alternative that fits no better.
     /// </summary>
     [TestClass]
     public class ChoiceLeftOfInclusionTest : Base
@@ -45,7 +45,9 @@ namespace Hl7.Cql.CqlToElm.Test
             parameter IntegerOrString Choice<Integer, String>
             parameter DecimalIntervalOrIntegers Choice<Interval<Decimal>, List<Integer>>
             parameter DecimalIntervalOrStrings Choice<Interval<Decimal>, List<String>>
-            parameter StringIntervalOrChoices Choice<Interval<String>, List<Choice<String, Code>>>
+            parameter DateTimeOrString Choice<DateTime, String>
+            parameter IntervalOrChoices Choice<Interval<DateTime>, List<Choice<DateTime, String>>>
+            parameter IntervalOrWiderChoices Choice<Interval<DateTime>, List<Choice<DateTime, String, Code>>>
             parameter DT DateTime
             parameter Year Interval<DateTime>
             define P: FHIR.Period { start: FHIR.dateTime { value: @2020-03-01T00:00:00.000Z }, end: FHIR.dateTime { value: @2020-04-01T00:00:00.000Z } }
@@ -301,16 +303,17 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("DT in DateIntervalOrList", "In(DT, As<List<DateTime>>(DateIntervalOrList))")]
         [DataRow("Mixed in DateIntervalOrList", "In(Mixed, As<List<Choice<DateTime, Interval<DateTime>>>>(DateIntervalOrList))")]
         [DataRow("DateIntervalOrList contains Mixed", "Contains(As<List<Choice<DateTime, Interval<DateTime>>>>(DateIntervalOrList), Mixed)")]
-        // Integer fits the list exactly, and the interval only by a conversion. These do not evaluate to the right value: the
-        // runtime casts a list of a value type, such as Integer, to a list of choices as null, with or without the interval.
+        // Integer fits the list exactly, and the interval only by a conversion. These evaluate to
+        // false for a value in the list, as they do for a choice on the right without an interval alternative.
         [DataRow("IntegerOrString in DecimalIntervalOrIntegers", "In(IntegerOrString, As<List<Choice<Integer, String>>>(DecimalIntervalOrIntegers))")]
         [DataRow("DecimalIntervalOrIntegers contains IntegerOrString", "Contains(As<List<Choice<Integer, String>>>(DecimalIntervalOrIntegers), IntegerOrString)")]
         // String fits the list exactly, and no alternative fits the interval without a conversion.
         [DataRow("IntegerOrString in DecimalIntervalOrStrings", "In(IntegerOrString, As<List<Choice<Integer, String>>>(DecimalIntervalOrStrings))")]
-        // The list holds the choice itself.
-        [DataRow("StringOrCode in StringIntervalOrChoices", "In(StringOrCode, As<List<Choice<String, Code>>>(StringIntervalOrChoices))")]
+        // The list holds the choice itself, or a wider one.
+        [DataRow("DateTimeOrString in IntervalOrChoices", "In(DateTimeOrString, As<List<Choice<DateTime, String>>>(IntervalOrChoices))")]
+        [DataRow("DateTimeOrString in IntervalOrWiderChoices", "In(DateTimeOrString, As<List<Choice<DateTime, String>>>(IntervalOrWiderChoices))")]
         [DataRow("ListOrInterval contains Mixed", "Contains(As<Interval<DateTime>>(ListOrInterval), As<DateTime>(Mixed))")]
-        public void An_Interval_Alternative_On_The_Right_Goes_Before_A_List(string expression, string shape) =>
+        public void An_Interval_Alternative_On_The_Right_Goes_Before_A_List_That_Fits_No_Better(string expression, string shape) =>
             Shape(X(expression)).Should().Be(shape);
 
         // A point alternative of the choice on the right is promoted to a list for a list on the left. The list itself is
@@ -432,6 +435,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 ("(@2020-01-02 as Choice<Date, Integer>) in ({ @2020-01-02 } as Choice<Interval<DateTime>, List<Date>>)", true),
                 ("({ @2020-01-02 } as Choice<Interval<DateTime>, List<Date>>) contains (@2020-01-02 as Choice<Date, Integer>)", true),
                 ("('a' as Choice<Integer, String>) in ({ 'a' } as Choice<Interval<Decimal>, List<String>>)", true),
+                ("(@2020-02-01T00:00:00.000Z as Choice<DateTime, String>) in ({ @2020-02-01T00:00:00.000Z } as Choice<Interval<DateTime>, List<Choice<DateTime, String>>>)", true),
                 // It needs the same conversion for both.
                 ("(5 as Choice<Integer, String>) in (Interval[1.0, 9.0] as Choice<List<Decimal>, Interval<Decimal>>)", true),
                 // A list on the left of a choice with a point alternative.
