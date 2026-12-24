@@ -48,7 +48,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 ModelsByUriAndVersion.Add(model.url, modelsByVersion);
             }
             modelsByVersion!.Add(model.version, model);
-            foreach (var typeInfo in model.typeInfo ?? [])
+            foreach (var typeInfo in (model.typeInfo ?? []).Where(type => type.GetNameFromTypeInfo() is not null))
                 ModelNames.TryAdd(model.QualifiedNameOf(typeInfo), model.name);
             // The class a conversion is from, looked up among the classes only: a simple type of the model can carry
             // the same name without its prefix, as xs.base64Binary does next to FHIR.base64Binary in FHIR 1.6.
@@ -80,7 +80,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
                     throw new InvalidOperationException($"The conversion from {fromType} to {toType} is already defined by {conversions[toType].Function}");
 
                 string typeName(string? name, Model.TypeSpecifier? specifier, string direction) =>
-                    TypeNameOf(specifier, name) is { Length: > 0 } type
+                    TypeNameOf(specifier, name)?.Trim() is { Length: > 0 } type
                         ? type
                         : throw unusable($"gives no type to convert {direction}, or one of a kind the translator does not support");
 
@@ -101,13 +101,24 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 throw UnusableConversion(unknown.Function, unknown.Model, $"converts to {unknown.To}, which is not a type of any of the models that are loaded");
         }
 
-        // Whether a model declares the type a conversion is to, or for a list or an interval the type it is of.
+        // Whether a model declares the type a conversion is to, or for a list or an interval the type it is of. The points
+        // of an interval are of a named type: there are no intervals of lists or of intervals.
         private bool HasKnownTarget(ModelConversion conversion)
         {
             var type = conversion.To;
-            while (type.EndsWith('>') && (type.StartsWith("List<", StringComparison.Ordinal) || type.StartsWith("Interval<", StringComparison.Ordinal)))
-                type = type[(type.IndexOf('<') + 1)..^1];
+            while (tryUnwrap("List<"))
+            {
+            }
+            tryUnwrap("Interval<");
             return ModelNames.ContainsKey(type);
+
+            bool tryUnwrap(string kind)
+            {
+                if (!type.StartsWith(kind, StringComparison.Ordinal) || !type.EndsWith('>'))
+                    return false;
+                type = type[kind.Length..^1];
+                return true;
+            }
         }
 
         private static InvalidOperationException UnusableConversion(string function, string model, string problem) =>

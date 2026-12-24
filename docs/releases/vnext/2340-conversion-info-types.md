@@ -17,3 +17,7 @@
 - **CQL to ELM translation** — The message for a conversion that a model info defines twice names the function that
   defines it first; before, it named the second one.
   ([#2341](https://github.com/FirelyTeam/firely-cql-sdk/issues/2341))
+- **CQL to ELM translation** — A conversion of a model info to a type outside the System model, or to an interval of such
+  a type, is found whichever way the model info names its types. Before, a conversion to an interval of such a type, for
+  example `Interval<FHIR.dateTime>`, could stop a translation with an unhandled exception.
+  ([#2341](https://github.com/FirelyTeam/firely-cql-sdk/issues/2341))
