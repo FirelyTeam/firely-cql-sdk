@@ -252,12 +252,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // reference that names no library, or that does not resolve, is left as it is.
             private CodeSystemRef? rejectPrivate(CodeSystemRef? reference) =>
                 reference is not null && isPrivate<CodeSystemDef>(reference.libraryName, reference.name)
-                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, reference.libraryName!))
+                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, LibraryBuilder.CurrentScope.GetLibraryName(reference.libraryName!)))
                     : reference;
 
             private CodeRef rejectPrivate(CodeRef reference) =>
                 isPrivate<CodeDef>(reference.libraryName, reference.name)
-                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, reference.libraryName!))
+                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, LibraryBuilder.CurrentScope.GetLibraryName(reference.libraryName!)))
                     : reference;
 
             private bool isPrivate<TDefinition>(string? libraryName, string name) where TDefinition : IDefinitionElement =>
@@ -549,7 +549,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     var systemMethod = system is IHasSignature { Fluent: true } ? system : SystemLibrary.FhirPathMethod(function.Name);
                     if (system is not null && system != systemMethod && sharedCallOverload(function, system) is { } overload)
                     {
-                        var systemOperandTypes = overload.Operands.Select(operand => operand.GetTypeSpecifier());
+                        // The optional operands of the System operator that the function has no operand for are not part of
+                        // the call they share.
+                        var systemOperandTypes = overload.Operands.Take(operandTypes.Length).Select(operand => operand.GetTypeSpecifier());
                         report(function.Fluent
                             ? MessagingProvider.FluentFunctionHidesSystemOperator(function.Name, operandTypes, systemOperandTypes)
                             : MessagingProvider.FunctionHidesSystemOperator(function.Name, operandTypes, systemOperandTypes));

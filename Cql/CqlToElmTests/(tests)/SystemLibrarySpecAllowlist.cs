@@ -44,9 +44,6 @@ namespace Hl7.Cql.CqlToElm.Test
             { "Power(Integer, Integer) Integer", "Declared to return Decimal (#1738)." },
             { "Power(Long, Long) Long", "Declared to return Decimal (#1738)." },
             { "Between(Interval<T>, T, T) Boolean", "Interval form missing (#1738)." },
-            { "AgeInHoursAt(DateTime) Integer", "Declared binary; the spec signature is unary (#1738)." },
-            { "AgeInMinutesAt(DateTime) Integer", "Declared binary; the spec signature is unary (#1738)." },
-            { "AgeInSecondsAt(DateTime) Integer", "Declared binary; the spec signature is unary (#1738)." },
 
             // Reached without a declared overload of that exact signature.
             { "SameOrAfter(T, Interval<T>) Boolean", "No point-interval overload for Integer, Long, Decimal, Quantity, Date, DateTime or Time; the point is promoted to a point interval and resolves to SameOrAfter(Interval<T>, Interval<T>)." },
