@@ -547,7 +547,8 @@ namespace Hl7.Cql.CqlToElm
                             cheapest[0].Arguments,
                             cheapest[0].GenericInferences,
                             cheapest[0].Flags | SignatureMatchFlags.Ambiguous,
-                            ()=> Messaging.CallIsAmbiguous(overloadedFunction.Name, arguments, cheapest));
+                            ()=> Messaging.CallIsAmbiguous(overloadedFunction.Name, arguments, cheapest))
+                        { Tied = cheapest };
                         return true;
                     }
                 }

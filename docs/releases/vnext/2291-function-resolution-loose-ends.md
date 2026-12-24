@@ -14,9 +14,9 @@
 
 ## Fixes
 
-- **CQL to ELM translation** — An own function `descendents` is reported as hiding the FHIRPath method of its name only
-  when it is `fluent` and shares a call with it. The error of a call in method syntax to a function that is not `fluent`
+- **CQL to ELM translation** — An own function `descendants` or `descendents` is reported as hiding the FHIRPath method
+  of its name only when it is `fluent` and shares a call with it. The error of a call in method syntax to a function that is not `fluent`
   names that function: a System operator, a function of the library itself or one of an included library. A call that
-  several functions take equally well is reported as ambiguous only when it can call them: where they all need the other
-  syntax, or are all private to an included library, it has the error of a call to one such function.
+  several functions take equally well is reported as ambiguous only when it can call more than one of them: where they
+  need the other syntax, or are private to an included library, it has the error of a call to one such function.
   ([#2291](https://github.com/FirelyTeam/firely-cql-sdk/issues/2291))

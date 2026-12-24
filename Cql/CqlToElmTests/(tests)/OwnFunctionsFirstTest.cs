@@ -591,21 +591,30 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Function F(Integer) is a fluent function and can only be invoked with fluent syntax.");
         }
 
-        // Private functions of an included library that take a call equally well are reported as one that does is: the
-        // caller can call none of them.
+        // A call that private functions of an included library take as well as any other is reported as one that a single
+        // private function takes is, unless the caller can call two or more of those that take it equally well.
         [TestMethod]
-        [DataRow("define private fluent function", "1.F()")]
-        [DataRow("define private function", "1.F()")]
-        [DataRow("define private function", "Included.F(1)")]
-        public void A_Call_Is_Not_Ambiguous_Over_Private_Functions_Of_An_Include(string define, string call)
+        [DataRow("fluent function", "1.F()")]
+        [DataRow("function", "1.F()")]
+        [DataRow("function", "Included.F(1)")]
+        [DataRow("fluent function", "Included.F(1)")]
+        public void A_Call_Is_Not_Ambiguous_Over_Private_Functions_Of_An_Include(string kind, string call)
         {
-            foreach (var one in new[] { true, false })
+            string[][] libraries =
+            [
+                [$"define private {kind} F(x Long): 1"],
+                [$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"],
+                // The public function takes the call too, but not as well.
+                [$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2", $"define {kind} F(x Quantity): 3"],
+                [$"define private {kind} F(x Long): 1", $"define {kind} F(x Decimal): 2"],
+                [$"define {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"],
+            ];
+            foreach (var functions in libraries)
             {
                 var toolkit = CreateCqlToolkit();
                 toolkit.MakeLibrary($"""
                     library Included version '1.0.0'
-                    {define} F(x Long): 1
-                    {(one ? "" : $"{define} F(x Decimal): 2")}
+                    {string.Join(Environment.NewLine, functions)}
                     """);
                 toolkit.MakeLibrary($"""
                     library {LibraryName} version '1.0.0'
@@ -616,8 +625,8 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
-        // A call that several functions take equally well is ambiguous in every syntax, also where another function would
-        // take it.
+        // A call that several functions take equally well is ambiguous in every syntax that reaches them, also where
+        // another function would take it.
         [TestMethod]
         [DataRow("define fluent function", "1.Truncate()")]
         [DataRow("define function", "Truncate(1)")]

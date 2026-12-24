@@ -562,7 +562,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // we have to test the existence of $this.foo() first.
             // If it exists, it takes precedence over other matching non-fluent functions (for some reason).
             // Only a call without a target can be a call on $this: not a fluent call, which has its own target, and not a
-            // call qualified by a library name. A call on $this that is ambiguous is reported, as any call is.
+            // call qualified by a library name. A call on $this that several functions take equally well is reported, as any call is.
             if (!fluent && libraryName is null && LibraryBuilder.CurrentScope.TryResolveSymbol("$this", out var @this))
             {
                 var fluentParams = new Expression[] { @this.ToRef(null) }.Concat(paramList).ToArray();
@@ -670,7 +670,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ?? notApplicable(function.Functions, libraryName, arguments,
                     () => MessagingProvider.CouldNotResolveFunction(funcName, arguments));
 
-            // The call that is an error over the overloads: none of them takes the arguments, or the call is ambiguous.
+            // The call that is an error over the overloads: none of them takes the arguments, or several do equally well.
             FunctionRef notApplicable(IReadOnlyList<IHasSignature> overloads, string? libraryName, Expression[] arguments, Func<string> error)
             {
                 // The arguments stay in the tree, so their own errors are reported too.
@@ -709,13 +709,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return null;
             }
 
-            // The error of a call that several overloads, all fluent or all not, take equally well. It is ambiguous only over
-            // functions it can call: else it has the error that a call to one of them has, as in callError.
-            string tieError(OverloadedFunctionDef overloads, SignatureMatchResult match, string? libraryName, Expression[] arguments, bool fluent)
+            // The error of a call that several overloads, all fluent or all not, take equally well. It is ambiguous only when
+            // it can call at least two of them: else it has the error of a call to one of them, looked for in the order of
+            // callError.
+            string tieError(SignatureMatchResult match, string? libraryName, Expression[] arguments, bool fluent)
             {
-                if (libraryName is not null
-                    && (overloadsWhere(overloads, function => function.Access != AccessModifier.Private) is not { } accessible
-                        || InvocationBuilder.MatchSignature(accessible, arguments) is { Compatible: false, IsAmbiguous: false }))
+                if (libraryName is not null && match.Tied.Count(tied => tied.Function.Access != AccessModifier.Private) < 2)
                     return MessagingProvider.IdentifierIsPrivate(funcName, nameOfLibrary(libraryName));
                 return (fluent, match.Function.Fluent) switch
                 {
@@ -749,8 +748,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
             // The call in method syntax to the first candidate, in search order, with fluent overloads that take the
             // arguments, under the name of the library that defines it; null if no candidate has one. As in function
-            // syntax, a candidate with several that take them equally well ends the search: the call is reported as
-            // ambiguous, and no later candidate is called in their place.
+            // syntax, a candidate with several that take them equally well ends the search: that is reported, and no later
+            // candidate is called in their place.
             Expression? fluentCall(Expression[] arguments)
             {
                 foreach (var (candidateLibrary, functions) in candidates())
@@ -771,7 +770,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (match.Compatible)
                     return initializeFunctionRef(match.Function, libraryName, arguments, fluent);
                 return match.IsAmbiguous
-                    ? notApplicable(overloads.Functions, libraryName, arguments, () => tieError(overloads, match, libraryName, arguments, fluent))
+                    ? notApplicable(overloads.Functions, libraryName, arguments, () => tieError(match, libraryName, arguments, fluent))
                     : null;
             }
 
