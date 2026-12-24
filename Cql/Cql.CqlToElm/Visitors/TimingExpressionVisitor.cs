@@ -241,13 +241,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // An interval on the right is not promoted to a list, which would test whether the list holds only that
             // value, and a list of intervals is not demoted to the interval it holds. Both are reported, as in reports an
             // interval taken as an element. A point alternative of a choice on the right is promoted, as in promotes it:
-            // { 'a' } included in O.value, with O a FHIR Observation, compares two lists of strings.
+            // { 'a' } included in O.value, with O a FHIR Observation, compares two lists of strings. That is reported too
+            // when the elements also fit an interval alternative, as in { DT } included in O.value: the promotion would
+            // leave out the values of that alternative.
             var takesInterval = match.Arguments[1].Cost == CoercionCost.ListPromotion
-                ? args[1].resultTypeSpecifier is not ChoiceTypeSpecifier || HoldsInterval(match.Arguments[1])
+                ? args[1].resultTypeSpecifier is not ChoiceTypeSpecifier || HoldsInterval(match.Arguments[1]) || elementsFitInterval()
                 : IsIntervalOperand(element, choice: true);
             return takesInterval
                 ? UnresolvedMembership(properly ? new ProperIncludedIn() : new IncludedIn(), match, args[0], args[1], precision: args.ElementAtOrDefault(2))
                 : null;
+
+            bool elementsFitInterval() =>
+                InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.In, 1), args) is { Compatible: true } or { IsAmbiguous: true };
         }
 
         private Expression HandleOverlaps(cqlParser.OverlapsIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)

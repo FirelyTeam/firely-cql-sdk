@@ -368,7 +368,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ? InvocationBuilder.MatchSignature(overload, args)
                 : PreferInterval(InvocationBuilder.MatchSignature(function, args), function, elementIndex: 0, args);
 
-        // The overload of in or properly in for an untyped null and an interval of Any; null for other operands. Properly in
+        // The overload of in or properly in for an operand of type Any, such as null, and an interval of Any; else null. Properly in
         // with a precision has none, so it is left to the overloads per point type, which are ambiguous.
         private static SystemFunction? AnyIntervalOverload(OverloadedFunctionDef function, Expression[] args) =>
             args[0].resultTypeSpecifier != SystemTypes.AnyType || args[1].resultTypeSpecifier != SystemTypes.AnyType.ToIntervalType() ? null
@@ -381,8 +381,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // alternatives of a choice with the interval, and do not take an interval as a point. They go first:
         // - when the match promotes an interval to a list;
         // - when both operands are choices and the match takes a list alternative of the one that holds the elements,
-        //   while an interval alternative of it fits at no higher cost: an interval goes before a list. The list overload
-        //   costs less in all only because its element type is bound to the choice, which leaves the element uncast.
+        //   while an interval alternative of it fits at no higher cost, for either operand: an interval goes before a list.
+        //   The total cost does not tell, because the list overload binds its element type to the choice and leaves the
+        //   element uncast; the element is compared at the cost of the elements the list alternative really has.
         private SignatureMatchResult PreferInterval(SignatureMatchResult match, OverloadedFunctionDef function, int elementIndex, Expression[] args)
         {
             var otherIndex = 1 - elementIndex;
@@ -395,10 +396,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                    && match.Arguments[otherIndex].Result.resultTypeSpecifier is ListTypeSpecifier
                    && intervalMatch() is { Compatible: true } interval
                    && interval.Arguments[otherIndex].Score <= match.Arguments[otherIndex].Score
+                   && interval.Arguments[elementIndex].Cost <= listElementCost()
                 ? interval
                 : match;
 
             SignatureMatchResult intervalMatch() => InvocationBuilder.MatchSignature(IntervalOverloads(function, otherIndex), args);
+
+            // The lowest cost at which the element fits the elements of a list alternative.
+            CoercionCost listElementCost() =>
+                ElmFactory.FlattenChoice((ChoiceTypeSpecifier)args[otherIndex].resultTypeSpecifier)
+                    .OfType<ListTypeSpecifier>()
+                    .Select(list => CoercionProvider.GetCoercionCost(args[elementIndex].resultTypeSpecifier, list.elementType))
+                    .DefaultIfEmpty(CoercionCost.Incompatible)
+                    .Min();
         }
 
         // The overloads of a function that take an interval at operandIndex.
