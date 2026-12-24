@@ -61,10 +61,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
             foreach (var conversionInfo in model.conversionInfo ?? [])
             {
-                var fromType = conversionInfo.fromType ?? TypeNameOf(conversionInfo.fromTypeSpecifier)
-                    ?? throw unusable("gives no type to convert from, or one of a kind the translator does not support");
-                var toType = conversionInfo.toType ?? TypeNameOf(conversionInfo.toTypeSpecifier)
-                    ?? throw unusable("gives no type to convert to, or one of a kind the translator does not support");
+                var fromType = typeName(conversionInfo.fromType, conversionInfo.fromTypeSpecifier, "from");
+                var toType = typeName(conversionInfo.toType, conversionInfo.toTypeSpecifier, "to");
                 if (conversionInfo.toType is null && !toType.Contains('.'))
                     throw unusable($"converts to {toType}, which is not qualified with a model");
 
@@ -84,6 +82,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 if (!conversions.TryAdd(toType, new(fromName, toType, conversionInfo.functionName, model.name)))
                     throw new InvalidOperationException($"The conversion from {fromType} to {toType} is already defined by {conversionInfo.functionName}");
 
+                string typeName(string? name, Model.TypeSpecifier? specifier, string direction) =>
+                    name ?? TypeNameOf(specifier)
+                    ?? throw unusable($"gives no type to convert {direction}, or one of a kind the translator does not support");
+
                 InvalidOperationException unusable(string problem) =>
                     new($"The conversion by {conversionInfo.functionName} in model {model.name} {problem}.");
             }
@@ -96,9 +98,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         {
             return specifier switch
             {
-                Model.NamedTypeSpecifier named => (string.IsNullOrEmpty(named.@namespace) ? named.modelName : named.@namespace) is { Length: > 0 } modelName
-                    ? $"{modelName}.{named.name}"
-                    : named.name,
+                Model.NamedTypeSpecifier named => named.NamespaceOrModelName() is { } modelName ? $"{modelName}.{named.name}" : named.name,
                 Model.ListTypeSpecifier list => generic("List", list.elementTypeSpecifier, list.elementType),
                 Model.IntervalTypeSpecifier interval => generic("Interval", interval.pointTypeSpecifier, interval.pointType),
                 _ => null

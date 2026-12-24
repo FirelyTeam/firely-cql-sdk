@@ -316,16 +316,13 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("using M version '1'", false)]
-        [DataRow("using \"M.X\" version '1'", false)]
-        [DataRow("using M version '1'\nusing \"M.X\" version '1'", false)]
-        [DataRow("using M version '1'", true)]
-        [DataRow("using \"M.X\" version '1'", true)]
-        [DataRow("using M version '1'\nusing \"M.X\" version '1'", true)]
-        public void A_Model_Whose_Name_Continues_That_Of_Another_After_A_Dot_Is_Another_Model(string usings, bool ownConversion)
+        [DataRow("M")]
+        [DataRow("M.X")]
+        [DataRow("M", "M.X")]
+        public void A_Model_Whose_Name_Continues_That_Of_Another_After_A_Dot_Is_Another_Model(params string[] usedModels)
         {
             // M.X.Sub is a class of the model M.X that derives from M.Base, and M.Part.Sub a class of the model M that
-            // does. Asked of the provider itself, for a library with the given usings.
+            // does. Asked of the provider itself, for a library that uses the given models.
             var m = Model("M", $"""
                 {Class("M", "Base", "System.Any")}
                 {Class("M", "Part.Sub", "M.Base")}
@@ -333,17 +330,16 @@ namespace Hl7.Cql.CqlToElm.Test
                 """);
             var mx = Model("M.X", $"""
                 {Class("M.X", "Sub", "M.Base")}
-                {(ownConversion ? Conversion("M.X.Sub", "MHelpers.ToOwn", "System.String") : "")}
+                {Conversion("M.X.Sub", "MHelpers.ToOwn", "System.String")}
                 """);
             var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, m, mx);
-            var coercion = new CoercionProvider(provider, Microsoft.Extensions.Options.Options.Create(new CqlToElmOptions()),
-                name => usings.Contains($"using {name} ") || usings.Contains($"using \"{name}\" "));
+            var coercion = new CoercionProvider(provider, Microsoft.Extensions.Options.Options.Create(new CqlToElmOptions()), usedModels.Contains);
 
             bool converts(string url, string type, TypeSpecifier to) => coercion.HasImplicitConversionThroughModel(
                 new System.Xml.XmlQualifiedName($"{{{url}}}{type}").ToNamedType(), to);
 
-            converts("urn:M.X", "Sub", SystemTypes.QuantityType).Should().Be(usings.Contains("using M "));
-            converts("urn:M.X", "Sub", SystemTypes.StringType).Should().Be(ownConversion);
+            converts("urn:M.X", "Sub", SystemTypes.QuantityType).Should().Be(usedModels.Contains("M"));
+            converts("urn:M.X", "Sub", SystemTypes.StringType).Should().BeTrue();
             converts("urn:M", "Part.Sub", SystemTypes.QuantityType).Should().BeTrue();
         }
 

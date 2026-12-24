@@ -57,6 +57,11 @@ namespace Hl7.Cql.CqlToElm.Test
                   <conversionInfo fromType="{fromType}" toType="System.Date" functionName="DatedHelpers.ToDate"/>
                 </modelInfo>
                 """;
+            return Load(modelInfoXml);
+        }
+
+        private static ModelInfo Load(string modelInfoXml)
+        {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(modelInfoXml));
             return ModelInfo.LoadFromStream(stream);
         }
@@ -214,9 +219,7 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         // A model on top of FHIR, whose types the ELM writes as FHIR types, so that the backend can run it.
-        private static ModelInfo OnFhir(string conversion)
-        {
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes($"""
+        private static ModelInfo OnFhir(string conversion) => Load($"""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                            name="OnFhir" version="1" url="urn:OnFhir" targetQualifier="OnFhir"
@@ -226,9 +229,7 @@ namespace Hl7.Cql.CqlToElm.Test
                   </typeInfo>
                   {conversion}
                 </modelInfo>
-                """));
-            return ModelInfo.LoadFromStream(stream);
-        }
+                """);
 
         private const string AmountSpecifier = """<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="OnFhir" name="Amount"/>""";
 
@@ -244,7 +245,8 @@ namespace Hl7.Cql.CqlToElm.Test
             var byName = translate($"""<conversionInfo fromType="OnFhir.Amount" toType="{toType}" functionName="OnFhirHelpers.{function}"/>""");
             var bySpecifier = translate($"""<conversionInfo functionName="OnFhirHelpers.{function}">{AmountSpecifier}{toSpecifier}</conversionInfo>""");
 
-            static Expression converted(Library[] libraries) => Defined(libraries.Single(library => library.identifier.id == "ConversionTest"), "Converted");
+            // MakeLibraries returns the libraries in the order given: the helpers, then the library that converts.
+            static Expression converted(Library[] libraries) => Defined(libraries[1], "Converted");
             var call = converted(bySpecifier).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle()
                 .Which.Should().BeOfType<FunctionRef>().Subject;
             call.libraryName.Should().Be("OnFhirHelpers");
@@ -254,8 +256,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             object? result = null;
             CreateElmToolkit().AddElmLibraries(bySpecifier).UseLibrarySetInvoker(invoker =>
-                result = invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(),
-                    bySpecifier.Single(library => library.identifier.id == "ConversionTest").VersionedLibraryIdentifier!, "Converted"));
+                result = invoker.InvokeLibraryDefinition(FhirCqlContext.ForBundle(), bySpecifier[1].VersionedLibraryIdentifier!, "Converted"));
             result.Should().Be(5m);
 
             Library[] translate(string conversion) => CreateCqlToolkit(ModelInfos: [OnFhir(conversion)]).MakeLibraries("""
