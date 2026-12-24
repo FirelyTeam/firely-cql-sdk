@@ -83,14 +83,14 @@ namespace Hl7.Cql.CqlToElm
                 : [];
 
         /// <summary>
-        /// The name of the model that declares the class <paramref name="qualifiedTypeName"/>, or <see langword="null"/>
+        /// The name of the model that declares the type <paramref name="qualifiedTypeName"/>, or <see langword="null"/>
         /// when no model does.
         /// </summary>
         /// <remarks>
         /// A provider that does not implement this cannot tell where the name of the model ends, so it is taken to end
         /// at the first dot.
         /// </remarks>
-        /// <param name="qualifiedTypeName">The name of the class, qualified with the name of its model.</param>
+        /// <param name="qualifiedTypeName">The name of the type, qualified with the name of its model.</param>
         internal string? ModelNameOf(string qualifiedTypeName) => qualifiedTypeName.Split('.', 2)[0];
 
         /// <summary>
