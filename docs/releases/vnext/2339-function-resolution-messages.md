@@ -2,8 +2,9 @@
 
 - **CQL to ELM translation** — The FHIRPath method `descendants`, also spelled `descendents`, has the result type
   `List<Any>`, as the specification declares it, and no longer `Any`. A call to it can be used directly where a list is
-  expected. Where a single value is expected, the list is converted with `singleton from`. A cast to a type that is not a
-  list, such as `X.descendants() as Integer`, is now an error: write `(singleton from (X.descendants())) as Integer`.
+  expected. As an operand where a single value is expected, such as in `Upper(X.descendants())`, the list is converted
+  with `singleton from`, unless list demotion is disabled. A cast to a type that a list cannot be, such as
+  `X.descendants() as Integer`, is now an error: write `(singleton from (X.descendants())) as Integer`.
   ([#2339](https://github.com/FirelyTeam/firely-cql-sdk/issues/2339))
 
 ## Fixes

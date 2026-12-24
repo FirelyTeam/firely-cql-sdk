@@ -150,9 +150,12 @@ public class CallArityTest
             .Should().BeEmpty();
 
         var definitions = library.statements.ToDictionary(definition => definition.name, definition => definition.expression);
-        // A call that does not resolve stays a FunctionRef, which no system function translates to.
-        calls.Where((_, index) => !errors.Contains(index + 2)
-                && definitions[$"D{index}"] is FunctionRef)
+        // No system function translates to a FunctionRef, only descendants is called as a method, and only a null argument
+        // gives a call that translates the type Any.
+        calls.Where((call, index) => !errors.Contains(index + 2)
+                && (definitions[$"D{index}"] is FunctionRef
+                    || call.StartsWith('(') && definitions[$"D{index}"] is not Descendents
+                    || definitions[$"D{index}"].resultTypeSpecifier == SystemTypes.AnyType && !call.Contains("null")))
             .Should().BeEmpty();
     }
 

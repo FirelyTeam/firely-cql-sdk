@@ -789,13 +789,14 @@ namespace Hl7.Cql.CqlToElm.Test
 
             library.GetErrors().Should().BeEmpty();
             Statement(library).Should().BeOfType<As>().Which.operand.Should().BeOfType<SingletonFrom>();
+            Statement(library, "S").Should().BeOfType<Upper>().Which.operand.Should().BeOfType<SingletonFrom>();
             Evaluate("T", library).Should().BeNull();
             Evaluate("S", library).Should().BeNull();
 
             Translate($$"""
                 define Value: null as Tuple { a Integer }
                 define T: Value.{{name}}() as Integer
-                """, "Expression of type 'List<Any>' cannot be cast as a value of type 'Integer'*");
+                """, "Expression of type 'List<Any>' cannot be cast as a value of type 'Integer'.");
         }
 
         [TestMethod]
