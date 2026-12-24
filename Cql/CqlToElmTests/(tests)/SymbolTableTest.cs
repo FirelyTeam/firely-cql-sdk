@@ -272,7 +272,7 @@ namespace Hl7.Cql.CqlToElm.Test
             local.Should().BeOfType<OverloadedFunctionDef>().Which.Functions.Should().Equal(function);
             st.TryResolveSystemFunction("Add", out var system).Should().BeTrue();
             system.Should().BeSameAs(systemAdd);
-            using var nested = st.EnterScope("nested");
+            using var nested = (SymbolTable)st.EnterScope("nested");
             nested.TryResolveSystemFunction("Add", out system).Should().BeTrue();
             system.Should().BeSameAs(systemAdd);
             st.ResolveFluentFunctionCandidates("Add").Select(candidate => candidate.Functions).Should().Equal(local!, systemAdd!);

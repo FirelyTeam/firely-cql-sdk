@@ -83,28 +83,71 @@ public class CallArityTest
     }
 
     /// <summary>
-    /// An <c>AgeIn…</c> operator is the <c>CalculateAgeIn…</c> operator on the patient's birth date, which reports the
-    /// wrong count.
+    /// An <c>AgeIn…</c> operator is the <c>CalculateAgeIn…</c> operator on the patient's birth date, but the error names
+    /// the call as the author wrote it. It is the only error, also where there is no patient to read the birth date of.
     /// </summary>
     [DataTestMethod]
-    [DataRow("AgeInHoursAt()", "CalculateAgeInHoursAt")]
-    [DataRow("AgeInHoursAt(Now(), Now())", "CalculateAgeInHoursAt")]
-    [DataRow("AgeInYears(1)", "CalculateAgeInYears")]
-    public void An_AgeIn_Operator_Called_With_The_Wrong_Number_Of_Arguments_Is_Not_Resolved(string call, string name)
+    [DataRow("AgeInHoursAt()", "AgeInHoursAt()")]
+    [DataRow("AgeInHoursAt(Now(), Now())", "AgeInHoursAt(DateTime, DateTime)")]
+    [DataRow("AgeInHoursAt('a')", "AgeInHoursAt(String)")]
+    [DataRow("AgeInYears(1)", "AgeInYears(Integer)")]
+    [DataRow("1.AgeInYears()", "AgeInYears(Integer)")]
+    public void An_AgeIn_Operator_Called_With_The_Wrong_Arguments_Is_Not_Resolved(string call, string reported)
     {
-        var library = new CqlToolkit(config: CqlToolkitConfig.Default).MakeLibrary($"""
-            library Caller version '1.0.0'
+        foreach (var context in new[] { "using FHIR version '4.0.1' context Patient", "" })
+        {
+            var library = new CqlToolkit(config: CqlToolkitConfig.Default).MakeLibrary($"""
+                library Caller version '1.0.0'
 
-            using FHIR version '4.0.1'
+                {context}
 
-            context Patient
+                define ref: {call}
+                """, $"Could not resolve call to {reported}.");
+            library.GetErrors().Should().ContainSingle().Which.startLineSpecified.Should().BeTrue();
 
-            define ref: {call}
-            """, $"Could not resolve call to {name}(*).");
-        library.GetErrors().Where(error => !error.startLineSpecified).Should().BeEmpty();
+            var expression = library.statements.Single(d => d.name == "ref").expression;
+            expression.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+        }
+    }
 
-        var expression = library.statements.Single(d => d.name == "ref").expression;
-        expression.resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+    /// <summary>
+    /// A call to a system function gives one error at most, in function and in method syntax, with any number of arguments
+    /// and whether or not they fit. The arguments themselves are without errors.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("")]
+    [DataRow("using FHIR version '4.0.1' context Patient")]
+    public void Every_Failing_Call_To_A_System_Function_Gives_One_Error(string context)
+    {
+        string[] arguments = ["null", "'foo'", "1", "@2020", "Now()", "{ 1 }", "Interval[@2020, @2021]"];
+        var calls = new SystemLibrary()
+            .OfType<IFunctionElement>()
+            .SelectMany(function => Enumerable.Range(0, function.Overloads().Max(overload => overload.Operands.Count()) + 2)
+                .SelectMany(count => arguments.SelectMany(argument =>
+                {
+                    string list(int length) => string.Join(", ", Enumerable.Repeat(argument, length));
+                    var call = $"\"{function.Name}\"({list(count)})";
+                    return count == 0 ? new[] { call } : [call, $"({argument}).\"{function.Name}\"({list(count - 1)})"];
+                })))
+            .Distinct()
+            .ToArray();
+
+        // Each call has a line of its own, by which its errors are found.
+        var cql = CqlLibraryString.Parse(string.Join('\n',
+            [$"library Sweep version '1.0.0' {context}", .. calls.Select((call, index) => $"define D{index}: {call}")]));
+        var errors = new CqlToolkit(config: CqlToolkitConfig.Default)
+            .AddCqlLibraries([cql])
+            .TranslateToElm()
+            .ArtifactsById[cql]
+            .ResultElmLibrary!
+            .GetErrors()
+            .Where(error => error.errorSeverity == ErrorSeverity.error)
+            .ToLookup(error => error.startLine);
+
+        errors.Should().NotBeEmpty();
+        errors.Where(line => line.Count() > 1)
+            .Select(line => $"{calls[line.Key - 2]}: {string.Join(" | ", line.Select(error => error.message))}")
+            .Should().BeEmpty();
     }
 
     [DataTestMethod]

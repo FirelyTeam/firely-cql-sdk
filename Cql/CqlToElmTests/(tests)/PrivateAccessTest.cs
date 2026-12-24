@@ -195,15 +195,43 @@ public class PrivateAccessTest
     }
 
     [DataTestMethod]
-    [DataRow("Alias.\"Private Expression\"", "Private Expression", "Alias")]
-    [DataRow("Alias.\"Private Function\"(1)", "Private Function", "A")]
-    [DataRow("1.\"Private Fluent\"()", "Private Fluent", "A")]
-    public void The_Error_Names_The_Alias_For_A_Definition_And_The_Library_For_A_Function(string reference, string identifier, string library)
+    [DataRow("define ref: Alias.\"Private Expression\"", "Private Expression")]
+    [DataRow("define ref: Alias.\"Private Parameter\"", "Private Parameter")]
+    [DataRow("define ref: Alias.\"Private CS\"", "Private CS")]
+    [DataRow("define ref: Alias.\"Private Function\"(1)", "Private Function")]
+    [DataRow("define ref: 1.\"Private Fluent\"()", "Private Fluent")]
+    [DataRow("define ref: ({1, 2}) X sort by \"Private Fluent\"()", "Private Fluent")]
+    [DataRow("code \"Local Code\": '1' from Alias.\"Private CS\"", "Private CS")]
+    [DataRow("valueset \"Local VS\": 'http://example.org/vs/local' codesystems { Alias.\"Private CS\" }", "Private CS")]
+    [DataRow("concept \"Local Concept\": { Alias.\"Private Code\" }", "Private Code")]
+    public void The_Error_Names_The_Library_And_Not_Its_Alias(string definition, string identifier)
     {
-        // The reference translator names the library as the reference writes it, but a function by the library that
-        // defines it.
-        Toolkit(LibraryA).MakeLibrary(Caller($"define ref: {reference}", "include A version '1.0.0' called Alias"),
-            PrivateError(identifier, library));
+        // A call in method syntax writes no alias, so the name of the library is the one that every error can give. The
+        // reference translator names the alias for a definition that is not a function.
+        Toolkit(LibraryA).MakeLibrary(Caller(definition, "include A version '1.0.0' called Alias"), PrivateError(identifier));
+    }
+
+    // In a sort, a call on the sorted element that a private function of an include takes as well as a public one is reported
+    // as private, and one that two public functions take as well is ambiguous over those two.
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void A_Tie_With_A_Private_Fluent_Function_On_The_Sorted_Element_Is_Reported(bool reversed)
+    {
+        string[] functions =
+        [
+            "define private fluent function F(x Decimal): 1",
+            "define fluent function F(x Long): 2",
+            "define fluent function F(x String): 3",
+        ];
+        var included = $"library A version '1.0.0'\n\n{string.Join('\n', reversed ? functions.Reverse() : functions)}";
+
+        Toolkit(included).MakeLibrary(Caller("define ref: ({1, 2}) X sort by F()"), PrivateError("F"));
+
+        var library = Toolkit(included).MakeLibrary(Caller("define ref: ({null, null}) X sort by F()"),
+            "Call to F(Any) is ambiguous with:*");
+        library.GetErrors().Single().message.ReplaceLineEndings("\n").Should().Be(
+            "Call to F(Any) is ambiguous with:\n\t- F(Long)\n\t- F(String)\n");
     }
 
     [TestMethod]

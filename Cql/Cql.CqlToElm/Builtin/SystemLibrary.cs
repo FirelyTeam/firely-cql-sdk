@@ -38,8 +38,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         public string Name => "System";
 
-        public ISymbolScope? Parent => null;
-
         public void Dispose() { } // do nothing
 
         public bool TryAdd(IDefinitionElement symbol) => throw new NotSupportedException($"Symbols cannot be added to the System scope.");
@@ -47,6 +45,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol) =>
             symbols.TryGetValue(identifier, out symbol);
 
+        /// <summary>
+        /// The functions of this name that this library defines.
+        /// </summary>
         public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
         {
             if (symbols.TryGetValue(identifier, out var local) && local is IFunctionElement function)
