@@ -111,8 +111,9 @@ public class CallArityTest
     }
 
     /// <summary>
-    /// A call to a system function gives one error at most, in function and in method syntax, with any number of arguments
-    /// and whether or not they fit. The arguments themselves are without errors.
+    /// A call to a system function that fails gives one error, in function and in method syntax, with any number of
+    /// arguments and whether or not they fit. A call that translates gives none. The arguments themselves are without
+    /// errors.
     /// </summary>
     [DataTestMethod]
     [DataRow("")]
@@ -135,9 +136,10 @@ public class CallArityTest
         // Each call has a line of its own, by which its errors are found.
         var cql = string.Join('\n',
             [$"library Sweep version '1.0.0' {context}", .. calls.Select((call, index) => $"define D{index}: {call}")]);
-        var errors = new CqlToolkit(config: CqlToolkitConfig.Default)
+        var library = new CqlToolkit(config: CqlToolkitConfig.Default)
             .MakeLibraries(cql)
-            .Single()
+            .Single();
+        var errors = library
             .GetErrors()
             .Where(error => error.errorSeverity == ErrorSeverity.error)
             .ToLookup(error => error.startLine);
@@ -145,6 +147,12 @@ public class CallArityTest
         errors.Should().NotBeEmpty();
         errors.Where(line => line.Count() > 1)
             .Select(line => $"{calls[line.Key - 2]}: {string.Join(" | ", line.Select(error => error.message))}")
+            .Should().BeEmpty();
+
+        var definitions = library.statements.ToDictionary(definition => definition.name, definition => definition.expression);
+        // A call that does not resolve stays a FunctionRef, which no system function translates to.
+        calls.Where((_, index) => !errors.Contains(index + 2)
+                && definitions[$"D{index}"] is FunctionRef)
             .Should().BeEmpty();
     }
 

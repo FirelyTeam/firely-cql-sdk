@@ -775,6 +775,29 @@ namespace Hl7.Cql.CqlToElm.Test
             Evaluate("Q", library).Should().BeNull();
         }
 
+        // Where a single value is expected, the list is converted to its one element; a cast does not convert.
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void Descendants_Is_Cast_To_A_Single_Value_Through_SingletonFrom(string name)
+        {
+            var library = Translate($$"""
+                define Value: null as Tuple { a Integer }
+                define T: (singleton from (Value.{{name}}())) as Integer
+                define S: Upper(Value.{{name}}())
+                """);
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<As>().Which.operand.Should().BeOfType<SingletonFrom>();
+            Evaluate("T", library).Should().BeNull();
+            Evaluate("S", library).Should().BeNull();
+
+            Translate($$"""
+                define Value: null as Tuple { a Integer }
+                define T: Value.{{name}}() as Integer
+                """, "Expression of type 'List<Any>' cannot be cast as a value of type 'Integer'*");
+        }
+
         [TestMethod]
         [DataRow("descendants")]
         [DataRow("descendents")]
