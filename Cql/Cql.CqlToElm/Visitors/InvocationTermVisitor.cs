@@ -584,16 +584,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // that are not fluent, else against the only candidate, or as unresolved when there are none or several.
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    if (notFluentOverloads(functions) is not { } notFluent)
-                        continue;
-                    var match = InvocationBuilder.MatchSignature(notFluent, paramList);
-                    if (match.Compatible)
-                        return initializeFunctionRef(match.Function, candidateLibrary, paramList, fluent: true);
-                    // Method syntax calls none of the functions the call is ambiguous over, so the ambiguity is not what
-                    // is wrong with it.
-                    if (match.IsAmbiguous)
-                        return notApplicable(notFluent.Functions, candidateLibrary, paramList,
-                            () => notFluentError(match.Function, candidateLibrary, paramList, operandTypes: null));
+                    if (callWhereTaken(notFluentOverloads(functions), candidateLibrary, paramList, fluent: true) is { } notFluentCall)
+                        return notFluentCall;
                 }
                 if (candidates().Count != 1)
                     return unresolved();
@@ -643,8 +635,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
             return invoke(symbolDef, libraryName, paramList, fluent);
 
             // A call in function syntax to the functions a library defines itself: to the functions that are not fluent
-            // when one applies or several do ambiguously; else, when a fluent function applies, the call is reported as
-            // one that needs method syntax, rather than left to a System function of the name; else null.
+            // when one applies or several do ambiguously; else, when a fluent function or several apply, the call is reported
+            // as one that needs method syntax, rather than left to a System function of the name; else null.
             Expression? ownFunctionCall(IFunctionElement functions, string? library) =>
                 callWhereTaken(notFluentOverloads(functions), library, paramList, fluent: false)
                 ?? callWhereTaken(fluentOverloads(functions), library, paramList, fluent: false);
@@ -717,6 +709,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return null;
             }
 
+            // The error of a call that several overloads, all fluent or all not, take equally well. It is ambiguous only over
+            // functions it can call: else it has the error that a call to one of them has, as in callError.
+            string tieError(OverloadedFunctionDef overloads, SignatureMatchResult match, string? libraryName, Expression[] arguments, bool fluent)
+            {
+                if (libraryName is not null
+                    && (overloadsWhere(overloads, function => function.Access != AccessModifier.Private) is not { } accessible
+                        || InvocationBuilder.MatchSignature(accessible, arguments) is { Compatible: false, IsAmbiguous: false }))
+                    return MessagingProvider.IdentifierIsPrivate(funcName, nameOfLibrary(libraryName));
+                return (fluent, match.Function.Fluent) switch
+                {
+                    (true, false) => notFluentError(match.Function, libraryName, arguments, operandTypes: null),
+                    (false, true) => MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(funcName, arguments),
+                    _ => match.Error()!,
+                };
+            }
+
             // The error of a call in method syntax to a function that is not fluent, which it names.
             string notFluentError(IHasSignature function, string? libraryName, Expression[] arguments, IEnumerable<Elm.TypeSpecifier?>? operandTypes) =>
                 MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments, function is SystemFunction,
@@ -753,8 +761,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 return null;
             }
 
-            // The call to the overload that applies to the arguments, or, when several do and the call is ambiguous over
-            // them, the call with that error; null when none applies.
+            // The call to the overload that applies to the arguments, or, when several do equally well, the call with the
+            // error of that; null when none applies.
             Expression? callWhereTaken(OverloadedFunctionDef? overloads, string? libraryName, Expression[] arguments, bool fluent)
             {
                 if (overloads is null)
@@ -763,7 +771,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (match.Compatible)
                     return initializeFunctionRef(match.Function, libraryName, arguments, fluent);
                 return match.IsAmbiguous
-                    ? notApplicable(overloads.Functions, libraryName, arguments, () => match.Error()!)
+                    ? notApplicable(overloads.Functions, libraryName, arguments, () => tieError(overloads, match, libraryName, arguments, fluent))
                     : null;
             }
 

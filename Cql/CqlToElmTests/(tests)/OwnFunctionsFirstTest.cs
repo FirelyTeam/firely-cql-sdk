@@ -347,10 +347,10 @@ namespace Hl7.Cql.CqlToElm.Test
             Statement(library).Should().BeOfType<FunctionRef>().Which.name.Should().Be("First");
         }
 
-        // A call in function syntax that is ambiguous over fluent own functions is reported as such, not left to the System
-        // function.
+        // Function syntax reaches neither of the fluent functions that take the call equally well, so the call is not
+        // ambiguous over them: it is reported as one that needs method syntax, and not left to the System function.
         [TestMethod]
-        public void A_Call_In_Function_Syntax_Ambiguous_Over_Own_Fluent_Functions_Is_Reported() =>
+        public void A_Call_In_Function_Syntax_That_Several_Own_Fluent_Functions_Take_Is_Reported() =>
             Translate("""
                 define fluent function Truncate(x Long): 1
                 define fluent function Truncate(x Decimal): 2
@@ -358,7 +358,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 """,
                 WarningPattern("Truncate", "the System operator"),
                 WarningPattern("Truncate", "the System operator"),
-                "Call to Truncate(Integer) is ambiguous with:*");
+                "Function Truncate(Integer) is a fluent function and can only be invoked with fluent syntax.");
 
         [TestMethod]
         public void An_Included_Fluent_Function_Called_In_Function_Syntax_Is_Reported()
@@ -568,6 +568,52 @@ namespace Hl7.Cql.CqlToElm.Test
                 define T: 1.F()
                 """,
                 "Call to F(Integer) uses fluent syntax, but the function F(Decimal) of library Included is not marked as fluent.");
+        }
+
+        // The same for a call qualified by the library, beside a function that is not fluent and does not take the call.
+        [TestMethod]
+        [DataRow("Long", "Decimal")]
+        [DataRow("Decimal", "Long")]
+        public void A_Qualified_Call_Is_Not_Ambiguous_Over_Fluent_Functions(string first, string second)
+        {
+            var toolkit = CreateCqlToolkit();
+            toolkit.MakeLibrary($"""
+                library Included version '1.0.0'
+                define fluent function F(x {first}): 1
+                define function F(x String): 2
+                define fluent function F(x {second}): 3
+                """);
+            toolkit.MakeLibrary($"""
+                library {LibraryName} version '1.0.0'
+                include Included version '1.0.0'
+                define T: Included.F(1)
+                """,
+                "Function F(Integer) is a fluent function and can only be invoked with fluent syntax.");
+        }
+
+        // Private functions of an included library that take a call equally well are reported as one that does is: the
+        // caller can call none of them.
+        [TestMethod]
+        [DataRow("define private fluent function", "1.F()")]
+        [DataRow("define private function", "1.F()")]
+        [DataRow("define private function", "Included.F(1)")]
+        public void A_Call_Is_Not_Ambiguous_Over_Private_Functions_Of_An_Include(string define, string call)
+        {
+            foreach (var one in new[] { true, false })
+            {
+                var toolkit = CreateCqlToolkit();
+                toolkit.MakeLibrary($"""
+                    library Included version '1.0.0'
+                    {define} F(x Long): 1
+                    {(one ? "" : $"{define} F(x Decimal): 2")}
+                    """);
+                toolkit.MakeLibrary($"""
+                    library {LibraryName} version '1.0.0'
+                    include Included version '1.0.0'
+                    define T: {call}
+                    """,
+                    "Identifier F in library Included is marked private and cannot be referenced from another library.");
+            }
         }
 
         // A call that several functions take equally well is ambiguous in every syntax, also where another function would
