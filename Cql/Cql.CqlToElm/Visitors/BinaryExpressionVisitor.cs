@@ -383,7 +383,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         // - when both operands are choices and the match takes a list alternative of the one that holds the elements,
         //   while an interval alternative of it fits at no higher cost, for either operand: an interval goes before a list.
         //   The total cost does not tell, because the list overload binds its element type to the choice and leaves the
-        //   element uncast; the element is compared at the cost of the elements the list alternative really has.
+        //   element uncast.
         private SignatureMatchResult PreferInterval(SignatureMatchResult match, OverloadedFunctionDef function, int elementIndex, Expression[] args)
         {
             var otherIndex = 1 - elementIndex;
@@ -396,19 +396,27 @@ namespace Hl7.Cql.CqlToElm.Visitors
                    && match.Arguments[otherIndex].Result.resultTypeSpecifier is ListTypeSpecifier
                    && intervalMatch() is { Compatible: true } interval
                    && interval.Arguments[otherIndex].Score <= match.Arguments[otherIndex].Score
-                   && interval.Arguments[elementIndex].Cost <= listElementCost()
+                   && !FitsListBetter(args[elementIndex].resultTypeSpecifier, args[otherIndex].resultTypeSpecifier, interval.Arguments[otherIndex].Result.resultTypeSpecifier)
                 ? interval
                 : match;
 
             SignatureMatchResult intervalMatch() => InvocationBuilder.MatchSignature(IntervalOverloads(function, otherIndex), args);
+        }
 
-            // The lowest cost at which the element fits the elements of a list alternative.
-            CoercionCost listElementCost() =>
-                ElmFactory.FlattenChoice((ChoiceTypeSpecifier)args[otherIndex].resultTypeSpecifier)
-                    .OfType<ListTypeSpecifier>()
-                    .Select(list => CoercionProvider.GetCoercionCost(args[elementIndex].resultTypeSpecifier, list.elementType))
-                    .DefaultIfEmpty(CoercionCost.Incompatible)
-                    .Min();
+        // Whether the alternatives of the choice element that fit the points of interval best fit the elements of a list
+        // alternative of the choice container at a lower cost: Integer fits List<Integer> better than Interval<Decimal>.
+        // The other alternatives of the element do not count, since the interval is not compared with them.
+        private bool FitsListBetter(TypeSpecifier element, TypeSpecifier container, TypeSpecifier interval)
+        {
+            if (element is not ChoiceTypeSpecifier elementChoice || container is not ChoiceTypeSpecifier containerChoice
+                || interval is not IntervalTypeSpecifier { pointType: { } pointType })
+                return false;
+            var points = ElmFactory.FlattenChoice(elementChoice)
+                .GroupBy(alternative => CoercionProvider.GetCoercionCost(alternative, pointType))
+                .MinBy(group => group.Key)!;
+            return ElmFactory.FlattenChoice(containerChoice)
+                .OfType<ListTypeSpecifier>()
+                .Any(list => points.Any(point => CoercionProvider.GetCoercionCost(point, list.elementType) < points.Key));
         }
 
         // The overloads of a function that take an interval at operandIndex.

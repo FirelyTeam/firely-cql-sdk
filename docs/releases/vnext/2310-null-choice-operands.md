@@ -9,7 +9,8 @@
 - **CQL to ELM translation** — A choice on the left of `in`, `included in` or `during`, with a choice of an interval and a
   list on the right, is compared with the interval alternative when both alternatives fit equally well, as for a
   `Choice<DateTime, Interval<DateTime>>` in a `Choice<Interval<DateTime>, List<DateTime>>`. It used to be compared with
-  the list alternative. The same holds for `contains`, with the operands the other way round.
+  the list alternative. The list still goes first when the value fits it with less conversion, as an `Integer` fits a
+  `List<Integer>` better than an `Interval<Decimal>`. The same holds for `contains`, with the operands the other way round.
   ([#2310](https://github.com/FirelyTeam/firely-cql-sdk/issues/2310))
 - **CQL to ELM translation** — A choice with an interval alternative whose points convert to the point type wanted, such as
   a `Choice<Interval<Date>, Integer>` where an `Interval<DateTime>` is expected, is cast to that alternative and converted,

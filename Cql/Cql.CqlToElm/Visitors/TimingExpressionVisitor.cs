@@ -252,7 +252,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 : null;
 
             bool elementsFitInterval() =>
-                InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.In, 1), args) is { Compatible: true } or { IsAmbiguous: true };
+                InvocationBuilder.MatchSignature(IntervalOverloads(SystemLibrary.In, 1), new Null().WithResultType(element!), args[1])
+                    is { Compatible: true } or { IsAmbiguous: true };
         }
 
         private Expression HandleOverlaps(cqlParser.OverlapsIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
