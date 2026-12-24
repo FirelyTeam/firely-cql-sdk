@@ -310,8 +310,6 @@ namespace Hl7.Cql.CqlToElm
 
             public ISymbolScope ReturnScope { get; init; }
 
-            public ISymbolScope? Parent => CurrentScope.Parent;
-
             public IEnumerable<ReferencedLibrary> ReferencedLibraries => CurrentScope.ReferencedLibraries;
 
             public string Name => CurrentScope.Name;
@@ -335,11 +333,6 @@ namespace Hl7.Cql.CqlToElm
             public bool TryAdd(IDefinitionElement symbol)
             {
                 return CurrentScope.TryAdd(symbol);
-            }
-
-            public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
-            {
-                return CurrentScope.TryResolveSystemFunction(identifier, out symbol);
             }
 
             public bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol)

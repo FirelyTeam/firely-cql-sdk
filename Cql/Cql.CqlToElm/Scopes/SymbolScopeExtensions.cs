@@ -38,7 +38,7 @@ namespace Hl7.Cql.CqlToElm
                 var reference = result!.ToRef(libraryAlias);
                 // A private definition can only be referenced from the library that defines it.
                 if (libraryAlias is not null && result.Access == AccessModifier.Private)
-                    reference.AddError(messaging.IdentifierIsPrivate(identifier, libraryAlias));
+                    reference.AddError(messaging.IdentifierIsPrivate(identifier, symbolScope.GetLibraryName(libraryAlias)));
                 else if (libraryBuilder.Cycles.AddReference(result))
                     reference.AddError(messaging.CannotResolveCircularReference(identifier));
                 return reference;
@@ -47,10 +47,7 @@ namespace Hl7.Cql.CqlToElm
             {
                 if (libraryAlias is not null)
                 {
-                    if (symbolScope.TryGetLibraryNameFromLocalAlias(libraryAlias, out var libraryName))
-                        return MakeErrorReference(libraryAlias, identifier, messaging.CouldNotResolveInLibrary(identifier, libraryName!));
-                    else
-                        return MakeErrorReference(libraryAlias, identifier, messaging.CouldNotResolveInLibrary(identifier, libraryAlias));
+                    return MakeErrorReference(libraryAlias, identifier, messaging.CouldNotResolveInLibrary(identifier, symbolScope.GetLibraryName(libraryAlias)));
                 }
                 else
                 {
@@ -80,6 +77,13 @@ namespace Hl7.Cql.CqlToElm
             libraryName = null;
             return false;
         }
+
+        /// <summary>
+        /// The name of the library included as <paramref name="libraryAlias"/>, by which messages name it, or the alias
+        /// itself where it names no included library.
+        /// </summary>
+        public static string GetLibraryName(this ISymbolScope symbolScope, string libraryAlias) =>
+            symbolScope.TryGetLibraryNameFromLocalAlias(libraryAlias, out var libraryName) ? libraryName! : libraryAlias;
 
         /// <summary>
         /// Try to resolve the given identifier.
