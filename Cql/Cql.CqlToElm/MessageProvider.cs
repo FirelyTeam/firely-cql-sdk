@@ -98,8 +98,27 @@ namespace Hl7.Cql.CqlToElm
             string.Format(Culture, Messages.DataTypeNotRetrievable, type);
         public string FluentFunctionCalledWithoutFluentSyntax(string functionName, params Expression[] arguments) =>
             string.Format(Culture, Messages.FluentFunctionCalledWithoutFluentSyntax, functionName, ArgumentTypes(arguments));
-        public string FunctionCalledFluentlyIsNotFluent(string functionName, params Expression[] arguments) =>
-            string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, ArgumentTypes(arguments));
+        /// <summary>
+        /// The error of a call in method syntax that only a function that is not fluent takes. It names that function: a
+        /// System operator, or a function of <paramref name="library"/>, or of the calling library when that is null.
+        /// </summary>
+        /// <param name="functionName">The name of the function.</param>
+        /// <param name="arguments">The arguments of the call, the target first.</param>
+        /// <param name="isSystemOperator">Whether the function is a System operator.</param>
+        /// <param name="library">The name of the included library that defines the function, if any.</param>
+        /// <param name="operandTypes">The operand types of the function, or null when several of its overloads take the call.</param>
+        public string FunctionCalledFluentlyIsNotFluent(string functionName, Expression[] arguments, bool isSystemOperator,
+            string? library, IEnumerable<TypeSpecifier?>? operandTypes)
+        {
+            var function = operandTypes is null ? functionName : WithOperandTypes(functionName, operandTypes);
+            return string.Format(Culture, Messages.FunctionCalledFluentlyIsNotFluent, functionName, ArgumentTypes(arguments),
+                isSystemOperator ? $"the System operator {function}"
+                : library is null ? $"the function {function} of this library"
+                : $"the function {function} of library {library}");
+        }
+        public string FluentFunctionHidesSystemOperator(string name, IEnumerable<TypeSpecifier?> operandTypes, IEnumerable<TypeSpecifier?> systemOperandTypes) =>
+            string.Format(Culture, Messages.FluentFunctionHidesSystemOperator, name, string.Join(", ", operandTypes.Select(TypeName)),
+                string.Join(", ", systemOperandTypes.Select(TypeName)));
         public string FunctionDiffersOnlyByProfile(string name, IEnumerable<object?> declaredOperandTypes, IEnumerable<object?> elmOperandTypes) =>
             string.Format(Culture, Messages.FunctionDiffersOnlyByProfile, name, string.Join(", ", declaredOperandTypes), string.Join(", ", elmOperandTypes));
         public string FunctionHidesSystemOperator(string name, IEnumerable<TypeSpecifier?> operandTypes, IEnumerable<TypeSpecifier?> systemOperandTypes) =>

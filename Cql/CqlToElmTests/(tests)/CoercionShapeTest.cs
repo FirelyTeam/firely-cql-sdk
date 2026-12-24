@@ -351,10 +351,12 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        public void Descendents_Takes_Its_Operand_Without_A_Cast()
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void Descendents_Takes_Its_Operand_Without_A_Cast(string method)
         {
             // Q5C02: Java writes Descendents(Tuple(...)).
-            var library = CreateCqlToolkit().MakeLibraryFromExpression("Tuple { a: 1, b: Tuple { c: 'x' } }.descendents()");
+            var library = CreateCqlToolkit().MakeLibraryFromExpression("Tuple { a: 1, b: Tuple { c: 'x' } }." + method + "()");
             var descendents = library.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Descendents>();
             descendents.source.Should().BeOfType<Elm.Tuple>();
         }

@@ -193,6 +193,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Other: {1, 2}.other({3})
                 """,
                 "Function union(*) hides the FHIRPath method union:*",
+                "Function union(*) hides the FHIRPath method union:*",
                 "Call to union(*) is ambiguous*",
                 "Call to other(*) is ambiguous*");
 
@@ -220,6 +221,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Method: {1, 2}.union({3})
                 define Other: {1, 2}.other({3})
                 """,
+                "Function union(*) hides the FHIRPath method union:*",
                 "Function union(*) hides the FHIRPath method union:*",
                 "Call to union(List<Integer>, List<Integer>) is ambiguous with:*",
                 "Call to other(List<Integer>, List<Integer>) is ambiguous with:*");
