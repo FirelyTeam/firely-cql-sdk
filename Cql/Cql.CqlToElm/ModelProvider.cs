@@ -224,6 +224,15 @@ namespace Hl7.Cql.CqlToElm
         internal static string QualifiedNameOf(this ModelInfo model, TypeInfo typeInfo) =>
             $"{model.name}.{typeInfo.GetNameFromTypeInfo()}";
 
+        /// <summary>
+        /// The name of the model <paramref name="named"/> gives, in its <c>namespace</c> attribute or else in the
+        /// <c>modelName</c> attribute that the model info schema deprecates, or <see langword="null"/> when it gives none.
+        /// </summary>
+        internal static string? NamespaceOrModelName(this Model.NamedTypeSpecifier named) =>
+            named is { @namespace: { Length: > 0 } ns } ? ns
+            : named is { modelName: { Length: > 0 } modelName } ? modelName
+            : null;
+
         internal static string? Name(this TypeInfo t) => t switch
         {
             ClassInfo ci => ci.name,
@@ -284,8 +293,7 @@ namespace Hl7.Cql.CqlToElm
             switch (specifier)
             {
                 case Model.NamedTypeSpecifier named:
-                    var modelName = string.IsNullOrEmpty(named.@namespace) ? named.modelName : named.@namespace;
-                    if (string.IsNullOrEmpty(modelName))
+                    if (named.NamespaceOrModelName() is not { } modelName)
                     {
                         reason = $"the type {named.name} names no model";
                         return false;

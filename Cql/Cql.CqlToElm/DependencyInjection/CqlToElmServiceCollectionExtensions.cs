@@ -48,10 +48,7 @@ internal static class CqlToElmServiceCollectionExtensions
     public static IServiceCollection AddCqlToElmServices(this IServiceCollection services) =>
         services
             .AddSingleton<CqlToElmConverter>()
-            .AddSingleton<CoercionProvider>()
-            .AddSingleton<ElmFactory>()
             .AddSingleton<SystemLibrary>()
-            .AddSingleton<InvocationBuilder>()
             .AddTransient<LocalIdentifierProvider>()
             .AddScoped<LibraryVisitor>()
             .AddSingleton<Func<LibraryBuilder, LibraryVisitor.DefinitionVisitor>>(serviceProvider => libraryBuilder =>
@@ -69,8 +66,8 @@ internal static class CqlToElmServiceCollectionExtensions
 
     /// <summary>
     /// Creates the services that convert expressions for one library, which inherit a conversion from another
-    /// model only when the library has a <c>using</c> for that model. The singletons of the same types belong to no
-    /// library and inherit from every model, so a visitor must not take those.
+    /// model only when the library has a <c>using</c> for that model. They are not registered as services, so creating
+    /// a visitor that is not given those of its library fails.
     /// </summary>
     private static (CoercionProvider, ElmFactory, InvocationBuilder) CreateLibraryServices(
         IServiceProvider serviceProvider,

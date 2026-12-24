@@ -27,10 +27,14 @@ namespace Hl7.Cql.CqlToElm.Builtin
         // The base type of each class, both by their qualified names.
         private Dictionary<string, string> BaseTypes { get; } = new();
 
+        // The name of the model that declares each class, by the qualified name of the class. Both names can contain a
+        // dot, so the model cannot be read from the qualified name.
+        private Dictionary<string, string> ModelNames { get; } = new();
+
         // TODO: test with multiple versions of the same model; maybe don't support that
         public IEnumerable<TypeInfo> AllTypes => ModelsByUriAndVersion.Values
             .SelectMany(versions => versions.Values
-                .SelectMany(model => model.typeInfo));
+                .SelectMany(model => model.typeInfo ?? []));
 
         public IModelProvider Add(ModelInfo model)
         {
@@ -50,24 +54,62 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 .ToDictionary(classes => classes.Key, classes => classes.First());
             foreach (var (name, classInfo) in classesByName)
             {
+                ModelNames.TryAdd(name, model.name);
                 if (classInfo.baseType is { } baseType)
                     BaseTypes.TryAdd(name, baseType);
             }
 
             foreach (var conversionInfo in model.conversionInfo ?? [])
             {
-                var fromName = conversionInfo.fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
-                    ? conversionInfo.fromType
-                    : $"{model.name}.{conversionInfo.fromType}";
+                var fromType = typeName(conversionInfo.fromType, conversionInfo.fromTypeSpecifier, "from");
+                var fromName = fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
+                    ? fromType
+                    : $"{model.name}.{fromType}";
                 if (!classesByName.ContainsKey(fromName))
-                    continue;
+                {
+                    // A conversion whose fromType attribute names no class of the model is left out.
+                    if (conversionInfo.fromType is not null)
+                        continue;
+                    throw unusable($"converts from {fromType}, which is not a class of the model");
+                }
+
+                var toType = typeName(conversionInfo.toType, conversionInfo.toTypeSpecifier, "to");
+                if (conversionInfo.toType is null && !toType.Contains('.'))
+                    throw unusable($"converts to {toType}, which is not qualified with a model");
 
                 if (!DeclaredConversions.TryGetValue(fromName, out var conversions))
                     DeclaredConversions.Add(fromName, conversions = new());
-                if (!conversions.TryAdd(conversionInfo.toType, new(fromName, conversionInfo.toType, conversionInfo.functionName, model.name)))
-                    throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
+                if (!conversions.TryAdd(toType, new(fromName, toType, conversionInfo.functionName, model.name)))
+                    throw new InvalidOperationException($"The conversion from {fromType} to {toType} is already defined by {conversionInfo.functionName}");
+
+                string typeName(string? name, Model.TypeSpecifier? specifier, string direction) =>
+                    name ?? TypeNameOf(specifier)
+                    ?? throw unusable($"gives no type to convert {direction}, or one of a kind the translator does not support");
+
+                InvalidOperationException unusable(string problem) =>
+                    new($"The conversion by {conversionInfo.functionName} in model {model.name} {problem}.");
             }
             return this;
+        }
+
+        // The type a specifier gives, written as the fromType and toType attributes write it, such as System.Quantity or
+        // Interval<System.Quantity>; null for a kind of type that a conversion cannot be looked up by.
+        private static string? TypeNameOf(Model.TypeSpecifier? specifier)
+        {
+            return specifier switch
+            {
+                Model.NamedTypeSpecifier { name: null or "" } => null,
+                // The name can repeat the model, as in namespace="FHIR" name="FHIR.Quantity".
+                Model.NamedTypeSpecifier named => named.NamespaceOrModelName() is { } modelName && !named.name.StartsWith(modelName + ".", StringComparison.Ordinal)
+                    ? $"{modelName}.{named.name}"
+                    : named.name,
+                Model.ListTypeSpecifier list => generic("List", list.elementTypeSpecifier, list.elementType),
+                Model.IntervalTypeSpecifier interval => generic("Interval", interval.pointTypeSpecifier, interval.pointType),
+                _ => null
+            };
+
+            static string? generic(string kind, Model.TypeSpecifier? nested, string? name) =>
+                (nested is null ? name : TypeNameOf(nested)) is { } argument ? $"{kind}<{argument}>" : null;
         }
 
         private void CheckRequiredModels(string name, Model.ModelSpecifier[] requiredModelInfo)
@@ -138,6 +180,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
                     yield return conversion;
             }
         }
+
+        /// <inheritdoc/>
+        string? IModelProvider.ModelNameOf(string qualifiedTypeName) => ModelNames.GetValueOrDefault(qualifiedTypeName);
 
         public bool TryGetConversionFunctionName(string fromQualifiedTypeName, string toQualifiedTypeName, [NotNullWhen(true)] out string? conversionFunctionName)
         {

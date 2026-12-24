@@ -79,8 +79,19 @@ namespace Hl7.Cql.CqlToElm
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         internal IEnumerable<ModelConversion> FindConversions(string fromQualifiedTypeName) =>
             TryGetConversionFunctions(fromQualifiedTypeName, out var conversions)
-                ? conversions.Select(conversion => new ModelConversion(fromQualifiedTypeName, conversion.To, conversion.Function, fromQualifiedTypeName.Split('.', 2)[0]))
+                ? conversions.Select(conversion => new ModelConversion(fromQualifiedTypeName, conversion.To, conversion.Function, ModelNameOf(fromQualifiedTypeName)!))
                 : [];
+
+        /// <summary>
+        /// The name of the model that declares the class <paramref name="qualifiedTypeName"/>, or <see langword="null"/>
+        /// when no model does.
+        /// </summary>
+        /// <remarks>
+        /// A provider that does not implement this cannot tell where the name of the model ends, so it is taken to end
+        /// at the first dot.
+        /// </remarks>
+        /// <param name="qualifiedTypeName">The name of the class, qualified with the name of its model.</param>
+        internal string? ModelNameOf(string qualifiedTypeName) => qualifiedTypeName.Split('.', 2)[0];
 
         /// <summary>
         /// Ges all types known across all models.
