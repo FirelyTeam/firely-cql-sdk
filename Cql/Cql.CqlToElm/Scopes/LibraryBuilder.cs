@@ -252,6 +252,12 @@ namespace Hl7.Cql.CqlToElm
         public ISymbolScope CurrentScope { get; private set; }
 
         /// <summary>
+        /// Whether the library has a <c>using</c> for the model named <paramref name="modelName"/>.
+        /// </summary>
+        public bool UsesModel(string modelName) =>
+            SymbolTable.OfType<UsingDefSymbol>().Any(usingDef => usingDef.Model.name == modelName);
+
+        /// <summary>
         /// Adds an error that belongs to the library as a whole, positioned at <paramref name="locator"/>.
         /// </summary>
         /// <param name="message">The text of the message.</param>
