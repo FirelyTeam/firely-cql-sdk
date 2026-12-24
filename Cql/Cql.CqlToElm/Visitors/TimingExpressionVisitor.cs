@@ -44,19 +44,27 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(context.Locator()),
             };
 
-            ReportIncomparablePoints(phrase);
+            // A membership test is left as in and contains are, which take a precision on any interval.
+            if (!IsMembership(phrase))
+                ReportIncomparablePoints(phrase);
             return phrase;
         }
+
+        /// <summary>
+        /// Whether <paramref name="expression"/> tests if a value or an interval lies in a list or an interval, or the reverse.
+        /// </summary>
+        private static bool IsMembership(Expression expression) =>
+            expression is In or Contains or IncludedIn or Includes or ProperIn or ProperContains or ProperIncludedIn or ProperIncludes;
 
         /// <summary>
         /// Reports a comparison that resolves although its points cannot be compared as it asks, as a call that does not
         /// resolve: with a precision, when the points are numbers or quantities, as only dates and times have one; and
         /// between two intervals of <c>Any</c>, such as <c>Interval[null, null]</c>, for the operators that need to
-        /// know the point type.
+        /// know the point type. An operand with an error of its own is not reported again.
         /// </summary>
         private void ReportIncomparablePoints(Expression comparison)
         {
-            if (comparison is not BinaryExpression { operand: [var left, var right] } || comparison.HasOwnError())
+            if (comparison is not BinaryExpression { operand: [var left, var right] })
                 return;
 
             DateTimePrecision? precision = comparison is IHasPrecision { precisionSpecified: true } withPrecision ? withPrecision.precision : null;
@@ -64,7 +72,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 && (isNumber(left.resultTypeSpecifier) || isNumber(right.resultTypeSpecifier));
             var unknownPoints = comparison is Meets or MeetsBefore or MeetsAfter or Overlaps or OverlapsBefore or OverlapsAfter or SameOrBefore or SameOrAfter
                 && isIntervalOfAny(left.resultTypeSpecifier) && isIntervalOfAny(right.resultTypeSpecifier);
-            if (!numbersWithPrecision && !unknownPoints)
+            if ((!numbersWithPrecision && !unknownPoints) || comparison.GetErrors().Any(error => error.errorSeverity == ErrorSeverity.error))
                 return;
 
             var arguments = CreateArgArray(left, right, precision is { } named ? ElmFactory.PhrasePrecision(Enum.GetName(named)!) : null);
@@ -94,9 +102,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
         {
             var isNull = InvocationBuilder.Invoke(SystemLibrary.IsNull, point).WithLocator(context.Locator());
             var notNull = InvocationBuilder.Invoke(SystemLibrary.Not, isNull).WithLocator(context.Locator());
-            var guarded = InvocationBuilder.Invoke(SystemLibrary.And, membership, notNull).WithLocator(context.Locator());
-            ReportIncomparablePoints(membership);
-            return guarded;
+            return InvocationBuilder.Invoke(SystemLibrary.And, membership, notNull).WithLocator(context.Locator());
         }
 
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
@@ -494,10 +500,10 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // No quantity offset, so a simple "a is before/after (or on) b"
             if (context.quantityOffset() == null)
             {
-                var result = isInclusive
+                var comparison = isInclusive
                     ? SameOrBeforeOrAfter(isBefore, left, right, dateTimePrecision)
                     : InvocationBuilder.Invoke(isBefore ? SystemLibrary.Before : SystemLibrary.After, CreateArgArray(left, right, dateTimePrecision));
-                return result.WithLocator(context.Locator());
+                return comparison.WithLocator(context.Locator());
             }
 
             // Otherwise, deal with a quantity offset, so something like "a is 7 days before/after b".
@@ -592,7 +598,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     // If the offset or comparison is inclusive, add a null check for B to ensure correct interpretation.
                     // B is the point the interval is made from: for an interval on the right, its start or end, which can
                     // be null when the interval is not. Otherwise, return the constructed in.
-                    return isOffsetInclusive || isInclusive ? AndNotNull(@in, right, context) : @in;
+                    var result = isOffsetInclusive || isInclusive ? AndNotNull(@in, right, context) : @in;
+                    // The In stands for a comparison here, not for a membership test the author wrote. It is reported once
+                    // the And is built, which would cast an untyped In.
+                    ReportIncomparablePoints(@in);
+                    return result;
             }
 
             throw new InvalidOperationException("Unable to resolve interval operator phrase.");

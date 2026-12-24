@@ -172,6 +172,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Jan same as start Jan", "SameAs(Interval<DateTime>, DateTime)")]
         [DataRow("1 same or before 'a'", "SameOrBefore(Integer, String)")]
         [DataRow("Interval[1, 4] same or before 'a'", "SameOrBefore(Interval<Integer>, String)")]
+        [DataRow("SameOrBefore(DT, Jan, 'abc')", "SameOrBefore(DateTime, Interval<DateTime>, String)")]
         [DataRow("SameOrBefore(DT, Interval[1, 4])", "SameOrBefore(DateTime, Interval<Integer>)")]
         [DataRow("1 same or after 'a'", "SameOrAfter(Integer, String)")]
         [DataRow("P same or before 1", "SameOrBefore({http://hl7.org/fhir}Period, Integer)")]
@@ -249,11 +250,20 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var library = CreateCqlToolkit().MakeLibrary("""
                 library OwnSameOrBefore version '1.0.0'
-                define function SameOrBefore(point Integer, other Interval<Integer>): 'own'
+                define function SameOrBefore(value Integer, other Interval<Integer>): 'own'
                 define X: SameOrBefore(1, Interval[1, 4])
                 """);
             library.ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<FunctionRef>()
                 .Which.operand[0].Should().BeOfType<Literal>();
         }
+
+        // The point is made an interval for the System operator only, not for an own function that takes two intervals.
+        [TestMethod]
+        public void An_Own_SameOrBefore_Of_Intervals_Does_Not_Take_A_Point() =>
+            CreateCqlToolkit().MakeLibrary("""
+                library OwnSameOrBefore version '1.0.0'
+                define function SameOrBefore(one Interval<Integer>, other Interval<DateTime>): 'own'
+                define X: SameOrBefore(1, null as Interval<DateTime>)
+                """, "Could not resolve call to SameOrBefore(Integer, Interval<DateTime>).");
     }
 }

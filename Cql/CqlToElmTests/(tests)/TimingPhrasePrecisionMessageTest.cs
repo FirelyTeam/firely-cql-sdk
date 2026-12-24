@@ -15,7 +15,7 @@ namespace Hl7.Cql.CqlToElm.Test
     /// its last argument. The author wrote the precision as a keyword of the phrase, not as an argument, so the error of
     /// a phrase that does not resolve lists only the types of its operands, as the <c>included in</c> hint of an interval
     /// in an interval does, and names the precision after the call as the phrase writes it. A precision written as an
-    /// argument in function syntax is listed, as the author wrote it.
+    /// argument in function syntax is listed, as the author wrote it, unless the precision itself is what is reported.
     /// </summary>
     [TestClass]
     public class TimingPhrasePrecisionMessageTest : Base
@@ -78,14 +78,31 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval[1L, 4L] meets day of Interval[5L, 6L]", "Meets(Interval<Long>, Interval<Long>)")]
         [DataRow("Interval[1 'mg', 4 'mg'] starts day of Interval[1 'mg', 4 'mg']", "Starts(Interval<Quantity>, Interval<Quantity>)")]
         [DataRow("Interval[1, 4] ends day of Interval[1, 4]", "Ends(Interval<Integer>, Interval<Integer>)")]
-        [DataRow("5 during day of Interval[1, 4]", "In(Integer, Interval<Integer>)")]
-        [DataRow("5 properly included in day of Interval[1, 4]", "ProperIn(Integer, Interval<Integer>)")]
-        [DataRow("Interval[1, 4] includes day of 5", "Contains(Interval<Integer>, Integer)")]
         [DataRow("5 3 or less before day of 6", "In(Quantity, Interval<Quantity>)")]
+        [DataRow("5 less than 3 before day of 6", "In(Quantity, Interval<Quantity>)")]
         [DataRow("SameOrBefore(5, Interval[1, 4], 'Day')", "SameOrBefore(Interval<Integer>, Interval<Integer>)")]
         [DataRow("Overlaps(Interval[1, 4], Interval[1, 4], 'Day')", "Overlaps(Interval<Integer>, Interval<Integer>)")]
         public void A_Precision_On_Numbers_Is_Reported(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
+
+        // During and includes are left as in and contains are, which take a precision on any interval.
+        [TestMethod]
+        [DataRow("5 during day of Interval[1, 4]")]
+        [DataRow("5 in day of Interval[1, 4]")]
+        [DataRow("Interval[1, 4] includes day of 5")]
+        [DataRow("Interval[1, 4] contains day of 5")]
+        public void A_Membership_Test_Of_Numbers_Keeps_Its_Precision(string expression) =>
+            Translate(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeAssignableTo<IHasPrecision>()
+                .Which.precision.Should().Be(DateTimePrecision.Day);
+
+        // The precision adds no error to that of an operand.
+        [TestMethod]
+        [DataRow("Nope overlaps day of Interval[1, 4]")]
+        [DataRow("Interval[1, 4] same day or before Nope")]
+        [DataRow("Nope 3 or less before day of 6")]
+        [DataRow("Overlaps(Nope, Interval[1, 4], 'Day')")]
+        public void An_Operand_With_An_Error_Is_Reported_Once(string expression) =>
+            Translate(expression, "Could not resolve identifier Nope*");
 
         // The precision of the phrase is the argument of the call, as it always was; only the message names it otherwise.
         [TestMethod]

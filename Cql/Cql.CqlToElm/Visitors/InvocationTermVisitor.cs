@@ -631,8 +631,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     && matches(system, systemArguments) is { Compatible: true })
                 {
                     var call = invoke(system, null, systemArguments, fluent: false);
-                    ReportIncomparablePoints(call);
-                    return call;
+                    // A call that is an error with the point made an interval is reported below, with the arguments as written.
+                    if (systemArguments == paramList || !call.HasOwnError())
+                    {
+                        if (!IsMembership(call))
+                            ReportIncomparablePoints(call);
+                        return call;
+                    }
                 }
             }
             else if (libraryName is not null)
