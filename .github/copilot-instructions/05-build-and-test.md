@@ -27,6 +27,8 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 5.1.7 The HEDIS corpus is NCQA-licensed and confidential: never put a HEDIS library or definition name in this public repository, its PRs, issues, or CI logs. The census attaches no HEDIS report and gives counts only.
 
+5.1.8 The public API analyzer's RS0016 and RS0017 run only in `Release`. After you add, change or remove a public member, run `dotnet build Cql-Sdk.slnf -c Release`: a `Debug` build does not report a missing or left-over `PublicAPI.Unshipped.txt` entry. Before you call a change breaking, check that the member is in a `PublicAPI.Shipped.txt`: a type such as `CqlOperators` or `CqlComparers` is `internal` and reaches only the SDK's own assemblies.
+
 ## 5.2. Cross-Platform Compatibility
 
 5.2.1 **CRITICAL**: Any changes to build scripts or project files MUST work on both Windows and non-Windows operating systems (Linux, macOS, WSL)
