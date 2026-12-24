@@ -231,7 +231,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
             foreach (var name in Reference.Value.Operators.Keys)
             {
-                if (system.TryResolveFunction(name, out var function))
+                if (system.TryResolveSystemFunction(name, out var function))
                     result.Add(name, Overloads(function));
             }
 

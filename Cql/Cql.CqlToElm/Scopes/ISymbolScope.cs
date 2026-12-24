@@ -32,22 +32,10 @@ namespace Hl7.Cql.CqlToElm
         bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol);
 
         /// <summary>
-        /// Looks in the scope and its parent scopes and returns all functions that match the identifier and access modifier.
+        /// The functions of this name that the System library defines, at the root of the parent scopes. The functions of
+        /// a library do not hide them here: the caller decides which come first.
         /// </summary>
-        /// <returns>A list of functions found, including the (nested) scope it was found in.</returns>
-        bool TryResolveFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol);
-
-        /// <summary>
-        /// Looks in scope and parent scopes for fluent functions.  This function will look into referenced libraries in any scope
-        /// to identify fluent functions also.
-        /// </summary>
-        /// <returns>
-        /// The candidates in the order a fluent call searches them: the functions of this scope and its parent scopes
-        /// first, with <see langword="null"/> as library name, then the functions of each referenced library, under its
-        /// local identifier, in the order the libraries are included. The call resolves to the first candidate with an
-        /// applicable overload.
-        /// </returns>
-        IEnumerable<(string? LibraryName, IFunctionElement Functions)> ResolveFluentFunctionCandidates(string identifier);
+        bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol);
 
         /// <summary>
         /// Gets any referenced libraries in this scope, including those in <see cref="Parent"/> if defined.

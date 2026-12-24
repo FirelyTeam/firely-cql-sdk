@@ -18,6 +18,11 @@ namespace Hl7.Cql.CqlToElm
         SignatureMatchFlags Flags,
         Func<string?> Error)
     {
+        /// <summary>
+        /// The matches of the overloads that take an ambiguous call equally well; empty for any other match.
+        /// </summary>
+        public IReadOnlyList<SignatureMatchResult> Tied { get; init; } = [];
+
         public CoercionCost MostExpensive => Arguments.Length == 0 ? CoercionCost.ExactMatch : Arguments.Max(op => op.Cost);
         public int TotalCost => Arguments.Sum(op => op.Score);
         public bool Compatible => Flags == SignatureMatchFlags.None && Arguments.All(op => op.Cost != CoercionCost.Incompatible);

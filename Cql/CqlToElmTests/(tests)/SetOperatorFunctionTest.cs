@@ -230,6 +230,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define Function: Union({1, 2}, {'a'})
                 """,
                 "Function Union(*) hides the System operator Union(List<T>, List<T>)*",
+                "Function Union(*) hides the System operator Union(List<T>, List<T>)*",
                 "Call to Union(*) is ambiguous*");
 
             Statement(library, "Function").Should().BeOfType<FunctionRef>().Which.name.Should().Be("Union");
