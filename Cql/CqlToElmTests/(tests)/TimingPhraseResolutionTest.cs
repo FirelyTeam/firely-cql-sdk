@@ -227,6 +227,14 @@ namespace Hl7.Cql.CqlToElm.Test
             WithoutIdsAndLocators(X($"{function}(P, Feb)")).ToJsonString()
                 .Should().Be(WithoutIdsAndLocators(X($"P {phrase} Feb")).ToJsonString());
 
+        // Of a choice of a Period and a Range either could be meant, in function syntax as in the phrase.
+        [TestMethod]
+        [DataRow("Meets(if true then P else R, null)", "Meets")]
+        [DataRow("Overlaps(if true then P else R, null)", "Overlaps")]
+        [DataRow("(if true then P else R) meets null", "Meets")]
+        public void A_Choice_Of_Intervals_Is_Ambiguous(string expression, string function) =>
+            X(expression, $"Call to {function}(Choice<*>, Any) is ambiguous with:*");
+
         // Two intervals of Any have no point type to find a successor or an order by.
         [TestMethod]
         [DataRow("Interval[null, null] meets Interval[null, null]", "Meets(Interval<Any>, Interval<Any>)")]

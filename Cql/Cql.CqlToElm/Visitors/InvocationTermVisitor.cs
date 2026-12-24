@@ -616,8 +616,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 // Then the System function. Beside own functions, which do not apply here, it takes the call only where it
                 // applies in function syntax itself; else the call is to none of them.
                 LibraryBuilder.SymbolTable.TryResolveSystemFunction(funcName, out symbolDef);
+                var systemCall = own is null && systemArguments == paramList
+                    ? invoke(symbolDef, null, paramList, fluent: false)
+                    : callWhereTaken(notFluentOverloads(symbolDef), null, systemArguments, fluent: false);
                 // A call that is an error with the point made an interval is reported below, with the arguments as written.
-                if (callWhereTaken(notFluentOverloads(symbolDef), null, systemArguments, fluent: false) is { } systemCall
+                if (systemCall is not null
                     && (systemArguments == paramList || !systemCall.HasOwnError()))
                 {
                     if (!IsMembership(systemCall))
