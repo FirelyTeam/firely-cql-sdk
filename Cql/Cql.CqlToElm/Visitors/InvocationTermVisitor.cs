@@ -641,10 +641,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ?? callWhereTaken(fluentOverloads(functions), library, paramList, fluent: false);
 
             // An unresolved call names the library only when it was searched: an include of this library.
-            FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
-                    .WithResultType(SystemTypes.AnyType)
-                    .WithLocator(locator)
-                    .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
+            FunctionRef unresolved(string? searchedLibrary = null) => noneApplies([], searchedLibrary);
             // The call to a function. A function that is still being built has no result yet, and
             // the call closes a cycle: it has the type the function declares, or Any. It is written under the name of the
             // function with its operand types, so that it does not refer to the function: C# that calls itself without end
@@ -701,7 +698,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             string? callError(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 if (libraryName is not null && function.Access == AccessModifier.Private)
-                    return MessagingProvider.IdentifierIsPrivate(function.Name, nameOfLibrary(libraryName));
+                    return MessagingProvider.IdentifierIsPrivate(function.Name, LibraryBuilder.SymbolTable.GetLibraryName(libraryName));
                 if (fluent && !function.Fluent)
                     return notFluentError(function, libraryName, arguments, function.Operands.Select(operand => operand.GetTypeSpecifier()));
                 if (!fluent && function.Fluent)
@@ -716,16 +713,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // callError.
             string tieError(SignatureMatchResult match, string? libraryName, Expression[] arguments, bool fluent)
             {
-                if (libraryName is not null && match.Tied.Count(tied => tied.Function.Access != AccessModifier.Private) < 2)
-                    return MessagingProvider.IdentifierIsPrivate(funcName, nameOfLibrary(libraryName));
+                // The author can choose only between the functions the call can reach.
+                var reachable = match.Tied.Where(tied => libraryName is null || tied.Function.Access != AccessModifier.Private).ToArray();
+                if (libraryName is not null && reachable.Length < 2)
+                    return MessagingProvider.IdentifierIsPrivate(funcName, LibraryBuilder.SymbolTable.GetLibraryName(libraryName));
                 return (fluent, match.Function.Fluent) switch
                 {
                     (true, false) => notFluentError(match.Function, libraryName, arguments, operandTypes: null),
                     (false, true) => MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(funcName, arguments),
-                    _ when libraryName is null => match.Error()!,
-                    // The author can choose only between the functions the call can reach.
-                    _ => MessagingProvider.CallIsAmbiguous(funcName, arguments,
-                        match.Tied.Where(tied => tied.Function.Access != AccessModifier.Private).ToArray()),
+                    // A call that is ambiguous within one generic signature has no overloads that tie.
+                    _ => reachable is [] ? match.Error()! : MessagingProvider.CallIsAmbiguous(funcName, arguments, reachable),
                 };
             }
 
@@ -733,9 +730,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // call has arguments for: a System function can have optional ones after them.
             string notFluentError(IHasSignature function, string? libraryName, Expression[] arguments, IEnumerable<Elm.TypeSpecifier?>? operandTypes) =>
                 MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments, function is SystemFunction,
-                    libraryName is null ? null : nameOfLibrary(libraryName), operandTypes?.Take(arguments.Length));
-
-            string nameOfLibrary(string alias) => LibraryBuilder.SymbolTable.GetLibraryName(alias);
+                    libraryName is null ? null : LibraryBuilder.SymbolTable.GetLibraryName(libraryName), operandTypes?.Take(arguments.Length));
 
             // Names the function as the author wrote it, with its operand types when its library overloads the name.
             string circularReference(IHasSignature function, string? libraryName)

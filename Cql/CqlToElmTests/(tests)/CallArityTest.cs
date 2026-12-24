@@ -133,13 +133,11 @@ public class CallArityTest
             .ToArray();
 
         // Each call has a line of its own, by which its errors are found.
-        var cql = CqlLibraryString.Parse(string.Join('\n',
-            [$"library Sweep version '1.0.0' {context}", .. calls.Select((call, index) => $"define D{index}: {call}")]));
+        var cql = string.Join('\n',
+            [$"library Sweep version '1.0.0' {context}", .. calls.Select((call, index) => $"define D{index}: {call}")]);
         var errors = new CqlToolkit(config: CqlToolkitConfig.Default)
-            .AddCqlLibraries([cql])
-            .TranslateToElm()
-            .ArtifactsById[cql]
-            .ResultElmLibrary!
+            .MakeLibraries(cql)
+            .Single()
             .GetErrors()
             .Where(error => error.errorSeverity == ErrorSeverity.error)
             .ToLookup(error => error.startLine);

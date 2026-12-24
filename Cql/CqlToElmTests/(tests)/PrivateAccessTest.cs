@@ -228,10 +228,8 @@ public class PrivateAccessTest
 
         Toolkit(included).MakeLibrary(Caller("define ref: ({1, 2}) X sort by F()"), PrivateError("F"));
 
-        var library = Toolkit(included).MakeLibrary(Caller("define ref: ({null, null}) X sort by F()"),
-            "Call to F(Any) is ambiguous with:*");
-        library.GetErrors().Single().message.ReplaceLineEndings("\n").Should().Be(
-            "Call to F(Any) is ambiguous with:\n\t- F(Long)\n\t- F(String)\n");
+        Toolkit(included).MakeLibrary(Caller("define ref: ({null, null}) X sort by F()"),
+            TestHelpers.AmbiguousCall("F(Any)", "F(Long)", "F(String)"));
     }
 
     [TestMethod]

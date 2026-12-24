@@ -579,12 +579,12 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("@2020.AgeInYearsAt()", "Call to AgeInYearsAt(Date) uses fluent syntax, but the System operator AgeInYearsAt(Date) is not marked as fluent.")]
         [DataRow("Now().AgeInHoursAt()", "Call to AgeInHoursAt(DateTime) uses fluent syntax, but the System operator AgeInHoursAt(DateTime) is not marked as fluent.")]
         public void A_Failing_Call_Gives_One_Error(string call, string error) =>
-            Translate($"define T: {call}", error).GetErrors().Should().ContainSingle();
+            Translate($"define T: {call}", error);
 
         // The System operator is named with the operands the call has arguments for, and not with those it could have as well.
         [TestMethod]
         [DataRow("1.5.Round()", "Round(Decimal)", "Round(Decimal)")]
-        [DataRow("1.55.Round(1)", "Round(Decimal, Integer)", "Round(Decimal, Integer)")]
+        [DataRow("1.Round(1)", "Round(Integer, Integer)", "Round(Decimal, Integer)")]
         [DataRow("2020.Date(1)", "Date(Integer, Integer)", "Date(Integer, Integer)")]
         [DataRow("@2020.SameAs(@2021)", "SameAs(Date, Date)", "SameAs(Date, Date)")]
         public void The_Error_Of_A_Call_To_A_Function_That_Is_Not_Fluent_Lists_No_Optional_Operands(string call, string called, string named) =>
@@ -602,16 +602,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("")]
         [DataRow("define function Start(x String): 1")]
         [DataRow("define fluent function Start(x String): 1")]
-        public void An_Ambiguity_Over_A_Choice_Is_Reported_Beside_An_Own_Function(string own)
-        {
-            var library = Translate($"""
+        public void An_Ambiguity_Over_A_Choice_Is_Reported_Beside_An_Own_Function(string own) =>
+            Translate($"""
                 {own}
                 define function N(x Choice<Interval<Integer>, Interval<Time>>): Start(x)
-                """, "Call to Start(Choice<*>) is ambiguous with:*");
-
-            library.GetErrors().Single().message.ReplaceLineEndings("\n").Should().Be(
-                "Call to Start(Choice<Interval<Integer>, Interval<Time>>) is ambiguous with:\n\t- Start(Interval<Integer>)\n\t- Start(Interval<Time>)\n");
-        }
+                """, TestHelpers.AmbiguousCall("Start(Choice<Interval<Integer>, Interval<Time>>)", "Start(Interval<Integer>)", "Start(Interval<Time>)"));
 
         // The operand of these operators is the date and time to count to; the birth date is not one the author gives.
         [TestMethod]
@@ -701,14 +696,11 @@ namespace Hl7.Cql.CqlToElm.Test
                     library Included version '1.0.0'
                     {string.Join(Environment.NewLine, definitions)}
                     """);
-                var library = toolkit.MakeLibrary($"""
+                toolkit.MakeLibrary($"""
                     library {LibraryName} version '1.0.0'
                     include Included version '1.0.0'
                     define T: {call}
-                    """, "Call to F(Any) is ambiguous with:*");
-
-                library.GetErrors().Single().message.ReplaceLineEndings("\n").Should().Be(
-                    "Call to F(Any) is ambiguous with:\n\t- F(Long)\n\t- F(String)\n");
+                    """, TestHelpers.AmbiguousCall("F(Any)", "F(Long)", "F(String)"));
             }
         }
 

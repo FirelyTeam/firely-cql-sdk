@@ -252,13 +252,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // reference that names no library, or that does not resolve, is left as it is.
             private CodeSystemRef? rejectPrivate(CodeSystemRef? reference) =>
                 reference is not null && isPrivate<CodeSystemDef>(reference.libraryName, reference.name)
-                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, LibraryBuilder.CurrentScope.GetLibraryName(reference.libraryName!)))
+                    ? reference.AddError(privateError(reference.libraryName!, reference.name))
                     : reference;
 
             private CodeRef rejectPrivate(CodeRef reference) =>
                 isPrivate<CodeDef>(reference.libraryName, reference.name)
-                    ? reference.AddError(MessagingProvider.IdentifierIsPrivate(reference.name, LibraryBuilder.CurrentScope.GetLibraryName(reference.libraryName!)))
+                    ? reference.AddError(privateError(reference.libraryName!, reference.name))
                     : reference;
+
+            private string privateError(string libraryAlias, string name) =>
+                MessagingProvider.IdentifierIsPrivate(name, LibraryBuilder.CurrentScope.GetLibraryName(libraryAlias));
 
             private bool isPrivate<TDefinition>(string? libraryName, string name) where TDefinition : IDefinitionElement =>
                 libraryName is not null
