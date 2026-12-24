@@ -615,6 +615,9 @@ namespace Hl7.Cql.CqlToElm
             {
                 return toChoice.choice?.Any(tt => HasImplicitConversion(from, tt)) ?? false;
             }
+            // An interval converts by its point type, as GetCoercionCost ranks it: Interval<Date> to Interval<DateTime>.
+            else if (from is IntervalTypeSpecifier fromInterval && to is IntervalTypeSpecifier toInterval)
+                return HasImplicitConversion(fromInterval.pointType, toInterval.pointType);
             else if (from is TupleTypeSpecifier fromTuple
                 && to is TupleTypeSpecifier toTupleType)
             {
