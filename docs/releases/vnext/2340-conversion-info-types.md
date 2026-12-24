@@ -2,7 +2,7 @@
 
 - **CQL to ELM translation** — Loading a model info fails when a type of one of its conversions does not exist, with a message
   that names the conversion function, the model and the type. This now includes a `conversionInfo` whose `fromType` names no
-  class of the model itself, which was left out silently, and one to a type that none of the configured models has,
+  class of the model itself, which was left out silently, and one to a type that is not qualified with its model or that none of the configured models has,
   such as a misspelled `System.Quantty`, which was accepted silently or stopped a translation with an unhandled exception.
   To migrate, correct the type or remove the `conversionInfo`, or configure the model that the type belongs to. No bundled
   model has such a conversion.
