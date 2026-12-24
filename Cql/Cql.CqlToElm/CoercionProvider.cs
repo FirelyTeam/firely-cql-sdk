@@ -16,14 +16,21 @@ namespace Hl7.Cql.CqlToElm
     /// <seealso href="https://cql.hl7.org/03-developersguide.html#conversion-precedence"/>
     internal class CoercionProvider
     {
-        public CoercionProvider(IModelProvider modelProvider, IOptions<CqlToElmOptions> options)
+        /// <param name="modelProvider">The provider of the models and the conversions they declare.</param>
+        /// <param name="options">The options of the translator.</param>
+        /// <param name="usesModel">Whether the library being translated has a <c>using</c> for the model of the given
+        /// name. A type inherits a conversion from another model than its own only when it has. When this is
+        /// <see langword="null"/>, a type inherits from every model.</param>
+        public CoercionProvider(IModelProvider modelProvider, IOptions<CqlToElmOptions> options, Func<string, bool>? usesModel = null)
         {
             ModelProvider = modelProvider;
             Options = options.Value;
+            UsesModel = usesModel;
         }
 
         private IModelProvider ModelProvider { get; }
         private CqlToElmOptions Options { get; }
+        private Func<string, bool>? UsesModel { get; }
 
 
         public CoercionResult<Expression> Coerce(Expression expression, TypeSpecifier to)
@@ -782,13 +789,11 @@ namespace Hl7.Cql.CqlToElm
         {
             if (type is NamedTypeSpecifier fromNts)
             {
-                if (ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified)
-                    && ModelProvider.TryGetConversionFunctions(fromQualified!, out var tuples))
+                if (ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified))
                 {
-                    for (int i = 0; i < tuples!.Length; i++)
+                    foreach (var conversion in ModelConversions(fromQualified!))
                     {
-                        var tuple = tuples[i];
-                        var to = tuple.To.Trim();
+                        var to = conversion.To.Trim();
                         if (to.StartsWith("Interval<"))
                         {
                             var pointTypeName = to[9..^1];
@@ -803,6 +808,14 @@ namespace Hl7.Cql.CqlToElm
             return false;
         }
 
+        // The conversions declared for a type or for its base types, one for each type they convert to: the type's own, or
+        // that of its nearest base type. One declared by another model than the type's own is left out when the library has
+        // no using for that model.
+        private IEnumerable<ModelConversion> ModelConversions(string fromQualified) =>
+            ModelProvider.FindConversions(fromQualified)
+                .Where(conversion => UsesModel is null || fromQualified.StartsWith(conversion.Model + ".", StringComparison.Ordinal) || UsesModel(conversion.Model))
+                .DistinctBy(conversion => conversion.To);
+
         internal bool HasImplicitConversionThroughModel(TypeSpecifier from, TypeSpecifier to) =>
             FunctionRefForModelConversion(from, to) is not null;
 
@@ -812,9 +825,9 @@ namespace Hl7.Cql.CqlToElm
             var toValue = typeString(to);
             if (fromValue is not null && toValue is not null)
             {
-                if (ModelProvider.TryGetConversionFunctionName(fromValue, toValue, out var qualifiedFunctionName))
+                if (ModelConversions(fromValue).FirstOrDefault(conversion => conversion.To == toValue) is { Function: var qualifiedFunctionName })
                 {
-                    var lastDot = qualifiedFunctionName!.LastIndexOf('.');
+                    var lastDot = qualifiedFunctionName.LastIndexOf('.');
                     if (lastDot >= 0)
                     {
                         var libraryName = qualifiedFunctionName[..lastDot];
@@ -866,12 +879,11 @@ namespace Hl7.Cql.CqlToElm
 
             // Model-level implicit conversions
             if (from is NamedTypeSpecifier fromNts
-                && ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified)
-                && ModelProvider.TryGetConversionFunctions(fromQualified!, out var conversions))
+                && ModelProvider.TryMakeQualifiedNameFromType(fromNts, out var fromQualified))
             {
-                foreach (var (to, _) in conversions!)
+                foreach (var conversion in ModelConversions(fromQualified!))
                 {
-                    var urlPrefixedName = ModelProvider.TryGetUrlPrefixedName(to);
+                    var urlPrefixedName = ModelProvider.TryGetUrlPrefixedName(conversion.To);
                     if (urlPrefixedName is not null)
                     {
                         yield return new NamedTypeSpecifier { name = new System.Xml.XmlQualifiedName(urlPrefixedName) };
@@ -883,8 +895,8 @@ namespace Hl7.Cql.CqlToElm
         /// <summary>
         /// Converts a value of a model type to the System value its model declares an implicit conversion to
         /// (FHIR.date to Date through FHIRHelpers.ToDate, for example). A choice is converted alternative by
-        /// alternative, by its run-time type. A value whose type has no such conversion, or more than one, is
-        /// returned unchanged.
+        /// alternative, by its run-time type. A value whose type has no such conversion, or whose nearest class with a
+        /// conversion has more than one, is returned unchanged.
         /// </summary>
         /// <remarks>
         /// For an operand declared as <c>Any</c>, which every type matches as a subtype, so that
@@ -940,18 +952,22 @@ namespace Hl7.Cql.CqlToElm
             }.WithResultType(SystemTypes.BooleanType);
 
         /// <summary>
-        /// The one type the model of <paramref name="from"/> declares an implicit conversion to, or
-        /// <see langword="null"/> when it declares none or several.
+        /// The one type that <paramref name="from"/>, or else its nearest base class with a conversion, converts to, or
+        /// <see langword="null"/> when there is none or that class converts to several.
         /// </summary>
         private TypeSpecifier? ModelConversionTarget(TypeSpecifier from)
         {
             if (from is not NamedTypeSpecifier named
-                || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified)
-                || !ModelProvider.TryGetConversionFunctions(qualified!, out var conversions))
+                || !ModelProvider.TryMakeQualifiedNameFromType(named, out var qualified))
                 return null;
-            var targets = conversions!
-                .Select(conversion => ModelProvider.TryGetUrlPrefixedName(conversion.To))
-                .OfType<string>()
+            // A conversion to an interval or a list has no single named type to convert to, so it is passed over.
+            var conversions = ModelConversions(qualified!)
+                .Select(conversion => (conversion.From, To: ModelProvider.TryGetUrlPrefixedName(conversion.To)))
+                .Where(conversion => conversion.To is not null)
+                .ToArray();
+            var targets = conversions
+                .TakeWhile(conversion => conversion.From == conversions[0].From)
+                .Select(conversion => conversion.To)
                 .Distinct()
                 .ToArray();
             return targets is [var only]

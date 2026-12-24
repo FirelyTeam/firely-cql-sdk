@@ -32,18 +32,25 @@ namespace Hl7.Cql.CqlToElm.Test
             Assert.AreEqual("http://hl7.org/fhir/us/qicore", provider.GetModelFromName("QICore", "6.0.0").url);
         }
         [TestMethod]
-        public void FHIRQuantityDerivedTypes()
+        public void FHIRClassesThatInheritAConversion()
         {
             var provider = new BuiltinModelProvider(Models.ElmR1, Models.Fhir401);
             var fhirModel = provider.GetModelFromName("FHIR", "4.0.1");
-            var quantityType = fhirModel.FindTypeInfo("Quantity");
+            var converting = fhirModel.conversionInfo.Select(conversion => conversion.fromType).ToHashSet();
 
-            var qc = quantityType.Should().BeOfType<ClassInfo>().Subject;
-            var ageType = fhirModel.FindTypeInfo("Age");
-            var ac = ageType.Should().BeOfType<ClassInfo>().Subject;
-            var derived = fhirModel.FindDerivedTypes(qc).ToArray();
-            derived.Should().HaveCount(6);
-            derived.Any(t => t.Name == ac.Name).Should().BeTrue();
+            var inherited = fhirModel.typeInfo.OfType<ClassInfo>()
+                .Where(type => !converting.Contains($"FHIR.{type.name}"))
+                .Select(type => provider.TryGetConversionFunctions($"FHIR.{type.name}", out var conversions)
+                    ? $"{type.name}: {conversions.Single().Function}"
+                    : null)
+                .OfType<string>();
+
+            inherited.Should().BeEquivalentTo(
+                "Age: FHIRHelpers.ToQuantity", "Count: FHIRHelpers.ToQuantity", "Distance: FHIRHelpers.ToQuantity",
+                "Duration: FHIRHelpers.ToQuantity", "MoneyQuantity: FHIRHelpers.ToQuantity", "SimpleQuantity: FHIRHelpers.ToQuantity",
+                "code: FHIRHelpers.ToString", "id: FHIRHelpers.ToString", "markdown: FHIRHelpers.ToString",
+                "canonical: FHIRHelpers.ToString", "oid: FHIRHelpers.ToString", "url: FHIRHelpers.ToString", "uuid: FHIRHelpers.ToString",
+                "positiveInt: FHIRHelpers.ToInteger", "unsignedInt: FHIRHelpers.ToInteger");
         }
         [TestMethod]
         public void FHIRConversionAgeToQuantity()
