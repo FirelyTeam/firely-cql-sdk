@@ -86,7 +86,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
         /// <summary>
         /// The System operator a FHIRPath method translates to, for the methods this translator implements:
         /// <c>X.union(Y)</c>, <c>X.intersect(Y)</c> and <c>X.exclude(Y)</c>, which the spec defines as <c>X union Y</c>,
-        /// <c>X intersect Y</c> and <c>X except Y</c>; null for any other name.
+        /// <c>X intersect Y</c> and <c>X except Y</c>; null for any other name. The method <c>descendants</c> is not one of
+        /// them: it is the fluent function <see cref="Descendants"/>.
         /// </summary>
         public static OverloadedFunctionDef? FhirPathMethod(string name) => name switch
         {

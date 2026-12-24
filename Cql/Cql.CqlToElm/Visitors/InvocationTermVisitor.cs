@@ -588,14 +588,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         continue;
                     var match = InvocationBuilder.MatchSignature(notFluent, paramList);
                     if (match.Compatible)
-                        return invoke(match.Function, candidateLibrary, paramList, fluent: true);
+                        return initializeFunctionRef(match.Function, candidateLibrary, paramList, fluent: true);
                     // Method syntax calls none of the functions the call is ambiguous over, so the ambiguity is not what
                     // is wrong with it.
                     if (match.IsAmbiguous)
-                        return new FunctionRef { name = funcName, libraryName = candidateLibrary, operand = paramList }
-                            .WithResultType(SystemTypes.AnyType)
-                            .WithLocator(locator)
-                            .AddError(notFluentError(match.Function, candidateLibrary, paramList, operandTypes: null));
+                        return notApplicable(notFluent.Functions, candidateLibrary, paramList,
+                            () => notFluentError(match.Function, candidateLibrary, paramList, operandTypes: null));
                 }
                 if (candidates().Count != 1)
                     return unresolved();
@@ -617,13 +615,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 // Then the System function. Beside own functions, which do not apply here, it takes the call only where it
                 // applies in function syntax itself; else the call is to none of them.
-                LibraryBuilder.SymbolTable.TryResolveSystemFunction(funcName, out var system);
-                if (own is not null && (system is null || notFluentOverloads(system) is not { } callable || !takes(callable, paramList)))
-                    return notApplicable([.. overloadsOf(own), .. overloadsOf(system)], null, paramList,
-                        () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
-                if (system is null)
-                    return unresolved();
-                symbolDef = system;
+                LibraryBuilder.SymbolTable.TryResolveSystemFunction(funcName, out symbolDef);
+                if (own is not null)
+                    return callWhereTaken(notFluentOverloads(symbolDef), null, paramList, fluent: false)
+                        ?? notApplicable([.. own.Overloads(), .. symbolDef.Overloads()], null, paramList,
+                            () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
             }
             else if (libraryName is not null)
             {
@@ -649,14 +645,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // A call in function syntax to the functions a library defines itself: to the functions that are not fluent
             // when one applies or several do ambiguously; else, when a fluent function applies, the call is reported as
             // one that needs method syntax, rather than left to a System function of the name; else null.
-            Expression? ownFunctionCall(IFunctionElement functions, string? library)
-            {
-                if (notFluentOverloads(functions) is { } notFluent && takes(notFluent, paramList))
-                    return invoke(notFluent, library, paramList, fluent: false);
-                if (fluentOverloads(functions) is { } ownFluent && takes(ownFluent, paramList))
-                    return invoke(ownFluent, library, paramList, fluent: false);
-                return null;
-            }
+            Expression? ownFunctionCall(IFunctionElement functions, string? library) =>
+                callWhereTaken(notFluentOverloads(functions), library, paramList, fluent: false)
+                ?? callWhereTaken(fluentOverloads(functions), library, paramList, fluent: false);
 
             // An unresolved call names the library only when it was searched: an include of this library.
             FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
@@ -682,17 +673,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     call.AddError(error);
                 return call.WithLocator(locator);
             }
-            Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent)
-            {
-                var result = InvocationBuilder.MatchSignature(function, arguments);
-                if (result.Compatible)
-                    return initializeFunctionRef(result.Function, libraryName, arguments, fluent);
-                else
-                    return notApplicable(function.Functions, libraryName, arguments,
-                        () => result.Error() ?? throw new InvalidOperationException($"No compatible overload was found, but no error message was populated."));
-            }
+            Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent) =>
+                callWhereTaken(function, libraryName, arguments, fluent)
+                ?? notApplicable(function.Functions, libraryName, arguments,
+                    () => MessagingProvider.CouldNotResolveFunction(funcName, arguments));
 
-            // A call that none of the overloads takes, or that is ambiguous over them, with the error.
+            // The call that is an error over the overloads: none of them takes the arguments, or the call is ambiguous.
             FunctionRef notApplicable(IReadOnlyList<IHasSignature> overloads, string? libraryName, Expression[] arguments, Func<string> error)
             {
                 // The arguments stay in the tree, so their own errors are reported too.
@@ -761,25 +747,28 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
-                    if (fluentOverloads(functions) is { } overloads && takes(overloads, arguments))
-                        return invoke(overloads, candidateLibrary, arguments, fluent: true);
+                    if (callWhereTaken(fluentOverloads(functions), candidateLibrary, arguments, fluent: true) is { } call)
+                        return call;
                 }
                 return null;
             }
 
-            // Whether one of the overloads applies to the arguments, or several do and a call is ambiguous over them.
-            bool takes(OverloadedFunctionDef overloads, Expression[] arguments) =>
-                InvocationBuilder.MatchSignature(overloads, arguments) is { Compatible: true } or { IsAmbiguous: true };
-
-            static IReadOnlyList<IHasSignature> overloadsOf(IFunctionElement? functions) => functions switch
+            // The call to the overload that applies to the arguments, or, when several do and the call is ambiguous over
+            // them, the call with that error; null when none applies.
+            Expression? callWhereTaken(OverloadedFunctionDef? overloads, string? libraryName, Expression[] arguments, bool fluent)
             {
-                OverloadedFunctionDef overloaded => overloaded.Functions,
-                IHasSignature function => [function],
-                _ => [],
-            };
+                if (overloads is null)
+                    return null;
+                var match = InvocationBuilder.MatchSignature(overloads, arguments);
+                if (match.Compatible)
+                    return initializeFunctionRef(match.Function, libraryName, arguments, fluent);
+                return match.IsAmbiguous
+                    ? notApplicable(overloads.Functions, libraryName, arguments, () => match.Error()!)
+                    : null;
+            }
 
-            static OverloadedFunctionDef? overloadsWhere(IFunctionElement functions, Func<IHasSignature, bool> predicate) =>
-                overloadsOf(functions).Where(predicate).ToArray<IFunctionElement>() is { Length: > 0 } selected
+            static OverloadedFunctionDef? overloadsWhere(IFunctionElement? functions, Func<IHasSignature, bool> predicate) =>
+                functions.Overloads().Where(predicate).ToArray<IFunctionElement>() is { Length: > 0 } selected
                     ? OverloadedFunctionDef.Create(selected)
                     : null;
 
@@ -788,7 +777,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 overloadsWhere(functions, function => function.Fluent);
 
             // The other overloads, the only ones a call in function syntax can invoke; null if there are none.
-            static OverloadedFunctionDef? notFluentOverloads(IFunctionElement functions) =>
+            static OverloadedFunctionDef? notFluentOverloads(IFunctionElement? functions) =>
                 overloadsWhere(functions, function => !function.Fluent);
 
             Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)

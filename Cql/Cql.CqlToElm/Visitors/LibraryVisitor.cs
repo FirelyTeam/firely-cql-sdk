@@ -572,12 +572,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     if (functionTypes.Any(type => type is null))
                         return null;
 
-                    IEnumerable<IHasSignature> overloads = system switch
-                    {
-                        OverloadedFunctionDef overloaded => overloaded.Functions,
-                        IHasSignature single => [single],
-                        _ => [],
-                    };
+                    var overloads = system.Overloads();
 
                     // The set operators take any two lists or any two intervals, casting lists of different element types to
                     // a list of their choice, which their signatures do not show.
