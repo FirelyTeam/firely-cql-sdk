@@ -159,6 +159,9 @@ namespace Hl7.Cql.CqlToElm.Test
         private static string ConversionBySpecifiers(string from, string to, string attributes = "") =>
             $"""<conversionInfo functionName="DatedHelpers.Convert" {attributes}>{from}{to}</conversionInfo>""";
 
+        private static string ConversionByNames(string to) =>
+            $"""<conversionInfo functionName="DatedHelpers.Convert" fromType="Dated.date" toType="{to.Replace("<", "&lt;")}"/>""";
+
         [TestMethod]
         [DataRow(NamedDate, NamedQuantity, "System.Quantity")]
         [DataRow("""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" modelName="Dated" name="date"/>""",
@@ -257,18 +260,15 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Conversion_To_An_Unknown_Type_Is_Reported(string to, string? problem = null)
         {
             problem ??= $"converts to {to}, which is not a type of any of the models that are loaded";
-            ShouldNotLoad(ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """), problem);
+            ShouldNotLoad(ConversionByNames(to), problem);
 
             // The same through the toolkit, which translates nothing with such a model.
-            var translate = () => CreateCqlToolkit(ModelInfos: [DatedModel(Namespace, "Dated.date",
-                ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """))]).MakeLibrary("""
-                    library ConversionTest version '1'
-                    using Dated version '1.0.0'
-                    parameter P Dated.date
-                    define T: P = 1 'a'
-                    """);
-            translate.Should().Throw<InvalidOperationException>()
-                .WithMessage($"The conversion by DatedHelpers.Convert in model Dated {problem}.");
+            ShouldReport(() => CreateCqlToolkit(ModelInfos: [DatedModel(Namespace, "Dated.date", ConversionByNames(to))]).MakeLibrary("""
+                library ConversionTest version '1'
+                using Dated version '1.0.0'
+                parameter P Dated.date
+                define T: P = 1 'a'
+                """), problem);
         }
 
         [TestMethod]
@@ -287,7 +287,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("System.Any")]
         public void A_Conversion_To_A_Type_Of_Any_Model_Is_Registered_Whichever_Model_Comes_First(string to)
         {
-            var model = DatedModel(Namespace, "Dated.date", ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """));
+            var model = DatedModel(Namespace, "Dated.date", ConversionByNames(to));
 
             foreach (var provider in new BuiltinModelProvider[]
                      {
@@ -311,13 +311,12 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         // Loading a Dated model with the given conversion by DatedHelpers.Convert fails with a message that names the problem.
-        private static void ShouldNotLoad(string conversion, string problem)
-        {
-            var load = () => new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", conversion));
+        private static void ShouldNotLoad(string conversion, string problem) =>
+            ShouldReport(() => _ = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", conversion)), problem);
 
-            load.Should().Throw<InvalidOperationException>()
+        private static void ShouldReport(Action action, string problem) =>
+            action.Should().Throw<InvalidOperationException>()
                 .WithMessage($"The conversion by DatedHelpers.Convert in model Dated {problem}.");
-        }
 
         [TestMethod]
         [DataRow("", NamedQuantity, "gives no type to convert from, or one of a kind the translator does not support")]

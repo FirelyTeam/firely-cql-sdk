@@ -79,9 +79,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 if (!conversions.TryAdd(toType, new(fromName, toType, conversionInfo.functionName, model.name)))
                     throw new InvalidOperationException($"The conversion from {fromType} to {toType} is already defined by {conversions[toType].Function}");
 
-                // A type specifier wins over a type name beside it, which is then not read.
                 string typeName(string? name, Model.TypeSpecifier? specifier, string direction) =>
-                    (specifier is null ? name : TypeNameOf(specifier)) is { Length: > 0 } type
+                    TypeNameOf(specifier, name) is { Length: > 0 } type
                         ? type
                         : throw unusable($"gives no type to convert {direction}, or one of a kind the translator does not support");
 
@@ -115,11 +114,13 @@ namespace Hl7.Cql.CqlToElm.Builtin
             new($"The conversion by {function} in model {model} {problem}.");
 
         // The type a specifier gives, written as the fromType and toType attributes write it, such as System.Quantity or
-        // Interval<System.Quantity>; null for a kind of type that a conversion cannot be looked up by.
-        private static string? TypeNameOf(Model.TypeSpecifier? specifier)
+        // Interval<System.Quantity>; null for a kind of type that a conversion cannot be looked up by. The specifier wins
+        // over a type name beside it, which is read only when there is no specifier.
+        private static string? TypeNameOf(Model.TypeSpecifier? specifier, string? typeName)
         {
             return specifier switch
             {
+                null => typeName,
                 Model.NamedTypeSpecifier { name: null or "" } => null,
                 // The name can repeat the model, as in namespace="FHIR" name="FHIR.Quantity".
                 Model.NamedTypeSpecifier named => named.NamespaceOrModelName() is { } modelName && !named.name.StartsWith(modelName + ".", StringComparison.Ordinal)
@@ -131,7 +132,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
             };
 
             static string? generic(string kind, Model.TypeSpecifier? nested, string? name) =>
-                (nested is null ? name : TypeNameOf(nested)) is { } argument ? $"{kind}<{argument}>" : null;
+                TypeNameOf(nested, name) is { } argument ? $"{kind}<{argument}>" : null;
         }
 
         private void CheckRequiredModels(string name, Model.ModelSpecifier[] requiredModelInfo)
