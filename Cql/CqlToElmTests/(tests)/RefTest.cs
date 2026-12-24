@@ -396,7 +396,7 @@ namespace Hl7.Cql.CqlToElm.Test
 
                 define function double(a Integer): a*2
                 define total: 4.double()
-                """, "Call to double(Integer) uses fluent syntax, but its definition is not marked as fluent.");
+                """, "Call to double(Integer) uses fluent syntax, but the function double(Integer) of this library is not marked as fluent.");
         }
 
         [TestMethod]

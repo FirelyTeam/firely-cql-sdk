@@ -234,22 +234,50 @@ public class FluentFunctionResolutionTest
                .Which.@return.expression.Should().BeOfType<FunctionRef>().Which.libraryName.Should().Be("Foo");
     }
 
-    [TestMethod]
-    public void A_Candidate_On_Which_The_Call_Is_Ambiguous_Is_Skipped()
+    // Two equally good overloads for null both apply, so the search ends there, as it does in function syntax: the include
+    // that takes the call without an ambiguity is not called in their place.
+    [DataTestMethod]
+    [DataRow("Integer", "String")]
+    [DataRow("String", "Integer")]
+    public void An_Ambiguity_In_The_Calling_Library_Is_Reported_And_Not_Left_To_An_Include(string first, string second)
     {
-        // The calling library has two equally good overloads for null, so the call goes on to the include.
-        var library = Toolkit(Library("D", "Decimal")).MakeLibrary("""
+        var library = Toolkit(Library("D", "Decimal")).MakeLibrary($"""
             library Caller version '1.0.0'
 
             include D version '1.0.0'
 
-            define fluent function Conflict(x Integer): 'Integer'
-            define fluent function Conflict(x String): 'String'
-
             define callsConflict: null.Conflict()
-            """);
 
-        CallsConflict(library).libraryName.Should().Be("D");
+            define fluent function Conflict(x {first}): '{first}'
+            define fluent function Conflict(x {second}): '{second}'
+            """,
+            "Call to Conflict(Any) is ambiguous with:*");
+
+        CallsConflict(library).libraryName.Should().BeNull();
+    }
+
+    [DataTestMethod]
+    [DataRow("Long", "Decimal")]
+    [DataRow("Decimal", "Long")]
+    public void An_Ambiguity_In_An_Include_Is_Reported_And_Not_Left_To_A_Later_Include(string first, string second)
+    {
+        var ambiguous = $"""
+            library Two version '1.0.0'
+
+            define fluent function Conflict(x {first}): '{first}'
+            define fluent function Conflict(x {second}): '{second}'
+            """;
+        var library = Toolkit(ambiguous, Library("I", "Integer")).MakeLibrary("""
+            library Caller version '1.0.0'
+
+            include Two version '1.0.0'
+            include I version '1.0.0'
+
+            define callsConflict: 1.Conflict()
+            """,
+            "Call to Conflict(Integer) is ambiguous with:*");
+
+        CallsConflict(library).libraryName.Should().Be("Two");
     }
 
     [TestMethod]
@@ -303,7 +331,7 @@ public class FluentFunctionResolutionTest
 
             define callsConflict: 1.Truncate()
             """,
-            "Call to Truncate(Integer) uses fluent syntax, but its definition is not marked as fluent.");
+            "Call to Truncate(Integer) uses fluent syntax, but the System operator Truncate(Decimal) is not marked as fluent.");
 
         library.statements.Single(d => d.name == "callsConflict").expression.Should().BeOfType<Truncate>();
     }

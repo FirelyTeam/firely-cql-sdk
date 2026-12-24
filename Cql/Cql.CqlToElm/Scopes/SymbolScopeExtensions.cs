@@ -59,6 +59,17 @@ namespace Hl7.Cql.CqlToElm
             }
         }
 
+        /// <summary>
+        /// The overloads of <paramref name="functions"/>: a function that is not overloaded is its own only overload, and
+        /// <see langword="null"/> has none.
+        /// </summary>
+        public static IReadOnlyList<IHasSignature> Overloads(this IFunctionElement? functions) => functions switch
+        {
+            OverloadedFunctionDef overloaded => overloaded.Functions,
+            IHasSignature function => [function],
+            _ => [],
+        };
+
         public static bool TryGetLibraryNameFromLocalAlias(this ISymbolScope symbolScope, string libraryAlias, out string? libraryName)
         {
             if (symbolScope.TryResolveSymbol(null, libraryAlias, out var ele) && ele is ReferencedLibrary ids)
