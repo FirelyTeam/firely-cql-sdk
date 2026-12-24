@@ -44,8 +44,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(context.Locator()),
             };
 
-            // A phrase with a null guard is And(comparison, Not(IsNull(point))).
-            ReportIncomparablePoints(phrase is And { operand: [var guarded, _] } ? guarded : phrase);
+            ReportIncomparablePoints(phrase);
             return phrase;
         }
 
@@ -68,15 +67,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
             if (!numbersWithPrecision && !unknownPoints)
                 return;
 
-            Expression[] arguments = precision is { } named ? [left, right, ElmFactory.PhrasePrecision(Enum.GetName(named)!)] : [left, right];
+            var arguments = CreateArgArray(left, right, precision is { } named ? ElmFactory.PhrasePrecision(Enum.GetName(named)!) : null);
             comparison
                 .AddError(MessagingProvider.CouldNotResolveFunction(comparison.GetType().Name, arguments))
                 .WithResultType(SystemTypes.AnyType);
 
-            static bool isNumber(TypeSpecifier type) =>
-                (type is IntervalTypeSpecifier interval ? interval.pointType : type).IsNumericType();
-            static bool isIntervalOfAny(TypeSpecifier type) =>
-                type is IntervalTypeSpecifier interval && interval.pointType == SystemTypes.AnyType;
+            static bool isNumber(TypeSpecifier type) => (PointType(type) ?? type).IsNumericType();
+            static bool isIntervalOfAny(TypeSpecifier type) => PointType(type) == SystemTypes.AnyType;
         }
 
         /// <summary>
@@ -97,7 +94,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
         {
             var isNull = InvocationBuilder.Invoke(SystemLibrary.IsNull, point).WithLocator(context.Locator());
             var notNull = InvocationBuilder.Invoke(SystemLibrary.Not, isNull).WithLocator(context.Locator());
-            return InvocationBuilder.Invoke(SystemLibrary.And, membership, notNull).WithLocator(context.Locator());
+            var guarded = InvocationBuilder.Invoke(SystemLibrary.And, membership, notNull).WithLocator(context.Locator());
+            ReportIncomparablePoints(membership);
+            return guarded;
         }
 
         private Expression HandleWithin(cqlParser.WithinIntervalOperatorPhraseContext context, Expression lhs, Expression rhs)
@@ -221,7 +220,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             var precision = Precision(context.dateTimePrecisionSpecifier());
 
-            var args = precision is null ? new[] { lhs, rhs } : new[] { lhs, rhs, precision };
+            var args = CreateArgArray(lhs, rhs, precision);
 
             // If we use only the overload matching here, we will end up with the wrong pick.
             // Specifically, expressions like:
@@ -403,11 +402,6 @@ namespace Hl7.Cql.CqlToElm.Visitors
         /// The <c>SameOrBefore</c> or <c>SameOrAfter</c> that <c>on or before</c>, <c>on or after</c>,
         /// <c>same or before</c> and <c>same or after</c> stand for.
         /// </summary>
-        /// <remarks>
-        /// These operators have no point-interval overloads, so, as the reference translator does whatever the interval
-        /// promotion option says, a point compared with an interval becomes a point interval: <c>Interval[6, 10] on or
-        /// after 6</c> is valid with interval promotion disabled. <c>Before</c> and <c>After</c> take the point as it is.
-        /// </remarks>
         private Expression SameOrBeforeOrAfter(bool isBefore, Expression left, Expression right, Expression? precision)
         {
             (left, right) = PointAsInterval(left, right);
@@ -416,9 +410,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
         }
 
         /// <summary>
-        /// The operands of <c>SameOrBefore</c> or <c>SameOrAfter</c>, where a point compared with an interval is made the
-        /// point interval that <see cref="SameOrBeforeOrAfter"/> compares; any other operands are returned as they are.
+        /// The operands of <c>SameOrBefore</c> or <c>SameOrAfter</c>, with a point compared with an interval made a point
+        /// interval; any other operands are returned as they are.
         /// </summary>
+        /// <remarks>
+        /// These operators have no point-interval overloads, so, as the reference translator does whatever the interval
+        /// promotion option says, a point compared with an interval becomes a point interval: <c>Interval[6, 10] on or
+        /// after 6</c> is valid with interval promotion disabled. <c>Before</c> and <c>After</c> take the point as it is.
+        /// </remarks>
         private (Expression Left, Expression Right) PointAsInterval(Expression left, Expression right)
         {
             // A model value that converts to an interval itself, such as a FHIR Period, is converted first when
@@ -450,7 +449,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // Port this code to C# and replace the current HandleBeforeOrAfter. Where Java creates Elm nodes (e.g. in Java of.createSameOrBefore),
             // use the equivalent C# call with the InvocationBuilder, for example InvocationBuilder.Invoke(SystemLibrary.SameOrBefore) is the same as the Java above."
             // Note that I added a conversion to Point Intervals for the left and right operands, which is something that
-            // the original Java code does in the method resolution, but we do not - so I added it (see SameOrBeforeOrAfter).
+            // the original Java code does in the method resolution, but we do not - so I added it (see PointAsInterval).
             Expression left = lhs;
             Expression right = rhs;
 
@@ -609,48 +608,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
         //| 'starts' dateTimePrecisionSpecifier?                                                                                  #startsIntervalOperatorPhrase
         private Expression HandleStarts(cqlParser.StartsIntervalOperatorPhraseContext context,
                 Expression lhs,
-                Expression rhs)
-        {
-            var dtp = context.dateTimePrecisionSpecifier();
-            Expression expression;
-            if (dtp is null)
-                expression = InvocationBuilder.Invoke(SystemLibrary.Starts, lhs, rhs);
-            else
-            {
-                var precision = Precision(dtp);
-                expression = precision switch
-                {
-                    { } => InvocationBuilder.Invoke(SystemLibrary.Starts, lhs, rhs, precision),
-                    _   => InvocationBuilder.Invoke(SystemLibrary.Starts, lhs, rhs),
-                };
-            }
-            return expression
-                .WithId()
-                .WithLocator(context.Locator());
-        }
+                Expression rhs) =>
+            InvocationBuilder.Invoke(SystemLibrary.Starts, CreateArgArray(lhs, rhs, Precision(context.dateTimePrecisionSpecifier())))
+                             .WithLocator(context.Locator());
 
         // | 'ends' dateTimePrecisionSpecifier?                                                                                    #endsIntervalOperatorPhrase
         private Expression HandleEnds(cqlParser.EndsIntervalOperatorPhraseContext context,
                 Expression lhs,
-                Expression rhs)
-        {
-            var dtp = context.dateTimePrecisionSpecifier();
-            Expression expression;
-            if (dtp is null)
-                expression = InvocationBuilder.Invoke(SystemLibrary.Ends, lhs, rhs);
-            else
-            {
-                var precision = Precision(dtp);
-                expression = precision switch
-                {
-                    { } => InvocationBuilder.Invoke(SystemLibrary.Ends, lhs, rhs, precision),
-                    _   => InvocationBuilder.Invoke(SystemLibrary.Ends, lhs, rhs),
-                };
-            }
-            return expression
-                .WithId()
-                .WithLocator(context.Locator());
-        }
+                Expression rhs) =>
+            InvocationBuilder.Invoke(SystemLibrary.Ends, CreateArgArray(lhs, rhs, Precision(context.dateTimePrecisionSpecifier())))
+                             .WithLocator(context.Locator());
 
         //| 'properly'? 'includes' dateTimePrecisionSpecifier? ('start' | 'end')?
         private Expression HandleIncludes(cqlParser.IncludesIntervalOperatorPhraseContext context,

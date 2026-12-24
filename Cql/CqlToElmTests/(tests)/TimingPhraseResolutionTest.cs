@@ -172,6 +172,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Jan same as start Jan", "SameAs(Interval<DateTime>, DateTime)")]
         [DataRow("1 same or before 'a'", "SameOrBefore(Integer, String)")]
         [DataRow("Interval[1, 4] same or before 'a'", "SameOrBefore(Interval<Integer>, String)")]
+        [DataRow("SameOrBefore(DT, Interval[1, 4])", "SameOrBefore(DateTime, Interval<Integer>)")]
         [DataRow("1 same or after 'a'", "SameOrAfter(Integer, String)")]
         [DataRow("P same or before 1", "SameOrBefore({http://hl7.org/fhir}Period, Integer)")]
         [DataRow("null meets null", "Meets(Any, Any)")]
