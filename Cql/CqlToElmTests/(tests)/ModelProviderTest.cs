@@ -53,6 +53,13 @@ namespace Hl7.Cql.CqlToElm.Test
                 "positiveInt: FHIRHelpers.ToInteger", "unsignedInt: FHIRHelpers.ToInteger");
         }
         [TestMethod]
+        public void AllTypesOfAModelWithoutTypes()
+        {
+            var empty = new ModelInfo { name = "Empty", version = "1", url = "urn:Empty" };
+            var provider = new BuiltinModelProvider(Models.ElmR1, empty);
+            provider.AllTypes.Should().Equal(Models.ElmR1.typeInfo);
+        }
+        [TestMethod]
         public void FHIRConversionAgeToQuantity()
         {
             var provider = new BuiltinModelProvider(Models.ElmR1, Models.Fhir401);

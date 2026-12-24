@@ -22,17 +22,23 @@ internal static class CqlToolkitTestExtensions
     public static CqlToElmConverter GetCqlToElmConverter(this CqlToolkit cqlToolkit) =>
         cqlToolkit.GetCqlRequiredService<CqlToElmConverter>();
 
+    /// <summary>
+    /// A coercion provider that belongs to no library, so it takes the conversions of every model.
+    /// </summary>
     public static CoercionProvider GetCoercionProvider(this CqlToolkit cqlToolkit) =>
-        cqlToolkit.GetCqlRequiredService<CoercionProvider>();
+        ActivatorUtilities.CreateInstance<CoercionProvider>(cqlToolkit.ServiceProvider);
 
     public static ElmFactory GetElmFactory(this CqlToolkit cqlToolkit) =>
-        cqlToolkit.GetCqlRequiredService<ElmFactory>();
+        new(cqlToolkit.GetCoercionProvider(), cqlToolkit.GetMessageProvider());
 
     public static MessageProvider GetMessageProvider(this CqlToolkit cqlToolkit) =>
         cqlToolkit.GetCqlRequiredService<MessageProvider>();
 
-    public static InvocationBuilder GetInvocationBuilder(this CqlToolkit cqlToolkit) =>
-        cqlToolkit.GetCqlRequiredService<InvocationBuilder>();
+    public static InvocationBuilder GetInvocationBuilder(this CqlToolkit cqlToolkit)
+    {
+        var elmFactory = cqlToolkit.GetElmFactory();
+        return new(cqlToolkit.GetCqlRequiredService<IModelProvider>(), elmFactory.CoercionProvider, elmFactory, cqlToolkit.GetMessageProvider());
+    }
 
     public static SystemLibrary GetSystemLibrary(this CqlToolkit cqlToolkit) =>
         cqlToolkit.GetCqlRequiredService<SystemLibrary>();
