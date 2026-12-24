@@ -617,11 +617,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2)
                     return setOperation(setOperator, funcName, paramList[0], paramList[1], locator, calledAs: funcName);
 
+                // SameOrBefore(X, Y) and SameOrAfter(X, Y) take a point and an interval, as X same or before Y does.
+                if (funcName is nameof(SystemLibrary.SameOrBefore) or nameof(SystemLibrary.SameOrAfter) && paramList is [var left, var right, ..])
+                {
+                    (left, right) = PointAsInterval(left, right);
+                    paramList = [left, right, .. paramList[2..]];
+                }
+
                 // Then the System function, as the System library defines it: an own function with the same operands as
                 // a System overload, which replaces it in the functions in scope, does not hide it where it does not apply.
                 if (LibraryBuilder.SymbolTable.Parent?.TryResolveFunction(funcName, out var system) == true
                     && matches(system, paramList) is { Compatible: true })
-                    return invoke(system, null, paramList, fluent: false);
+                {
+                    var call = invoke(system, null, paramList, fluent: false);
+                    ReportIncomparablePoints(call);
+                    return call;
+                }
             }
             else if (libraryName is not null)
             {

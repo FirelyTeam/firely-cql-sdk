@@ -67,6 +67,26 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Phrase_That_Resolves_Without_Its_Precision_Names_The_Precision(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
 
+        // Numbers and quantities have no precision, whether or not the backend has an operator that would ignore it.
+        [TestMethod]
+        [DataRow("Interval[1, 4] same day or before 5", "SameOrBefore(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("Interval[1, 4] on or after day of Interval[1, 4]", "SameOrAfter(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("Interval[1, 4] same day as Interval[1, 4]", "SameAs(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("Interval[1, 4] before day of 5", "Before(Interval<Integer>, Integer)")]
+        [DataRow("5.0 after day of Interval[1.0, 4.0]", "After(Decimal, Interval<Decimal>)")]
+        [DataRow("Interval[1, 4] overlaps day of Interval[1, 4]", "Overlaps(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("Interval[1L, 4L] meets day of Interval[5L, 6L]", "Meets(Interval<Long>, Interval<Long>)")]
+        [DataRow("Interval[1 'mg', 4 'mg'] starts day of Interval[1 'mg', 4 'mg']", "Starts(Interval<Quantity>, Interval<Quantity>)")]
+        [DataRow("Interval[1, 4] ends day of Interval[1, 4]", "Ends(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("5 during day of Interval[1, 4]", "In(Integer, Interval<Integer>)")]
+        [DataRow("5 properly included in day of Interval[1, 4]", "ProperIn(Integer, Interval<Integer>)")]
+        [DataRow("Interval[1, 4] includes day of 5", "Contains(Interval<Integer>, Integer)")]
+        [DataRow("5 3 or less before day of 6", "In(Quantity, Interval<Quantity>)")]
+        [DataRow("SameOrBefore(5, Interval[1, 4], 'Day')", "SameOrBefore(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("Overlaps(Interval[1, 4], Interval[1, 4], 'Day')", "Overlaps(Interval<Integer>, Interval<Integer>)")]
+        public void A_Precision_On_Numbers_Is_Reported(string expression, string call) =>
+            Translate(expression, $"Could not resolve call to {call} with precision day.");
+
         // The precision of the phrase is the argument of the call, as it always was; only the message names it otherwise.
         [TestMethod]
         public void The_Precision_Of_A_Phrase_Is_Still_In_The_Elm()
