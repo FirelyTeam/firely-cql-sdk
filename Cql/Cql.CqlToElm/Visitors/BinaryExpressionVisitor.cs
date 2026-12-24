@@ -403,20 +403,22 @@ namespace Hl7.Cql.CqlToElm.Visitors
             SignatureMatchResult intervalMatch() => InvocationBuilder.MatchSignature(IntervalOverloads(function, otherIndex), args);
         }
 
-        // Whether the alternatives of the choice element that fit the points of interval best fit the elements of a list
-        // alternative of the choice container at a lower cost: Integer fits List<Integer> better than Interval<Decimal>.
-        // The other alternatives of the element do not count, since the interval is not compared with them.
+        // Whether the choice element fits the elements of a list alternative of the choice container at a lower cost than the
+        // points of interval: Date fits List<Date> better than Interval<DateTime>. The cost is that of the alternative that
+        // fits best; a list of the choice itself fits exactly.
         private bool FitsListBetter(TypeSpecifier element, TypeSpecifier container, TypeSpecifier interval)
         {
             if (element is not ChoiceTypeSpecifier elementChoice || container is not ChoiceTypeSpecifier containerChoice
                 || interval is not IntervalTypeSpecifier { pointType: { } pointType })
                 return false;
-            var points = ElmFactory.FlattenChoice(elementChoice)
-                .GroupBy(alternative => CoercionProvider.GetCoercionCost(alternative, pointType))
-                .MinBy(group => group.Key)!;
             return ElmFactory.FlattenChoice(containerChoice)
                 .OfType<ListTypeSpecifier>()
-                .Any(list => points.Any(point => CoercionProvider.GetCoercionCost(point, list.elementType) < points.Key));
+                .Any(list => lowestCost(list.elementType) < lowestCost(pointType));
+
+            CoercionCost lowestCost(TypeSpecifier to) =>
+                CoercionProvider.IsExactMatch(element, to)
+                    ? CoercionCost.ExactMatch
+                    : ElmFactory.FlattenChoice(elementChoice).Min(alternative => CoercionProvider.GetCoercionCost(alternative, to));
         }
 
         // The overloads of a function that take an interval at operandIndex.
