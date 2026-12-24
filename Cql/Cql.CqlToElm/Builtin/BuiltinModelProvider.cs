@@ -48,11 +48,12 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 ModelsByUriAndVersion.Add(model.url, modelsByVersion);
             }
             modelsByVersion!.Add(model.version, model);
-            foreach (var typeInfo in (model.typeInfo ?? []).Where(type => type.GetNameFromTypeInfo() is not null))
+            var namedTypes = (model.typeInfo ?? []).Where(type => type.GetNameFromTypeInfo() is not null).ToArray();
+            foreach (var typeInfo in namedTypes)
                 ModelNames.TryAdd(model.QualifiedNameOf(typeInfo), model.name);
             // The class a conversion is from, looked up among the classes only: a simple type of the model can carry
             // the same name without its prefix, as xs.base64Binary does next to FHIR.base64Binary in FHIR 1.6.
-            var classesByName = (model.typeInfo ?? []).OfType<ClassInfo>()
+            var classesByName = namedTypes.OfType<ClassInfo>()
                 .GroupBy(model.QualifiedNameOf)
                 .ToDictionary(classes => classes.Key, classes => classes.First());
             foreach (var (name, classInfo) in classesByName)

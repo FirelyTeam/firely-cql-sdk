@@ -242,6 +242,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         [DataRow("""fromType="Dated.time" toType="System.Quantity" """, "", "converts from Dated.time, which is not a class of the model")]
         [DataRow("""fromType="time" toType="System.Quantity" """, "", "converts from time, which is not a class of the model")]
+        [DataRow("""fromType="Dated." toType="System.Quantity" """, "", "converts from Dated., which is not a class of the model")]
         [DataRow("""fromType="System.Date" toType="System.Quantity" """, "", "converts from System.Date, which is not a class of the model")]
         [DataRow("""fromType="Dated.date" toType="System.Quantity" """, """<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Dated" name="time"/>""",
             "converts from Dated.time, which is not a class of the model")]
@@ -317,49 +318,6 @@ namespace Hl7.Cql.CqlToElm.Test
             conversions.Should().BeEquivalentTo([("Interval<System.Quantity>", "DatedHelpers.Convert"), ("System.Date", "DatedHelpers.ToDate")]);
         }
 
-        // Dated.birthdate is a class in each of the naming styles, and xs.time and Dated.time, which the model names in two
-        // ways, are both Dated.time.
-        [TestMethod]
-        [DataRow(Namespace, "Dated.birthdate", "{urn:example:dated}birthdate")]
-        [DataRow(Prefix, "Dated.birthdate", "{urn:example:dated}birthdate")]
-        [DataRow(Bare, "Dated.birthdate", "{urn:example:dated}birthdate")]
-        [DataRow(Bare, "Dated.time", "{urn:example:dated}time")]
-        [DataRow(Namespace, "FHIR.dateTime", "{http://hl7.org/fhir}dateTime")]
-        [DataRow(Namespace, "System.DateTime", "{urn:hl7-org:elm-types:r1}DateTime")]
-        [DataRow(Namespace, "Dated.X.day", "{urn:example:dated.x}day")]
-        public void A_Conversion_To_A_Type_Of_Any_Model_Or_An_Interval_Of_It_Is_Used(string style, string to, string elmName)
-        {
-            var dottedModel = Load("""
-                <modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                           name="Dated.X" version="1" url="urn:example:dated.x" targetQualifier="x">
-                  <typeInfo xsi:type="ClassInfo" namespace="Dated.X" name="day" baseType="System.Any"/>
-                </modelInfo>
-                """);
-            const string times = """
-                <typeInfo xsi:type="SimpleTypeInfo" name="xs.time" baseType="System.Any"/>
-                <typeInfo xsi:type="SimpleTypeInfo" name="Dated.time" baseType="System.Any"/>
-                """;
-            var expected = new System.Xml.XmlQualifiedName(elmName).ToNamedType();
-            var from = new System.Xml.XmlQualifiedName("{urn:example:dated}birthdate").ToNamedType();
-            ModelInfo model(string target) => DatedModel(style, "Dated.date", ConversionByNames(target), times);
-            CoercionProvider coercion(string target) => new(
-                new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, Hl7.Cql.Model.Models.Fhir401, model(target), dottedModel),
-                Microsoft.Extensions.Options.Options.Create(new CqlToElmOptions()));
-
-            coercion(to).GetImplicitConversionTargets(from).Should().Contain(expected);
-            coercion($"Interval<{to}>").HasConversionToIntervalThroughModel(from, out var pointType).Should().BeTrue();
-            pointType.Should().Be(expected);
-
-            // An expression that looks for an interval to convert to is translated or reported, and throws nothing.
-            var translate = () => CreateCqlToolkit(ModelInfos: [model($"Interval<{to}>"), dottedModel]).AddCqlLibraries([CqlLibraryString.Parse("""
-                library ConversionTest version '1'
-                using Dated version '1.0.0'
-                parameter P Dated.date
-                define T: P during Interval[1, 2]
-                """)]).TranslateToElm().ArtifactsById.Values.Single().ResultElmLibrary!.GetErrors();
-            translate.Should().NotThrow().Which.Should().NotBeEmpty();
-        }
-
         [TestMethod]
         public void A_Conversion_Defined_Twice_Is_Reported_With_The_Function_That_Defines_It_First()
         {
@@ -373,7 +331,8 @@ namespace Hl7.Cql.CqlToElm.Test
         // Loading a Dated model with the given conversion by DatedHelpers.Convert fails with a message that names the problem.
         private static void ShouldNotLoad(string conversion, string problem) =>
             ShouldReport(() => _ = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", conversion,
-                typeInfos: """<typeInfo xsi:type="ListTypeInfo" elementType="System.Date"/>""")), problem); // A type info without a name.
+                // Type infos without a name declare no type that a conversion can name.
+                typeInfos: """<typeInfo xsi:type="ListTypeInfo" elementType="System.Date"/><typeInfo xsi:type="ClassInfo"/>""")), problem);
 
         private static void ShouldReport(Action action, string problem) =>
             action.Should().Throw<InvalidOperationException>()

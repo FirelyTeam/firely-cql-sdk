@@ -117,18 +117,22 @@ namespace Hl7.Cql.CqlToElm
             return false;
         }
 
-        /// <summary>
-        /// The name of a type as the ELM writes it, such as <c>{http://hl7.org/fhir}Quantity</c>, for its name qualified
-        /// with the name of its model, such as <c>FHIR.Quantity</c>; <see langword="null"/> when no model has the type.
-        /// </summary>
+        public static bool TryGetModelFromType(this IModelProvider provider,
+            TypeInfo type, [NotNullWhen(true)] out ModelInfo? model)
+        {
+            var tuple = splitTypeName(type.Name()!);
+            return provider.TryGetModelFromName(tuple.modelPrefix, out model);
+        }
+
         public static string? TryGetUrlPrefixedName(this IModelProvider provider,
             string qualifiedName)
         {
-            if (provider.ModelNameOf(qualifiedName) is { } modelName
-                && provider.TryGetModelFromName(modelName, out var model)
-                && qualifiedName[(modelName.Length + 1)..] is var name
-                && model.TryGetTypeInfoFor(name, out _))
-                return $"{{{model.url}}}{name}";
+            if (provider.TryGetTypeForQualifiedName(qualifiedName, out var type)
+                && TryGetModelFromType(provider, type, out var model)) 
+            {
+                var urlPrefixedName = qualifiedName.Replace($"{model.name}.", $"{{{model.url}}}");
+                return urlPrefixedName;
+            }
             return null;
         }
     }
