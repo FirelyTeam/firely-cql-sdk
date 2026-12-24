@@ -2,8 +2,9 @@
 
 - **CQL to ELM translation** — A `conversionInfo` of a model info that gives its types only as `fromTypeSpecifier` and
   `toTypeSpecifier`, which the model info schema allows, is registered like one that gives them as `fromType` and
-  `toType`. A specifier the translator cannot use, such as a choice, is reported with a message that names the conversion
-  function and the model. Before, loading such a model info failed on a null reference.
+  `toType`. Loading the model info fails with a message that names the conversion function and the model when a type is
+  missing or of an unsupported kind such as a choice, when the type to convert from is not a class of the model, or when
+  the type to convert to names no model. Before, loading such a model info failed on a null reference.
   ([#2302](https://github.com/FirelyTeam/firely-cql-sdk/issues/2302))
 - **CQL to ELM translation** — `IModelProvider.AllTypes` leaves out a model info without any `typeInfo` instead of failing
   on a null reference. ([#2302](https://github.com/FirelyTeam/firely-cql-sdk/issues/2302))

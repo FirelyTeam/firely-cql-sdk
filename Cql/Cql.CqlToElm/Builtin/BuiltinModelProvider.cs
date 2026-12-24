@@ -62,10 +62,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
             foreach (var conversionInfo in model.conversionInfo ?? [])
             {
                 var fromType = typeName(conversionInfo.fromType, conversionInfo.fromTypeSpecifier, "from");
-                var toType = typeName(conversionInfo.toType, conversionInfo.toTypeSpecifier, "to");
-                if (conversionInfo.toType is null && !toType.Contains('.'))
-                    throw unusable($"converts to {toType}, which is not qualified with a model");
-
                 var fromName = fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
                     ? fromType
                     : $"{model.name}.{fromType}";
@@ -76,6 +72,10 @@ namespace Hl7.Cql.CqlToElm.Builtin
                         continue;
                     throw unusable($"converts from {fromType}, which is not a class of the model");
                 }
+
+                var toType = typeName(conversionInfo.toType, conversionInfo.toTypeSpecifier, "to");
+                if (conversionInfo.toType is null && !toType.Contains('.'))
+                    throw unusable($"converts to {toType}, which is not qualified with a model");
 
                 if (!DeclaredConversions.TryGetValue(fromName, out var conversions))
                     DeclaredConversions.Add(fromName, conversions = new());
@@ -98,7 +98,11 @@ namespace Hl7.Cql.CqlToElm.Builtin
         {
             return specifier switch
             {
-                Model.NamedTypeSpecifier named => named.NamespaceOrModelName() is { } modelName ? $"{modelName}.{named.name}" : named.name,
+                Model.NamedTypeSpecifier { name: null or "" } => null,
+                // The name can repeat the model, as in namespace="FHIR" name="FHIR.Quantity".
+                Model.NamedTypeSpecifier named => named.NamespaceOrModelName() is { } modelName && !named.name.StartsWith(modelName + ".", StringComparison.Ordinal)
+                    ? $"{modelName}.{named.name}"
+                    : named.name,
                 Model.ListTypeSpecifier list => generic("List", list.elementTypeSpecifier, list.elementType),
                 Model.IntervalTypeSpecifier interval => generic("Interval", interval.pointTypeSpecifier, interval.pointType),
                 _ => null

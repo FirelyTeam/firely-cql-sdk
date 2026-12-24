@@ -166,6 +166,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" name="Dated.date"/>""",
             """<toTypeSpecifier xsi:type="NamedTypeSpecifier" name="System.Quantity"/>""", "System.Quantity")]
         [DataRow("""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" name="date"/>""", NamedQuantity, "System.Quantity")]
+        [DataRow("""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Dated" name="Dated.date"/>""",
+            """<toTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="System" name="System.Quantity"/>""", "System.Quantity")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="IntervalTypeSpecifier" pointType="System.Date"/>""", "Interval<System.Date>")]
         [DataRow(NamedDate, """
             <toTypeSpecifier xsi:type="IntervalTypeSpecifier">
@@ -200,12 +202,25 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("")]
+        [DataRow("""<toTypeSpecifier xsi:type="ChoiceTypeSpecifier"/>""")]
+        [DataRow(NamedQuantity)]
+        public void A_Conversion_Whose_Type_Name_Is_Not_A_Class_Of_The_Model_Is_Left_Out(string to)
+        {
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1,
+                DatedModel(Namespace, "Dated.date", ConversionBySpecifiers("", to, """fromType="Dated.time" """)));
+
+            provider.TryGetConversionFunctions("Dated.time", out _).Should().BeFalse();
+        }
+
+        [TestMethod]
         [DataRow("", NamedQuantity, "gives no type to convert from, or one of a kind the translator does not support")]
         [DataRow("""<fromTypeSpecifier xsi:type="ChoiceTypeSpecifier"/>""", NamedQuantity, "gives no type to convert from, or one of a kind the translator does not support")]
         [DataRow("""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Dated" name="time"/>""", NamedQuantity, "converts from Dated.time, which is not a class of the model")]
         [DataRow("""<fromTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Dated.date"/>""", NamedQuantity, "converts from List<Dated.date>, which is not a class of the model")]
         [DataRow(NamedDate, "", "gives no type to convert to, or one of a kind the translator does not support")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="ChoiceTypeSpecifier"/>""", "gives no type to convert to, or one of a kind the translator does not support")]
+        [DataRow(NamedDate, """<toTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="System" name=""/>""", "gives no type to convert to, or one of a kind the translator does not support")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="IntervalTypeSpecifier"/>""", "gives no type to convert to, or one of a kind the translator does not support")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="NamedTypeSpecifier" name="Quantity"/>""", "converts to Quantity, which is not qualified with a model")]
         public void A_Conversion_Whose_Type_Specifiers_Cannot_Be_Used_Is_Reported(string from, string to, string problem)
