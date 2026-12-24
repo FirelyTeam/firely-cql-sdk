@@ -10,6 +10,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 - [8.2. When to Check Specification](#82-when-to-check-specification)
 - [8.3. Specification Location](#83-specification-location)
 - [8.4. Validating Emitted Output](#84-validating-emitted-output)
+- [8.5. ELM from the Reference Translator](#85-elm-from-the-reference-translator)
 
 ## 8.1. Authoritative Specification Source
 
@@ -66,3 +67,11 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 8.4.4 **For FHIR primitives** the checker is `Hl7.Fhir.Model.<Type>.IsValidValue(value)` (`FhirDateTime`, `Time`, `Date`, `Instant`, …), a public static on the already-referenced `Hl7.Fhir.Base`, costing one line per emission point
 
 8.4.5 **DO NOT** write a test asserting that invalid output is correct, or a comment claiming an invariant the code does not hold — "pre-existing" and "out of scope" justify not fixing invalid output in the change at hand, never pinning it; quarantine it with a comment pointing at the tracking issue instead
+
+## 8.5. ELM from the Reference Translator
+
+8.5.1 The compiler and the code generator take any conformant ELM, not only what `Cql.CqlToElm` writes. The Java reference translator (cqframework `cql-to-elm`) writes the same CQL in another shape: for example, its `As` over a null operand carries only the type name (`asType`), where the SDK's translator also writes `asTypeSpecifier`. A change to `Cql.Compiler` or `CodeGeneration.NET` that is tested only through `CqlToElmTests` is tested with one of the two shapes.
+
+8.5.2 When you fix how an ELM node compiles or prints, test it with reference ELM too: check in the ELM as a fixture under `Cql/CoreTests/Input/ELM/` and compile it in a `CoreTests` test.
+
+8.5.3 Produce reference ELM with result types (`--result-types` on `cql-to-elm-cli`). Without them the compiler stops with "Cannot resolve type for expression".

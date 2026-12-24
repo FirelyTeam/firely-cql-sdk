@@ -12,6 +12,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 - [4.4. Reflection](#44-reflection)
 - [4.5. Documentation](#45-documentation)
 - [4.6. Release Notes](#46-release-notes)
+- [4.7. Performance Changes](#47-performance-changes)
 
 ## 4.1. File Headers
 
@@ -199,3 +200,9 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 4.6.2 For the full procedure to turn that accumulated content into a versioned release note (template, README version sync, consolidating and clearing the `docs/releases/vnext/` fragment files), follow [cut-release-notes](../../.claude/skills/cut-release-notes/SKILL.md).
 
 4.6.3 The version level of the release a fragment lands in is decided by its `##` heading. [docs/versioning.md](../../docs/versioning.md) is canonical for the full trigger list and is deliberately not restated here. Two rules catch people out: a `## Fixes` or `## Performance` fragment still forces **MESO** when the change moves CQL evaluation results or `GeneratorToolVersion` — say so in the fragment text when it does — and public API additions on their own never raise the digit.
+
+## 4.7. Performance Changes
+
+4.7.1 A change made for speed or memory comes with a BenchmarkDotNet benchmark in [`Cql/Benchmarks`](../../Cql/Benchmarks) that shows it. Put the table for the base branch and for the change in the PR description, and say when the gain does not apply.
+
+4.7.2 A host creates a `CqlContext` for every evaluation, often one per subject. Whatever a context or its `CqlOperators` builds in its constructor or keeps in an instance field is paid again for each of them. Keep a cache that does not depend on the evaluation in a static, keyed by what it does depend on, as `CqlSubtypesOf<T>` in `CqlOperators.TypeOperators.cs` does with the `TypeResolver`. Add a benchmark that creates the context when you add state to it.
