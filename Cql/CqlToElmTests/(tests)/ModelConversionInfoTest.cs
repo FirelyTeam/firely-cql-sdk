@@ -202,15 +202,121 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
-        [DataRow("")]
-        [DataRow("""<toTypeSpecifier xsi:type="ChoiceTypeSpecifier"/>""")]
-        [DataRow(NamedQuantity)]
-        public void A_Conversion_Whose_Type_Name_Is_Not_A_Class_Of_The_Model_Is_Left_Out(string to)
+        [DataRow("birthdate", "date")]
+        [DataRow("date", "birthdate")]
+        [DataRow("time", "birthdate")] // The name beside the specifier is not read, so it need not name a class.
+        public void The_Specifier_Of_The_Type_A_Conversion_Is_From_Wins_Over_The_Name(string name, string specified)
         {
-            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1,
-                DatedModel(Namespace, "Dated.date", ConversionBySpecifiers("", to, """fromType="Dated.time" """)));
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", ConversionBySpecifiers(
+                $"""<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Dated" name="{specified}"/>""",
+                "", $"""fromType="Dated.{name}" toType="System.Quantity" """)));
 
-            provider.TryGetConversionFunctions("Dated.time", out _).Should().BeFalse();
+            ((IModelProvider)provider).FindConversions("Dated.birthdate").Should().ContainSingle(conversion => conversion.To == "System.Quantity")
+                .Which.From.Should().Be($"Dated.{specified}");
+        }
+
+        [TestMethod]
+        [DataRow("System.String", "Quantity")]
+        [DataRow("System.Quantity", "String")]
+        [DataRow("System.Quantty", "String")]
+        public void The_Specifier_Of_The_Type_A_Conversion_Is_To_Wins_Over_The_Name(string name, string specified)
+        {
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", ConversionBySpecifiers(
+                "", $"""<toTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="System" name="{specified}"/>""",
+                $"""fromType="Dated.date" toType="{name}" """)));
+
+            provider.TryGetConversionFunctions("Dated.date", out var conversions).Should().BeTrue();
+            conversions.Should().BeEquivalentTo([($"System.{specified}", "DatedHelpers.Convert"), ("System.Date", "DatedHelpers.ToDate")]);
+        }
+
+        // The type names are given as attributes and the type specifiers as elements; a specifier wins, also when it
+        // cannot be used.
+        [TestMethod]
+        [DataRow("""fromType="Dated.time" toType="System.Quantity" """, "", "converts from Dated.time, which is not a class of the model")]
+        [DataRow("""fromType="time" toType="System.Quantity" """, "", "converts from time, which is not a class of the model")]
+        [DataRow("""fromType="System.Date" toType="System.Quantity" """, "", "converts from System.Date, which is not a class of the model")]
+        [DataRow("""fromType="Dated.date" toType="System.Quantity" """, """<fromTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Dated" name="time"/>""",
+            "converts from Dated.time, which is not a class of the model")]
+        [DataRow("""fromType="Dated.date" toType="System.Quantity" """, """<toTypeSpecifier xsi:type="ChoiceTypeSpecifier"/>""",
+            "gives no type to convert to, or one of a kind the translator does not support")]
+        [DataRow("""toType="System.Quantity" """, "", "gives no type to convert from, or one of a kind the translator does not support")]
+        [DataRow("""fromType="Dated.date" """, "", "gives no type to convert to, or one of a kind the translator does not support")]
+        [DataRow("""fromType="Dated.date" toType="Quantity" """, "", "converts to Quantity, which is not qualified with a model")]
+        public void A_Conversion_Whose_Types_Cannot_Be_Used_Is_Reported(string attributes, string specifiers, string problem) =>
+            ShouldNotLoad(ConversionBySpecifiers(specifiers, "", attributes), problem);
+
+        [TestMethod]
+        [DataRow("System.System.Quantity")]
+        [DataRow("System.Quantty")]
+        [DataRow("Sytem.Quantity")]
+        [DataRow("Dated.time")]
+        [DataRow("Interval<System.Quantty>")]
+        [DataRow("Interval<Quantity>", "converts to Interval<Quantity>, which is not qualified with a model")]
+        [DataRow("List<Interval<System.Quantty>>")]
+        [DataRow("Interval<System.Quantity")]
+        public void A_Conversion_To_An_Unknown_Type_Is_Reported(string to, string? problem = null)
+        {
+            problem ??= $"converts to {to}, which is not a type of any of the models that are loaded";
+            ShouldNotLoad(ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """), problem);
+
+            // The same through the toolkit, which translates nothing with such a model.
+            var translate = () => CreateCqlToolkit(ModelInfos: [DatedModel(Namespace, "Dated.date",
+                ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """))]).MakeLibrary("""
+                    library ConversionTest version '1'
+                    using Dated version '1.0.0'
+                    parameter P Dated.date
+                    define T: P = 1 'a'
+                    """);
+            translate.Should().Throw<InvalidOperationException>()
+                .WithMessage($"The conversion by DatedHelpers.Convert in model Dated {problem}.");
+        }
+
+        [TestMethod]
+        [DataRow("""<toTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="System" name="Quantty"/>""", "System.Quantty")]
+        [DataRow("""<toTypeSpecifier xsi:type="IntervalTypeSpecifier" pointType="System.Quantty"/>""", "Interval<System.Quantty>")]
+        [DataRow("""<toTypeSpecifier xsi:type="ListTypeSpecifier" elementType="Dated.time"/>""", "List<Dated.time>")]
+        public void A_Conversion_To_A_Specifier_Of_An_Unknown_Type_Is_Reported(string to, string type) =>
+            ShouldNotLoad(ConversionBySpecifiers(NamedDate, to), $"converts to {type}, which is not a type of any of the models that are loaded");
+
+        [TestMethod]
+        [DataRow("Dated.birthdate")]
+        [DataRow("List<Dated.birthdate>")]
+        [DataRow("FHIR.Quantity")]
+        [DataRow("Interval<FHIR.Quantity>")]
+        [DataRow("System.Boolean")]
+        [DataRow("System.Any")]
+        public void A_Conversion_To_A_Type_Of_Any_Model_Is_Registered_Whichever_Model_Comes_First(string to)
+        {
+            var model = DatedModel(Namespace, "Dated.date", ConversionBySpecifiers("", "", $"""fromType="Dated.date" toType="{to.Replace("<", "&lt;")}" """));
+
+            foreach (var provider in new BuiltinModelProvider[]
+                     {
+                         new(Hl7.Cql.Model.Models.ElmR1, Hl7.Cql.Model.Models.Fhir401, model),
+                         new(model, Hl7.Cql.Model.Models.ElmR1, Hl7.Cql.Model.Models.Fhir401),
+                     })
+            {
+                provider.TryGetConversionFunctionName("Dated.date", to, out var function).Should().BeTrue();
+                function.Should().Be("DatedHelpers.Convert");
+            }
+        }
+
+        [TestMethod]
+        public void A_Conversion_Defined_Twice_Is_Reported_With_The_Function_That_Defines_It_First()
+        {
+            var load = () => new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date",
+                """<conversionInfo fromType="Dated.date" toType="System.Date" functionName="DatedHelpers.First"/>"""));
+
+            load.Should().Throw<InvalidOperationException>()
+                .WithMessage("The conversion from Dated.date to System.Date is already defined by DatedHelpers.First");
+        }
+
+        // Loading a Dated model with the given conversion by DatedHelpers.Convert fails with a message that names the problem.
+        private static void ShouldNotLoad(string conversion, string problem)
+        {
+            var load = () => new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, DatedModel(Namespace, "Dated.date", conversion));
+
+            load.Should().Throw<InvalidOperationException>()
+                .WithMessage($"The conversion by DatedHelpers.Convert in model Dated {problem}.");
         }
 
         [TestMethod]
@@ -223,15 +329,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="System" name=""/>""", "gives no type to convert to, or one of a kind the translator does not support")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="IntervalTypeSpecifier"/>""", "gives no type to convert to, or one of a kind the translator does not support")]
         [DataRow(NamedDate, """<toTypeSpecifier xsi:type="NamedTypeSpecifier" name="Quantity"/>""", "converts to Quantity, which is not qualified with a model")]
-        public void A_Conversion_Whose_Type_Specifiers_Cannot_Be_Used_Is_Reported(string from, string to, string problem)
-        {
-            var model = DatedModel(Namespace, "Dated.date", ConversionBySpecifiers(from, to));
-
-            var load = () => new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, model);
-
-            load.Should().Throw<InvalidOperationException>()
-                .WithMessage($"The conversion by DatedHelpers.Convert in model Dated {problem}.");
-        }
+        public void A_Conversion_Whose_Type_Specifiers_Cannot_Be_Used_Is_Reported(string from, string to, string problem) =>
+            ShouldNotLoad(ConversionBySpecifiers(from, to), problem);
 
         // A model on top of FHIR, whose types the ELM writes as FHIR types, so that the backend can run it.
         private static ModelInfo OnFhir(string conversion) => Load($"""
@@ -254,11 +353,12 @@ namespace Hl7.Cql.CqlToElm.Test
             """<toTypeSpecifier xsi:type="IntervalTypeSpecifier" pointType="System.Quantity"/>""", "ToI", "LowOf(A)")]
         [DataRow("List&lt;System.Quantity&gt;",
             """<toTypeSpecifier xsi:type="ListTypeSpecifier" elementType="System.Quantity"/>""", "ToL", "FirstOf(A)")]
+        [DataRow("System.Quantity", NamedQuantity, "ToQ", "ValueOf(A)", """fromType="OnFhir.Unknown" toType="System.String" """)]
         public void A_Conversion_By_Type_Specifiers_Gives_The_Elm_Of_One_By_Type_Names_And_Evaluates(
-            string toType, string toSpecifier, string function, string expression)
+            string toType, string toSpecifier, string function, string expression, string typeNames = "")
         {
             var byName = translate($"""<conversionInfo fromType="OnFhir.Amount" toType="{toType}" functionName="OnFhirHelpers.{function}"/>""");
-            var bySpecifier = translate($"""<conversionInfo functionName="OnFhirHelpers.{function}">{AmountSpecifier}{toSpecifier}</conversionInfo>""");
+            var bySpecifier = translate($"""<conversionInfo {typeNames} functionName="OnFhirHelpers.{function}">{AmountSpecifier}{toSpecifier}</conversionInfo>""");
 
             // MakeLibraries returns the libraries in the order given: the helpers, then the library that converts.
             static Expression converted(Library[] libraries) => Defined(libraries[1], "Converted");
