@@ -78,6 +78,10 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval[1L, 4L] meets day of Interval[5L, 6L]", "Meets(Interval<Long>, Interval<Long>)")]
         [DataRow("Interval[1 'mg', 4 'mg'] starts day of Interval[1 'mg', 4 'mg']", "Starts(Interval<Quantity>, Interval<Quantity>)")]
         [DataRow("Interval[1, 4] ends day of Interval[1, 4]", "Ends(Interval<Integer>, Interval<Integer>)")]
+        [DataRow("5 properly included in day of Interval[1, 4]", "ProperIn(Integer, Interval<Integer>)")]
+        [DataRow("5 properly during day of Interval[1, 4]", "ProperIn(Integer, Interval<Integer>)")]
+        [DataRow("Interval[1, 4] properly includes day of 5", "ProperContains(Interval<Integer>, Integer)")]
+        [DataRow("ProperIn(5, Interval[1, 4], 'Day')", "ProperIn(Integer, Interval<Integer>)")]
         [DataRow("5 3 or less before day of 6", "In(Quantity, Interval<Quantity>)")]
         [DataRow("5 less than 3 before day of 6", "In(Quantity, Interval<Quantity>)")]
         [DataRow("SameOrBefore(5, Interval[1, 4], 'Day')", "SameOrBefore(Interval<Integer>, Interval<Integer>)")]
@@ -85,15 +89,23 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Precision_On_Numbers_Is_Reported(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
 
-        // During and includes are left as in and contains are, which take a precision on any interval.
+        // The membership tests are left as in and contains are: their operators take a precision on any operands.
         [TestMethod]
-        [DataRow("5 during day of Interval[1, 4]")]
-        [DataRow("5 in day of Interval[1, 4]")]
-        [DataRow("Interval[1, 4] includes day of 5")]
-        [DataRow("Interval[1, 4] contains day of 5")]
-        public void A_Membership_Test_Of_Numbers_Keeps_Its_Precision(string expression) =>
-            Translate(expression).ShouldDefine<ExpressionDef>("X").expression.Should().BeAssignableTo<IHasPrecision>()
+        [DataRow("3 during day of Interval[1, 4]")]
+        [DataRow("3 in day of Interval[1, 4]")]
+        [DataRow("Interval[1, 4] includes day of 3")]
+        [DataRow("Interval[1, 4] contains day of 3")]
+        [DataRow("Interval[2, 3] included in day of Interval[1, 4]")]
+        [DataRow("Interval[2, 3] properly included in day of Interval[1, 4]")]
+        [DataRow("Interval[1, 4] properly includes day of Interval[2, 3]")]
+        [DataRow("3 properly included in day of { 3, 4 }")]
+        public void A_Membership_Test_Of_Numbers_Keeps_Its_Precision(string expression)
+        {
+            var library = Translate(expression);
+            library.ShouldDefine<ExpressionDef>("X").expression.Should().BeAssignableTo<IHasPrecision>()
                 .Which.precision.Should().Be(DateTimePrecision.Day);
+            RunDefinition<bool?>(library, "X").Should().Be(true);
+        }
 
         // The precision adds no error to that of an operand.
         [TestMethod]

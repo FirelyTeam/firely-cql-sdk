@@ -44,7 +44,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(context.Locator()),
             };
 
-            // A membership test is left as in and contains are, which take a precision on any interval.
+            // A membership test is left as in and contains are, which take a precision on any operands.
             if (!IsMembership(phrase))
                 ReportIncomparablePoints(phrase);
             return phrase;
@@ -52,9 +52,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
         /// <summary>
         /// Whether <paramref name="expression"/> tests if a value or an interval lies in a list or an interval, or the reverse.
+        /// Whether a point lies properly in an interval is not one of these: it compares the point with the boundaries, and
+        /// takes a precision for dates and times only.
         /// </summary>
-        private static bool IsMembership(Expression expression) =>
-            expression is In or Contains or IncludedIn or Includes or ProperIn or ProperContains or ProperIncludedIn or ProperIncludes;
+        private static bool IsMembership(Expression expression) => expression switch
+        {
+            In or Contains or IncludedIn or Includes or ProperIncludedIn or ProperIncludes => true,
+            ProperIn { operand: [_, var container] }                                       => container.resultTypeSpecifier is ListTypeSpecifier,
+            ProperContains { operand: [var container, _] }                                 => container.resultTypeSpecifier is ListTypeSpecifier,
+            _                                                                              => false,
+        };
 
         /// <summary>
         /// Reports a comparison that resolves although its points cannot be compared as it asks, as a call that does not
