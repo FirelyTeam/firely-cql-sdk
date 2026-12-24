@@ -44,7 +44,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     .WithLocator(context.Locator()),
             };
 
-            // A membership test is left as in and contains are, which take a precision on any operands.
+            // A membership test is left as in and contains are, which take a precision on an interval of any point type.
             if (!IsMembership(phrase))
                 ReportIncomparablePoints(phrase);
             return phrase;

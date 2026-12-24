@@ -89,7 +89,8 @@ namespace Hl7.Cql.CqlToElm.Test
         public void A_Precision_On_Numbers_Is_Reported(string expression, string call) =>
             Translate(expression, $"Could not resolve call to {call} with precision day.");
 
-        // The membership tests are left as in and contains are: their operators take a precision on any operands.
+        // The membership tests are left as in and contains are: their operators take a precision on an
+        // interval of any point type.
         [TestMethod]
         [DataRow("3 during day of Interval[1, 4]")]
         [DataRow("3 in day of Interval[1, 4]")]

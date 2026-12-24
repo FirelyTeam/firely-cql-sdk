@@ -265,6 +265,15 @@ namespace Hl7.Cql.CqlToElm.Test
                 .Which.operand[0].Should().BeOfType<Literal>();
         }
 
+        // An own function that does not apply leaves the System operator its own error.
+        [TestMethod]
+        public void An_Own_SameOrBefore_That_Does_Not_Apply_Keeps_The_Ambiguity() =>
+            CreateCqlToolkit().MakeLibrary("""
+                library OwnSameOrBefore version '1.0.0'
+                define function SameOrBefore(value Integer): 'own'
+                define X: SameOrBefore(null, null)
+                """, "Call to SameOrBefore(Any, Any) is ambiguous with:*");
+
         // The point is made an interval for the System operator only, not for an own function that takes two intervals.
         [TestMethod]
         public void An_Own_SameOrBefore_Of_Intervals_Does_Not_Take_A_Point() =>

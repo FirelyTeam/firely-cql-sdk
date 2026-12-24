@@ -609,8 +609,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 var systemArguments = paramList;
                 if (funcName is nameof(SystemLibrary.SameOrBefore) or nameof(SystemLibrary.SameOrAfter) && paramList is [var left, var right, ..])
                 {
-                    (left, right) = PointAsInterval(left, right);
-                    systemArguments = [left, right, .. paramList[2..]];
+                    var (systemLeft, systemRight) = PointAsInterval(left, right);
+                    if (!ReferenceEquals(systemLeft, left) || !ReferenceEquals(systemRight, right))
+                        systemArguments = [systemLeft, systemRight, .. paramList[2..]];
                 }
 
                 // Then the System function. Beside own functions, which do not apply here, it takes the call only where it
