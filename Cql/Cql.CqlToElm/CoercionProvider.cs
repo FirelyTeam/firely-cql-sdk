@@ -813,7 +813,7 @@ namespace Hl7.Cql.CqlToElm
         // no using for that model.
         private IEnumerable<ModelConversion> ModelConversions(string fromQualified) =>
             ModelProvider.FindConversions(fromQualified)
-                .Where(conversion => UsesModel is null || fromQualified.StartsWith(conversion.Model + ".", StringComparison.Ordinal) || UsesModel(conversion.Model))
+                .Where(conversion => UsesModel is null || ModelProvider.ModelNameOf(fromQualified) == conversion.Model || UsesModel(conversion.Model))
                 .DistinctBy(conversion => conversion.To);
 
         internal bool HasImplicitConversionThroughModel(TypeSpecifier from, TypeSpecifier to) =>
