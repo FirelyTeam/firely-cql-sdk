@@ -605,13 +605,32 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (setOperatorNamed(funcName, fluent: false) is { } setOperator && paramList.Length == 2)
                     return setOperation(setOperator, funcName, paramList[0], paramList[1], locator, calledAs: funcName);
 
+                // SameOrBefore(X, Y) and SameOrAfter(X, Y) take a point and an interval, as X same or before Y does.
+                var systemArguments = paramList;
+                if (funcName is nameof(SystemLibrary.SameOrBefore) or nameof(SystemLibrary.SameOrAfter) && paramList is [var left, var right, ..])
+                {
+                    var (systemLeft, systemRight) = PointAsInterval(left, right);
+                    if (!ReferenceEquals(systemLeft, left) || !ReferenceEquals(systemRight, right))
+                        systemArguments = [systemLeft, systemRight, .. paramList[2..]];
+                }
+
                 // Then the System function. Beside own functions, which do not apply here, it takes the call only where it
                 // applies in function syntax itself; else the call is to none of them.
                 LibraryBuilder.SymbolTable.TryResolveSystemFunction(funcName, out symbolDef);
+                var systemCall = own is null && systemArguments == paramList
+                    ? invoke(symbolDef, null, paramList, fluent: false)
+                    : callWhereTaken(notFluentOverloads(symbolDef), null, systemArguments, fluent: false);
+                // A call that is an error with the point made an interval is reported below, with the arguments as written.
+                if (systemCall is not null
+                    && (systemArguments == paramList || !systemCall.HasOwnError()))
+                {
+                    if (!IsMembership(systemCall))
+                        ReportIncomparablePoints(systemCall);
+                    return systemCall;
+                }
                 if (own is not null)
-                    return callWhereTaken(notFluentOverloads(symbolDef), null, paramList, fluent: false)
-                        ?? notApplicable([.. own.Overloads(), .. symbolDef.Overloads()], null, paramList,
-                            () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
+                    return notApplicable([.. own.Overloads(), .. symbolDef.Overloads()], null, paramList,
+                        () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
             }
             else if (libraryName is not null)
             {
