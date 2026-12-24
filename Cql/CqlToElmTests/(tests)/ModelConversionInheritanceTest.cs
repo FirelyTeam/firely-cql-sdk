@@ -304,6 +304,46 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Could not resolve call to G({urn:M2}Sub).");
 
         [TestMethod]
+        public void A_Conversion_Of_A_Model_With_The_Start_Of_A_Dotted_Name_Is_Not_Available_Without_Its_Using()
+        {
+            var mx = Model("M.X", Class("M.X", "Sub", "M.Base"));
+
+            Translate(Toolkit(M(), mx), "using \"M.X\" version '1'", "\"M.X\".Sub",
+                "Could not resolve call to Less({urn:M.X}Sub, Quantity).",
+                "Could not resolve call to G({urn:M.X}Sub).");
+            ShouldConvert(Translate(Toolkit(M(), mx), "using \"M.X\" version '1'\nusing M version '1'", "\"M.X\".Sub"),
+                "MHelpers", "ToQ", "{urn:M}Base");
+        }
+
+        [TestMethod]
+        [DataRow("M")]
+        [DataRow("M.X")]
+        [DataRow("M", "M.X")]
+        public void A_Model_Whose_Name_Continues_That_Of_Another_After_A_Dot_Is_Another_Model(params string[] usedModels)
+        {
+            // M.X.Sub is a class of the model M.X that derives from M.Base, and M.Part.Sub a class of the model M that
+            // does. Asked of the provider itself, for a library that uses the given models.
+            var m = Model("M", $"""
+                {Class("M", "Base", "System.Any")}
+                {Class("M", "Part.Sub", "M.Base")}
+                {Conversion("M.Base", "MHelpers.ToQ")}
+                """);
+            var mx = Model("M.X", $"""
+                {Class("M.X", "Sub", "M.Base")}
+                {Conversion("M.X.Sub", "MHelpers.ToOwn", "System.String")}
+                """);
+            var provider = new BuiltinModelProvider(Hl7.Cql.Model.Models.ElmR1, m, mx);
+            var coercion = new CoercionProvider(provider, Microsoft.Extensions.Options.Options.Create(new CqlToElmOptions()), usedModels.Contains);
+
+            bool converts(string url, string type, TypeSpecifier to) => coercion.HasImplicitConversionThroughModel(
+                new System.Xml.XmlQualifiedName($"{{{url}}}{type}").ToNamedType(), to);
+
+            converts("urn:M.X", "Sub", SystemTypes.QuantityType).Should().Be(usedModels.Contains("M"));
+            converts("urn:M.X", "Sub", SystemTypes.StringType).Should().BeTrue();
+            converts("urn:M", "Part.Sub", SystemTypes.QuantityType).Should().BeTrue();
+        }
+
+        [TestMethod]
         public void A_Function_Hides_No_System_Operator_Through_A_Conversion_That_Is_Not_Available()
         {
             const string definition = "define function Abs(s N.SubSub): 1";

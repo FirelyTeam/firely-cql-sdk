@@ -615,6 +615,9 @@ namespace Hl7.Cql.CqlToElm
             {
                 return toChoice.choice?.Any(tt => HasImplicitConversion(from, tt)) ?? false;
             }
+            // An interval converts by its point type, as GetCoercionCost ranks it: Interval<Date> to Interval<DateTime>.
+            else if (from is IntervalTypeSpecifier fromInterval && to is IntervalTypeSpecifier toInterval)
+                return HasImplicitConversion(fromInterval.pointType, toInterval.pointType);
             else if (from is TupleTypeSpecifier fromTuple
                 && to is TupleTypeSpecifier toTupleType)
             {
@@ -810,7 +813,7 @@ namespace Hl7.Cql.CqlToElm
         // no using for that model.
         private IEnumerable<ModelConversion> ModelConversions(string fromQualified) =>
             ModelProvider.FindConversions(fromQualified)
-                .Where(conversion => UsesModel is null || fromQualified.StartsWith(conversion.Model + ".", StringComparison.Ordinal) || UsesModel(conversion.Model))
+                .Where(conversion => UsesModel is null || ModelProvider.ModelNameOf(fromQualified) == conversion.Model || UsesModel(conversion.Model))
                 .DistinctBy(conversion => conversion.To);
 
         internal bool HasImplicitConversionThroughModel(TypeSpecifier from, TypeSpecifier to) =>
