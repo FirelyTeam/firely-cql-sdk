@@ -48,7 +48,8 @@ namespace Hl7.Cql.CqlToElm
         bool TryGetModelFromName(string name, [NotNullWhen(true)] out ModelInfo? model, string? version = null);
 
         /// <summary>
-        /// Gets the conversion info from one qualified type name to another.
+        /// Gets the conversion info from one qualified type name to another, declared for the type itself or else for its
+        /// nearest base type that has one.
         /// </summary>
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         /// <param name="toQualifiedTypeName">The type to convert to</param>
@@ -57,7 +58,8 @@ namespace Hl7.Cql.CqlToElm
         bool TryGetConversionFunctionName(string fromQualifiedTypeName, string toQualifiedTypeName, [NotNullWhen(true)] out string? conversionFunctionName);
 
         /// <summary>
-        /// Gets all conversions from <paramref name="fromQualifiedTypeName"/>.
+        /// Gets all conversions from <paramref name="fromQualifiedTypeName"/>, declared for the type itself or for its base
+        /// types: one for each type it converts to, that of the nearest base type.
         /// </summary>
         /// <param name="fromQualifiedTypeName">The type to convert from</param>
         /// <param name="conversions">Tuples containing target types and their corresponding conversion functions.</param>
@@ -65,8 +67,33 @@ namespace Hl7.Cql.CqlToElm
         bool TryGetConversionFunctions(string fromQualifiedTypeName, [NotNullWhen(true)] out (string To, string Function)[]? conversions);
 
         /// <summary>
+        /// The conversions that the models declare for <paramref name="fromQualifiedTypeName"/> itself, then those they
+        /// declare for its base type, and so on up to the root, whichever model each of these types is in. Several of
+        /// them can convert to the same type: the first is the one to use, so a type's own conversion wins over an
+        /// inherited one, and a nearer base type's over that of a more distant one.
+        /// </summary>
+        /// <remarks>
+        /// A provider that does not implement this cannot tell which type declares a conversion, so all its conversions
+        /// are taken to be declared by <paramref name="fromQualifiedTypeName"/> itself.
+        /// </remarks>
+        /// <param name="fromQualifiedTypeName">The type to convert from</param>
+        internal IEnumerable<ModelConversion> FindConversions(string fromQualifiedTypeName) =>
+            TryGetConversionFunctions(fromQualifiedTypeName, out var conversions)
+                ? conversions.Select(conversion => new ModelConversion(fromQualifiedTypeName, conversion.To, conversion.Function, fromQualifiedTypeName.Split('.', 2)[0]))
+                : [];
+
+        /// <summary>
         /// Ges all types known across all models.
         /// </summary>
         IEnumerable<TypeInfo> AllTypes { get; }
     }
+
+    /// <summary>
+    /// An implicit conversion a model declares.
+    /// </summary>
+    /// <param name="From">The type that declares the conversion, qualified with the name of its model.</param>
+    /// <param name="To">The type it converts to, qualified with the name of its model.</param>
+    /// <param name="Function">The function that converts, qualified with the name of its library.</param>
+    /// <param name="Model">The name of the model that declares the conversion.</param>
+    internal sealed record ModelConversion(string From, string To, string Function, string Model);
 }

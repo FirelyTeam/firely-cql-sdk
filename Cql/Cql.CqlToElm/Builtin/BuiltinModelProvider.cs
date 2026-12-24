@@ -21,7 +21,11 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         private Dictionary<string, Dictionary<string, ModelInfo>> ModelsByUriAndVersion { get; } = new();
 
-        private Dictionary<string, Dictionary<string, string>> ConversionFunctions { get; } = new();
+        // The conversions each class declares itself, by its qualified name, and then by the type it converts to.
+        private Dictionary<string, Dictionary<string, ModelConversion>> DeclaredConversions { get; } = new();
+
+        // The base type of each class, both by their qualified names.
+        private Dictionary<string, string> BaseTypes { get; } = new();
 
         // TODO: test with multiple versions of the same model; maybe don't support that
         public IEnumerable<TypeInfo> AllTypes => ModelsByUriAndVersion.Values
@@ -44,44 +48,26 @@ namespace Hl7.Cql.CqlToElm.Builtin
             var classesByName = (model.typeInfo ?? []).OfType<ClassInfo>()
                 .GroupBy(model.QualifiedNameOf)
                 .ToDictionary(classes => classes.Key, classes => classes.First());
-            var declared = new List<(ConversionInfo conversionInfo, ClassInfo fromClass)>();
+            foreach (var (name, classInfo) in classesByName)
+            {
+                if (classInfo.baseType is { } baseType)
+                    BaseTypes.TryAdd(name, baseType);
+            }
+
             foreach (var conversionInfo in model.conversionInfo ?? [])
             {
                 var fromName = conversionInfo.fromType.StartsWith(model.name + ".", StringComparison.Ordinal)
                     ? conversionInfo.fromType
                     : $"{model.name}.{conversionInfo.fromType}";
-                if (classesByName.TryGetValue(fromName, out var fromClass))
-                    declared.Add((conversionInfo, fromClass));
-            }
+                if (!classesByName.ContainsKey(fromName))
+                    continue;
 
-            foreach (var (conversionInfo, fromClass) in declared)
-            {
-                if (!conversionsFrom(fromClass).TryAdd(conversionInfo.toType, conversionInfo.functionName))
+                if (!DeclaredConversions.TryGetValue(fromName, out var conversions))
+                    DeclaredConversions.Add(fromName, conversions = new());
+                if (!conversions.TryAdd(conversionInfo.toType, new(fromName, conversionInfo.toType, conversionInfo.functionName, model.name)))
                     throw new InvalidOperationException($"The conversion from {conversionInfo.fromType} to {conversionInfo.toType} is already defined by {conversionInfo.functionName}");
             }
-
-            // FHIR has simple types like Quantity which have derived types like Age.
-            // There is a conversion from FHIR.Quantity to System.Quantity,
-            // but none for Age.  Nevertheless, the conversion should be called.
-            // A derived type that declares a conversion to the same type itself, as FHIR.positiveInt does to
-            // System.Integer in FHIR 3.0.1, keeps its own.
-            foreach (var (conversionInfo, fromClass) in declared)
-            {
-                foreach (var derived in model.FindDerivedTypes(fromClass).OfType<ClassInfo>())
-                    conversionsFrom(derived).TryAdd(conversionInfo.toType, conversionInfo.functionName);
-            }
             return this;
-
-            Dictionary<string, string> conversionsFrom(ClassInfo fromClass)
-            {
-                var qualified = model.QualifiedNameOf(fromClass);
-                if (!ConversionFunctions.TryGetValue(qualified, out var toFunctions))
-                {
-                    toFunctions = new();
-                    ConversionFunctions.Add(qualified, toFunctions);
-                }
-                return toFunctions;
-            }
         }
 
         private void CheckRequiredModels(string name, Model.ModelSpecifier[] requiredModelInfo)
@@ -135,28 +121,41 @@ namespace Hl7.Cql.CqlToElm.Builtin
             }
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// FHIR has simple types like Quantity which have derived types like Age. There is a conversion from
+        /// FHIR.Quantity to System.Quantity, but none for Age. Nevertheless, the conversion should be called. The base
+        /// types are followed when a conversion is looked up, so a base type may be in another model, loaded before or
+        /// after this one.
+        /// </remarks>
+        IEnumerable<ModelConversion> IModelProvider.FindConversions(string fromQualifiedTypeName)
+        {
+            for (var type = fromQualifiedTypeName; type is not null; type = BaseTypes.GetValueOrDefault(type))
+            {
+                if (!DeclaredConversions.TryGetValue(type, out var conversions))
+                    continue;
+                foreach (var conversion in conversions.Values)
+                    yield return conversion;
+            }
+        }
+
         public bool TryGetConversionFunctionName(string fromQualifiedTypeName, string toQualifiedTypeName, [NotNullWhen(true)] out string? conversionFunctionName)
         {
-            if (ConversionFunctions.TryGetValue(fromQualifiedTypeName, out var toFunctions)
-                && toFunctions.TryGetValue(toQualifiedTypeName, out conversionFunctionName)) {
-                return true;
-            }
-            conversionFunctionName = null;
-            return false;
+            conversionFunctionName = ((IModelProvider)this).FindConversions(fromQualifiedTypeName)
+                .FirstOrDefault(conversion => conversion.To == toQualifiedTypeName)?.Function;
+            return conversionFunctionName is not null;
         }
 
         public bool TryGetConversionFunctions(string fromQualifiedTypeName, [NotNullWhen(true)] out (string To, string Function)[]? conversions)
         {
-            if (ConversionFunctions.TryGetValue(fromQualifiedTypeName, out var toFunctions))
-            {
-                conversions = toFunctions
-                    .Select(kvp => (kvp.Key, kvp.Value))
-                    .ToArray();
+            conversions = ((IModelProvider)this).FindConversions(fromQualifiedTypeName)
+                .DistinctBy(conversion => conversion.To)
+                .Select(conversion => (conversion.To, conversion.Function))
+                .ToArray();
+            if (conversions.Length > 0)
                 return true;
-            }
             conversions = null;
             return false;
-
         }
     }
 }

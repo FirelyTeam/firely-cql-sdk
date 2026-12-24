@@ -54,10 +54,33 @@ internal static class CqlToElmServiceCollectionExtensions
             .AddSingleton<InvocationBuilder>()
             .AddTransient<LocalIdentifierProvider>()
             .AddScoped<LibraryVisitor>()
-            .AddFactory<LibraryVisitor.DefinitionVisitor, LibraryBuilder>()
-            .AddFactory<ExpressionVisitor, LibraryBuilder>()
+            .AddSingleton<Func<LibraryBuilder, LibraryVisitor.DefinitionVisitor>>(serviceProvider => libraryBuilder =>
+            {
+                var (coercionProvider, _, invocationBuilder) = CreateLibraryServices(serviceProvider, libraryBuilder);
+                return ActivatorUtilities.CreateInstance<LibraryVisitor.DefinitionVisitor>(serviceProvider, libraryBuilder, coercionProvider, invocationBuilder);
+            })
+            .AddSingleton<Func<LibraryBuilder, ExpressionVisitor>>(serviceProvider => libraryBuilder =>
+            {
+                var (coercionProvider, elmFactory, invocationBuilder) = CreateLibraryServices(serviceProvider, libraryBuilder);
+                return ActivatorUtilities.CreateInstance<ExpressionVisitor>(serviceProvider, libraryBuilder, coercionProvider, elmFactory, invocationBuilder);
+            })
             .AddFactory<TypeSpecifierVisitor, LibraryBuilder>()
             ;
+
+    /// <summary>
+    /// Creates the services that convert expressions for one library, which inherit a conversion from another
+    /// model only when the library has a <c>using</c> for that model. The singletons of the same types belong to no
+    /// library and inherit from every model, so a visitor must not take those.
+    /// </summary>
+    private static (CoercionProvider, ElmFactory, InvocationBuilder) CreateLibraryServices(
+        IServiceProvider serviceProvider,
+        LibraryBuilder libraryBuilder)
+    {
+        Func<string, bool> usesModel = libraryBuilder.UsesModel;
+        var coercionProvider = ActivatorUtilities.CreateInstance<CoercionProvider>(serviceProvider, usesModel);
+        var elmFactory = ActivatorUtilities.CreateInstance<ElmFactory>(serviceProvider, coercionProvider);
+        return (coercionProvider, elmFactory, ActivatorUtilities.CreateInstance<InvocationBuilder>(serviceProvider, coercionProvider, elmFactory));
+    }
 
     public static IServiceCollection AddCqlToElmMessaging(
         this IServiceCollection services,
