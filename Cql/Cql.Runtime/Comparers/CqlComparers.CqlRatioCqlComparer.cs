@@ -132,11 +132,11 @@ partial class CqlComparers
         }
 
         /// <summary>
-        /// Every ratio has the same hash code. Equality compares the parts with quantity equality, which
-        /// treats the unit <c>'1'</c> as matching any unit and converts between units, so <c>1:2</c> and
-        /// <c>1 'cm':2 'cm'</c> are equal ratios. That leaves no value-dependent hash two equal ratios are
-        /// guaranteed to share, so all ratios hash to one bucket and the hash-based list operators
-        /// (Distinct, Union, Except) compare them pairwise.
+        /// Every ratio has the same hash code. Equivalence compares the quotients, so <c>1:2</c>,
+        /// <c>2:4</c> and <c>1 'cm':2 'cm'</c> are equivalent ratios although their parts differ. That
+        /// leaves no value-dependent hash two equivalent ratios are guaranteed to share, so all ratios
+        /// hash to one bucket and the hash-based list operators (Distinct, Union, Except) compare them
+        /// pairwise.
         /// </summary>
         protected override int GetHashCodeValue(CqlRatio value) =>
             typeof(CqlRatio).GetHashCode();

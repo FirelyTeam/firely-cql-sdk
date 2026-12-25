@@ -320,16 +320,125 @@ public class CqlComparersTests
     }
 
     /// <summary>
-    /// The default unit `'1'` short-circuits ahead of the canonicalizing fallback, comparing the
-    /// values directly. Unaffected by the #1415 fix.
+    /// CQL 1.5.3, Logical Specification, Equal (and the same text for Less, Greater, LessOrEqual and
+    /// GreaterOrEqual): "For quantities, this means that the dimensions of each quantity must be the
+    /// same, but not necessarily the unit. [...] Attempting to operate on quantities with invalid
+    /// units will result in null. When a quantity has no units specified, it is treated as a quantity
+    /// with the default unit ('1')." The default unit is dimensionless, so it has no shared dimension
+    /// with a length or a pressure.
     /// </summary>
-    [TestMethod]
-    public void CqlQuantity_DefaultUnit_ComparesValuesDirectly()
+    [DataTestMethod]
+    [DataRow("1", "cm")]
+    [DataRow("1", "mm[Hg]")]
+    [DataRow("mm[Hg]", "1")]
+    [DataRow(null, "mm[Hg]")]
+    [DataRow("1", "not a unit")]
+    public void CqlQuantity_DefaultUnitAndAnotherDimension_AreNotComparable(string? leftUnit, string? rightUnit)
     {
         var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var same = new CqlQuantity(1m, leftUnit);
+        var other = new CqlQuantity(1m, rightUnit);
+        var smaller = new CqlQuantity(128m, leftUnit);
+        var larger = new CqlQuantity(140m, rightUnit);
 
-        Assert.IsTrue(comparers.Equivalent(new CqlQuantity(1m, "1"), new CqlQuantity(1m, "cm"), null));
-        Assert.IsFalse(comparers.Equivalent(new CqlQuantity(2m, "1"), new CqlQuantity(1m, "cm"), null));
+        Assert.IsNull(comparers.Compare(same, other, null));
+        Assert.IsNull(comparers.Equals(same, other, null));
+        Assert.IsFalse(comparers.Equivalent(same, other, null));
+
+        Assert.IsNull(operators.Equal(same, other));
+        Assert.IsNull(operators.Less(smaller, larger));
+        Assert.IsNull(operators.LessOrEqual(smaller, larger));
+        Assert.IsNull(operators.Greater(smaller, larger));
+        Assert.IsNull(operators.GreaterOrEqual(smaller, larger));
+        Assert.AreEqual(false, operators.Equivalent(same, other));
+    }
+
+    /// <summary>
+    /// Dimensionless quantities stay comparable with each other, whichever way their unit is
+    /// written: the default unit, no unit at all, a percentage or an annotation.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("1", "1", "1", "1")]
+    [DataRow("0.5", "1", "50", "%")]
+    [DataRow("50", "%", "0.5", "1")]
+    [DataRow("0.5", null, "50", "%")]
+    [DataRow("1", null, "1", "1")]
+    [DataRow("1", null, "1", null)]
+    [DataRow("3", "1", "3", "{score}")]
+    [DataRow("3", "1", "3", "/{hpf}")]
+    [DataRow("0.000003", "1", "3", "[ppm]")]
+    public void CqlQuantity_DefaultUnitAndDimensionlessUnit_AreCompared(string leftValue, string? leftUnit, string rightValue, string? rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = new CqlQuantity(decimal.Parse(leftValue, CultureInfo.InvariantCulture), leftUnit);
+        var right = new CqlQuantity(decimal.Parse(rightValue, CultureInfo.InvariantCulture), rightUnit);
+        var more = new CqlQuantity(left.value * 4, leftUnit);
+
+        Assert.AreEqual(0, comparers.Compare(left, right, null));
+        Assert.AreEqual(true, comparers.Equals(left, right, null));
+        Assert.IsTrue(comparers.Equivalent(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+
+        Assert.AreEqual(true, operators.Equal(left, right));
+        Assert.AreEqual(true, operators.Greater(more, right));
+        Assert.AreEqual(false, operators.Less(more, right));
+        Assert.AreEqual(false, operators.Equal(more, right));
+        Assert.AreEqual(false, operators.Equivalent(more, right));
+        Assert.AreEqual(1, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// An annotation adds no dimension to a unit, so a unit with one is compared with the unit without it.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_UnitWithAnnotation_IsComparedWithTheUnitWithoutIt()
+    {
+        var comparers = new CqlComparers();
+        var annotated = new CqlQuantity(3m, "{cells}/uL");
+        var plain = new CqlQuantity(3m, "/uL");
+
+        Assert.AreEqual(0, comparers.Compare(annotated, plain, null));
+        Assert.IsTrue(comparers.Equivalent(annotated, plain, null));
+        Assert.AreEqual(comparers.GetHashCode(annotated), comparers.GetHashCode(plain));
+        Assert.IsNull(comparers.Compare(annotated, new CqlQuantity(3m, "1"), null));
+        // An exponent that starts with the digit 1 is part of its unit: a pressure stays a pressure.
+        Assert.AreEqual(0, comparers.Compare(new CqlQuantity(1m, "kPa"), new CqlQuantity(1000m, "Pa"), null));
+        Assert.IsNull(comparers.Compare(new CqlQuantity(1m, "Pa"), new CqlQuantity(1m, "g"), null));
+    }
+
+    /// <summary>
+    /// A value without a unit is not a wildcard: it equals neither of two quantities of other
+    /// dimensions, so the list operators do not find it among them and keep all three apart.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_DefaultUnit_IsDistinctFromOtherDimensions()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        CqlQuantity[] lengthAndMass = [new(1m, "cm"), new(1m, "g")];
+        var unitless = new CqlQuantity(1m, "1");
+
+        Assert.AreEqual(-1, operators.IndexOf(lengthAndMass, unitless));
+        Assert.AreEqual(0, operators.Intersect<CqlQuantity>(lengthAndMass, [unitless])!.Count());
+        Assert.AreEqual(3, operators.Distinct<CqlQuantity>([unitless, .. lengthAndMass])!.Count());
+    }
+
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, maximum and minimum: the maximum and the minimum Quantity have the
+    /// default unit. They stand for the null boundaries of an interval of quantities of any unit, so
+    /// they are compared by value with every quantity.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_MaximumAndMinimum_CompareWithEveryUnit()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var milligrams = new CqlQuantity(5m, "mg");
+
+        Assert.AreEqual(true, operators.Greater(operators.MaxValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.Less(operators.MinValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(null, new CqlQuantity(1m, "g"), true, true), null));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(new CqlQuantity(1m, "ug"), null, true, true), null));
     }
 
     // Regression tests for #1418: GetHashCodeValue used to hash CqlQuantity.ToString(), which
@@ -1069,11 +1178,11 @@ public class CqlComparersTests
         ])!.ToList();
         Assert.AreEqual(2, distinct.Count);
 
-        // Quantity equality treats the unit '1' as matching any unit, so these ratios are equal and
-        // must collapse even though their parts differ in unit.
+        // The default unit '1' is dimensionless and a length is not, so these ratios are not
+        // comparable and stay apart.
         var defaultUnit = operators.Distinct<CqlRatio>([Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")])!.ToList();
-        Assert.AreEqual(true, operators.Equal(Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")));
-        Assert.AreEqual(1, defaultUnit.Count);
+        Assert.IsNull(operators.Equal(Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(2, defaultUnit.Count);
 
         var union = operators.Union<CqlRatio>([Ratio(1m, "cm", 2m, "cm")], [Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 3m, "cm")])!.ToList();
         Assert.AreEqual(2, union.Count);

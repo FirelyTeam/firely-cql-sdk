@@ -7,6 +7,7 @@
  */
 
 using Fhir.Metrics;
+using Hl7.Cql.Abstractions;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 
@@ -35,8 +36,8 @@ partial class CqlComparers
             CqlQuantity y,
             string? precision)
         {
-            var unitCompare = UnitComparer.Compare(x.unit, y.unit, precision);
-            if (unitCompare == 0 || x.unit == "1" || y.unit == "1")
+            var unitCompare = UnitComparer.Compare(UnitOrDefault(x), UnitOrDefault(y), precision);
+            if (unitCompare == 0 || IsExtreme(x) || IsExtreme(y))
             {
                 var valueComparison = ValueComparer.Compare(x.value, y.value, precision);
                 return valueComparison;
@@ -46,9 +47,9 @@ partial class CqlComparers
             // canonical units have to agree before the values may be compared: quantities of
             // different base metrics are incommensurable, and comparing their canonical values
             // would answer as if both were dimensionless (1 'cm' = 0.01 'g').
-            if (x.TryCanonicalize(MetricService, out var left1)
-                && y.TryCanonicalize(MetricService, out var right1)
-                && left1!.unit == right1!.unit)
+            if (TryCanonicalize(x, out var left1)
+                && TryCanonicalize(y, out var right1)
+                && left1.unit == right1.unit)
             {
                 var valueComparison = ValueComparer.Compare(left1.value!, right1.value!, precision);
                 return valueComparison;
@@ -61,7 +62,9 @@ partial class CqlComparers
             // shared base unit -- incommensurable ('cm' vs 'g') or not valid UCUM at all -- make
             // the comparison unknown, not an error: real measure logic compares dirty clinical
             // data (a '%' against a '/min'), which must degrade to null rather than abort the
-            // evaluation of the whole define.
+            // evaluation of the whole define. The default unit '1' is no exception: it is
+            // dimensionless, so a value without a unit is comparable with a '%' but not with a
+            // 'mm[Hg]'.
             return null;
         }
 
@@ -70,8 +73,8 @@ partial class CqlComparers
             CqlQuantity y,
             string? precision)
         {
-            var unitCompare = UnitComparer.Equivalent(x!.unit, y!.unit, precision);
-            if (unitCompare || x.unit == "1" || y.unit == "1")
+            var unitCompare = UnitComparer.Equivalent(UnitOrDefault(x), UnitOrDefault(y), precision);
+            if (unitCompare || IsExtreme(x) || IsExtreme(y))
             {
                 var valueComparison = ValueComparer.Equivalent(x.value, y.value, precision);
                 return valueComparison;
@@ -83,9 +86,9 @@ partial class CqlComparers
             // never may -- it "will always return true or false": units that cannot be
             // canonicalized, or that canonicalize to different base metrics (incommensurable), are
             // simply not equivalent (spec example: 3.5 'cm2' ~ 3.5 'cm' is false).
-            if (x.TryCanonicalize(MetricService, out var left1)
-                && y.TryCanonicalize(MetricService, out var right1)
-                && left1!.unit == right1!.unit)
+            if (TryCanonicalize(x, out var left1)
+                && TryCanonicalize(y, out var right1)
+                && left1.unit == right1.unit)
             {
                 var valueComparison = ValueComparer.Equivalent(left1.value, right1.value, precision);
                 return valueComparison;
@@ -102,27 +105,91 @@ partial class CqlComparers
             // Except) to deduplicate them. Value normalization covers the same-unit case, where
             // 1.0 'cm' and 1.00 'cm' are equal but have different decimal representations.
             //
-            // Known hash-contract gaps (pre-existing, non-fixable without breaking the equality
-            // semantics themselves):
-            //   '1' unit wildcard: CompareValues treats unit '1' as matching any other unit, so
-            //     (v, '1') equals (v, 'cm'), but their hashes differ. This is inherently
-            //     non-transitive — (1,'1') equals both (1,'cm') and (1,'g') while those two are
-            //     unequal — so no consistent hash exists for the '1' case.
+            // Known hash-contract gaps (non-fixable without breaking the equality semantics
+            // themselves):
             //   Rounding-based equivalence: EquivalentValues rounds to the least-precise operand,
-            //     which is also non-transitive (0.15 ~ 0.2, 0.2 ~ 0.24, 0.15 !~ 0.24).
-            //
-            // Skip canonicalization for null/wildcard units: these can never benefit from unit
-            // conversion (null has no UCUM meaning, '1' is already documented as unhashable above).
-            if (value.unit != null && value.unit != "1" && value.TryCanonicalize(MetricService, out var canonical))
-                return combine(canonical!.value, canonical.unit);
+            //     which is non-transitive (0.15 ~ 0.2, 0.2 ~ 0.24, 0.15 !~ 0.24).
+            //   The maximum and the minimum Quantity equal a quantity of the same value in any unit,
+            //     and those are unequal to each other.
+            if (TryCanonicalize(value, out var canonical))
+                return combine(canonical.value, canonical.unit);
 
-            // A unit UCUM cannot canonicalize -- and a quantity whose value or unit is null, which
-            // this comparer does not treat as a null quantity -- must still hash without throwing.
-            return combine(value.value, value.unit);
+            // A unit UCUM cannot canonicalize -- and a quantity whose value is null, which this
+            // comparer does not treat as a null quantity -- must still hash without throwing.
+            return combine(value.value, UnitOrDefault(value));
 
             static int combine(decimal? quantityValue, string? unit) =>
                 HashCode.Combine(quantityValue is { } v ? NormalizeDecimalScale(v) : (decimal?)null, unit);
         }
 
+        /// <summary>
+        /// The unit of <paramref name="quantity"/>, where a quantity without a unit has the default unit.
+        /// </summary>
+        /// <remarks>
+        /// CQL 1.5.3, Logical Specification, Equal: "When a quantity has no units specified, it is treated
+        /// as a quantity with the default unit ('1')."
+        /// </remarks>
+        private static string UnitOrDefault(CqlQuantity quantity) => quantity.unit ?? UCUMUnits.Default;
+
+        /// <summary>
+        /// Whether <paramref name="quantity"/> is the maximum or the minimum Quantity value.
+        /// </summary>
+        /// <remarks>
+        /// CQL 1.5.3, Appendix B, maximum and minimum, give both the default unit. A null boundary of a
+        /// closed interval stands for them whatever the unit of the other boundary, so this comparer
+        /// compares them by value alone with a quantity of any unit. They are the only quantities it
+        /// compares that way.
+        /// </remarks>
+        private static bool IsExtreme(CqlQuantity quantity) =>
+            quantity.value is decimal.MaxValue or decimal.MinValue && UnitOrDefault(quantity) == UCUMUnits.Default;
+
+        /// <summary>
+        /// Canonicalizes <paramref name="quantity"/>, with a canonical unit that names the dimension
+        /// only.
+        /// </summary>
+        /// <remarks>
+        /// The metric service can keep the unity in a canonical unit: <c>'1'</c> for <c>'1'</c> and
+        /// <c>'{score}'</c>, <c>'1-1'</c> for <c>'/{hpf}'</c>, <c>'1.m-3'</c> for <c>'{cells}/uL'</c>,
+        /// while <c>'%'</c> gets an empty unit. The unity adds no dimension, so its terms are left out,
+        /// and a dimensionless result gets the default unit.
+        /// </remarks>
+        private bool TryCanonicalize(CqlQuantity quantity, [NotNullWhen(true)] out CqlQuantity? canonical)
+        {
+            var unit = UnitOrDefault(quantity);
+            if (unit == UCUMUnits.Default)
+            {
+                canonical = quantity.unit is null ? new CqlQuantity(quantity.value, unit) : quantity;
+                return quantity.value is not null;
+            }
+
+            if (!quantity.TryCanonicalize(MetricService, out canonical))
+                return false;
+
+            var dimension = WithoutUnity(canonical!.unit!);
+            if (!ReferenceEquals(dimension, canonical.unit))
+                canonical = new CqlQuantity(canonical.value, dimension);
+            return true;
+        }
+
+        /// <summary>
+        /// Removes the terms of the unity, such as <c>1</c> and <c>1-1</c>, from a canonical unit, whose
+        /// terms are separated by a period. Gives the default unit when no term is left.
+        /// </summary>
+        private static string WithoutUnity(string canonicalUnit)
+        {
+            if (canonicalUnit.Length == 0)
+                return UCUMUnits.Default;
+            if (canonicalUnit[0] != '1' && !canonicalUnit.Contains(".1", StringComparison.Ordinal))
+                return canonicalUnit;
+
+            var terms = canonicalUnit.Split('.');
+            var kept = terms.Where(static term => !isUnity(term)).ToArray();
+            return kept.Length == terms.Length ? canonicalUnit
+                : kept.Length == 0 ? UCUMUnits.Default
+                : string.Join('.', kept);
+
+            // A term is a base unit followed by its exponent, and no UCUM base unit starts with a digit.
+            static bool isUnity(string term) => term.Length > 0 && term[0] == '1';
+        }
     }
 }

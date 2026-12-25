@@ -235,11 +235,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Integer_NotEquals_Quantity()
         {
-            // 1 converts to 1.0 '1' and '1' units are equal to all units
+            // 1 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Integer_NotEquals_Quantity: 1 != 2.0 'g'
+                define private Integer_NotEquals_Quantity: 1 != 2.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -580,11 +580,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Long_NotEquals_Quantity()
         {
-            // 1L converts to 1.0 '1' and '1' units are equal to all units
+            // 1L converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Long_NotEquals_Quantity: 1L != 2.0 'g'
+                define private Long_NotEquals_Quantity: 1L != 2.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -925,11 +925,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Decimal_NotEquals_Quantity()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are equal to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Decimal_NotEquals_Quantity: 1.0 != 2.0 'g'
+                define private Decimal_NotEquals_Quantity: 1.0 != 2.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -1271,11 +1271,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Quantity_NotEquals_Decimal()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are equal to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Quantity_NotEquals_Decimal: 1.0 'g' != 2.0
+                define private Quantity_NotEquals_Decimal: 1.0 '1' != 2.0
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
