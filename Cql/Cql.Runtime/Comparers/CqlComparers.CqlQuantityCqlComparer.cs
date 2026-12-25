@@ -148,11 +148,10 @@ partial class CqlComparers
         /// only.
         /// </summary>
         /// <remarks>
-        /// The metric service keeps the unity in a canonical unit where the unit had one or had an
-        /// annotation: <c>'1'</c> for <c>'1'</c> and <c>'{score}'</c>, <c>'1-1'</c> for
-        /// <c>'/{hpf}'</c>, <c>'1.m-3'</c> for <c>'{cells}/uL'</c>, and an empty unit for <c>'%'</c>.
-        /// The unity adds no dimension, so its terms are left out, and a dimensionless result gets the
-        /// default unit.
+        /// The metric service can keep the unity in a canonical unit: <c>'1'</c> for <c>'1'</c> and
+        /// <c>'{score}'</c>, <c>'1-1'</c> for <c>'/{hpf}'</c>, <c>'1.m-3'</c> for <c>'{cells}/uL'</c>,
+        /// while <c>'%'</c> gets an empty unit. The unity adds no dimension, so its terms are left out,
+        /// and a dimensionless result gets the default unit.
         /// </remarks>
         private bool TryCanonicalize(CqlQuantity quantity, [NotNullWhen(true)] out CqlQuantity? canonical)
         {
@@ -180,7 +179,7 @@ partial class CqlComparers
         {
             if (canonicalUnit.Length == 0)
                 return UCUMUnits.Default;
-            if (!canonicalUnit.Contains('1'))
+            if (canonicalUnit[0] != '1' && !canonicalUnit.Contains(".1", StringComparison.Ordinal))
                 return canonicalUnit;
 
             var terms = canonicalUnit.Split('.');
@@ -189,9 +188,8 @@ partial class CqlComparers
                 : kept.Length == 0 ? UCUMUnits.Default
                 : string.Join('.', kept);
 
-            // A term is a base unit followed by its exponent, and no base unit starts with a digit.
+            // A term is a base unit followed by its exponent, and no UCUM base unit starts with a digit.
             static bool isUnity(string term) => term.Length > 0 && term[0] == '1';
         }
-
     }
 }

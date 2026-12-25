@@ -14,8 +14,10 @@
     `5 'mg' > 3` is `null` where it was `true`, and `9.5 '%' > 9` is `false` where it was `true`, since 9.5 % is 0.095.
   - Data that carries a value without a unit no longer passes a comparison with a quantity of another dimension;
     `FHIRHelpers.ToQuantity` gives a FHIR Quantity without a unit the unit `'1'`.
-  - `distinct`, `union`, `intersect`, `except`, `in`, `contains` and `IndexOf` over lists no longer treat `1 '1'` and
-    `1 'cm'` as the same value.
+  - A number compared with a quantity whose unit has no conversion to a canonical unit gives `null` where it gave
+    `true`: `37 'Cel' > 36` and `7.4 '[pH]' > 7`. The same goes for a calendar duration: `5 days > 3` is `null`.
+  - `in`, `contains`, `IndexOf`, `includes`, and `=` and `~` of lists no longer treat `1 '1'` and `1 'cm'` as the same
+    value. Neither does `distinct` over ratios: `1:2` and `1 'cm':2 'cm'` are kept apart.
   - Units that differ only in an annotation or a unity are now compared: `3 '{cells}/uL' = 3 '/uL'` is `true` where it
     was `null`.
 

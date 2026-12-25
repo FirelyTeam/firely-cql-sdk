@@ -368,7 +368,6 @@ public class CqlComparersTests
     [DataRow("3", "1", "3", "{score}")]
     [DataRow("3", "1", "3", "/{hpf}")]
     [DataRow("0.000003", "1", "3", "[ppm]")]
-    [DataRow("3", "{cells}/uL", "3", "/uL")]
     public void CqlQuantity_DefaultUnitAndDimensionlessUnit_AreCompared(string leftValue, string? leftUnit, string rightValue, string? rightUnit)
     {
         var comparers = new CqlComparers();
@@ -388,6 +387,25 @@ public class CqlComparersTests
         Assert.AreEqual(false, operators.Equal(more, right));
         Assert.AreEqual(false, operators.Equivalent(more, right));
         Assert.AreEqual(1, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// An annotation adds no dimension to a unit, so a unit with one is compared with the unit without it.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_UnitWithAnnotation_IsComparedWithTheUnitWithoutIt()
+    {
+        var comparers = new CqlComparers();
+        var annotated = new CqlQuantity(3m, "{cells}/uL");
+        var plain = new CqlQuantity(3m, "/uL");
+
+        Assert.AreEqual(0, comparers.Compare(annotated, plain, null));
+        Assert.IsTrue(comparers.Equivalent(annotated, plain, null));
+        Assert.AreEqual(comparers.GetHashCode(annotated), comparers.GetHashCode(plain));
+        Assert.IsNull(comparers.Compare(annotated, new CqlQuantity(3m, "1"), null));
+        // An exponent that starts with the digit 1 is part of its unit: a pressure stays a pressure.
+        Assert.AreEqual(0, comparers.Compare(new CqlQuantity(1m, "kPa"), new CqlQuantity(1000m, "Pa"), null));
+        Assert.IsNull(comparers.Compare(new CqlQuantity(1m, "Pa"), new CqlQuantity(1m, "g"), null));
     }
 
     /// <summary>
