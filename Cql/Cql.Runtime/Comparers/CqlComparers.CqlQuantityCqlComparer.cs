@@ -135,32 +135,62 @@ partial class CqlComparers
         /// Whether <paramref name="quantity"/> is the maximum or the minimum Quantity value.
         /// </summary>
         /// <remarks>
-        /// CQL 1.5.3, Appendix B, maximum and minimum, define one maximum and one minimum Quantity, both
-        /// with the default unit, and a null boundary of a closed interval stands for them whatever the
-        /// unit of the other boundary. They therefore bound the quantities of every dimension, and are
-        /// the only quantities compared by value alone.
+        /// CQL 1.5.3, Appendix B, maximum and minimum, give both the default unit. A null boundary of a
+        /// closed interval stands for them whatever the unit of the other boundary, so this comparer
+        /// compares them by value alone with a quantity of any unit. They are the only quantities it
+        /// compares that way.
         /// </remarks>
         private static bool IsExtreme(CqlQuantity quantity) =>
             quantity.value is decimal.MaxValue or decimal.MinValue && UnitOrDefault(quantity) == UCUMUnits.Default;
 
         /// <summary>
-        /// Canonicalizes <paramref name="quantity"/>, with the unit of every dimensionless result
-        /// written as the default unit.
+        /// Canonicalizes <paramref name="quantity"/>, with a canonical unit that names the dimension
+        /// only.
         /// </summary>
         /// <remarks>
-        /// The metric service writes the canonical unit of a dimensionless quantity in two ways: as
-        /// <c>'1'</c> for <c>'1'</c> itself and as an empty unit for <c>'%'</c>. Both are the same
-        /// dimension, so one spelling is used for both.
+        /// The metric service keeps the unity in a canonical unit where the unit had one or had an
+        /// annotation: <c>'1'</c> for <c>'1'</c> and <c>'{score}'</c>, <c>'1-1'</c> for
+        /// <c>'/{hpf}'</c>, <c>'1.m-3'</c> for <c>'{cells}/uL'</c>, and an empty unit for <c>'%'</c>.
+        /// The unity adds no dimension, so its terms are left out, and a dimensionless result gets the
+        /// default unit.
         /// </remarks>
         private bool TryCanonicalize(CqlQuantity quantity, [NotNullWhen(true)] out CqlQuantity? canonical)
         {
-            var withUnit = quantity.unit is null ? new CqlQuantity(quantity.value, UCUMUnits.Default) : quantity;
-            if (!withUnit.TryCanonicalize(MetricService, out canonical))
+            var unit = UnitOrDefault(quantity);
+            if (unit == UCUMUnits.Default)
+            {
+                canonical = quantity.unit is null ? new CqlQuantity(quantity.value, unit) : quantity;
+                return quantity.value is not null;
+            }
+
+            if (!quantity.TryCanonicalize(MetricService, out canonical))
                 return false;
 
-            if (canonical!.unit is { Length: 0 })
-                canonical = new CqlQuantity(canonical.value, UCUMUnits.Default);
+            var dimension = WithoutUnity(canonical!.unit!);
+            if (!ReferenceEquals(dimension, canonical.unit))
+                canonical = new CqlQuantity(canonical.value, dimension);
             return true;
+        }
+
+        /// <summary>
+        /// Removes the terms of the unity, such as <c>1</c> and <c>1-1</c>, from a canonical unit, whose
+        /// terms are separated by a period. Gives the default unit when no term is left.
+        /// </summary>
+        private static string WithoutUnity(string canonicalUnit)
+        {
+            if (canonicalUnit.Length == 0)
+                return UCUMUnits.Default;
+            if (!canonicalUnit.Contains('1'))
+                return canonicalUnit;
+
+            var terms = canonicalUnit.Split('.');
+            var kept = terms.Where(static term => !isUnity(term)).ToArray();
+            return kept.Length == terms.Length ? canonicalUnit
+                : kept.Length == 0 ? UCUMUnits.Default
+                : string.Join('.', kept);
+
+            // A term is a base unit followed by its exponent, and no base unit starts with a digit.
+            static bool isUnity(string term) => term.Length > 0 && term[0] == '1';
         }
 
     }

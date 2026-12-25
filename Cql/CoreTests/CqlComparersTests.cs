@@ -366,6 +366,9 @@ public class CqlComparersTests
     [DataRow("1", null, "1", "1")]
     [DataRow("1", null, "1", null)]
     [DataRow("3", "1", "3", "{score}")]
+    [DataRow("3", "1", "3", "/{hpf}")]
+    [DataRow("0.000003", "1", "3", "[ppm]")]
+    [DataRow("3", "{cells}/uL", "3", "/uL")]
     public void CqlQuantity_DefaultUnitAndDimensionlessUnit_AreCompared(string leftValue, string? leftUnit, string rightValue, string? rightUnit)
     {
         var comparers = new CqlComparers();
@@ -389,21 +392,35 @@ public class CqlComparersTests
 
     /// <summary>
     /// A value without a unit is not a wildcard: it equals neither of two quantities of other
-    /// dimensions, so the set operators keep all three apart.
+    /// dimensions, so the list operators do not find it among them and keep all three apart.
     /// </summary>
     [TestMethod]
     public void CqlQuantity_DefaultUnit_IsDistinctFromOtherDimensions()
     {
         var operators = FhirCqlContext.WithDataSource().Operators;
+        CqlQuantity[] lengthAndMass = [new(1m, "cm"), new(1m, "g")];
+        var unitless = new CqlQuantity(1m, "1");
 
-        var distinct = operators.Distinct<CqlQuantity>(
-        [
-            new CqlQuantity(1m, "1"),
-            new CqlQuantity(1m, "cm"),
-            new CqlQuantity(1m, "g"),
-        ])!.ToList();
+        Assert.AreEqual(-1, operators.IndexOf(lengthAndMass, unitless));
+        Assert.AreEqual(0, operators.Intersect<CqlQuantity>(lengthAndMass, [unitless])!.Count());
+        Assert.AreEqual(3, operators.Distinct<CqlQuantity>([unitless, .. lengthAndMass])!.Count());
+    }
 
-        Assert.AreEqual(3, distinct.Count);
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, maximum and minimum: the maximum and the minimum Quantity have the
+    /// default unit. They stand for the null boundaries of an interval of quantities of any unit, so
+    /// they are compared by value with every quantity.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_MaximumAndMinimum_CompareWithEveryUnit()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var milligrams = new CqlQuantity(5m, "mg");
+
+        Assert.AreEqual(true, operators.Greater(operators.MaxValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.Less(operators.MinValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(null, new CqlQuantity(1m, "g"), true, true), null));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(new CqlQuantity(1m, "ug"), null, true, true), null));
     }
 
     // Regression tests for #1418: GetHashCodeValue used to hash CqlQuantity.ToString(), which
