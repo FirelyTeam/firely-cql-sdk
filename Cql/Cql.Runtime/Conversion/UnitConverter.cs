@@ -34,7 +34,7 @@ namespace Hl7.Cql.Conversion
         {
             lock (SyncRoot)
             {
-                if (fromUnits == "1" || toUnits == "1" || string.Equals(fromUnits, toUnits, StringComparison.Ordinal))
+                if (string.Equals(fromUnits, toUnits, StringComparison.Ordinal))
                     return Self;
                 if (Conversions.TryGetValue(fromUnits, out var fromDictionary))
                 {
@@ -92,8 +92,19 @@ namespace Hl7.Cql.Conversion
                 return true;
             }
 
+            // The metric service can refuse a conversion between the default unit '1' and another
+            // dimensionless unit such as '%', while it converts the same quantity with the unit left empty.
+            if ((fromUnit == UCUMUnits.Default || toUnit == UCUMUnits.Default)
+                && new CqlQuantity(value, EmptyWhenDefault(fromUnit)).TryConvert(EmptyWhenDefault(toUnit), MetricService, out quantity))
+            {
+                converted = quantity!.value!.Value;
+                return true;
+            }
+
             converted = default;
             return false;
+
+            static string EmptyWhenDefault(string unit) => unit == UCUMUnits.Default ? string.Empty : unit;
         }
 
         /// <summary>
@@ -111,7 +122,7 @@ namespace Hl7.Cql.Conversion
             if (source == null || source.value == null)
                 return null;
 
-            string fromUnit = source.unit ?? "1";
+            string fromUnit = source.unit ?? UCUMUnits.Default;
 
             decimal newValue;
             try
@@ -119,10 +130,10 @@ namespace Hl7.Cql.Conversion
                 if (!TryChangeUnits(source.value.Value, fromUnit, ucumUnits, out newValue))
                     return null;
             }
-            catch (OverflowException)
+            catch (Exception e) when (e is OverflowException or DivideByZeroException)
             {
-                // A conversion function scales the value by the ratio of the units, which can leave the range of
-                // Decimal; such a value cannot be represented.
+                // A conversion function scales the value by the ratio of the units. The result can leave the range
+                // of Decimal, and a ratio too small for Decimal is zero; such a value cannot be represented.
                 return null;
             }
 

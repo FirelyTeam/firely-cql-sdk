@@ -692,6 +692,53 @@ public class CqlQuantityTests
         Assert.AreEqual(ucum!.value!.Value, converted.value!.Value, 0.000000001m);
     }
 
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, ConvertQuantity: "If the unit of the input quantity can be converted to the
+    /// target unit, the result is an equivalent Quantity with the target unit. Otherwise, the result is
+    /// null." The default unit <c>'1'</c> is dimensionless, so it has no conversion to or from a unit
+    /// of another dimension. A power of ten too small for Decimal has no conversion either.
+    /// </summary>
+    [TestMethod]
+    [DataRow("1", "mm[Hg]")]
+    [DataRow("mm[Hg]", "1")]
+    [DataRow(null, "mm[Hg]")]
+    [DataRow("1", "mg")]
+    [DataRow("cm", "1")]
+    [DataRow("1", "d")]
+    [DataRow("1", "10*-29")]
+    [DataRow("%", "10*-29")]
+    public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(128m, fromUnit);
+
+        Assert.IsNull(ops.ConvertQuantity(quantity, toUnit));
+        Assert.AreEqual(false, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// A conversion between the default unit and another dimensionless unit converts the value.
+    /// </summary>
+    [TestMethod]
+    [DataRow("0.5", "1", "%", "50")]
+    [DataRow("50", "%", "1", "0.5")]
+    [DataRow("0.5", null, "%", "50")]
+    [DataRow("0.000003", "1", "[ppm]", "3")]
+    [DataRow("3", "1", "1", "3")]
+    [DataRow("3", null, "1", "3")]
+    public void ConvertQuantity_DefaultUnitAndDimensionlessUnit_ConvertsTheValue(string value, string? fromUnit, string toUnit, string expected)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(decimal.Parse(value, CultureInfo.InvariantCulture), fromUnit);
+
+        var converted = ops.ConvertQuantity(quantity, toUnit);
+
+        Assert.IsNotNull(converted);
+        Assert.AreEqual(toUnit, converted.unit);
+        Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), converted.value);
+        Assert.AreEqual(true, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
     [TestMethod]
     public void UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum()
     {
