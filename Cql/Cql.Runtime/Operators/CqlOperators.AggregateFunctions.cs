@@ -225,8 +225,8 @@ namespace Hl7.Cql.Operators
         // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
         // value being aggregated." A comparison can be unknown: two quantities of different dimensions, or two
         // dates of different precision that agree as far as both go. An element is only the maximum or the minimum
-        // when its comparison with every other element is known, so the result does not depend on the order of the
-        // list.
+        // when its comparison with every other element is known. Every element that qualifies compares as equal
+        // with every other one that does, so the value of the result does not depend on the order of the list.
         private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
         {
             if (items == null)
@@ -237,22 +237,38 @@ namespace Hl7.Cql.Operators
             if (notNull.Count == 0)
                 return default!;
 
-            var extreme = notNull[0];
+            var candidate = notNull[0];
             for (int i = 1; i < notNull.Count; i++)
             {
-                if (Comparer.Compare(notNull[i], extreme, null) is { } comparison && isBeyond(comparison))
-                    extreme = notNull[i];
+                if (Comparer.Compare(notNull[i], candidate, null) is { } comparison && isBeyond(comparison))
+                    candidate = notNull[i];
             }
 
+            if (isExtreme(candidate))
+                return (T)candidate;
+
+            // The running candidate can be an element that ties with the extreme one and has an unknown comparison
+            // of its own, so every other element gets the same check.
             foreach (var item in notNull)
             {
-                if (ReferenceEquals(item, extreme))
-                    continue;
-                if (Comparer.Compare(item, extreme, null) is not { } comparison || isBeyond(comparison))
-                    return default!;
+                if (!ReferenceEquals(item, candidate) && isExtreme(item))
+                    return (T)item;
             }
 
-            return (T)extreme;
+            return default!;
+
+            bool isExtreme(object element)
+            {
+                foreach (var item in notNull)
+                {
+                    if (ReferenceEquals(item, element))
+                        continue;
+                    if (Comparer.Compare(item, element, null) is not { } comparison || isBeyond(comparison))
+                        return false;
+                }
+
+                return true;
+            }
         }
 
         #endregion

@@ -813,6 +813,53 @@ public class AggregateOperatorTests
         Assert.IsNull(operators.Min<CqlQuantity?>(null));
     }
 
+    [TestMethod]
+    public void MaxAndMin_ElementThatTiesWithAnUndecidedOne_IsFoundInEveryOrder()
+    {
+        // "early" and "sameInstant" are the same instant in different offsets. Whether "sameInstant", read in
+        // its own offset, is before the day-precision value is unknown; "early" is before it.
+        var operators = Operators();
+        var early = DateTimeOf("2012-01-01T23:00:00.000-02:00");
+        var sameInstant = DateTimeOf("2012-01-02T01:00:00.000Z");
+        var day = DateTimeOf("2012-01-02");
+        Assert.AreEqual(0, early.CompareToValue(sameInstant, null));
+        Assert.AreEqual(-1, early.CompareToValue(day, null));
+        Assert.IsNull(sameInstant.CompareToValue(day, null));
+
+        foreach (var list in Permutations([early, sameInstant, day]))
+        {
+            Assert.AreSame(early, operators.Min<CqlDateTime?>(list));
+            Assert.IsNull(operators.Max<CqlDateTime?>(list));
+        }
+    }
+
+    [TestMethod]
+    public void MaxAndMin_DateTimesOfDifferentPrecision_AreDecidedWhereTheSharedPartDiffers()
+    {
+        var operators = Operators();
+        var seconds = DateTimeOf("2012-01-01T00:00:00Z");
+        var laterMilliseconds = DateTimeOf("2012-01-01T00:00:01.500Z");
+        var minutes = DateTimeOf("2012-01-01T00:00Z");
+
+        foreach (var list in Permutations([seconds, laterMilliseconds]))
+        {
+            Assert.AreSame(laterMilliseconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
+        }
+
+        foreach (var list in Permutations([minutes, seconds]))
+        {
+            Assert.IsNull(operators.Max<CqlDateTime?>(list));
+            Assert.IsNull(operators.Min<CqlDateTime?>(list));
+        }
+    }
+
+    private static CqlDateTime DateTimeOf(string text)
+    {
+        Assert.IsTrue(CqlDateTime.TryParse(text, out var value));
+        return value!;
+    }
+
     private static IEnumerable<T[]> Permutations<T>(T[] items)
     {
         if (items.Length <= 1)

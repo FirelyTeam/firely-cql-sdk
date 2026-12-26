@@ -6,8 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
@@ -88,6 +86,45 @@ namespace CoreTests
                 Assert.AreEqual(new CqlDate(2013, 6, 1), result.high);
                 Assert.AreEqual(true, result.highClosed);
             }
+        }
+
+        [TestMethod]
+        public void DatesWithAnUndecidedHighBoundary_IntersectToAnUnknownBoundaryInEitherOrder()
+        {
+            var left = Dates(new CqlDate(2010, 1, 1), new CqlDate(2012, 6, 1));
+            var right = Dates(new CqlDate(2011, 3, 1), new CqlDate(2012, null, null));
+
+            foreach (var result in new[] { Context.Operators.Intersect(left, right), Context.Operators.Intersect(right, left) })
+            {
+                Assert.IsNotNull(result);
+                Assert.AreEqual(new CqlDate(2011, 3, 1), result.low);
+                Assert.AreEqual(true, result.lowClosed);
+                Assert.IsNull(result.high);
+                Assert.AreEqual(false, result.highClosed);
+            }
+        }
+
+        [TestMethod]
+        public void DateTimesOfDifferentPrecisionThatDiffer_IntersectToKnownBoundaries()
+        {
+            var left = DateTimes("2024-01-01T00:00:00Z", "2024-01-05T00:00:00Z");
+            var right = DateTimes("2023-12-31T23:59:59.999Z", "2024-12-31T23:59:59.999Z");
+
+            foreach (var result in new[] { Context.Operators.Intersect(left, right), Context.Operators.Intersect(right, left) })
+            {
+                Assert.IsNotNull(result);
+                Assert.AreSame(left.low, result.low);
+                Assert.AreEqual(true, result.lowClosed);
+                Assert.AreSame(left.high, result.high);
+                Assert.AreEqual(true, result.highClosed);
+            }
+        }
+
+        private static CqlInterval<CqlDateTime?> DateTimes(string low, string high)
+        {
+            Assert.IsTrue(CqlDateTime.TryParse(low, out var lowValue));
+            Assert.IsTrue(CqlDateTime.TryParse(high, out var highValue));
+            return new(lowValue, highValue, true, true);
         }
     }
 }

@@ -14,6 +14,10 @@
   `Interval[@2012-01-01, @2014-01-01] intersect Interval[@2012, @2013-06-01]` is `Interval(null, @2013-06-01]`, where it
   used to start at the right operand's `@2012`.
 
+  The SDK compares a date time or time that ends at seconds with one that has milliseconds as values of different
+  precision, so the same holds for them: `Max({ @2024-01-01T00:00:00Z, @2024-01-01T00:00:00.000Z })` is `null`, and an
+  interval boundary where two such values meet is unknown. Values that differ in a part both have are decided as before.
+
   This changes CQL evaluation results for lists and intervals that hold such values. Lists and intervals of one
   dimension and one precision are not affected
   ([#2354](https://github.com/FirelyTeam/firely-cql-sdk/issues/2354)).
