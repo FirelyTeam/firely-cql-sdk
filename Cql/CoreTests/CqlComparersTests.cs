@@ -320,6 +320,139 @@ public class CqlComparersTests
     }
 
     /// <summary>
+    /// Spec §9.B, Equal: "UCUM definite-time duration quantities above days (and weeks) are not
+    /// comparable to calendar duration quantities above days (and weeks)", and conversion between
+    /// years or months and "definite-time durations (i.e. days or below) results in null". The
+    /// same paragraph stands under Less, Greater, LessOrEqual and GreaterOrEqual.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("year", "a")]
+    [DataRow("years", "a")]
+    [DataRow("month", "mo")]
+    [DataRow("months", "mo")]
+    [DataRow("year", "d")]
+    [DataRow("month", "wk")]
+    [DataRow("year", "a_j")]
+    public void CqlQuantity_CalendarYearOrMonthAgainstUcumDuration_IsNotComparable(string calendarUnit, string ucumUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var calendar = new CqlQuantity(1m, calendarUnit);
+        var ucum = new CqlQuantity(1m, ucumUnit);
+        var largerUcum = new CqlQuantity(1000m, ucumUnit);
+
+        Assert.IsNull(comparers.Equals(calendar, ucum, null));
+        Assert.IsNull(comparers.Equals(ucum, calendar, null));
+        Assert.IsNull(comparers.Compare(calendar, largerUcum, null));
+        Assert.IsNull(comparers.Compare(largerUcum, calendar, null));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equivalent: "1 year ~ 12 months", "1 year ~ 365 days", "1 month ~ 30 days". A
+    /// UCUM unit of weeks or below is its calendar counterpart ("1 day = 1 'd'"), so the same
+    /// numbers of days hold against it.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 12, "months")]
+    [DataRow(1, "year", 365, "days")]
+    [DataRow(1, "month", 30, "days")]
+    [DataRow(2, "years", 730, "day")]
+    [DataRow(7, "months", 30, "weeks")]
+    [DataRow(1, "year", 8760, "hours")]
+    [DataRow(1, "year", 365, "d")]
+    [DataRow(1, "month", 30, "d")]
+    [DataRow(1, "month", 720, "h")]
+    public void CqlQuantity_CalendarYearOrMonth_IsEquivalentByCalendarDurations(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.IsTrue(comparers.Equivalent(x, y, null));
+        Assert.IsTrue(comparers.Equivalent(y, x, null));
+    }
+
+    /// <summary>
+    /// The UCUM year is 365.25 days and the UCUM month 30.4375 days; a calendar year or month is
+    /// not, and it is not equivalent to a quantity of another dimension either.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("1", "year", "365.25", "days")]
+    [DataRow("1", "month", "30.4375", "days")]
+    [DataRow("1", "year", "365.25", "d")]
+    [DataRow("1", "year", "360", "days")]
+    [DataRow("1", "year", "365", "cm")]
+    public void CqlQuantity_CalendarYearOrMonth_IsNotEquivalentByUcumDurations(string value, string unit, string otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture), unit);
+        var y = new CqlQuantity(decimal.Parse(otherValue, System.Globalization.CultureInfo.InvariantCulture), otherUnit);
+
+        Assert.IsFalse(comparers.Equivalent(x, y, null));
+        Assert.IsFalse(comparers.Equivalent(y, x, null));
+    }
+
+    /// <summary>
+    /// Against a calendar duration in weeks or below, equality and ordering use the calendar
+    /// conversions as well: the Author's Guide takes a year as 365 days and a month as 30 days
+    /// "for comparisons involving time durations (where no anchor to a calendar is available)".
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 12, "months", 0)]
+    [DataRow(1, "year", 365, "days", 0)]
+    [DataRow(1, "month", 30, "days", 0)]
+    [DataRow(1, "year", 366, "days", -1)]
+    [DataRow(1, "month", 4, "weeks", 1)]
+    [DataRow(13, "months", 1, "year", 1)]
+    [DataRow(3, "years", 36, "month", 0)]
+    public void CqlQuantity_CalendarYearOrMonth_ComparesByCalendarDurations(int value, string unit, int otherValue, string otherUnit, int expected)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.AreEqual(expected, comparers.Compare(x, y, null));
+        Assert.AreEqual(-expected, comparers.Compare(y, x, null));
+    }
+
+    /// <summary>
+    /// Calendar durations in weeks or below are definite, so they stay equal to their UCUM
+    /// counterparts ("1 week = 1 'wk'", "1 day = 1 'd'").
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "week", 1, "wk")]
+    [DataRow(1, "week", 7, "d")]
+    [DataRow(1, "day", 24, "h")]
+    public void CqlQuantity_DefiniteDurations_StayEqual(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.AreEqual(true, comparers.Equals(x, y, null));
+        Assert.AreEqual(true, comparers.Equals(y, x, null));
+    }
+
+    /// <summary>
+    /// A number of years whose days leave the range of Decimal cannot be compared with days.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_CalendarYearsBeyondDecimalRangeInDays_DoesNotThrow()
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(decimal.MaxValue, "years");
+        var y = new CqlQuantity(1m, "days");
+
+        Assert.IsNull(comparers.Compare(x, y, null));
+        Assert.IsFalse(comparers.Equivalent(x, y, null));
+    }
+
+    /// <summary>
     /// The default unit `'1'` short-circuits ahead of the canonicalizing fallback, comparing the
     /// values directly. Unaffected by the #1415 fix.
     /// </summary>
