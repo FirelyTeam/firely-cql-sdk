@@ -696,15 +696,17 @@ public class CqlQuantityTests
     /// CQL 1.5.3, Appendix B, ConvertQuantity: "If the unit of the input quantity can be converted to the
     /// target unit, the result is an equivalent Quantity with the target unit. Otherwise, the result is
     /// null." The default unit <c>'1'</c> is dimensionless, so it has no conversion to or from a unit
-    /// of another dimension.
+    /// of another dimension. A power of ten too small for Decimal has no conversion either.
     /// </summary>
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1", "mm[Hg]")]
     [DataRow("mm[Hg]", "1")]
     [DataRow(null, "mm[Hg]")]
     [DataRow("1", "mg")]
     [DataRow("cm", "1")]
     [DataRow("1", "d")]
+    [DataRow("1", "10*-29")]
+    [DataRow("%", "10*-29")]
     public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
@@ -717,7 +719,7 @@ public class CqlQuantityTests
     /// <summary>
     /// A conversion between the default unit and another dimensionless unit converts the value.
     /// </summary>
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("0.5", "1", "%", "50")]
     [DataRow("50", "%", "1", "0.5")]
     [DataRow("0.5", null, "%", "50")]

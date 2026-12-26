@@ -130,10 +130,10 @@ namespace Hl7.Cql.Conversion
                 if (!TryChangeUnits(source.value.Value, fromUnit, ucumUnits, out newValue))
                     return null;
             }
-            catch (OverflowException)
+            catch (Exception e) when (e is OverflowException or DivideByZeroException)
             {
-                // A conversion function scales the value by the ratio of the units, which can leave the range of
-                // Decimal; such a value cannot be represented.
+                // A conversion function scales the value by the ratio of the units. The result can leave the range
+                // of Decimal, and a ratio too small for Decimal is zero; such a value cannot be represented.
                 return null;
             }
 
