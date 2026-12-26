@@ -19,18 +19,18 @@ namespace Hl7.Cql.Operators
         #region Interval
 
         public CqlInterval<int?>? Interval(int? low, int? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<int?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<int?>(low, high, lowClosed, highClosed));
         public CqlInterval<decimal?>? Interval(decimal? low, decimal? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<decimal?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<decimal?>(low, high, lowClosed, highClosed));
         public CqlInterval<long?>? Interval(long? low, long? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<long?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<long?>(low, high, lowClosed, highClosed));
         public CqlInterval<CqlQuantity?>? Interval(CqlQuantity? low, CqlQuantity? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
         // overload for why.
         public CqlInterval<CqlDate?>? Interval(CqlDate? low, CqlDate? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlDate?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is deliberately preserved rather than normalized away with
         // ToClosed(): closing an exclusive date/time boundary shifts it by one unit of the
@@ -42,12 +42,50 @@ namespace Hl7.Cql.Operators
         // high of @2026-06-30T08:00 to @2026-06-30T07:59:59.999 turns 'in ... day' from an
         // exclusive same-day comparison into an inclusive one.
         public CqlInterval<CqlDateTime?>? Interval(CqlDateTime? low, CqlDateTime? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlDateTime?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
         // overload above for why.
         public CqlInterval<CqlTime?>? Interval(CqlTime? low, CqlTime? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlTime?>(low, high, lowClosed, highClosed));
+
+        // "Note that the ending boundary must be greater than or equal to the starting boundary to
+        // construct a valid interval. Attempting to specify an invalid Interval will result in a
+        // run-time error." with the examples "Interval[1, -1] // Invalid interval" and
+        // "Interval[1, 1) // Invalid interval, conflicting to say it both includes and excludes 1"
+        // (CQL 1.5.3 Errata 2, Author's Guide, Interval Values). An interval is invalid only when the
+        // comparison of its boundaries is known: a null boundary, or two boundaries that cannot be
+        // compared (differing precisions, units of different dimensions), leave it as written.
+        private CqlInterval<T>? Valid<T>(CqlInterval<T>? interval)
+        {
+            if (interval is { low: { } low, high: { } high })
+            {
+                var lowClosed = interval.lowClosed ?? false;
+                var highClosed = interval.highClosed ?? false;
+                var order = Comparer.Compare(low, high, null);
+                if (order > 0 || (order == 0 && !(lowClosed && highClosed)))
+                    throw new CqlInvalidIntervalError(low, high, lowClosed, highClosed).ToException();
+            }
+
+            return interval;
+        }
+
+        // The closed form of a valid selector can still be without a point, as Interval(5, 6) of Integer is: its
+        // starting boundary 6 lies beyond its ending boundary 5.
+        private CqlInterval<T> ValidClosed<T>(CqlInterval<T> interval)
+        {
+            Valid(interval);
+            if ((interval.lowClosed ?? false) && (interval.highClosed ?? false))
+                return interval;
+
+            var closed = ToClosedForPointType(interval)!;
+            if (interval is { low: { } low, high: { } high }
+                && closed is { low: { } start, high: { } end }
+                && Comparer.Compare(start, end, null) > 0)
+                throw new CqlInvalidIntervalError(low, high, interval.lowClosed ?? false, interval.highClosed ?? false).ToException();
+
+            return closed;
+        }
         #endregion
 
         #region After
