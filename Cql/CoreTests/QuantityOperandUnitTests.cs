@@ -34,11 +34,18 @@ public class QuantityOperandUnitTests
     [DataRow("3", "cm", "12", "cm2", "36", "cm3")]
     // cql-tests Multiply1CMBy2CM
     [DataRow("1.0", "cm", "2.0", "cm", "2.00", "cm2")]
-    // Commensurable units move to the most granular one, in either operand order.
+    // Operands whose complete units are commensurable move to the most granular unit, in either operand order
+    // (FHIRPath, quantity multiplication and division).
     [DataRow("2", "m", "3", "cm", "600", "cm2")]
     [DataRow("3", "cm", "2", "m", "600", "cm2")]
-    [DataRow("2", "m/s", "1", "h", "7200", "m")]
     [DataRow("2", "[in_i]", "2", "cm", "10.16", "cm2")]
+    [DataRow("1", "/m", "1", "/cm", "100", "/m2")]
+    [DataRow("1", "/cm", "1", "/m", "100", "/m2")]
+    [DataRow("1", "km/g", "1", "m/mg", "1", "km2/g2")]
+    [DataRow("1", "m/mg", "1", "km/g", "1", "m2/mg2")]
+    // Single terms of units that are not commensurable as a whole are not converted.
+    [DataRow("2", "m/s", "1", "h", "2", "m.h/s")]
+    [DataRow("10", "m/s", "10", "s", "100", "m")]
     // Units that cancel leave no unit.
     [DataRow("2", "/min", "2", "min", "4", "1")]
     [DataRow("2", "mg/d", "3", "d", "6", "mg")]
@@ -79,13 +86,21 @@ public class QuantityOperandUnitTests
     [DataRow("6", "mg/dL", "2", "mg", "3", "/dL")]
     [DataRow("6", "mg", "2", "L.d", "3", "mg/L/d")]
     [DataRow("6", "m", "2", "s2", "3", "m/s2")]
-    // Commensurable units move to the most granular one, in either operand order.
-    [DataRow("10", "m", "4", "cm", "250", "1")]
+    [DataRow("120", "m", "60", "s", "2", "m/s")]
+    // Operands whose complete units are commensurable move to the most granular unit, in either operand order
+    // (FHIRPath, quantity multiplication and division).
+    [DataRow("4", "m", "2", "cm", "200", "1")]
     [DataRow("10", "cm", "4", "m", "0.025", "1")]
     [DataRow("2", "kg", "1", "g", "2000", "1")]
-    [DataRow("6", "m2", "2", "cm", "30000", "cm")]
-    [DataRow("6", "g/d", "2", "mg", "3000", "/d")]
-    [DataRow("6", "mg", "2", "kg.d", "0.000003", "/d")]
+    [DataRow("6", "mg", "2", "kg", "0.000003", "1")]
+    [DataRow("1", "/m", "1", "/cm", "0.01", "1")]
+    [DataRow("1", "/cm", "1", "/m", "100", "1")]
+    [DataRow("1", "km/g", "1", "m/mg", "1", "1")]
+    [DataRow("1", "m/mg", "1", "km/g", "1", "1")]
+    // Single terms of units that are not commensurable as a whole are not converted.
+    [DataRow("6", "m2", "2", "cm", "3", "m2/cm")]
+    [DataRow("6", "g/d", "2", "mg", "3", "g/d/mg")]
+    [DataRow("6", "mg", "2", "kg.d", "3", "mg/kg/d")]
     // Units without a dimension are not converted into each other.
     [DataRow("6", "%", "2", "[ppm]", "3", "%/[ppm]")]
     [DataRow("6", "{cells}", "2", "uL", "3", "{cells}/uL")]

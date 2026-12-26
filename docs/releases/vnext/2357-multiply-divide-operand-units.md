@@ -13,13 +13,15 @@
   | `2 'm' * 3 'cm'` | `600 'cm2'` | `0.06 'm2'` |
   | `2 'kg' / 1 'g'` | `2000 '1'` | `2000 ''` |
 
-  The unit of each operand is read as a product of terms. A term of the right operand with the same unit as a term of
-  the left operand adds its exponent, or subtracts it for a division. A term with another unit of the same dimension
-  (`'m'` and `'cm'`, `'mg'` and `'kg'`) is first converted to the most granular of the two. A term whose exponent
+  The rule is the one of the FHIRPath specification (quantity multiplication and division), which the CQL Reference
+  leaves open beyond its examples. When the complete units of the operands are commensurable (`'m'` and `'cm'`), the
+  value in the less granular unit is converted to the most granular one; on equal size the left operand's unit is
+  used. Then the units are combined: a unit that occurs in both operands adds its exponents, or subtracts them for a
+  division, and other units are kept side by side, so `6 'mg' / 2 'kg.d'` is `3 'mg/kg/d'`. A unit whose exponent
   becomes 0 drops out, and the unit is `'1'` when none remain; it used to be an empty string. Units without a
-  dimension, such as `'%'`, `'[IU]'` and `'{cells}'`, combine only with the same unit. A unit with parentheses, such as
-  `'mL/(kg.h)'`, used to give `null` and is now read. A unit with a number as a factor, such as `'10.L/min'`, is not
-  read term by term and behaves as before.
+  dimension, such as `'%'`, `'[IU]'` and `'{cells}'`, are not converted into each other. A unit with parentheses, such
+  as `'mL/(kg.h)'`, used to give `null` and is now read. A unit with a number as a factor, such as `'10.L/min'`, is
+  not read term by term and behaves as before.
 
   Code that compares the unit string of such a result, or reads its value as an amount in base units, has to change.
   Comparing the result with another quantity is not affected by the unit it is written in. Because CQL evaluation

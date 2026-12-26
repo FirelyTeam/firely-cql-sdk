@@ -18,19 +18,19 @@ namespace Hl7.Cql.Conversion
     /// <remarks>
     /// <para>
     /// A unit is read as a product of terms, each a UCUM simple unit (an atom with an optional prefix), an optional
-    /// annotation and an exponent. The terms of the right operand are folded into those of the left operand:
+    /// annotation and an exponent.
     /// </para>
-    /// <list type="bullet">
-    /// <item>a term with the same unit adds its exponent (subtracts it for a division);</item>
-    /// <item>a term with another unit of the same dimension (<c>'m'</c> and <c>'cm'</c>) is first converted to the
-    /// most granular of the two units, which scales the value; when neither is more granular, the left operand's unit
-    /// is kept;</item>
-    /// <item>any other term is appended.</item>
+    /// <list type="number">
+    /// <item>When the complete units of the operands are commensurable (<c>'m'</c> and <c>'cm'</c>, <c>'km/g'</c> and
+    /// <c>'m/mg'</c>), the value in the less granular unit is converted to the most granular one, and both operands
+    /// count as having that unit. When neither is more granular, that is the left operand's unit. Single terms of
+    /// units that are not commensurable as a whole are never converted.</item>
+    /// <item>The terms are combined: a term of the right operand with the same unit as a term of the left operand
+    /// adds its exponent (subtracts it for a division), any other term is appended. A term whose exponent becomes 0
+    /// drops out, and the unit is <c>'1'</c> when none remain.</item>
     /// </list>
     /// <para>
-    /// A term whose exponent becomes 0 drops out, and the unit is <c>'1'</c> when none remain. Units without a
-    /// dimension (<c>'%'</c>, <c>'[IU]'</c>, <c>'{cells}'</c>) are only combined with the same unit, never converted
-    /// into each other.
+    /// Units without a dimension (<c>'%'</c>, <c>'[IU]'</c>, <c>'{cells}'</c>) are not converted into each other.
     /// </para>
     /// </remarks>
     internal static class UcumUnitAlgebra
@@ -73,90 +73,61 @@ namespace Hl7.Cql.Conversion
 
             List<Term> terms = [];
             List<Term> rightTerms = [];
-            if (!UnitParser.TryParse(leftUnit, negate: false, terms)
-                || !UnitParser.TryParse(rightUnit, negate: divide, rightTerms))
+            if (!UnitParser.TryParse(leftUnit, terms)
+                || !UnitParser.TryParse(rightUnit, rightTerms))
             {
                 return false;
             }
 
-            Dictionary<string, string> canonicalUnits = new(StringComparer.Ordinal);
-            if (!tryCanonicalizeAll(terms) || !tryCanonicalizeAll(rightTerms))
+            bool leftHasDimension = false;
+            bool rightHasDimension = false;
+            if (!tryValidate(terms, ref leftHasDimension) || !tryValidate(rightTerms, ref rightHasDimension))
                 return false;
 
-            decimal value = divide ? leftValue / rightValue : leftValue * rightValue;
+            if (leftHasDimension
+                && rightHasDimension
+                && leftUnit != rightUnit
+                && TryGetFactor(service, leftUnit, rightUnit, out var leftToRight)
+                && TryGetFactor(service, rightUnit, leftUnit, out var rightToLeft))
+            {
+                if (leftToRight > 1m)
+                {
+                    // The right operand's unit is the most granular one.
+                    leftValue *= leftToRight;
+                    terms = [.. rightTerms];
+                }
+                else
+                {
+                    rightValue *= rightToLeft;
+                    rightTerms = [.. terms];
+                }
+            }
 
             foreach (var rightTerm in rightTerms)
-                value = Fold(service, terms, canonicalUnits, rightTerm, value);
+            {
+                int exponent = divide ? -rightTerm.Exponent : rightTerm.Exponent;
+                int sameUnit = terms.FindIndex(t => t.Symbol == rightTerm.Symbol);
+                if (sameUnit >= 0)
+                    terms[sameUnit] = terms[sameUnit].WithExponent(terms[sameUnit].Exponent + exponent);
+                else
+                    terms.Add(rightTerm.WithExponent(exponent));
+            }
 
-            result = (value, Format(terms));
+            result = (divide ? leftValue / rightValue : leftValue * rightValue, Format(terms));
             return true;
 
-            bool tryCanonicalizeAll(List<Term> unitTerms)
+            bool tryValidate(List<Term> unitTerms, ref bool hasDimension)
             {
                 foreach (var term in unitTerms)
                 {
-                    if (canonicalUnits.ContainsKey(term.Symbol))
-                        continue;
-
                     if (!service.TryCanonicalize(("1", term.Symbol, UcumConversionExtensions.UcumSystemUrl), out var canonical))
                         return false;
 
-                    canonicalUnits[term.Symbol] = canonical!.Value.unit;
+                    hasDimension |= !IsDimensionless(canonical!.Value.unit);
                 }
 
                 return true;
             }
-        }
-
-        /// <summary>
-        /// Folds <paramref name="incoming"/> into <paramref name="terms"/> and returns the value, scaled when a term
-        /// had to be converted to another unit.
-        /// </summary>
-        private static decimal Fold(
-            M.IMetricService service,
-            List<Term> terms,
-            Dictionary<string, string> canonicalUnits,
-            Term incoming,
-            decimal value)
-        {
-            int sameUnit = terms.FindIndex(t => t.Symbol == incoming.Symbol);
-            if (sameUnit >= 0)
-            {
-                terms[sameUnit] = terms[sameUnit].WithExponent(terms[sameUnit].Exponent + incoming.Exponent);
-                return value;
-            }
-
-            string canonicalUnit = canonicalUnits[incoming.Symbol];
-            if (!IsDimensionless(canonicalUnit))
-            {
-                for (int i = 0; i < terms.Count; i++)
-                {
-                    var existing = terms[i];
-                    if (canonicalUnits[existing.Symbol] != canonicalUnit
-                        || !TryGetFactor(service, existing.Symbol, incoming.Symbol, out var existingToIncoming)
-                        || !TryGetFactor(service, incoming.Symbol, existing.Symbol, out var incomingToExisting))
-                    {
-                        continue;
-                    }
-
-                    if (existingToIncoming > 1m)
-                    {
-                        // The incoming unit is the most granular one: the existing term moves to it.
-                        value = Scale(value, existingToIncoming, existing.Exponent);
-                        terms[i] = incoming.WithExponent(existing.Exponent + incoming.Exponent);
-                    }
-                    else
-                    {
-                        value = Scale(value, incomingToExisting, incoming.Exponent);
-                        terms[i] = existing.WithExponent(existing.Exponent + incoming.Exponent);
-                    }
-
-                    return value;
-                }
-            }
-
-            terms.Add(incoming);
-            return value;
         }
 
         /// <summary>
@@ -205,14 +176,6 @@ namespace Hl7.Cql.Conversion
                     return false;
                 }
             }
-        }
-
-        private static decimal Scale(decimal value, decimal factor, int exponent)
-        {
-            for (int i = Math.Abs(exponent); i > 0; i--)
-                value = exponent > 0 ? value * factor : value / factor;
-
-            return value;
         }
 
         private static string Format(List<Term> terms)
@@ -294,13 +257,13 @@ namespace Hl7.Cql.Conversion
             }
 
             /// <summary>
-            /// Adds the terms of <paramref name="unit"/> to <paramref name="terms"/>, with their exponents negated
-            /// when <paramref name="negate"/> is set. Terms with the same unit are merged.
+            /// Adds the terms of <paramref name="unit"/> to <paramref name="terms"/>. Terms with the same unit are
+            /// merged.
             /// </summary>
-            public static bool TryParse(string unit, bool negate, List<Term> terms)
+            public static bool TryParse(string unit, List<Term> terms)
             {
                 UnitParser parser = new(unit, terms);
-                return parser.TryParseTerm(negate ? -1 : 1) && parser._position == parser._text.Length;
+                return parser.TryParseTerm(1) && parser._position == parser._text.Length;
             }
 
             private bool TryParseTerm(int sign)
