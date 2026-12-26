@@ -164,7 +164,7 @@ namespace Hl7.Cql.Operators
                 return QuantityOrNull(Divide(left.value, right.value), left.unit);
             else
             {
-                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "Divide");
+                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, TryDivideInOperandUnits, "Divide");
             }
         }
 
@@ -552,7 +552,7 @@ namespace Hl7.Cql.Operators
             else if (right.unit == UCUMUnits.Default)
                 return QuantityOrNull(Multiply(left.value, right.value), left.unit);
             else
-                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryMultiply, "Multiply");
+                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, TryMultiplyInOperandUnits, "Multiply");
         }
         #endregion
 
@@ -846,6 +846,40 @@ namespace Hl7.Cql.Operators
             return null;
         }
 
+        /// <summary>
+        /// Multiplies in the units of the operands. A unit that cannot be read term by term is left to the metric
+        /// service, which answers in canonical units.
+        /// </summary>
+        private static bool TryMultiplyInOperandUnits(
+            IMetricService service,
+            (decimal value, string unit, string? codesystem) q1,
+            (decimal value, string unit, string? codesystem) q2,
+            out (decimal value, string unit, string? codesystem)? result)
+        {
+            if (!UcumUnitAlgebra.TryMultiply(service, q1.value, q1.unit, q2.value, q2.unit, out var product))
+                return MetricServiceExtensions.TryMultiply(service, q1, q2, out result);
+
+            result = (product.value, product.unit, q1.codesystem);
+            return true;
+        }
+
+        /// <summary>
+        /// Divides in the units of the operands. A unit that cannot be read term by term is left to the metric
+        /// service, which answers in canonical units.
+        /// </summary>
+        private static bool TryDivideInOperandUnits(
+            IMetricService service,
+            (decimal value, string unit, string? codesystem) q1,
+            (decimal value, string unit, string? codesystem) q2,
+            out (decimal value, string unit, string? codesystem)? result)
+        {
+            if (!UcumUnitAlgebra.TryDivide(service, q1.value, q1.unit, q2.value, q2.unit, out var quotient))
+                return MetricServiceExtensions.TryDivide(service, q1, q2, out result);
+
+            result = (quotient.value, quotient.unit, q1.codesystem);
+            return true;
+        }
+
         private bool TryExpressResultInMostGranularUnit(
             (decimal value, string unit, string? codesystem) result,
             string leftUnit,
@@ -976,7 +1010,7 @@ namespace Hl7.Cql.Operators
                 return QuantityOrNull(TruncatedDivide(left.value.Value, right.value.Value), left.unit);
             else
             {
-                var divided = TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "TruncatedDivide");
+                var divided = TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, TryDivideInOperandUnits, "TruncatedDivide");
                 if (divided?.value == null)
                     return null;
 
