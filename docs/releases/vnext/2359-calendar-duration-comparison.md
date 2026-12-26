@@ -19,4 +19,5 @@
   `intersect`, `except`, `IndexOf`, sorting, and interval operators over quantity boundaries. Calendar durations of
   weeks and below are unchanged, as are comparisons between two UCUM units. Because CQL evaluation results change,
   this forces at least a MESO version bump ([versioning](../../versioning.md)).
-  ([#1650](https://github.com/FirelyTeam/firely-cql-sdk/issues/1650))
+  ([#2359](https://github.com/FirelyTeam/firely-cql-sdk/pull/2359),
+  [#1650](https://github.com/FirelyTeam/firely-cql-sdk/issues/1650))
