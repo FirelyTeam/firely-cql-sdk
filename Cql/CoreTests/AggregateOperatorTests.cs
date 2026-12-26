@@ -733,4 +733,99 @@ public class AggregateOperatorTests
     }
 
     #endregion
+
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the
+    /// type of value being aggregated." Two quantities of different dimensions have no order, so a list that
+    /// holds both has no maximum and no minimum, whatever the order of its elements.
+    /// </summary>
+    [TestMethod]
+    [DataRow("mm[Hg]", "g")]
+    [DataRow("cm", "s")]
+    public void MaxAndMin_QuantitiesOfDifferentDimensions_AreNullInEveryOrder(string firstUnit, string secondUnit)
+    {
+        var operators = Operators();
+        var first = new CqlQuantity(128m, firstUnit);
+        var second = new CqlQuantity(150m, secondUnit);
+        var third = new CqlQuantity(200m, firstUnit);
+
+        foreach (var list in Permutations([first, second, third]))
+        {
+            Assert.IsNull(operators.Max<CqlQuantity?>(list));
+            Assert.IsNull(operators.Min<CqlQuantity?>(list));
+        }
+    }
+
+    /// <summary>
+    /// Quantities of one dimension have an order across units, and null elements are left out.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_QuantitiesOfOneDimension_AreFoundInEveryOrder()
+    {
+        var operators = Operators();
+        var centimetres = new CqlQuantity(150m, "cm");
+        var metres = new CqlQuantity(2m, "m");
+        var millimetres = new CqlQuantity(900m, "mm");
+
+        foreach (var list in Permutations([centimetres, metres, millimetres, null]))
+        {
+            Assert.AreSame(metres, operators.Max<CqlQuantity?>(list));
+            Assert.AreSame(millimetres, operators.Min<CqlQuantity?>(list));
+        }
+    }
+
+    /// <summary>
+    /// Two dates of different precision that agree as far as both go have no order. A date that every other date
+    /// is known to be before is still the maximum; the minimum among the two that cannot be ordered is unknown.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_DatesOfDifferentPrecision_AreDecidedOnlyWhereEveryComparisonIs()
+    {
+        var operators = Operators();
+        var year = new CqlDate(2012, null, null);
+        var month = new CqlDate(2012, 1, null);
+        var later = new CqlDate(2013, 5, 1);
+
+        foreach (var list in Permutations([year, month]))
+        {
+            Assert.IsNull(operators.Max<CqlDate?>(list));
+            Assert.IsNull(operators.Min<CqlDate?>(list));
+        }
+
+        foreach (var list in Permutations([year, month, later]))
+        {
+            Assert.AreSame(later, operators.Max<CqlDate?>(list));
+            Assert.IsNull(operators.Min<CqlDate?>(list));
+        }
+    }
+
+    [TestMethod]
+    public void MaxAndMin_EqualAndSingleElements_ReturnAnElement()
+    {
+        var operators = Operators();
+
+        Assert.AreEqual(3, operators.Max<int?>([3, 1, 3, null]));
+        Assert.AreEqual(1, operators.Min<int?>([3, 1, 1, null]));
+        var single = new CqlQuantity(5m, "mg");
+        Assert.AreSame(single, operators.Max<CqlQuantity?>([single]));
+        Assert.AreSame(single, operators.Min<CqlQuantity?>([single]));
+        Assert.IsNull(operators.Max<CqlQuantity?>([null]));
+        Assert.IsNull(operators.Min<CqlQuantity?>(null));
+    }
+
+    private static IEnumerable<T[]> Permutations<T>(T[] items)
+    {
+        if (items.Length <= 1)
+        {
+            yield return items;
+            yield break;
+        }
+
+        for (var i = 0; i < items.Length; i++)
+        {
+            T[] rest = [.. items[..i], .. items[(i + 1)..]];
+            foreach (var tail in Permutations(rest))
+                yield return [items[i], .. tail];
+        }
+    }
 }
