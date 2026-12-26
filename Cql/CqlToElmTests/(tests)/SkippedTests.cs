@@ -52,14 +52,6 @@ namespace Hl7.Cql.CqlToElm.Test
 
 
 
-            { "TestQuantityYearEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestQuantityYearNotEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestQuantityYearsNotEqualA", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestQuantityMonthEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestQuantityMonthNotEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestQuantityMonthsNotEqualMo", "A calendar duration compares as equal to the definite-time UCUM unit 'a' or 'mo' instead of yielding null (#1650)." },
-            { "TestYearEquivalentDays", "1 year ~ 365 days returns false because the comparer converts calendar durations through UCUM, where a year is 365.25 days; Appendix B, Equivalent says calendar-time conversions \"shall be performed according to calendar duration semantics\" (1 year ~ 365 days), while the same section also says implementations \"are not required to support unit conversion\"." },
-            { "TestMonthEquivalentDays", "1 month ~ 30 days returns false because the comparer converts calendar durations through UCUM, where a month is 30.4375 days; Appendix B, Equivalent says calendar-time conversions \"shall be performed according to calendar duration semantics\" (1 month ~ 30 days), while the same section also says implementations \"are not required to support unit conversion\"." },
 
             { "SubstringEmptyAnd0", "Returns null for a startIndex equal to the string's length; the suite expects ''. The specification is ambiguous: Appendix B, Substring leaves \"out of range\" undefined, the Developer's Guide, String Operators says null only when the index is \"greater than the length of the string\", and the suite's own SubstringAB2 expects null for the same situation. See cqframework/cql-tests#149." },
             { "TimeProperContainsPrecisionFalse", "A point at the boundary of an interval wider than the point is properly included, as the specification's point-interval rule requires (\"the interval is not a unit interval containing only the point\"); the suite expects false, see cqframework/cql-tests#152." },

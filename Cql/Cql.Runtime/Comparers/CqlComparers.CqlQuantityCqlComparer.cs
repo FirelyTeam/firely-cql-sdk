@@ -42,6 +42,10 @@ partial class CqlComparers
                 return valueComparison;
             }
 
+            // A calendar year or month has no UCUM length; see TryApplyCalendarDurationSemantics.
+            if (!UcumConversionExtensions.TryApplyCalendarDurationSemantics(ref x, ref y, forEquivalence: false))
+                return null;
+
             // redo the comparison. TryCanonicalize succeeds for any valid UCUM unit, so the
             // canonical units have to agree before the values may be compared: quantities of
             // different base metrics are incommensurable, and comparing their canonical values
@@ -77,6 +81,10 @@ partial class CqlComparers
                 return valueComparison;
             }
 
+            // A calendar year or month has no UCUM length; see TryApplyCalendarDurationSemantics.
+            if (!UcumConversionExtensions.TryApplyCalendarDurationSemantics(ref x, ref y, forEquivalence: true))
+                return false;
+
             // Spec §9.B: quantity equivalence considers unit conversion, so normalize the units
             // using UCUM and redo the comparison. The canonical units must agree for the same
             // reason they must in CompareValues, but where that method answers null, equivalence
@@ -110,6 +118,11 @@ partial class CqlComparers
             //     unequal — so no consistent hash exists for the '1' case.
             //   Rounding-based equivalence: EquivalentValues rounds to the least-precise operand,
             //     which is also non-transitive (0.15 ~ 0.2, 0.2 ~ 0.24, 0.15 !~ 0.24).
+            //
+            //   Calendar years and months: a year equals 12 months and 365 days, and a month 30 days,
+            //     so 12 months equal a year but 360 days. No consistent hash exists for these either;
+            //     the hash is taken over the UCUM units 'a' and 'mo', so a year or month can hash
+            //     differently from the months or days it equals.
             //
             // Skip canonicalization for null/wildcard units: these can never benefit from unit
             // conversion (null has no UCUM meaning, '1' is already documented as unhashable above).

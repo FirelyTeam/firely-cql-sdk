@@ -7,6 +7,7 @@
  */
 
 using System.Collections.Generic;
+using Hl7.Cql.Abstractions;
 using Hl7.Cql.Primitives;
 using M = Fhir.Metrics;
 
@@ -29,6 +30,8 @@ namespace Hl7.Cql.Conversion
         /// See https://github.com/FirelyTeam/firely-cql-sdk/issues/1084#issuecomment-3718899170
         /// </summary>
         private static readonly Dictionary<string, string> CalendarDurationMapping = InitializeCalendarDurationMapping();
+
+        private const int MonthsPerYear = 12;
 
         /// <summary>
         /// Try to canonicalize the system type quantity to Ucum base quantity using the supplied metric service.
@@ -125,6 +128,87 @@ namespace Hl7.Cql.Conversion
             && CalendarDurationMapping.TryGetValue(unitA, out var ucumA)
             && CalendarDurationMapping.TryGetValue(unitB, out var ucumB)
             && string.Equals(ucumA, ucumB, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Applies calendar duration semantics to a pair of quantities of which at least one is in calendar years or
+        /// months, before the pair is canonicalized through UCUM.
+        /// </summary>
+        /// <remarks>
+        /// <para>A calendar year or month has no definite length, so UCUM cannot convert it: the UCUM year is 365.25
+        /// days and the UCUM month 30.4375 days. Spec §9.B, Equal and Equivalent, gives the rules instead.</para>
+        /// <list type="bullet">
+        /// <item>Against a calendar duration in weeks or below, a year counts as 365 days and a month as 30 days
+        /// (<c>1 year ~ 365 days</c>, <c>1 month ~ 30 days</c>). The year or month is rewritten in days.</item>
+        /// <item>Against a UCUM unit, equality and ordering have no answer: "UCUM definite-time duration quantities
+        /// above days (and weeks) are not comparable to calendar duration quantities above days (and weeks)", and
+        /// conversion between years or months and "definite-time durations (i.e. days or below) results in null".</item>
+        /// <item>Equivalence against a UCUM unit does answer. A UCUM unit of weeks or below is its calendar
+        /// counterpart (<c>1 day = 1 'd'</c>), so the 365 and 30 days apply. Any other UCUM unit is left to the
+        /// calendar duration mapping, which pairs a year with <c>'a'</c> and a month with <c>'mo'</c>
+        /// (<c>1 year ~ 1 'a'</c>).</item>
+        /// </list>
+        /// <para>Between years and months, a year is 12 months (<c>1 year = 12 months</c>) and is rewritten in months.
+        /// A pair without years or months is left unchanged.</para>
+        /// </remarks>
+        /// <param name="x">The first quantity; rewritten when its years or months are converted.</param>
+        /// <param name="y">The second quantity; rewritten when its years or months are converted.</param>
+        /// <param name="forEquivalence"><c>true</c> for equivalence, <c>false</c> for equality and ordering.</param>
+        /// <returns><c>false</c> when the pair is not comparable; otherwise <c>true</c>.</returns>
+        internal static bool TryApplyCalendarDurationSemantics(ref CqlQuantity x, ref CqlQuantity y, bool forEquivalence)
+        {
+            var daysPerX = daysPerVariableCalendarUnit(x.unit);
+            var daysPerY = daysPerVariableCalendarUnit(y.unit);
+            if (daysPerX is null && daysPerY is null)
+                return true;
+            if (daysPerX is not null && daysPerY is not null)
+            {
+                // A year is 12 months exactly; UCUM's 'a' and 'mo' only agree on that up to rounding.
+                if (daysPerX == daysPerY)
+                    return true;
+                return daysPerX == CqlDateTimeMath.DaysPerYear
+                    ? tryRewrite(ref x, MonthsPerYear, "months")
+                    : tryRewrite(ref y, MonthsPerYear, "months");
+            }
+
+            var otherUnit = daysPerX is null ? x.unit : y.unit;
+            var otherIsCalendarUnit = otherUnit is not null && CalendarDurationMapping.ContainsKey(otherUnit);
+            if (!otherIsCalendarUnit)
+            {
+                if (!forEquivalence)
+                    return false;
+                if (!CalendarDurationMapping.ContainsValue(otherUnit!) || otherUnit is UCUMUnits.Year or UCUMUnits.Month)
+                    return true;
+            }
+
+            return daysPerX is { } perX
+                ? tryRewrite(ref x, perX, UCUMUnits.Day)
+                : tryRewrite(ref y, daysPerY!.Value, UCUMUnits.Day);
+
+            static int? daysPerVariableCalendarUnit(string? unit) =>
+                unit switch
+                {
+                    "year" or "years" => CqlDateTimeMath.DaysPerYear,
+                    "month" or "months" => CqlDateTimeMath.DaysPerMonth,
+                    _ => null,
+                };
+
+            static bool tryRewrite(ref CqlQuantity quantity, int factor, string unit)
+            {
+                if (quantity.value is not { } value)
+                    return true;
+
+                try
+                {
+                    quantity = new(value * factor, unit);
+                    return true;
+                }
+                catch (OverflowException)
+                {
+                    // A value outside the range of Decimal cannot be represented, so the pair cannot be compared.
+                    return false;
+                }
+            }
+        }
 
         /// <summary>
         /// Initializes the bidirectional mapping between CQL calendar duration units and UCUM units.
