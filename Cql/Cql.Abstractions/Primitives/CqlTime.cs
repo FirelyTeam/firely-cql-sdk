@@ -181,6 +181,51 @@ namespace Hl7.Cql.Primitives
             CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision);
 
         /// <summary>
+        /// Gets the lowest and the highest number of whole calendar periods in <paramref name="precision"/> between this time and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Time stands for
+        /// every instant of the hour or the minute it names. A Time that names the second is exact, except when
+        /// milliseconds are counted.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlTime high, string precision) =>
+            CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
+
+        /// <summary>
+        /// Gets the lowest and the highest number of boundaries in <paramref name="precision"/> between this time and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Time stands for
+        /// every instant of the hour or the minute it names. A Time that names the second is exact, except when
+        /// milliseconds are counted.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? BoundariesRangeBetween(CqlTime high, string precision) =>
+            CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.BoundariesBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
+
+        private DateTimeOffset LatestInstant(string precision) =>
+            CqlDateTimeMath.LatestInstant(
+                Value.DateTimeOffset,
+                Precision,
+                DateTimePrecision.Millisecond,
+                secondsAreExact: precision is not "millisecond");
+
+        /// <summary>
         /// Gets the immediate predecessor of this value in its precision.
         /// </summary>
         /// <remarks>

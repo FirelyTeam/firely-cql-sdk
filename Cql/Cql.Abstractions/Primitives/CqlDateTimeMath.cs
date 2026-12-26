@@ -304,6 +304,64 @@ namespace Hl7.Cql.Primitives
                 new DateTimeOffset(new DateTime(highTicks + shift), TimeSpan.Zero));
         }
 
+        /// <summary>
+        /// The last instant a value of <paramref name="precision"/> can stand for, given its first instant.
+        /// </summary>
+        /// <remarks>
+        /// A value that leaves components out is "an uncertainty over the range at the first unspecified precision"
+        /// (CQL Author's Guide, "Comparing Dates and Times"): <c>@2014-02</c> is some day of February 2014, and
+        /// <c>DateTime(2014, 1, 15)</c> some instant of that day. The range reaches down to <paramref name="finest"/>,
+        /// the finest precision of the value's type: the day for a Date, the millisecond for a DateTime or a Time.
+        /// <para>
+        /// With <paramref name="secondsAreExact"/>, a value that ends at seconds is exact, because "seconds and
+        /// milliseconds are considered a single precision with decimal semantics" (CQL Appendix B, "Duration") and "if
+        /// milliseconds are not specified, the calculation should be performed as though milliseconds had been
+        /// specified as 0" (Author's Guide, "Comparing Dates and Times").
+        /// </para>
+        /// <para>
+        /// A range that would end after the last representable instant ends at that instant.
+        /// </para>
+        /// </remarks>
+        internal static DateTimeOffset LatestInstant(
+            DateTimeOffset earliest,
+            DateTimePrecision precision,
+            DateTimePrecision finest,
+            bool secondsAreExact)
+        {
+            if (precision == DateTimePrecision.Unknown
+                || precision >= finest
+                || (precision == DateTimePrecision.Second && secondsAreExact))
+                return earliest;
+
+            var step = finest == DateTimePrecision.Day ? TimeSpan.FromDays(1) : TimeSpan.FromMilliseconds(1);
+            try
+            {
+                var next = precision switch
+                {
+                    DateTimePrecision.Year   => earliest.AddYears(1),
+                    DateTimePrecision.Month  => earliest.AddMonths(1),
+                    DateTimePrecision.Day    => earliest.AddDays(1),
+                    DateTimePrecision.Hour   => earliest.AddHours(1),
+                    DateTimePrecision.Minute => earliest.AddMinutes(1),
+                    _                        => earliest.AddSeconds(1),
+                };
+                return next.Subtract(step);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // The clock reading must stay in range, and so must the moment it names at the value's offset.
+                var lastTicks = DateTime.MaxValue.Ticks + Math.Min(0L, earliest.Offset.Ticks);
+                return new DateTimeOffset(lastTicks - lastTicks % step.Ticks, earliest.Offset);
+            }
+        }
+
+        /// <summary>
+        /// The range from <paramref name="low"/> to <paramref name="high"/>, or <see langword="null"/> when either
+        /// count cannot be represented.
+        /// </summary>
+        internal static (int Low, int High)? RangeOf(int? low, int? high) =>
+            low is { } l && high is { } h ? (l, h) : null;
+
         internal static readonly IDictionary<DateTimePrecision, CqlQuantity> UnitDateTimeQuantity = new Dictionary<DateTimePrecision, CqlQuantity>
         {
             { DateTimePrecision.Day, new CqlQuantity(1m, "day") },
