@@ -211,32 +211,23 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Max
-        public T Max<T>(IEnumerable<T>? items)
-        {
-            if (items == null)
-                return default!;
-            var notNull = items.Cast<object>()
-                .Where(i => i != null)
-                .ToList();
-            if (notNull.Count == 0)
-                return default!;
-            else
-            {
-                var max = notNull[0];
-                for (int i = 1; i < notNull.Count; i++)
-                {
-                    if (Comparer.Compare(notNull[i], max, null) > 0)
-                        max = notNull[i];
-                }
-                return (T)max;
-            }
-        }
+        public T Max<T>(IEnumerable<T>? items) =>
+            Extreme(items, static comparison => comparison > 0);
 
         #endregion
 
         #region Min
 
-        public T Min<T>(IEnumerable<T>? items)
+        public T Min<T>(IEnumerable<T>? items) =>
+            Extreme(items, static comparison => comparison < 0);
+
+        // The element that no other non-null element is beyond, or null when there is no such element. CQL 1.5.3,
+        // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
+        // value being aggregated." A comparison can be unknown: two quantities of different dimensions, or two
+        // dates of different precision that agree as far as both go. An element is only the maximum or the minimum
+        // when its comparison with every other element is known. Every element that qualifies compares as equal
+        // with every other one that does, so the value of the result does not depend on the order of the list.
+        private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
         {
             if (items == null)
                 return default!;
@@ -245,18 +236,40 @@ namespace Hl7.Cql.Operators
                 .ToList();
             if (notNull.Count == 0)
                 return default!;
-            else
+
+            var candidate = notNull[0];
+            for (int i = 1; i < notNull.Count; i++)
             {
-                var min = notNull[0];
-                for (int i = 1; i < notNull.Count; i++)
+                if (Comparer.Compare(notNull[i], candidate, null) is { } comparison && isBeyond(comparison))
+                    candidate = notNull[i];
+            }
+
+            if (isExtreme(candidate))
+                return (T)candidate;
+
+            // The running candidate can be an element that ties with the extreme one and has an unknown comparison
+            // of its own, so every other element gets the same check.
+            foreach (var item in notNull)
+            {
+                if (!ReferenceEquals(item, candidate) && isExtreme(item))
+                    return (T)item;
+            }
+
+            return default!;
+
+            bool isExtreme(object element)
+            {
+                foreach (var item in notNull)
                 {
-                    if (Comparer.Compare(notNull[i], min, null) < 0)
-                        min = notNull[i];
+                    if (ReferenceEquals(item, element))
+                        continue;
+                    if (Comparer.Compare(item, element, null) is not { } comparison || isBeyond(comparison))
+                        return false;
                 }
-                return (T)min;
+
+                return true;
             }
         }
-
 
         #endregion
 

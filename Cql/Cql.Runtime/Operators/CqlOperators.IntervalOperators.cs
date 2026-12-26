@@ -1069,10 +1069,10 @@ namespace Hl7.Cql.Operators
             // null; when the boundary cannot be decided it is emitted as a null open (unknown) boundary.
             var startsBeforeEnd = IsUnknownBoundary(right.low, right.lowClosed) || IsUnknownBoundary(left.high, left.highClosed)
                 ? RangeGreaterOrEqual(HighBoundaryRange(left), LowBoundaryRange(right), null)
-                : !(Comparer.Compare(right.low ?? MinValue<T>()!, left.high ?? MaxValue<T>()!, null) > 0);
+                : IsAtOrBeforeValue(right.low ?? MinValue<T>()!, left.high ?? MaxValue<T>()!);
             var endsAfterStart = IsUnknownBoundary(left.low, left.lowClosed) || IsUnknownBoundary(right.high, right.highClosed)
                 ? RangeLessOrEqual(LowBoundaryRange(left), HighBoundaryRange(right), null)
-                : !(Comparer.Compare(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!, null) > 0);
+                : IsAtOrBeforeValue(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!);
             if (AndAllowingUnknown(startsBeforeEnd, endsAfterStart) != true)
                 return null;
 
@@ -1086,22 +1086,31 @@ namespace Hl7.Cql.Operators
             return new CqlInterval<T>(lowValue, highValue, lowClosed, highClosed);
         }
 
-        // The later of two known low boundaries; a null (closed) low boundary is the minimum value.
+        // Whether a known boundary value is at or before another; null when the two cannot be compared, as two
+        // quantities of different dimensions or two dates of different precision that agree as far as both go.
+        private bool? IsAtOrBeforeValue<T>(T left, T right) =>
+            Comparer.Compare(left!, right!, null) is { } comparison ? comparison <= 0 : null;
+
+        // The later of two known low boundaries; a null (closed) low boundary is the minimum value. When the two
+        // cannot be compared, the boundary is unknown (null open).
         private (T? value, bool closed) LaterLowBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
             Comparer.Compare(left.low ?? MinValue<T>()!, right.low ?? MinValue<T>()!, null) switch
             {
-                > 0 => (left.low, left.lowClosed ?? false),
-                0   => (left.low, (left.lowClosed ?? false) && (right.lowClosed ?? false)),
-                _   => (right.low, right.lowClosed ?? false),
+                > 0  => (left.low, left.lowClosed ?? false),
+                0    => (left.low, (left.lowClosed ?? false) && (right.lowClosed ?? false)),
+                < 0  => (right.low, right.lowClosed ?? false),
+                null => (default, false),
             };
 
-        // The earlier of two known high boundaries; a null (closed) high boundary is the maximum value.
+        // The earlier of two known high boundaries; a null (closed) high boundary is the maximum value. When the two
+        // cannot be compared, the boundary is unknown (null open).
         private (T? value, bool closed) EarlierHighBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
             Comparer.Compare(left.high ?? MaxValue<T>()!, right.high ?? MaxValue<T>()!, null) switch
             {
-                < 0 => (left.high, left.highClosed ?? false),
-                0   => (left.high, (left.highClosed ?? false) && (right.highClosed ?? false)),
-                _   => (right.high, right.highClosed ?? false),
+                < 0  => (left.high, left.highClosed ?? false),
+                0    => (left.high, (left.highClosed ?? false) && (right.highClosed ?? false)),
+                > 0  => (right.high, right.highClosed ?? false),
+                null => (default, false),
             };
 
         // The later of two low boundaries at least one of which is unknown: the boundary that is not earlier
