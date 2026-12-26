@@ -426,8 +426,8 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// Dividing commensurable UCUM quantities (kg / g) delegates to IMetricService.TryDivide.
-    /// TryDivide canonicalises both operands first: 2 kg → 2000 g, then 2000 g / 1 g = 2000 (dimensionless).
+    /// Commensurable units are brought to the most granular one before dividing: 2 kg is 2000 g, and g / g leaves
+    /// no unit.
     /// </summary>
     [TestMethod]
     public void Divide_CommensurableUcumUnits_ReturnsDimensionlessQuotient()
@@ -436,13 +436,11 @@ public class CqlQuantityTests
         var result = ops.Divide(new CqlQuantity(2m, "kg"), new CqlQuantity(1m, "g"));
         Assert.IsNotNull(result);
         Assert.AreEqual(2000m, result!.value);
-        // FhirMetricService returns "" (empty) for the dimensionless unit when units cancel
-        Assert.AreEqual(string.Empty, result.unit);
+        Assert.AreEqual(UCUMUnits.Default, result.unit);
     }
 
     /// <summary>
-    /// FhirMetricService.TryDivide canonicalises operands before dividing:
-    /// 6 kg → 6000 g, so 6 kg / 2 s = 3000 (g/s as compound unit).
+    /// Units of different dimensions stay as the operands wrote them.
     /// </summary>
     [TestMethod]
     public void Divide_DifferentValidUcumUnits_ReturnsCompoundUnitResult()
@@ -450,7 +448,8 @@ public class CqlQuantityTests
         var ops = GetOperators();
         var result = ops.Divide(new CqlQuantity(6m, "kg"), new CqlQuantity(2m, "s"));
         Assert.IsNotNull(result);
-        Assert.AreEqual(3000m, result!.value);
+        Assert.AreEqual(3m, result!.value);
+        Assert.AreEqual("kg/s", result.unit);
     }
 
     [TestMethod]
@@ -654,7 +653,7 @@ public class CqlQuantityTests
         var result = ops.TruncatedDivide(new CqlQuantity(5m, "g"), new CqlQuantity(2m, "kg"));
         Assert.IsNotNull(result);
         Assert.AreEqual(0m, result!.value);
-        Assert.AreEqual(string.Empty, result.unit);
+        Assert.AreEqual(UCUMUnits.Default, result.unit);
     }
 
     [TestMethod]
