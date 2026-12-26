@@ -24,4 +24,5 @@
   Code that compares the unit string of such a result, or reads its value as an amount in base units, has to change.
   Comparing the result with another quantity is not affected by the unit it is written in. Because CQL evaluation
   results change, this forces at least a MESO version bump ([versioning](../../versioning.md)).
-  ([#2271](https://github.com/FirelyTeam/firely-cql-sdk/issues/2271))
+  ([#2357](https://github.com/FirelyTeam/firely-cql-sdk/pull/2357),
+  [#2271](https://github.com/FirelyTeam/firely-cql-sdk/issues/2271))
