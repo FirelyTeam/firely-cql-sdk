@@ -114,7 +114,7 @@ partial class CodeBuilderContext
 
         if (resultTypeSpecifier is NamedTypeSpecifier named)
         {
-            var type = _typeResolver.ResolveType(named.name.Name!, false);
+            var type = ProfileModelTypeFor(named.name.Name!) ?? _typeResolver.ResolveType(named.name.Name!, false);
             if (type == null && throwIfNotFound)
                 throw new ArgumentException($"Cannot resolve type for typeSpecifier {named.name.Name}");
             return type!;
@@ -234,4 +234,22 @@ partial class CodeBuilderContext
 
         return _tupleBuilderCache.CreateOrGetTupleTypeFor(tupleFields);
     }
+
+    /// <summary>
+    /// The type of <paramref name="typeName"/> where a profile model (QICore, USCore) declares the name
+    /// with another meaning than the FHIR model, whose URL it shares; otherwise <see langword="null"/>.
+    /// Both declare <c>Status</c>: the FHIR model as the code of <c>VerificationResult.status</c>, the
+    /// profile models as a String, the type of the <c>status</c> of their vital signs profiles. In a
+    /// library that uses a profile model, the name is the profile model's.
+    /// </summary>
+    private Type? ProfileModelTypeFor(string typeName) =>
+        typeName == "{http://hl7.org/fhir}Status" && UsesProfileModel
+            ? typeof(string)
+            : null;
+
+    /// <summary>
+    /// Whether the library uses a model that shares the FHIR model's URL under another name.
+    /// </summary>
+    private bool UsesProfileModel =>
+        _libraryContext.Library.usings?.Any(@using => @using is { uri: "http://hl7.org/fhir", localIdentifier: not "FHIR" }) == true;
 }

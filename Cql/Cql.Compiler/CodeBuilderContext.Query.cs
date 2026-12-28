@@ -637,7 +637,7 @@ partial class CodeBuilderContext
                 {
                     if (expectedType != ifIs.Type)
                     {
-                        ifIs = ChangeType(ifIs, expectedType, throwOnError: true);
+                        ifIs = ChangeType(AsSingleOccurrence(ifIs, expectedType), expectedType, throwOnError: true);
                     }
 
                     if (expectedType != elseNull.Type)
@@ -655,10 +655,34 @@ partial class CodeBuilderContext
 
         if (expectedType != null && expectedType != result.Type)
         {
-            result = ChangeType(result, expectedType, throwOnError: true);
+            result = ChangeType(AsSingleOccurrence(result, expectedType), expectedType, throwOnError: true);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// <paramref name="read"/>, a repeating element, as its one occurrence when the model declares the
+    /// element as the single value <paramref name="expectedType"/>. A profile may constrain a repeating
+    /// element to at most one occurrence (QICore's <c>Coverage.payor</c>); its model then declares the
+    /// element single, while the .NET member holds the list of the base resource. The occurrence is read
+    /// with <see cref="ICqlOperators.SingletonFrom{T}"/>, so an instance with more occurrences than the
+    /// profile allows is an error and not a silent choice of one of them. A read that already converts to
+    /// <paramref name="expectedType"/> is returned as it is.
+    /// </summary>
+    private CodeExpression AsSingleOccurrence(CodeExpression read, Type expectedType)
+    {
+        if (!_typeResolver.IsListType(read.Type) || _typeResolver.IsListType(expectedType))
+            return read;
+
+        ChangeType(read, expectedType, out var listConversion, throwOnError: false);
+        if (listConversion != TypeConversion.NoMatch)
+            return read;
+
+        var elementType = _typeResolver.GetListElementType(read.Type, true)!;
+        var occurrence = BindCqlOperator(nameof(ICqlOperators.SingletonFrom), [read], [elementType]);
+        ChangeType(occurrence, expectedType, out var occurrenceConversion, throwOnError: false);
+        return occurrenceConversion != TypeConversion.NoMatch ? occurrence : read;
     }
 
     /// <summary>
