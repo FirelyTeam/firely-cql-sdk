@@ -11,4 +11,5 @@
   values at the same offset and two values without one. The public `CqlDateTime.WholeCalendarPeriodsBetween` changes
   with the operator. Because CQL evaluation results change, this forces at least a MESO version bump
   ([versioning](../../versioning.md)).
-  ([#2362](https://github.com/FirelyTeam/firely-cql-sdk/issues/2362))
+  ([#2367](https://github.com/FirelyTeam/firely-cql-sdk/pull/2367),
+  [#2362](https://github.com/FirelyTeam/firely-cql-sdk/issues/2362))
