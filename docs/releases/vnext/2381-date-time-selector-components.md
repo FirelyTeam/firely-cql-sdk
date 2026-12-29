@@ -8,4 +8,5 @@
 
   A null first component still gives null, and null components after the last one given still give a value of that
   precision. The public `CqlDate` and `CqlTime` constructors are unchanged.
-  ([#1942](https://github.com/FirelyTeam/firely-cql-sdk/issues/1942))
+  ([#2381](https://github.com/FirelyTeam/firely-cql-sdk/pull/2381),
+  [#1942](https://github.com/FirelyTeam/firely-cql-sdk/issues/1942))
