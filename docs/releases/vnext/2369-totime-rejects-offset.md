@@ -6,4 +6,5 @@
   gave `@T14:30:00.000`. The public `CqlTime.TryParse` changes with the operator, and so does the conversion of a
   string to a `CqlTime` in `FhirTypeConverter`. Because CQL evaluation results change, this forces at least a MESO
   version bump ([versioning](../../versioning.md)).
-  ([#2368](https://github.com/FirelyTeam/firely-cql-sdk/issues/2368))
+  ([#2369](https://github.com/FirelyTeam/firely-cql-sdk/pull/2369),
+  [#2368](https://github.com/FirelyTeam/firely-cql-sdk/issues/2368))
