@@ -244,15 +244,55 @@ public class DateToDateTimeOffsetTests
     }
 
     [TestMethod]
-    public void DifferenceAndDuration_TwoValuesWithOffset_CountCalendarDaysAndElapsedDays()
+    public void DifferenceAndDuration_TwoValuesWithOffset_CountDaysOnEachValuesOwnCalendar()
     {
-        // Midnight UTC on 1 June and 00:30 on 2 June at +02:00: 1 June and 2 June on their own calendars, but only
-        // 22 hours and a half apart.
+        // Midnight UTC on 1 June and 00:30 on 2 June at +02:00: 1 June and 2 June on their own calendars, a day and
+        // half an hour apart as each states its date and time of day, although only 22 hours and a half elapse.
         var operators = OperatorsAt(EastOfUtc);
         var low = At(new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
 
         Assert.AreEqual(1, operators.DifferenceBetween(low, At(EastOfUtc), "day"));
-        Assert.AreEqual(0, operators.DurationBetween(low, At(EastOfUtc), "day"));
+        Assert.AreEqual(1, operators.DurationBetween(low, At(EastOfUtc), "day"));
+        Assert.AreEqual(22, operators.DurationBetween(low, At(EastOfUtc), "hour"));
+    }
+
+    /// <summary>
+    /// "If the two inputs have different timezone offsets, the values are normalized to the timezone offset of the
+    /// evaluation request, but only when the comparison precision is hours, minutes, seconds, or milliseconds." (CQL
+    /// Appendix B, "Duration").
+    /// </summary>
+    [TestMethod]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-13T00:00:00-06:00", "day", 1)]
+    [DataRow("2017-03-13T00:00:00-06:00", "2017-03-12T00:00:00-07:00", "day", -1)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-13T00:00:00-06:00", "hour", 23)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-12T23:59:59-06:00", "day", 0)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "week", 1)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-18T23:59:59-06:00", "week", 0)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "day", 7)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "hour", 167)]
+    // A day that is whole in elapsed time, but not between the dates and times of day the values state.
+    [DataRow("2017-03-12T12:00:00+00:00", "2017-03-13T10:00:00-06:00", "day", 0)]
+    [DataRow("2017-03-12T12:00:00+00:00", "2017-03-13T10:00:00-06:00", "hour", 28)]
+    public void DurationBetween_ValuesAtDifferentOffsets_NormalizesOnlyForHoursAndFiner(string low, string high, string precision, int expected)
+    {
+        var operators = OperatorsAt(EastOfUtc);
+
+        Assert.IsTrue(CqlDateTime.TryParse(low, out var lowValue));
+        Assert.IsTrue(CqlDateTime.TryParse(high, out var highValue));
+        Assert.AreEqual(expected, operators.DurationBetween(lowValue, highValue, precision));
+    }
+
+    [TestMethod]
+    public void DurationBetween_InDays_ValueWithoutOffset_IsReadAsWritten()
+    {
+        // 23:30 UTC on 1 June and 00:00 on 3 June without an offset: a day and half an hour apart as written. At the
+        // request's +02:00 the first is 01:30 on 2 June, less than a day before the second.
+        var operators = OperatorsAt(EastOfUtc);
+        var low = At(new DateTimeOffset(2025, 6, 1, 23, 30, 0, TimeSpan.Zero));
+        var high = new CqlDateTime(2025, 6, 3, 0, 0, 0, 0, null, null);
+
+        Assert.AreEqual(1, operators.DurationBetween(low, high, "day"));
+        Assert.AreEqual(22, operators.DurationBetween(low, high, "hour"));
     }
 
     [TestMethod]
