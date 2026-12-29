@@ -8,6 +8,7 @@
  */
 
 using Fhir.Metrics;
+using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 using System.Numerics;
 
@@ -92,7 +93,7 @@ namespace Hl7.Cql.Operators
 
             if (CommonUnitValues(argument, "CqlOperators.AggregateFunctions.Avg", "type CqlQuantity average") is not var (values, unit))
                 return null;
-            return Average(values, new { argument }, "type CqlQuantity average") is { } average
+            return Average(values.Cast<decimal?>(), new { argument }, "type CqlQuantity average") is { } average
                 ? new CqlQuantity(average, unit)
                 : null;
         }
@@ -127,31 +128,87 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
-        /// The values of the quantities that have one, and the unit they share; or <see langword="null"/> when there
-        /// are none, or when their units differ, which is reported as a warning. A quantity without a unit has the
-        /// unit <c>'1'</c>.
+        /// The values of the quantities that have one, in one unit, and that unit; or <see langword="null"/> when
+        /// there are none, or when their units cannot be brought to one unit, which is reported as a warning. A
+        /// quantity without a unit has the unit <c>'1'</c>.
         /// </summary>
-        private (List<decimal?> Values, string Unit)? CommonUnitValues(IEnumerable<CqlQuantity?> source, string code, string operation)
+        /// <remarks>
+        /// Quantities whose units are written the same way keep their values. Otherwise every value is converted by
+        /// the metric service into the most granular unit among the elements, as addition does: "The unit of the
+        /// result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
+        /// section "Arithmetic Operators", "Add"), so the result does not depend on the order of the elements. Of two
+        /// units of the same size the one that comes first is used. A CQL calendar duration keyword counts as its
+        /// UCUM unit, as it does when quantities are compared.
+        /// </remarks>
+        private (List<decimal> Values, string Unit)? CommonUnitValues(IEnumerable<CqlQuantity?> source, string code, string operation)
         {
-            var values = new List<decimal?>();
-            string? unit = null;
+            var values = new List<decimal>();
+            var units = new List<string>();
+            var sameUnit = true;
             foreach (var quantity in source)
             {
                 if (quantity is not { value: { } value, unit: var quantityUnit })
                     continue;
 
                 quantityUnit ??= "1";
-                unit ??= quantityUnit;
-                if (unit != quantityUnit)
+                sameUnit &= units.Count == 0 || units[0] == quantityUnit;
+                values.Add(value);
+                units.Add(quantityUnit);
+            }
+
+            if (units.Count == 0)
+                return null;
+            if (sameUnit)
+                return (values, units[0]);
+
+            // The size of each distinct unit, read from the canonical form of one of it; units of one dimension
+            // share a canonical unit.
+            string? commonUnit = null;
+            string? canonicalUnit = null;
+            decimal commonSize = 0;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var unit in units)
+            {
+                if (!seen.Add(unit))
+                    continue;
+
+                if (!UcumConversionExtensions.TryCanonicalize(new CqlQuantity(1m, unit), MetricService, out var one)
+                    || (canonicalUnit ??= one!.unit) != one!.unit)
                 {
                     InconsistentUnits(new { source }, code, operation);
                     return null;
                 }
 
-                values.Add(value);
+                if (commonUnit is null || one.value < commonSize)
+                    (commonUnit, commonSize) = (unit, one.value!.Value);
             }
 
-            return unit is null ? null : (values, unit);
+            var commonUcumUnit = UcumConversionExtensions.ToUcumUnit(commonUnit!);
+            for (var i = 0; i < values.Count; i++)
+            {
+                var ucumUnit = UcumConversionExtensions.ToUcumUnit(units[i]);
+                if (ucumUnit == commonUcumUnit)
+                    continue;
+
+                try
+                {
+                    if (!MetricServiceExtensions.TryConvertTo(MetricService, (values[i], ucumUnit, UcumConversionExtensions.UcumSystemUrl), commonUcumUnit, out var converted))
+                    {
+                        InconsistentUnits(new { source }, code, operation);
+                        return null;
+                    }
+
+                    values[i] = converted!.Value.Item1;
+                }
+                catch (OverflowException)
+                {
+                    // The metric service scales a value to its unit's base, which can leave the range of Decimal.
+                    Overflowed<CqlQuantity>(new { source }, code, "type quantity unit conversion");
+                    return null;
+                }
+            }
+
+            return (values, commonUnit!);
         }
 
         #endregion
@@ -335,7 +392,7 @@ namespace Hl7.Cql.Operators
 
             if (CommonUnitValues(source, "CqlOperators.AggregateFunctions.Median", "type CqlQuantity median") is not var (values, unit))
                 return null;
-            return Median(values) is { } median ? new CqlQuantity(median, unit) : null;
+            return Median(values.Cast<decimal?>()) is { } median ? new CqlQuantity(median, unit) : null;
         }
 
         private static List<T> SortedNonNullValues<T>(IEnumerable<T?> source)
@@ -437,29 +494,16 @@ namespace Hl7.Cql.Operators
         public CqlQuantity? PopulationStdDev(IEnumerable<CqlQuantity?>? source)
         {
             if (source == null)
-            {
                 return null;
-            }
-            else
-            {
-                var nonNull = source
-                    .Where(d => d != null && d.value.HasValue)
-                    .ToList();
-                if (nonNull.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    var unit = nonNull.Select(q => q!.unit).FirstOrDefault() ?? "1";
-                    // Formula: Sqrt( summation(each value from population - population mean)^2 / size of population)
-                    if (PopulationVarianceOf(nonNull.Select(q => q!.value!.Value).ToList()) is not { } overCount)
-                        return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationStdDev", "type CqlQuantity population standard deviation");
-                    // The root of a value in the Decimal range is within that range.
-                    var result = (decimal)Math.Sqrt((double)overCount);
-                    return new CqlQuantity(result, unit);
-                }
-            }
+
+            if (CommonUnitValues(source, "CqlOperators.AggregateFunctions.PopulationStdDev", "type CqlQuantity population standard deviation") is not var (values, unit))
+                return null;
+            // Formula: Sqrt( summation(each value from population - population mean)^2 / size of population)
+            if (PopulationVarianceOf(values) is not { } overCount)
+                return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationStdDev", "type CqlQuantity population standard deviation");
+            // The root of a value in the Decimal range is within that range.
+            var result = (decimal)Math.Sqrt((double)overCount);
+            return new CqlQuantity(result, unit);
         }
 
         /// <summary>
@@ -534,27 +578,13 @@ namespace Hl7.Cql.Operators
         public CqlQuantity? PopulationVariance(IEnumerable<CqlQuantity?>? source)
         {
             if (source == null)
-            {
                 return null;
-            }
-            else
-            {
-                var nonNull = source
-                    .Where(d => d != null && d.value.HasValue)
-                    .ToList();
-                if (nonNull.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    var unit = nonNull.Select(q => q!.unit).FirstOrDefault() ?? "1";
 
-                    if (PopulationVarianceOf(nonNull.Select(q => q!.value!.Value).ToList()) is not { } result)
-                        return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationVariance", "type CqlQuantity population variance");
-                    return new CqlQuantity(result, unit);
-                }
-            }
+            if (CommonUnitValues(source, "CqlOperators.AggregateFunctions.PopulationVariance", "type CqlQuantity population variance") is not var (values, unit))
+                return null;
+            if (PopulationVarianceOf(values) is not { } result)
+                return Overflowed<CqlQuantity>(new { source }, "CqlOperators.AggregateFunctions.PopulationVariance", "type CqlQuantity population variance");
+            return new CqlQuantity(result, unit);
         }
 
         #endregion
@@ -664,28 +694,12 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
-        /// The values of the quantities that have one, as doubles, and their common unit; or <see langword="null"/>
-        /// when there are none, or when their units differ, which is reported as a warning.
+        /// The values of <see cref="CommonUnitValues"/> as doubles.
         /// </summary>
-        private (double[] Values, string Unit)? QuantityValues(IEnumerable<CqlQuantity?> argument, string code, string operation)
-        {
-            var nonNull = argument
-                .Where(d => d != null && d.value != null)
-                .ToArray();
-            if (nonNull.Length == 0)
-                return null;
-            var units = nonNull
-                .Select(q => q!.unit ?? "1")
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            if (units.Length != 1)
-            {
-                InconsistentUnits(new { argument }, code, operation);
-                return null;
-            }
-
-            return (nonNull.Select(q => (double)q!.value!.Value).ToArray(), units[0]);
-        }
+        private (double[] Values, string Unit)? QuantityValues(IEnumerable<CqlQuantity?> argument, string code, string operation) =>
+            CommonUnitValues(argument, code, operation) is var (values, unit)
+                ? (values.Select(static v => (double)v).ToArray(), unit)
+                : null;
 
         #endregion
 
@@ -702,24 +716,18 @@ namespace Hl7.Cql.Operators
             if (values == null)
                 return null;
 
-            string? unit = null;
-            decimal? sum = null;
-            foreach (var quantity in values)
+            if (CommonUnitValues(values, "CqlOperators.AggregateFunctions.Sum", "type CqlQuantity summation") is not var (addends, unit))
+                return null;
+
+            decimal sum = 0m;
+            foreach (var addend in addends)
             {
-                if (quantity is not { value: { } value, unit: var quantityUnit })
-                    continue;
-
-                quantityUnit ??= "1"; // default unit if none specified
-                unit ??= quantityUnit; // set the unit once, if not already set
-                if (unit != quantityUnit)
-                    return InconsistentUnits(new { values }, "CqlOperators.AggregateFunctions.Sum", "type CqlQuantity summation");
-
-                if (OverflowGuard.Add(sum ?? 0m, value) is not { } next)
+                if (OverflowGuard.Add(sum, addend) is not { } next)
                     return Overflowed<CqlQuantity>(new { values }, "CqlOperators.AggregateFunctions.Sum", "type CqlQuantity summation");
                 sum = next;
             }
 
-            return sum is { } total ? new CqlQuantity(total, unit ?? "1") : null;
+            return new CqlQuantity(sum, unit);
         }
 
         /// <summary>

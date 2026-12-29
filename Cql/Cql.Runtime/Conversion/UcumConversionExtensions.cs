@@ -127,6 +127,13 @@ namespace Hl7.Cql.Conversion
             && string.Equals(ucumA, ucumB, StringComparison.Ordinal);
 
         /// <summary>
+        /// The UCUM unit of a CQL calendar duration keyword (<c>"days"</c> gives <c>"d"</c>), or the unit itself when
+        /// it is not such a keyword.
+        /// </summary>
+        internal static string ToUcumUnit(string unit) =>
+            CalendarDurationMapping.TryGetValue(unit, out var ucumUnit) ? ucumUnit : unit;
+
+        /// <summary>
         /// Initializes the bidirectional mapping between CQL calendar duration units and UCUM units.
         /// This implements the FHIR simplification where calendar duration units are treated as equivalent
         /// for conversion purposes. See https://github.com/FirelyTeam/firely-cql-sdk/issues/1084#issuecomment-3718899170
