@@ -85,17 +85,17 @@ namespace Hl7.Cql.Primitives
         /// <summary>
         /// Tries to parse an ISO 8601 string as a time.
         /// </summary>
+        /// <remarks>
+        /// A CQL Time has no timezone offset: "Only DateTime values may specify a timezone offset" (CQL Author's Guide,
+        /// "Date, DateTime, and Time Values"). A string with an offset, <c>Z</c> included, is therefore not a time.
+        /// </remarks>
         /// <param name="s">The string value</param>
         /// <param name="time">The resulting time.</param>
         /// <returns><see langword="true"/> if successfully parsed; otherwise, <see langword="false"/>.</returns>
         public static bool TryParse(string s, out CqlTime? time)
         {
-            if (TimeIso8601.TryParse(s, out var isoTime))
+            if (TimeIso8601.TryParse(s, out var isoTime) && !isoTime!.OffsetHour.HasValue)
             {
-                // CQL spec: Time values do not have a timezone offset component.
-                // If the parsed string contained a timezone offset, strip it.
-                if (isoTime!.OffsetHour.HasValue)
-                    isoTime = new TimeIso8601(isoTime.Hour, isoTime.Minute, isoTime.Second, isoTime.Millisecond, null, null);
                 time = new CqlTime(isoTime);
                 return true;
             }

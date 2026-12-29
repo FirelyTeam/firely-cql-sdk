@@ -346,14 +346,10 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void ConvertStringToTime_WithTimezoneOffset_StripsTimezone()
+        public void ConvertStringToTime_WithTimezoneOffset_IsNull()
         {
-            var converted = FhirTypeConverter.Convert<CqlTime?>("T14:30:00.0+05:30");
-
-            Assert.IsNotNull(converted);
-            Assert.AreEqual("14:30:00.000", converted.ToString());
-            Assert.IsNull(converted!.Value.OffsetHour);
-            Assert.IsNull(converted!.Value.OffsetMinute);
+            Assert.IsNull(FhirTypeConverter.Convert<CqlTime?>("T14:30:00.0+05:30"));
+            Assert.AreEqual("14:30:00.000", FhirTypeConverter.Convert<CqlTime?>("T14:30:00.0")!.ToString());
         }
 
         [TestMethod]

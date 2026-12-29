@@ -35,6 +35,10 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
 
+            { "ToTime2", "Expects @T14:30:00.000, the SDK gives null. A Time has no timezone offset (Author's Guide: \"Only DateTime values may specify a timezone offset\"), so a string with one is not formatted correctly, and ToTime of such a string is null. cqframework/cql-tests#222 changes the expectation to null." },
+            { "ToTime3", "Expects @T14:30:00.000, the SDK gives null. A Time has no timezone offset (Author's Guide: \"Only DateTime values may specify a timezone offset\"), so a string with one is not formatted correctly, and ToTime of such a string is null. cqframework/cql-tests#222 changes the expectation to null." },
+            { "ToTime4", "Expects @T14:30:00.000, the SDK gives null. A Time has no timezone offset (Author's Guide: \"Only DateTime values may specify a timezone offset\"), so a string with one is not formatted correctly, and ToTime of such a string is null. cqframework/cql-tests#222 changes the expectation to null." },
+
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },

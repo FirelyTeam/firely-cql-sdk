@@ -127,6 +127,28 @@
 			<output>@T23:59:59.123</output>
 		</test>
 	</group>
+	<group name="ToTimeWithTimezoneOffset">
+		<test name="ToTimePositiveOffset">
+			<expression>ToTime('T14:30:00.0+05:30')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeNegativeOffset">
+			<expression>ToTime('T14:30:00.0-05:45')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeUtc">
+			<expression>ToTime('T14:30:00.0Z')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertsToTimeUtc">
+			<expression>ConvertsToTime('T14:30:00.0Z')</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeWithoutOffset">
+			<expression>ToTime('T14:30:00.0')</expression>
+			<output>@T14:30:00.000</output>
+		</test>
+	</group>
 	<group name="DateFollowedByTWithoutHour">
 		<test name="ToDateNoTimeAfterT">
 			<expression>ToDate('2014-01-01T')</expression>
