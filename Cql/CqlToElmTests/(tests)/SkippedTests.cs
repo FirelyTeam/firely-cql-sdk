@@ -35,6 +35,10 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
 
+            { "DateTimeIncludedInNull", "Expects null, the SDK gives true: seconds and milliseconds are one precision in a comparison, so a value that ends at the second compares as having 0 milliseconds (Author's Guide, Comparing Dates and Times; Appendix B, Less). cqframework/cql-tests#184 limits this case to CQL 1.3 and earlier." },
+            { "TimeProperContainsNull", "Expects null, the SDK gives false: seconds and milliseconds are one precision in a comparison, so a value that ends at the second compares as having 0 milliseconds (Author's Guide, Comparing Dates and Times; Appendix B, Less). cqframework/cql-tests#184 limits this case to CQL 1.3 and earlier." },
+            { "TimeProperInNull", "Expects null, the SDK gives false: seconds and milliseconds are one precision in a comparison, so a value that ends at the second compares as having 0 milliseconds (Author's Guide, Comparing Dates and Times; Appendix B, Less). cqframework/cql-tests#184 limits this case to CQL 1.3 and earlier." },
+
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },

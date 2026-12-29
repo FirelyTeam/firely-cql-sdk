@@ -542,7 +542,11 @@ namespace Hl7.Cql.Primitives
                                             var secondComparison = CompareTemporalIntegers(left.Second, right.Second);
                                             if (secondComparison == 0)
                                             {
-                                                var milliComparison = CompareTemporalIntegers(left.Millisecond, right.Millisecond);
+                                                // Seconds and milliseconds are one precision in a comparison: without a requested precision,
+                                                // a value that ends at the second counts as having 0 milliseconds.
+                                                var milliComparison = precision is null
+                                                    ? CompareTemporalIntegers(left.Millisecond ?? 0, right.Millisecond ?? 0)
+                                                    : CompareTemporalIntegers(left.Millisecond, right.Millisecond);
                                                 return milliComparison;
                                             }
                                             return secondComparison;

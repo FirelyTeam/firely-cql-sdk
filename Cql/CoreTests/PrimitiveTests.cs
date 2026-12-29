@@ -3440,7 +3440,7 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void DateTimeIncludedInNull()
+        public void DateTimeIncludedInNoMillisecondsTrue()
         {
             var lhs = new CqlInterval<CqlDateTime>(
                 new CqlDateTime(2017, 9, 1, 0, 0, 0, null, null, null),
@@ -3448,15 +3448,16 @@ namespace CoreTests
                 true,
                 true);
             var rhs = new CqlInterval<CqlDateTime>(
-                new CqlDateTime(2017, 9, 1, 0, 0, 0, 999, null, null),
+                new CqlDateTime(2017, 9, 1, 0, 0, 0, 0, null, null),
                 new CqlDateTime(2017, 12, 30, 23, 59, 59, 999, null, null),
                 true,
                 true);
             var ops = GetNewContext().Operators;
-            // Conformance case DateTimeIncludedInNull: lhs included in rhs. The low boundaries agree at second
-            // precision, so that comparison is uncertain, and the high boundary of lhs is inside rhs.
+            // Conformance case DateTimeIncludedInNoMillisecondsTrue: lhs included in rhs. A boundary that ends at
+            // the second is compared as having 0 milliseconds, so the low boundaries are equal, and the high
+            // boundary of lhs is inside rhs.
             var result = ops.IntervalIncludesInterval(rhs, lhs, null);
-            Assert.IsNull(result);
+            Assert.AreEqual(true, result);
         }
         [TestMethod]
         public void TestIntersectNull()

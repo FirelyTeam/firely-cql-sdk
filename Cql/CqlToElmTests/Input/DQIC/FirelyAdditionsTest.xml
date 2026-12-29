@@ -127,6 +127,52 @@
 			<output>@T23:59:59.123</output>
 		</test>
 	</group>
+	<group name="SecondsAndMillisecondsAreOnePrecision">
+		<test name="DateTimeIncludedInNoMillisecondsTrue">
+			<expression>Interval [@2017-09-01T00:00:00, @2017-09-01T00:00:00] included in Interval [@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeProperContainsNoMillisecondsFalse">
+			<expression>Interval[@T12:00:00.001, @T21:59:59.999] properly includes @T12:00:00</expression>
+			<output>false</output>
+		</test>
+		<test name="TimeProperInNoMillisecondsFalse">
+			<expression>@T12:00:00 properly included in Interval[@T12:00:00.001, @T21:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeEqualNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeLessNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 &lt; @2017-09-01T00:00:00.001</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeInNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 in Interval[@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeSameMillisecondAsNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 same millisecond as @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeEqualNoSeconds">
+			<expression>@2017-09-01T00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeEqualNoMilliseconds">
+			<expression>@T12:00:00 = @T12:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeGreaterNoMilliseconds">
+			<expression>@T12:00:00.001 &gt; @T12:00:00</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeMaxNoMilliseconds">
+			<expression>Max({ @T12:00:00, @T12:00:00.001 })</expression>
+			<output>@T12:00:00.001</output>
+		</test>
+	</group>
 	<group name="DateFollowedByTWithoutHour">
 		<test name="ToDateNoTimeAfterT">
 			<expression>ToDate('2014-01-01T')</expression>
