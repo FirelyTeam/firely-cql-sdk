@@ -16,4 +16,5 @@
   Years and months are unchanged, and so is `duration between`. The public `BoundariesBetween` methods of `CqlDate`,
   `CqlDateTime` and `CqlTime` change the same way. Because CQL evaluation results change, this forces at least a MESO
   version bump ([versioning](../../versioning.md)).
-  ([#2373](https://github.com/FirelyTeam/firely-cql-sdk/issues/2373))
+  ([#2374](https://github.com/FirelyTeam/firely-cql-sdk/pull/2374),
+  [#2373](https://github.com/FirelyTeam/firely-cql-sdk/issues/2373))
