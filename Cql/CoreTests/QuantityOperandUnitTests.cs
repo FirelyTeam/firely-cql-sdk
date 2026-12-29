@@ -132,14 +132,62 @@ public class QuantityOperandUnitTests
     }
 
     /// <summary>
-    /// Parentheses group the terms they hold.
+    /// Parentheses group the terms they hold, and a whole number is a factor of the unit.
     /// </summary>
     [TestMethod]
-    public void Multiply_UnitWithParentheses_AnswersInOperandUnits()
+    [DataRow("2", "mL/(kg.h)", "70", "kg", "140", "mL/h")]
+    [DataRow("2", "mL/(kg.h)", "3", "h", "6", "mL/kg")]
+    [DataRow("2", "mg/(kg.d)", "3", "kg.d", "6", "mg")]
+    [DataRow("2", "kg", "3", "mL/(kg.h)", "6", "mL/h")]
+    [DataRow("2", "/(m.s)", "3", "(m)", "6", "/s")]
+    // Operands whose complete units are commensurable move to the most granular unit.
+    [DataRow("2", "mL/(kg.h)", "3", "mL/kg/h", "6", "mL2/kg2/h2")]
+    [DataRow("2", "L/(kg.h)", "3", "mL/(kg.h)", "6000", "mL2/kg2/h2")]
+    [DataRow("3", "mL/(kg.h)", "2", "L/(kg.h)", "6000", "mL2/kg2/h2")]
+    // A number factor stays in the unit.
+    [DataRow("2", "10.L/min", "3", "min", "6", "10.L")]
+    [DataRow("2", "mg/(8.h)", "3", "h", "6", "mg/8")]
+    [DataRow("2", "10.L", "3", "10.m", "6", "10.10.L.m")]
+    [DataRow("2", "2.5.m", "3", "s", "6", "2.5.m.s")]
+    // A number factor counts towards the size of a unit.
+    [DataRow("2", "10.L/min", "3", "L/min", "60", "L2/min2")]
+    [DataRow("3", "L/min", "2", "10.L/min", "60", "L2/min2")]
+    [DataRow("2", "10.L/min", "3", "100.L/min", "60", "10.10.L2/min2")]
+    [DataRow("2", "mg/(8.h)", "8", "mg/h", "128", "mg2/8/8/h2")]
+    public void Multiply_UnitWithParenthesesOrNumberFactor_AnswersInOperandUnits(
+        string leftValue, string leftUnit, string rightValue, string rightUnit, string expectedValue, string expectedUnit)
     {
-        var result = GetOperators().Multiply(Quantity("2", "mL/(kg.h)"), Quantity("70", "kg"));
+        var result = GetOperators().Multiply(Quantity(leftValue, leftUnit), Quantity(rightValue, rightUnit));
 
-        AssertQuantity("140", "mL/h", result);
+        AssertQuantity(expectedValue, expectedUnit, result);
+    }
+
+    [TestMethod]
+    [DataRow("6", "mL/(kg.h)", "2", "mL", "3", "/kg/h")]
+    [DataRow("6", "mL", "2", "kg.h", "3", "mL/kg/h")]
+    [DataRow("6", "mL/h", "2", "(kg)", "3", "mL/h/kg")]
+    [DataRow("6", "mL", "2", "mL/(kg.h)", "3", "kg.h")]
+    // Operands whose complete units are commensurable move to the most granular unit.
+    [DataRow("6", "mL/(kg.h)", "2", "mL/kg/h", "3", "1")]
+    [DataRow("6", "L/(kg.h)", "2", "mL/(kg.h)", "3000", "1")]
+    [DataRow("6", "mL/(kg.h)", "2", "L/(kg.h)", "0.003", "1")]
+    // A number factor stays in the unit.
+    [DataRow("6", "10.L/min", "2", "L", "3", "10/min")]
+    [DataRow("6", "mg", "2", "8.h", "3", "mg/8/h")]
+    [DataRow("6", "10.L", "2", "10.m", "3", "L/m")]
+    [DataRow("6", "10.L", "2", "m", "3", "10.L/m")]
+    // A number factor counts towards the size of a unit.
+    [DataRow("6", "10.L", "2", "L", "30", "1")]
+    [DataRow("6", "10.L/min", "2", "L/min", "30", "1")]
+    [DataRow("6", "L/min", "2", "10.L/min", "0.3", "1")]
+    [DataRow("6", "10.L/min", "2", "10.L/min", "3", "1")]
+    [DataRow("48", "mg/(24.h)", "1", "mg/h", "2", "1")]
+    public void Divide_UnitWithParenthesesOrNumberFactor_AnswersInOperandUnits(
+        string leftValue, string leftUnit, string rightValue, string rightUnit, string expectedValue, string expectedUnit)
+    {
+        var result = GetOperators().Divide(Quantity(leftValue, leftUnit), Quantity(rightValue, rightUnit));
+
+        AssertQuantity(expectedValue, expectedUnit, result);
     }
 
     [TestMethod]
@@ -148,6 +196,12 @@ public class QuantityOperandUnitTests
     [DataRow("kg", "m[H2O")]
     [DataRow("kg", "m{open")]
     [DataRow("kg", "(m")]
+    [DataRow("kg", "m)")]
+    [DataRow("kg", "()")]
+    [DataRow("kg", "0.m")]
+    [DataRow("kg", "10+3/uL")]
+    [DataRow("kg", "10-3.L")]
+    [DataRow("kg", "g/12h")]
     public void MultiplyAndDivide_InvalidUnit_ReturnNull(string leftUnit, string rightUnit)
     {
         var ops = GetOperators();

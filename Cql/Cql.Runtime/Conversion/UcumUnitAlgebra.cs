@@ -18,12 +18,14 @@ namespace Hl7.Cql.Conversion
     /// <remarks>
     /// <para>
     /// A unit is read as a product of terms, each a UCUM simple unit (an atom with an optional prefix), an optional
-    /// annotation and an exponent.
+    /// annotation and an exponent. A whole number written as a factor, as in <c>'10.L/min'</c> or <c>'mg/(8.h)'</c>,
+    /// is a term as well, and parentheses group the terms they hold.
     /// </para>
     /// <list type="number">
     /// <item>When the complete units of the operands are commensurable (<c>'m'</c> and <c>'cm'</c>, <c>'km/g'</c> and
     /// <c>'m/mg'</c>), the value in the less granular unit is converted to the most granular one, and both operands
-    /// count as having that unit. When neither is more granular, that is the left operand's unit. Single terms of
+    /// count as having that unit. When neither is more granular, that is the left operand's unit. Number factors
+    /// count towards the size of a unit, so <c>'L/min'</c> is more granular than <c>'10.L/min'</c>. Single terms of
     /// units that are not commensurable as a whole are never converted.</item>
     /// <item>The terms are combined: a term of the right operand with the same unit as a term of the left operand
     /// adds its exponent (subtracts it for a division), any other term is appended. A term whose exponent becomes 0
@@ -87,8 +89,7 @@ namespace Hl7.Cql.Conversion
             if (leftHasDimension
                 && rightHasDimension
                 && leftUnit != rightUnit
-                && TryGetFactor(service, leftUnit, rightUnit, out var leftToRight)
-                && TryGetFactor(service, rightUnit, leftUnit, out var rightToLeft))
+                && tryGetFactors(out var leftToRight, out var rightToLeft))
             {
                 if (leftToRight > 1m)
                 {
@@ -116,10 +117,41 @@ namespace Hl7.Cql.Conversion
             result = (divide ? leftValue / rightValue : leftValue * rightValue, Format(terms));
             return true;
 
+            // The metric service is asked about the units without their number factors and parentheses, which it
+            // need not be able to read. The number factors are applied here.
+            bool tryGetFactors(out decimal leftToRightFactor, out decimal rightToLeftFactor)
+            {
+                leftToRightFactor = rightToLeftFactor = 0m;
+                string leftSimpleUnits = Format(terms, includeNumbers: false);
+                string rightSimpleUnits = Format(rightTerms, includeNumbers: false);
+                if (!TryGetFactor(service, leftSimpleUnits, rightSimpleUnits, out var simpleLeftToRight)
+                    || !TryGetFactor(service, rightSimpleUnits, leftSimpleUnits, out var simpleRightToLeft))
+                {
+                    return false;
+                }
+
+                try
+                {
+                    var left = NumberFactor(terms);
+                    var right = NumberFactor(rightTerms);
+                    leftToRightFactor = simpleLeftToRight * (left.numerator * right.denominator) / (left.denominator * right.numerator);
+                    rightToLeftFactor = simpleRightToLeft * (right.numerator * left.denominator) / (right.denominator * left.numerator);
+                    return true;
+                }
+                catch (OverflowException)
+                {
+                    // A factor outside the range of Decimal cannot be applied, so the units are left as they are.
+                    return false;
+                }
+            }
+
             bool tryValidate(List<Term> unitTerms, ref bool hasDimension)
             {
                 foreach (var term in unitTerms)
                 {
+                    if (term.IsNumber)
+                        continue;
+
                     if (!service.TryCanonicalize(("1", term.Symbol, UcumConversionExtensions.UcumSystemUrl), out var canonical))
                         return false;
 
@@ -178,12 +210,37 @@ namespace Hl7.Cql.Conversion
             }
         }
 
-        private static string Format(List<Term> terms)
+        /// <summary>
+        /// The product of the number factors among <paramref name="terms"/>, each raised to its exponent, as a
+        /// fraction of whole numbers.
+        /// </summary>
+        /// <exception cref="OverflowException">A product is outside the range of <see cref="decimal"/>.</exception>
+        private static (decimal numerator, decimal denominator) NumberFactor(List<Term> terms)
+        {
+            decimal numerator = 1m;
+            decimal denominator = 1m;
+            foreach (var term in terms)
+            {
+                if (!term.IsNumber)
+                    continue;
+
+                decimal number = decimal.Parse(term.Unit, NumberStyles.None, CultureInfo.InvariantCulture);
+                for (int i = 0; i < term.Exponent; i++)
+                    numerator *= number;
+
+                for (int i = 0; i > term.Exponent; i--)
+                    denominator *= number;
+            }
+
+            return (numerator, denominator);
+        }
+
+        private static string Format(List<Term> terms, bool includeNumbers = true)
         {
             StringBuilder unit = new();
             foreach (var term in terms)
             {
-                if (term.Exponent <= 0)
+                if (term.Exponent <= 0 || (term.IsNumber && !includeNumbers))
                     continue;
 
                 if (unit.Length > 0)
@@ -193,7 +250,7 @@ namespace Hl7.Cql.Conversion
 
             foreach (var term in terms)
             {
-                if (term.Exponent >= 0)
+                if (term.Exponent >= 0 || (term.IsNumber && !includeNumbers))
                     continue;
 
                 unit.Append('/');
@@ -205,28 +262,32 @@ namespace Hl7.Cql.Conversion
 
         /// <summary>
         /// One factor of a unit: a simple unit and an annotation, of which one may be empty, raised to an exponent.
+        /// A whole number is a term with the digits as its unit.
         /// </summary>
         private readonly record struct Term(string Unit, string Annotation, int Exponent)
         {
             /// <summary>The term without its exponent, which is itself a valid UCUM unit.</summary>
             public string Symbol => Unit + Annotation;
 
+            /// <summary>Whether the term is a whole number instead of a unit.</summary>
+            public bool IsNumber => Annotation.Length == 0 && Unit.Length > 0 && Unit.AsSpan().IndexOfAnyExceptInRange('0', '9') < 0;
+
             public Term WithExponent(int exponent) => this with { Exponent = exponent };
 
             /// <summary>
-            /// Writes the term with the absolute value of its exponent. An annotation without a unit cannot carry an
-            /// exponent, so it is repeated instead, joined by <paramref name="separator"/>.
+            /// Writes the term with the absolute value of its exponent. An annotation without a unit and a number
+            /// cannot carry an exponent, so they are repeated instead, joined by <paramref name="separator"/>.
             /// </summary>
             public void AppendTo(StringBuilder builder, char separator)
             {
                 int exponent = Math.Abs(Exponent);
-                if (Unit.Length == 0)
+                if (Unit.Length == 0 || IsNumber)
                 {
                     for (int i = 0; i < exponent; i++)
                     {
                         if (i > 0)
                             builder.Append(separator);
-                        builder.Append(Annotation);
+                        builder.Append(Symbol);
                     }
 
                     return;
@@ -240,8 +301,7 @@ namespace Hl7.Cql.Conversion
         }
 
         /// <summary>
-        /// Reads a UCUM unit expression into its terms. It does not check that the simple units exist; a number as a
-        /// factor (<c>'12.h'</c>) other than 1 is not supported.
+        /// Reads a UCUM unit expression into its terms. It does not check that the simple units exist.
         /// </summary>
         private ref struct UnitParser
         {
@@ -322,15 +382,27 @@ namespace Hl7.Cql.Conversion
                 {
                     if (unitLength == 0)
                     {
-                        // A number on its own is a factor. Only the unity, which changes nothing, is read.
-                        return body is "1" && annotation.Length == 0;
+                        // A number on its own is a factor. The unity changes nothing.
+                        if (annotation.Length > 0
+                            || !decimal.TryParse(body, NumberStyles.None, CultureInfo.InvariantCulture, out decimal number)
+                            || number == 0m)
+                        {
+                            return false;
+                        }
+
+                        if (number != 1m)
+                            Add(new Term(body.ToString(), "", sign));
+
+                        return true;
                     }
 
                     int exponentStart = unitLength;
                     if (body[unitLength - 1] is '+' or '-')
                         unitLength--;
 
+                    // A number cannot carry an exponent.
                     if (unitLength == 0
+                        || body[..unitLength].IndexOfAnyExceptInRange('0', '9') < 0
                         || !int.TryParse(body[exponentStart..], NumberStyles.None, CultureInfo.InvariantCulture, out exponent)
                         || exponent == 0)
                     {
