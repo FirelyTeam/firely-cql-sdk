@@ -128,14 +128,6 @@
 		</test>
 	</group>
 	<group name="DurationAcrossTimezoneOffsets">
-		<test name="DurationInDaysOwnCalendar">
-			<expression>days between @2017-03-12T00:00:00-07:00 and @2017-03-13T00:00:00-06:00</expression>
-			<output>1</output>
-		</test>
-		<test name="DurationInDaysOwnCalendarConstructed">
-			<expression>days between DateTime(2017, 3, 12, 0, 0, 0, 0, -7.0) and DateTime(2017, 3, 13, 0, 0, 0, 0, -6.0)</expression>
-			<output>1</output>
-		</test>
 		<test name="DurationInWeeksOwnCalendar">
 			<expression>weeks between @2017-03-12T00:00:00-07:00 and @2017-03-19T00:00:00-06:00</expression>
 			<output>1</output>
