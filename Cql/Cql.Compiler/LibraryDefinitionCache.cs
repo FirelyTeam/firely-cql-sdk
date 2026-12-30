@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Compiler.Preprocessing;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Elm;
 
@@ -180,6 +181,15 @@ internal class LibraryDefinitionCache(Func<string, Library?> getLibrary)
                 if (definition is not FunctionDef expr || result[definition.Name] is not IFunctionElement existing)
                     throw new LibraryHasDuplicateDefinition(library, definition).ToException();
 
+                // A library that was not preprocessed can declare a function twice with the same operand types:
+                // keep the first, as DuplicateOverloadCorrector does, or reject the pair if they differ.
+                if (FindSameSignature(existing, expr) is { } first)
+                {
+                    if (DuplicateOverloadCorrector.FindDifference(first, expr) is { } difference)
+                        throw new LibraryHasConflictingOverloads(library, first, expr, difference).ToException();
+                    continue;
+                }
+
                 if (existing is OverloadedFunctionDef methodGroup)
                 {
                     // We have another overload for a MethodGroup, add it to the method group.
@@ -194,5 +204,10 @@ internal class LibraryDefinitionCache(Func<string, Library?> getLibrary)
                 }
             }
         }
+
+        private static FunctionDef? FindSameSignature(IFunctionElement existing, FunctionDef function) =>
+            (existing is OverloadedFunctionDef group ? group.Functions : [(IHasSignature)existing])
+            .OfType<FunctionDef>()
+            .FirstOrDefault(f => ExpressionSignatureComparer.Instance.Equals(f, function));
     }
 }

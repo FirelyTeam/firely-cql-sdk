@@ -79,7 +79,7 @@ internal class DuplicateOverloadCorrector(ILogger<DuplicateOverloadCorrector> lo
             library.VersionedLibraryIdentifier, dropped.Count, string.Join(", ", dropped.Select(f => $"'{f}' at {f.locator}")));
     }
 
-    private static OverloadDifference? FindDifference(FunctionDef first, FunctionDef second)
+    internal static OverloadDifference? FindDifference(FunctionDef first, FunctionDef second)
     {
         if (first.accessLevel != second.accessLevel)
             return OverloadDifference.AccessLevel;
