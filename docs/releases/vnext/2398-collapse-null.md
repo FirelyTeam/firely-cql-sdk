@@ -6,4 +6,5 @@
   `Collapse` over that source, also in ELM of the reference translator. A `Collapse` over another list of intervals
   of `Any`, such as `collapse { Interval(null, null) }`, is still not translated. The C# generated for libraries
   that compiled before does not change. `GeneratorToolVersion` is now 6.6.5.0
-  ([#1627](https://github.com/FirelyTeam/firely-cql-sdk/issues/1627)).
+  ([#2398](https://github.com/FirelyTeam/firely-cql-sdk/pull/2398),
+  [#1627](https://github.com/FirelyTeam/firely-cql-sdk/issues/1627)).
