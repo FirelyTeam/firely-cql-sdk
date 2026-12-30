@@ -350,7 +350,7 @@ namespace Hl7.Cql.Operators
                 var result = Math.Log((double)argument, (double)@base);
                 if (double.IsNaN(result) || double.IsInfinity(result))
                     return null;
-                return (decimal?)result;
+                return NullWhenUnderflowed((decimal)result) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
             }
         }
 
@@ -425,7 +425,7 @@ namespace Hl7.Cql.Operators
             if (argument < 0)
                 return null;
             else
-                return OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
+                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
         }
 
         #endregion

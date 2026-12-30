@@ -168,6 +168,7 @@ public class OverflowGuardTests
         Assert.IsNull(operators.Power(10, -9));
         Assert.IsNull(operators.Power(10L, -9L));
         Assert.IsNull(operators.Exp(-20m));
+        Assert.IsNull(operators.Log(1.00000001m, 10.0m));
         Assert.IsNull(operators.Multiply(new CqlQuantity(0.0001m, "mg"), new CqlQuantity(0.00001m, "1")));
         Assert.IsNull(operators.Divide(new CqlQuantity(1.0m, "mg"), new CqlQuantity(1000000000.0m, "mg")));
         CollectionAssert.AreEqual(
@@ -176,8 +177,8 @@ public class OverflowGuardTests
                 "CqlOperators.ArithmeticOperators.Multiply", "CqlOperators.ArithmeticOperators.Multiply",
                 "CqlOperators.ArithmeticOperators.Divide", "CqlOperators.ArithmeticOperators.Power",
                 "CqlOperators.ArithmeticOperators.Power", "CqlOperators.ArithmeticOperators.Power",
-                "CqlOperators.ArithmeticOperators.Exp", "CqlOperators.ArithmeticOperators.Multiply",
-                "CqlOperators.ArithmeticOperators.Divide",
+                "CqlOperators.ArithmeticOperators.Exp", "CqlOperators.ArithmeticOperators.Log",
+                "CqlOperators.ArithmeticOperators.Multiply", "CqlOperators.ArithmeticOperators.Divide",
             },
             warnings);
     }
@@ -194,6 +195,8 @@ public class OverflowGuardTests
         Assert.AreEqual(0m, operators.Multiply(0m, 0.00001m));
         Assert.AreEqual(0m, operators.Divide(0m, 1000000000.0m));
         Assert.AreEqual(0m, operators.Power(0m, 3m));
+        Assert.AreEqual(0m, operators.Log(1m, 10m));
+        Assert.AreEqual(0m, operators.Ln(1m));
         // An operand finer than the step size is kept where the result is not.
         Assert.AreEqual(0.1m, operators.Multiply(0.000000001m, 100000000m));
     }
