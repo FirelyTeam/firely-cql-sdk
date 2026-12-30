@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -286,5 +287,36 @@ public class CqlTemporalEqualityTests
         Assert.AreEqual(false, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:00Z"), interval, null));
         Assert.AreEqual(true, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:01Z"), interval, null));
         Assert.IsNull(operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:30Z"), interval, null));
+    }
+
+    private static IEnumerable<object[]> EqualValuesWithAndWithoutMilliseconds =>
+    [
+        [DateTime("2017-09-01T00:00:00"), DateTime("2017-09-01T00:00:00.000")],
+        [Time("T12:00:00"), Time("T12:00:00.000")],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(EqualValuesWithAndWithoutMilliseconds))]
+    public void ValuesWithAndWithoutMilliseconds_ThatCompareEqual_HaveTheSameHashCode(object left, object right)
+    {
+        var comparers = new CqlComparers();
+
+        Assert.AreEqual(true, comparers.Equals(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(EqualValuesWithAndWithoutMilliseconds))]
+    public void CqlSetOperators_ValuesWithAndWithoutMilliseconds_AreOneElement(object left, object right)
+    {
+        var operators = Operators();
+        object[] both = [left, right];
+        object[] onlyLeft = [left];
+        object[] onlyRight = [right];
+
+        Assert.HasCount(1, operators.Distinct(both)!.ToList());
+        Assert.HasCount(1, operators.Union(onlyLeft, onlyRight)!.ToList());
+        Assert.HasCount(1, operators.Intersect(onlyLeft, onlyRight)!.ToList());
+        Assert.IsEmpty(operators.Except(onlyLeft, onlyRight)!.ToList());
     }
 }
