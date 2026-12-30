@@ -65,7 +65,14 @@ internal static class LibraryJsonSerializer
         // string, if it is used differently, the property is upgraded to "resultTypeSpecifier".
         CorrectLegacyConstructs(node!);
 
-        var container = node.Deserialize<LibraryContainer>(_jsonDeserializerOptions) ??
+        // Deserializing a JsonNode writes it to UTF-8 first, recursing once per level of nesting without checking
+        // the stack, so ELM nested too deeply for the stack would end the process there. It is written here with
+        // that check instead, and deserialized from the bytes.
+        using var buffer = new PooledByteBufferWriter(InitialBufferSize);
+        using (var writer = new Utf8JsonWriter(buffer, CreateWriterOptions(writeIndented: false)))
+            WriteNode(node, writer);
+
+        var container = JsonSerializer.Deserialize<LibraryContainer>(buffer.WrittenSpan, _jsonDeserializerOptions) ??
                         throw new InvalidOperationException("Deserialization unexpectedly returned null.");
         var library = container.library;
 
@@ -346,6 +353,35 @@ internal static class LibraryJsonSerializer
     {
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
             throw new JsonException("The ELM is nested too deeply for the available stack.");
+    }
+
+    private static void WriteNode(JsonNode? node, Utf8JsonWriter writer)
+    {
+        EnsureStackForNesting();
+        switch (node)
+        {
+            case null:
+                writer.WriteNullValue();
+                break;
+            case JsonObject jo:
+                writer.WriteStartObject();
+                foreach (var (name, value) in jo)
+                {
+                    writer.WritePropertyName(name);
+                    WriteNode(value, writer);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonArray ja:
+                writer.WriteStartArray();
+                foreach (var item in ja)
+                    WriteNode(item, writer);
+                writer.WriteEndArray();
+                break;
+            default:
+                node.WriteTo(writer);
+                break;
+        }
     }
 
     private static void GuardNestingDepth(JsonTypeInfo ti)
