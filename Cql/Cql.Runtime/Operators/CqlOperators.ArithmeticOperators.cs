@@ -536,21 +536,6 @@ namespace Hl7.Cql.Operators
                 return true;
             }
         }
-
-        private bool TryGetMostGranularUnit(string leftUnit, string rightUnit, [NotNullWhen(true)] out string? mostGranularUnit)
-        {
-            mostGranularUnit = null;
-
-            if (!MetricServiceExtensions.TryCanonicalize(MetricService, (1m, leftUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalLeft)
-                || !MetricServiceExtensions.TryCanonicalize(MetricService, (1m, rightUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalRight)
-                || canonicalLeft!.Value.Item2 != canonicalRight!.Value.Item2)
-            {
-                return false;
-            }
-
-            mostGranularUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
-            return true;
-        }
         #endregion
 
         #region Multiply
@@ -888,8 +873,21 @@ namespace Hl7.Cql.Operators
         {
             convertedResult = result;
 
-            if (leftUnit == rightUnit)
+            if (leftUnit == rightUnit || !TryGetMostGranularUnit(leftUnit, rightUnit, out var targetUnit))
                 return false;
+
+            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
+            {
+                convertedResult = converted!.Value;
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryGetMostGranularUnit(string leftUnit, string rightUnit, [NotNullWhen(true)] out string? mostGranularUnit)
+        {
+            mostGranularUnit = null;
 
             if (!MetricServiceExtensions.TryCanonicalize(MetricService, (1m, leftUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalLeft)
                 || !MetricServiceExtensions.TryCanonicalize(MetricService, (1m, rightUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalRight)
@@ -898,14 +896,8 @@ namespace Hl7.Cql.Operators
                 return false;
             }
 
-            string targetUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
-            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
-            {
-                convertedResult = converted!.Value;
-                return true;
-            }
-
-            return false;
+            mostGranularUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
+            return true;
         }
 
         #endregion

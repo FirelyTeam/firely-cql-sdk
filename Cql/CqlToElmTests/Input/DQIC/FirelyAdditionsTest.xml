@@ -136,6 +136,22 @@
 			<expression>(10.0 'g' mod 3).unit</expression>
 			<output>'g'</output>
 		</test>
+		<test name="ModuloNegativeLeftInFinerUnit">
+			<expression>-1.0 'm' mod 30.0 'cm'</expression>
+			<output>-10.0 'cm'</output>
+		</test>
+		<test name="ModuloByZeroInOtherUnit">
+			<expression>1.0 'm' mod 0.0 'cm'</expression>
+			<output>null</output>
+		</test>
+		<test name="ModuloLeftAlreadyFinerSmallerThanDivisor">
+			<expression>1.0 'mm' mod 1.0 'm'</expression>
+			<output>1.0 'mm'</output>
+		</test>
+		<test name="ModuloFractionalRemainderInFinerUnit">
+			<expression>1.0 'm' mod 0.3 'cm'</expression>
+			<output>0.1 'cm'</output>
+		</test>
 	</group>
 	<group name="DifferenceBoundaries">
 		<test name="DifferenceInDaysBackwards">
