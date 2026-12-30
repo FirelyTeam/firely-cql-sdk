@@ -105,6 +105,52 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="DifferenceBoundaries">
+		<test name="DifferenceInDaysBackwards">
+			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
+			<output>-9</output>
+		</test>
+		<test name="DifferenceInHoursBackwards">
+			<expression>difference in hours between @2024-01-10T06:30:00.000 and @2024-01-10T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+		<test name="DifferenceInMinutesBackwards">
+			<expression>difference in minutes between @2024-01-10T06:30:20.000 and @2024-01-10T06:27:40.000</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInSecondsBackwards">
+			<expression>difference in seconds between @2024-01-10T06:27:43.100 and @2024-01-10T06:27:40.900</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInDaysFromLastMillisecond">
+			<expression>difference in days between @2024-01-01T23:59:59.999 and @2024-01-10T00:00:00.000</expression>
+			<output>9</output>
+		</test>
+		<test name="DifferenceInDaysBackwardsToLastMillisecond">
+			<expression>difference in days between @2024-01-02T00:00:00.000 and @2024-01-01T23:59:59.999</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInWeeksWithinSaturday">
+			<expression>difference in weeks between @2024-01-06T01:00:00.000 and @2024-01-06T23:00:00.000</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSundayToSaturday">
+			<expression>difference in weeks between @2024-01-07T00:00:00.000 and @2024-01-13T23:59:59.999</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSaturdayToSunday">
+			<expression>difference in weeks between @2024-01-06 and @2024-01-07</expression>
+			<output>1</output>
+		</test>
+		<test name="DifferenceInWeeksSundayBackToSaturday">
+			<expression>difference in weeks between @2024-01-07 and @2024-01-06</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInHoursBetweenTimesBackwards">
+			<expression>difference in hours between @T06:30:00.000 and @T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+	</group>
 	<group name="FractionalSeconds">
 		<test name="DateTimeFourFractionDigits">
 			<expression>millisecond from @2017-12-21T02:00:00.1239</expression>
@@ -125,6 +171,124 @@
 		<test name="ToTimeFourFractionDigits">
 			<expression>ToTime('23:59:59.1234')</expression>
 			<output>@T23:59:59.123</output>
+		</test>
+	</group>
+	<group name="ToTimeWithTimezoneOffset">
+		<test name="ToTimePositiveOffset">
+			<expression>ToTime('T14:30:00.0+05:30')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeNegativeOffset">
+			<expression>ToTime('T14:30:00.0-05:45')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeUtc">
+			<expression>ToTime('T14:30:00.0Z')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertsToTimeUtc">
+			<expression>ConvertsToTime('T14:30:00.0Z')</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeWithoutOffset">
+			<expression>ToTime('T14:30:00.0')</expression>
+			<output>@T14:30:00.000</output>
+		</test>
+	</group>
+	<group name="DurationAcrossTimezoneOffsets">
+		<test name="DurationInWeeksOwnCalendar">
+			<expression>weeks between @2017-03-12T00:00:00-07:00 and @2017-03-19T00:00:00-06:00</expression>
+			<output>1</output>
+		</test>
+		<test name="DurationInHoursNormalized">
+			<expression>hours between @2017-03-12T00:00:00-07:00 and @2017-03-13T00:00:00-06:00</expression>
+			<output>23</output>
+		</test>
+	</group>
+	<group name="SecondsAndMillisecondsAreOnePrecision">
+		<test name="DateTimeEqualNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeLessNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 &lt; @2017-09-01T00:00:00.001</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeInNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 in Interval[@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeSameMillisecondAsNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 same millisecond as @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeEqualNoSeconds">
+			<expression>@2017-09-01T00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeEqualNoMilliseconds">
+			<expression>@T12:00:00 = @T12:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeGreaterNoMilliseconds">
+			<expression>@T12:00:00.001 &gt; @T12:00:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeMaxNoMilliseconds">
+			<expression>Max({ @2017-09-01T00:00:00, @2017-09-01T00:00:00.001 })</expression>
+			<output>@2017-09-01T00:00:00.001</output>
+		</test>
+		<test name="DateTimeMinNoMilliseconds">
+			<expression>Min({ @2017-09-01T00:00:00.001, @2017-09-01T00:00:00 })</expression>
+			<output>@2017-09-01T00:00:00</output>
+		</test>
+		<test name="DateTimeMeetsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:00.999] meets Interval[@2017-09-01T00:00:01, @2017-09-01T00:00:02]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000] overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsOpenNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000) overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeStartsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00, @2017-09-01T00:00:05] starts Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeEndsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09] ends Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeStartsNoMilliseconds">
+			<expression>Interval[@T12:00:00, @T12:00:05] starts Interval[@T12:00:00.000, @T12:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @T12:00:00, @T12:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @2017-09-01T00:00:00, @2017-09-01T00:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="DateTimeDifferenceInMillisecondsNoMilliseconds">
+			<expression>difference in milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="TimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @T12:00:00 and @T12:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="TimeMaxNoMilliseconds">
+			<expression>Max({ @T12:00:00, @T12:00:00.001 })</expression>
+			<output>@T12:00:00.001</output>
 		</test>
 	</group>
 	<group name="DateFollowedByTWithoutHour">
@@ -163,6 +327,52 @@
 		<test name="ConvertsToDateTimeNoTimeAfterT">
 			<expression>ConvertsToDateTime('2014-01-01T')</expression>
 			<output>false</output>
+		</test>
+	</group>
+	<group name="CalendarYearsAndMonths">
+		<test name="CalendarYearEqualDaysIsNull">
+			<expression>1 year = 365 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEquivalentDays">
+			<expression>1 year ~ 365 days</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessDaysIsNull">
+			<expression>1 year &lt; 366 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEqualTwelveMonths">
+			<expression>1 year = 12 months</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessUcumYearIsNull">
+			<expression>1 year &lt; 2 'a'</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertCalendarYearToDays">
+			<expression>convert 1 year to days</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToDaysKeywordAsString">
+			<expression>convert 1 year to 'days'</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToUcumYear">
+			<expression>convert 1 year to 'a'</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearToYears">
+			<expression>convert 1 year to years</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearsToMonths">
+			<expression>convert 2 years to 'months'</expression>
+			<output>24 months</output>
+		</test>
+		<test name="DistinctCalendarYearAndTwelveMonths">
+			<expression>Count(distinct { 1 year, 12 months })</expression>
+			<output>1</output>
 		</test>
 	</group>
 </tests>

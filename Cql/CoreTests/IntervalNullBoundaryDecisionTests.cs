@@ -77,9 +77,9 @@ namespace CoreTests
         [TestMethod]
         public void Includes_UncertainOnOneSide_DefinitelyOutsideOnTheOther_IsFalse()
         {
-            // The low boundaries agree at second precision (uncertain), but the smaller interval ends months after
+            // The low boundaries agree at minute precision (uncertain), but the smaller interval ends months after
             // the larger one, so it is not included.
-            var larger = new CqlInterval<CqlDateTime?>(new CqlDateTime(2017, 9, 1, 0, 0, 0, null, null, null), new CqlDateTime(2017, 9, 1, 0, 0, 0, null, null, null), true, true);
+            var larger = new CqlInterval<CqlDateTime?>(new CqlDateTime(2017, 9, 1, 0, 0, null, null, null, null), new CqlDateTime(2017, 9, 1, 0, 0, null, null, null, null), true, true);
             var smaller = new CqlInterval<CqlDateTime?>(new CqlDateTime(2017, 9, 1, 0, 0, 0, 999, null, null), new CqlDateTime(2017, 12, 30, 23, 59, 59, 999, null, null), true, true);
 
             Assert.AreEqual(false, Context.Operators.IntervalIncludesInterval(larger, smaller, null));

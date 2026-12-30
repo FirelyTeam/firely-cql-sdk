@@ -1,0 +1,89 @@
+<tests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://hl7.org/fhirpath/tests" xsi:schemaLocation="http://hl7.org/fhirpath/tests ../testSchema.xsd"
+	name="OverloadMatching" reference="https://cql.hl7.org/03-developersguide.html#conversion-precedence" version="1.0">
+    <group name="OverloadMatching" version="1.0">
+        <test name="SimpleOverloadMatching" version="1.0">
+            <!-- A Decimal argument matches the Decimal overload; there is no implicit Decimal->Integer conversion: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library SimpleOverloadMatching version '1.0.0'
+
+                define function A(foo Decimal): 'DecimalOverload'
+                define function A(foo Integer): 'IntegerOverload'
+
+                define output: A(1.0)
+            </library>
+            <output name="output">'DecimalOverload'</output>
+        </test>
+        <test name="ExactIntegerOverConversion" version="1.0">
+            <!-- An exact type match takes precedence over an implicit Integer->Decimal conversion: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library ExactIntegerOverConversion version '1.0.0'
+
+                define function A(foo Integer): 'IntegerOverload'
+                define function A(foo Decimal): 'DecimalOverload'
+
+                define output: A(1)
+            </library>
+            <output name="output">'IntegerOverload'</output>
+        </test>
+        <test name="ImplicitIntegerToDecimal" version="1.0">
+            <!-- With no exact match, the Integer argument is implicitly converted to Decimal: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library ImplicitIntegerToDecimal version '1.0.0'
+
+                define function A(foo Decimal): 'DecimalOverload'
+
+                define output: A(1)
+            </library>
+            <output name="output">'DecimalOverload'</output>
+        </test>
+        <test name="ExactLongOverload" version="1.5">
+            <capability code="system.long" />
+            <!-- A Long argument exactly matches the Long overload rather than converting to Decimal: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library ExactLongOverload version '1.0.0'
+
+                define function A(foo Decimal): 'DecimalOverload'
+                define function A(foo Long): 'LongOverload'
+
+                define output: A(1L)
+            </library>
+            <output name="output">'LongOverload'</output>
+        </test>
+        <test name="ImplicitIntegerToLong" version="1.5">
+            <capability code="system.long" />
+            <!-- With no exact match, the Integer argument is implicitly converted to Long: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library ImplicitIntegerToLong version '1.0.0'
+
+                define function A(foo Long): 'LongOverload'
+
+                define output: A(1)
+            </library>
+            <output name="output">'LongOverload'</output>
+        </test>
+        <test name="ExactDecimalOverQuantity" version="1.0">
+            <!-- An exact Decimal match takes precedence over an implicit Decimal->Quantity conversion: https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library>
+                library ExactDecimalOverQuantity version '1.0.0'
+
+                define function A(foo Decimal): 'DecimalOverload'
+                define function A(foo Quantity): 'QuantityOverload'
+
+                define output: A(1.0)
+            </library>
+            <output name="output">'DecimalOverload'</output>
+        </test>
+        <test name="AmbiguousOverload" version="1.5">
+            <capability code="system.long" />
+            <!-- The Integer argument can convert to both Long and Decimal with equal precedence, so the call is ambiguous and fails to translate (semantic error): https://cql.hl7.org/03-developersguide.html#conversion-precedence -->
+            <library invalid="semantic">
+                library AmbiguousOverload version '1.0.0'
+
+                define function A(foo Long): 'LongOverload'
+                define function A(foo Decimal): 'DecimalOverload'
+
+                define output: A(1)
+            </library>
+        </test>
+    </group>
+</tests>

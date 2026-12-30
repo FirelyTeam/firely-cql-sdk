@@ -46,12 +46,12 @@ namespace Hl7.Cql.Primitives
         private const long MillisecondsPerDay = HoursPerDay * MillisecondsPerHour;
 
         /// <summary>
-        /// Returns the number of boundaries crossed for the specified precision between this and the argument.
-        /// If this is after the second argument, the result is negative.
-        /// The result of this operation is always an integer; any fractional boundaries are dropped.
+        /// Returns the number of boundaries of the specified precision between the two values: the count of whole
+        /// units of the second value, truncated to the precision, minus that of the first.
+        /// If the first value is after the second, the result is negative.
         /// </summary>
         /// <remarks>
-        /// This method is primarily used by the "difference betweeen" operator, which counts boundaries crossed.
+        /// This method is primarily used by the "difference between" operator, which counts boundaries crossed.
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#difference"/>
         internal static int? BoundariesBetween(DateTimeOffset? low, DateTimeOffset? high, string? precision)
@@ -72,94 +72,38 @@ namespace Hl7.Cql.Primitives
                     var monthDiff = (12 * (secondDto.Year - firstDto.Year) + secondDto.Month - firstDto.Month);
                     return monthDiff;
 
+                // The count of boundaries is the number of whole units on the clock of each value, subtracted: integer
+                // arithmetic on the truncated values, the same in both directions.
+
                 case "week":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        var weeks = span.TotalDays / 7d;
-                        var asInt = (int)weeks;
-                        var decimalPortion = weeks - asInt;
-                        var dayOfWeekAsInt = (int)firstDto.DayOfWeek + (decimalPortion * 7d);
-                        if (dayOfWeekAsInt > 6) // if the partial week rolls over Sunday, add 1
-                            return asInt + 1;
-                        else return asInt;
-                    }
+                    // "Sunday is considered to be the first day of the week" (Appendix B, "Difference"). Day 0 of the
+                    // clock, 1 January of year 1, is a Monday.
+                    return boundaries(TimeSpan.TicksPerDay * DaysPerWeek, TimeSpan.TicksPerDay);
 
                 case "day":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalDays) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalDays - asInt;
-                        var possiblyNextDay = firstDto.AddDays(decimalPortion);
-                        if (possiblyNextDay.Day != firstDto.Day)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerDay);
 
                 case "hour":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalHours) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalHours - asInt;
-                        var possiblyNextHour = firstDto.AddHours(decimalPortion);
-                        if (possiblyNextHour.Hour != firstDto.Hour)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerHour);
 
                 case "minute":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalMinutes) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalMinutes - asInt;
-                        var possiblyNextMinute = firstDto.AddMinutes(decimalPortion);
-                        if (possiblyNextMinute.Minute != firstDto.Minute)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerMinute);
 
                 case "second":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalSeconds) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalSeconds - asInt;
-                        var possiblyNextSecond = firstDto.AddSeconds(decimalPortion);
-                        if (possiblyNextSecond.Second != firstDto.Second)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerSecond);
 
                 case "millisecond":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalMilliseconds) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalMilliseconds - asInt;
-                        var possiblyNextSecond = firstDto.AddMilliseconds(decimalPortion);
-                        if (possiblyNextSecond.Millisecond != firstDto.Millisecond)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerMillisecond);
 
                 default: throw new ArgumentException($"Unit '{precision}' is not supported.");
+            }
+
+            // A count outside the range of Integer cannot be represented.
+            int? boundaries(long ticksPerUnit, long ticksBeforeFirstBoundary = 0)
+            {
+                var count = (secondDto.Ticks + ticksBeforeFirstBoundary) / ticksPerUnit
+                            - (firstDto.Ticks + ticksBeforeFirstBoundary) / ticksPerUnit;
+                return count is >= int.MinValue and <= int.MaxValue ? (int)count : null;
             }
         }
 
