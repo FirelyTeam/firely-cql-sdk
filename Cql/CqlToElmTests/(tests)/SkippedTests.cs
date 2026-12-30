@@ -35,6 +35,9 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
 
+            { "DurationInDaysA", "Expects 0, the SDK gives 1. Appendix B, Duration, normalizes values at different timezone offsets \"only when the comparison precision is hours, minutes, seconds, or milliseconds\", so at days each value is read on its own calendar: midnight on 12 March to midnight on 13 March is one day, although 23 hours elapse. cqframework/cql-tests#164 changes the expectation to 1." },
+            { "DurationInDaysAA", "Expects 0, the SDK gives 1. Appendix B, Duration, normalizes values at different timezone offsets \"only when the comparison precision is hours, minutes, seconds, or milliseconds\", so at days each value is read on its own calendar: midnight on 12 March to midnight on 13 March is one day, although 23 hours elapse. cqframework/cql-tests#164 changes the expectation to 1." },
+
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },
