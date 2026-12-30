@@ -11,16 +11,21 @@ namespace Hl7.Cql.Compiler;
 /// <summary>
 /// A <see cref="Compiler.LibrarySet"/> together with the cache that resolves the definitions of its libraries.
 /// </summary>
-/// <param name="LibrarySet">The libraries.</param>
-/// <param name="Definitions">Resolves references to the definitions of the libraries in <paramref name="LibrarySet"/>.</param>
-internal sealed record LibrarySetWithDefinitions(LibrarySet LibrarySet, LibraryDefinitionCache Definitions)
+internal sealed record LibrarySetWithDefinitions
 {
     /// <summary>
     /// Pairs <paramref name="librarySet"/> with a new definition cache over it.
     /// </summary>
     /// <param name="librarySet">The libraries.</param>
     public LibrarySetWithDefinitions(LibrarySet librarySet)
-        : this(librarySet, new LibraryDefinitionCache(id => librarySet.GetLibrary(id)))
     {
+        LibrarySet = librarySet;
+        Definitions = new LibraryDefinitionCache(id => librarySet.GetLibrary(id));
     }
+
+    /// <summary>The libraries.</summary>
+    public LibrarySet LibrarySet { get; }
+
+    /// <summary>Resolves references to the definitions of the libraries in <see cref="LibrarySet"/>.</summary>
+    public LibraryDefinitionCache Definitions { get; }
 }
