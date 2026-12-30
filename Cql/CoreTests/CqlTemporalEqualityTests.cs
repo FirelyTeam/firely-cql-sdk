@@ -49,7 +49,7 @@ public class CqlTemporalEqualityTests
         [DateTime("2024-03-15T10:00:00+01"), DateTime("2024-03-15T10:00:00+01:00")],
         [DateTime("2024-03-15T10:00:00.000Z"), new CqlDateTime(2024, 3, 15, 10, 0, 0, 0, 0, 0)],
         [Date("2024-03-15"), new CqlDate(2024, 3, 15)],
-        [Time("T10:00:00Z"), Time("T10:00:00+00:00")],
+        [Time("T10:00:00"), Time("10:00:00")],
         [Time("T10:30:00"), new CqlTime(10, 30, 0, null, null, null)],
     ];
 
@@ -83,11 +83,11 @@ public class CqlTemporalEqualityTests
     {
         var dateTime = DateTime("2024-03-15T10:00:00Z");
         var date = Date("2024-03-15");
-        var time = Time("T10:00:00Z");
+        var time = Time("T10:00:00");
 
         Assert.IsTrue(EqualityComparer<CqlDateTime>.Default.Equals(dateTime, DateTime("2024-03-15T10:00:00+00:00")));
         Assert.IsTrue(EqualityComparer<CqlDate>.Default.Equals(date, new CqlDate(2024, 3, 15)));
-        Assert.IsTrue(EqualityComparer<CqlTime>.Default.Equals(time, Time("T10:00:00+00:00")));
+        Assert.IsTrue(EqualityComparer<CqlTime>.Default.Equals(time, Time("10:00:00")));
         Assert.IsFalse(dateTime.Equals((CqlDateTime?)null));
         Assert.IsFalse(date.Equals((CqlDate?)null));
         Assert.IsFalse(time.Equals((CqlTime?)null));

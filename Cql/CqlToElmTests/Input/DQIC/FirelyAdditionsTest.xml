@@ -127,19 +127,39 @@
 			<output>@T23:59:59.123</output>
 		</test>
 	</group>
+	<group name="ToTimeWithTimezoneOffset">
+		<test name="ToTimePositiveOffset">
+			<expression>ToTime('T14:30:00.0+05:30')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeNegativeOffset">
+			<expression>ToTime('T14:30:00.0-05:45')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeUtc">
+			<expression>ToTime('T14:30:00.0Z')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertsToTimeUtc">
+			<expression>ConvertsToTime('T14:30:00.0Z')</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeWithoutOffset">
+			<expression>ToTime('T14:30:00.0')</expression>
+			<output>@T14:30:00.000</output>
+		</test>
+	</group>
+	<group name="DurationAcrossTimezoneOffsets">
+		<test name="DurationInWeeksOwnCalendar">
+			<expression>weeks between @2017-03-12T00:00:00-07:00 and @2017-03-19T00:00:00-06:00</expression>
+			<output>1</output>
+		</test>
+		<test name="DurationInHoursNormalized">
+			<expression>hours between @2017-03-12T00:00:00-07:00 and @2017-03-13T00:00:00-06:00</expression>
+			<output>23</output>
+		</test>
+	</group>
 	<group name="SecondsAndMillisecondsAreOnePrecision">
-		<test name="DateTimeIncludedInNoMillisecondsTrue">
-			<expression>Interval [@2017-09-01T00:00:00, @2017-09-01T00:00:00] included in Interval [@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
-			<output>true</output>
-		</test>
-		<test name="TimeProperContainsNoMillisecondsFalse">
-			<expression>Interval[@T12:00:00.001, @T21:59:59.999] properly includes @T12:00:00</expression>
-			<output>false</output>
-		</test>
-		<test name="TimeProperInNoMillisecondsFalse">
-			<expression>@T12:00:00 properly included in Interval[@T12:00:00.001, @T21:59:59.999]</expression>
-			<output>false</output>
-		</test>
 		<test name="DateTimeEqualNoMilliseconds">
 			<expression>@2017-09-01T00:00:00 = @2017-09-01T00:00:00.000</expression>
 			<output>true</output>

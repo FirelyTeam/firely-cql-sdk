@@ -235,11 +235,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Integer_Equals_Quantity()
         {
-            // 1 converts to 1.0 '1' and '1' units are equal to all units
+            // 1 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Integer_Equals_Quantity: 1 = 1.0 'g'
+                define private Integer_Equals_Quantity: 1 = 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -285,6 +285,34 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsInstanceOfType(result, typeof(bool?));
                 Assert.AreEqual(true, result);
             }
+        }
+
+        [DataTestMethod]
+        [DataRow("128 < 140 'mm[Hg]'")]
+        [DataRow("128 '1' < 140 'mm[Hg]'")]
+        [DataRow("1 = 1.0 'g'")]
+        [DataRow("1 '1' = 1 'mm[Hg]'")]
+        [DataRow("1 '1' != 2 'mm[Hg]'")]
+        [DataRow("5 'mg' > 3")]
+        public void Default_unit_is_not_comparable_with_another_dimension(string expression)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var result = Run<bool?>(lib.statements[0].expression, lib);
+            Assert.IsNull(result);
+        }
+
+        [DataTestMethod]
+        [DataRow("1 ~ 1.0 'g'", false)]
+        [DataRow("1 '1' ~ 1 'mm[Hg]'", false)]
+        [DataRow("0.5 = 50 '%'", true)]
+        [DataRow("0.5 '1' = 50 '%'", true)]
+        [DataRow("0.5 '1' ~ 50 '%'", true)]
+        [DataRow("0.4 '1' < 50 '%'", true)]
+        public void Default_unit_is_compared_by_dimension(string expression, bool expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var result = Run<bool?>(lib.statements[0].expression, lib);
+            Assert.AreEqual(expected, result);
         }
 
         [TestMethod]
@@ -591,11 +619,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Long_Equals_Quantity()
         {
-            // 1L converts to 1.0 '1' and '1' units are equal to all units
+            // 1L converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Long_Equals_Quantity: 1L = 1.0 'g'
+                define private Long_Equals_Quantity: 1L = 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -936,11 +964,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Decimal_Equals_Quantity()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are equal to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Decimal_Equals_Quantity: 1.0 = 1.0 'g'
+                define private Decimal_Equals_Quantity: 1.0 = 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -1281,11 +1309,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Quantity_Equals_Decimal()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are equal to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Quantity_Equals_Decimal: 1.0 'g' = 1.0
+                define private Quantity_Equals_Decimal: 1.0 '1' = 1.0
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
