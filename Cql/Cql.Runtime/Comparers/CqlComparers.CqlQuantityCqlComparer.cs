@@ -226,7 +226,7 @@ partial class CqlComparers
     /// </summary>
     /// <remarks>
     /// The canonical unit of the metric service cannot answer this, since it has no base for an arbitrary
-    /// unit. The power of a group in parentheses is not read.
+    /// unit. Parentheses are not read; the metric service has no canonical form for a unit with them.
     /// </remarks>
     internal static bool HaveTheSameArbitraryUnits(string left, string right)
     {
@@ -244,9 +244,7 @@ partial class CqlComparers
         static Dictionary<string, int>? arbitraryUnitsIn(string unit)
         {
             Dictionary<string, int>? powers = null;
-            Stack<int>? groups = null;
-            var group = 1;      // 1 in a numerator, -1 in a denominator
-            var sign = 1;       // the same for the next term
+            var sign = 1;       // 1 for a term in the numerator, -1 for one in the denominator
             var position = 0;
             while (position < unit.Length)
             {
@@ -257,25 +255,20 @@ partial class CqlComparers
                         var annotationEnd = unit.IndexOf('}', position);
                         position = annotationEnd < 0 ? unit.Length : annotationEnd + 1;
                         continue;
-                    case '(':
-                        (groups ??= new()).Push(group);
-                        group = sign;
-                        break;
-                    case ')':
-                        if (groups is { Count: > 0 })
-                            group = groups.Pop();
-                        sign = group;
-                        break;
                     case '/':
-                        sign = -group;
+                        sign = -1;
                         break;
                     case '.':
-                        sign = group;
+                        sign = 1;
                         break;
                     case '[':
                         var end = unit.IndexOf(']', position);
                         if (end < 0)
-                            return powers;
+                        {
+                            position = unit.Length;
+                            continue;
+                        }
+
                         var code = unit[position..(end + 1)];
                         position = end + 1;
                         var exponent = readExponent(unit, ref position);

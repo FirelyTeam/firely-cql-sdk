@@ -476,6 +476,8 @@ public class CqlComparersTests
     [DataRow("[IU]/kg", "/kg")]
     [DataRow("[IU]2", "[IU]")]
     [DataRow("/[IU]", "[IU]")]
+    [DataRow("[arb'U]{[IU]}", "[IU]")]
+    [DataRow("[IU]/[IU][", "1")]
     [DataRow("{[IU]}/L", "[IU]/L")]
     public void CqlQuantity_ArbitraryUnit_IsNotComparableWithAnotherUnit(string leftUnit, string? rightUnit)
     {
@@ -504,6 +506,9 @@ public class CqlComparersTests
     [DataRow("1", "[IU]/[IU]", "1", "1")]
     [DataRow("1", "[IU]/[IU]", "100", "%")]
     [DataRow("1", "[IU].mg/[IU]", "1", "mg")]
+    [DataRow("1", "[IU]/mL/[IU]", "1", "/mL")]
+    [DataRow("1", "[IU]-1", "1", "/[IU]")]
+    [DataRow("1", "[arb'U]{[IU]}", "1", "[arb'U]")]
     public void CqlQuantity_SameArbitraryUnit_IsCompared(string leftValue, string leftUnit, string rightValue, string rightUnit)
     {
         var comparers = new CqlComparers();
@@ -524,7 +529,7 @@ public class CqlComparersTests
     public void CqlQuantity_ArbitraryUnits_AreThoseOfTheMetricService()
     {
         using var essence = typeof(global::Fhir.Metrics.IMetricService).Assembly.GetManifestResourceStream("Fhir.Metrics.Data.ucum-essence.xml");
-        Assert.IsNotNull(essence);
+        Assert.IsNotNull(essence, "The metric service no longer has the resource Fhir.Metrics.Data.ucum-essence.xml.");
         var marked = System.Xml.Linq.XDocument.Load(essence).Descendants()
             .Where(unit => unit.Name.LocalName == "unit" && (string?)unit.Attribute("isArbitrary") == "yes")
             .Select(unit => (string)unit.Attribute("Code")!)
