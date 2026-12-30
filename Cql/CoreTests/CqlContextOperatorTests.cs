@@ -529,7 +529,7 @@ public class CqlContextOperatorTests
         List<CqlQuantity?> inputSource =
         [
             new(value: 1, unit: "day"),
-            new(value: 1, unit: "week")
+            new(value: 1, unit: "mg")
         ];
 
         // Act

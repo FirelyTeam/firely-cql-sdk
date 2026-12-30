@@ -443,7 +443,7 @@ partial class CodeBuilderContext
             if (@as.operand is null)
                 throw this.NewExpressionBuildingException("Operand cannot be null");
 
-            var type = _typeResolver.ResolveType(@as.asType.Name!)
+            var type = ResolveElmType(@as.asType.Name!)
                        ?? throw this.NewExpressionBuildingException($"Cannot resolve type {@as.asType.Name}");
 
             var operand = TranslateArg(@as.operand);
@@ -516,7 +516,7 @@ partial class CodeBuilderContext
         }
         else if (!string.IsNullOrWhiteSpace(@is.isType?.Name))
         {
-            type = _typeResolver.ResolveType(@is.isType.Name) ??
+            type = ResolveElmType(@is.isType.Name) ??
                    throw this.NewExpressionBuildingException($"Could not resolve type {@is.isType.Name}");
         }
 
@@ -710,7 +710,7 @@ partial class CodeBuilderContext
 
     protected CodeExpression Literal(Literal lit)
     {
-        var type = _typeResolver.ResolveType(lit.valueType.Name) ?? throw this.NewExpressionBuildingException($"Cannot resolve type for {lit.valueType}");
+        var type = ResolveElmType(lit.valueType.Name) ?? throw this.NewExpressionBuildingException($"Cannot resolve type for {lit.valueType}");
 
 
         var (value, convertedType) = ConvertLiteral(lit, type);

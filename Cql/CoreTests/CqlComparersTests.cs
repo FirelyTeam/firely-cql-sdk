@@ -320,16 +320,414 @@ public class CqlComparersTests
     }
 
     /// <summary>
-    /// The default unit `'1'` short-circuits ahead of the canonicalizing fallback, comparing the
-    /// values directly. Unaffected by the #1415 fix.
+    /// Spec §9.B, Equal: "UCUM definite-time duration quantities above days (and weeks) are not
+    /// comparable to calendar duration quantities above days (and weeks)", and conversion between
+    /// years or months and "definite-time durations (i.e. days or below) results in null". The
+    /// same paragraph stands under Less, Greater, LessOrEqual and GreaterOrEqual.
     /// </summary>
-    [TestMethod]
-    public void CqlQuantity_DefaultUnit_ComparesValuesDirectly()
+    [DataTestMethod]
+    [DataRow("year", "a")]
+    [DataRow("years", "a")]
+    [DataRow("month", "mo")]
+    [DataRow("months", "mo")]
+    [DataRow("year", "d")]
+    [DataRow("month", "wk")]
+    [DataRow("year", "a_j")]
+    public void CqlQuantity_CalendarYearOrMonthAgainstUcumDuration_IsNotComparable(string calendarUnit, string ucumUnit)
     {
         var comparers = new CqlComparers();
 
-        Assert.IsTrue(comparers.Equivalent(new CqlQuantity(1m, "1"), new CqlQuantity(1m, "cm"), null));
-        Assert.IsFalse(comparers.Equivalent(new CqlQuantity(2m, "1"), new CqlQuantity(1m, "cm"), null));
+        var calendar = new CqlQuantity(1m, calendarUnit);
+        var ucum = new CqlQuantity(1m, ucumUnit);
+        var largerUcum = new CqlQuantity(1000m, ucumUnit);
+
+        Assert.IsNull(comparers.Equals(calendar, ucum, null));
+        Assert.IsNull(comparers.Equals(ucum, calendar, null));
+        Assert.IsNull(comparers.Compare(calendar, largerUcum, null));
+        Assert.IsNull(comparers.Compare(largerUcum, calendar, null));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equivalent: "1 year ~ 12 months", "1 year ~ 365 days", "1 month ~ 30 days". A
+    /// UCUM unit of weeks or below is its calendar counterpart ("1 day = 1 'd'"), so the same
+    /// numbers of days hold against it.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 12, "months")]
+    [DataRow(1, "year", 365, "days")]
+    [DataRow(1, "month", 30, "days")]
+    [DataRow(2, "years", 730, "day")]
+    [DataRow(7, "months", 30, "weeks")]
+    [DataRow(1, "year", 8760, "hours")]
+    [DataRow(1, "year", 365, "d")]
+    [DataRow(1, "month", 30, "d")]
+    [DataRow(1, "month", 720, "h")]
+    public void CqlQuantity_CalendarYearOrMonth_IsEquivalentByCalendarDurations(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.IsTrue(comparers.Equivalent(x, y, null));
+        Assert.IsTrue(comparers.Equivalent(y, x, null));
+    }
+
+    /// <summary>
+    /// The UCUM year is 365.25 days and the UCUM month 30.4375 days; a calendar year or month is
+    /// not, and it is not equivalent to a quantity of another dimension either.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("1", "year", "365.25", "days")]
+    [DataRow("1", "month", "30.4375", "days")]
+    [DataRow("1", "year", "365.25", "d")]
+    [DataRow("1", "year", "360", "days")]
+    [DataRow("1", "year", "365", "cm")]
+    public void CqlQuantity_CalendarYearOrMonth_IsNotEquivalentByUcumDurations(string value, string unit, string otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture), unit);
+        var y = new CqlQuantity(decimal.Parse(otherValue, System.Globalization.CultureInfo.InvariantCulture), otherUnit);
+
+        Assert.IsFalse(comparers.Equivalent(x, y, null));
+        Assert.IsFalse(comparers.Equivalent(y, x, null));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equal: "unit conversion between variable length calendar durations (i.e. years and
+    /// months) and definite-time durations (i.e. days or below) results in null". A calendar
+    /// duration of weeks or below is definite ("1 day = 1 'd'"), so equality and ordering against
+    /// it have no answer; the 365 and 30 days stand under Equivalent only.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 365, "days")]
+    [DataRow(1, "month", 30, "days")]
+    [DataRow(1, "year", 366, "day")]
+    [DataRow(1, "month", 4, "weeks")]
+    [DataRow(2, "years", 1, "hour")]
+    public void CqlQuantity_CalendarYearOrMonthAgainstCalendarDaysOrBelow_IsNotComparable(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.IsNull(comparers.Compare(x, y, null));
+        Assert.IsNull(comparers.Compare(y, x, null));
+        Assert.IsNull(comparers.Equals(x, y, null));
+        Assert.IsNull(comparers.Equals(y, x, null));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equal: "1 year = 12 months". Years and months compare with each other.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 12, "months", 0)]
+    [DataRow(3, "years", 36, "month", 0)]
+    [DataRow(13, "months", 1, "year", 1)]
+    [DataRow(1, "year", 2, "years", -1)]
+    public void CqlQuantity_CalendarYearsAndMonths_CompareWithTwelveMonthsToTheYear(int value, string unit, int otherValue, string otherUnit, int expected)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.AreEqual(expected, comparers.Compare(x, y, null));
+        Assert.AreEqual(-expected, comparers.Compare(y, x, null));
+    }
+
+    /// <summary>
+    /// Years and the months they equal hash alike, so the set operators see them as one value.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_CalendarYearAndItsTwelveMonths_AreOneElementOfASet()
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var year = new CqlQuantity(1m, "year");
+        var months = new CqlQuantity(12m, "months");
+
+        Assert.AreEqual(comparers.GetHashCode(year), comparers.GetHashCode(months));
+        Assert.AreEqual(comparers.GetHashCode(new CqlQuantity(2.5m, "years")), comparers.GetHashCode(new CqlQuantity(30.0m, "month")));
+        Assert.AreEqual(1, operators.Distinct<CqlQuantity>([year, months])!.Count());
+        Assert.AreEqual(1, operators.Union<CqlQuantity>([year], [months])!.Count());
+        Assert.AreEqual(2, operators.Distinct<CqlQuantity>([year, new CqlQuantity(1m, "a")])!.Count());
+    }
+
+    /// <summary>
+    /// Calendar durations in weeks or below are definite, so they stay equal to their UCUM
+    /// counterparts ("1 week = 1 'wk'", "1 day = 1 'd'").
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "week", 1, "wk")]
+    [DataRow(1, "week", 7, "d")]
+    [DataRow(1, "day", 24, "h")]
+    public void CqlQuantity_DefiniteDurations_StayEqual(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.AreEqual(true, comparers.Equals(x, y, null));
+        Assert.AreEqual(true, comparers.Equals(y, x, null));
+    }
+
+    /// <summary>
+    /// A number of years whose days leave the range of Decimal cannot be compared with days.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_CalendarYearsBeyondDecimalRangeInDays_DoesNotThrow()
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(decimal.MaxValue, "years");
+        var y = new CqlQuantity(1m, "days");
+
+        Assert.IsNull(comparers.Compare(x, y, null));
+        Assert.IsFalse(comparers.Equivalent(x, y, null));
+    }
+
+    /// <summary>
+    /// CQL 1.5.3, Logical Specification, Equal (and the same text for Less, Greater, LessOrEqual and
+    /// GreaterOrEqual): "For quantities, this means that the dimensions of each quantity must be the
+    /// same, but not necessarily the unit. [...] Attempting to operate on quantities with invalid
+    /// units will result in null. When a quantity has no units specified, it is treated as a quantity
+    /// with the default unit ('1')." The default unit is dimensionless, so it has no shared dimension
+    /// with a length or a pressure.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("1", "cm")]
+    [DataRow("1", "mm[Hg]")]
+    [DataRow("mm[Hg]", "1")]
+    [DataRow(null, "mm[Hg]")]
+    [DataRow("1", "not a unit")]
+    public void CqlQuantity_DefaultUnitAndAnotherDimension_AreNotComparable(string? leftUnit, string? rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var same = new CqlQuantity(1m, leftUnit);
+        var other = new CqlQuantity(1m, rightUnit);
+        var smaller = new CqlQuantity(128m, leftUnit);
+        var larger = new CqlQuantity(140m, rightUnit);
+
+        Assert.IsNull(comparers.Compare(same, other, null));
+        Assert.IsNull(comparers.Equals(same, other, null));
+        Assert.IsFalse(comparers.Equivalent(same, other, null));
+
+        Assert.IsNull(operators.Equal(same, other));
+        Assert.IsNull(operators.Less(smaller, larger));
+        Assert.IsNull(operators.LessOrEqual(smaller, larger));
+        Assert.IsNull(operators.Greater(smaller, larger));
+        Assert.IsNull(operators.GreaterOrEqual(smaller, larger));
+        Assert.AreEqual(false, operators.Equivalent(same, other));
+    }
+
+    /// <summary>
+    /// Dimensionless quantities stay comparable with each other, whichever way their unit is
+    /// written: the default unit, no unit at all, a percentage or an annotation.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("1", "1", "1", "1")]
+    [DataRow("0.5", "1", "50", "%")]
+    [DataRow("50", "%", "0.5", "1")]
+    [DataRow("0.5", null, "50", "%")]
+    [DataRow("1", null, "1", "1")]
+    [DataRow("1", null, "1", null)]
+    [DataRow("3", "1", "3", "{score}")]
+    [DataRow("3", "1", "3", "/{hpf}")]
+    [DataRow("0.000003", "1", "3", "[ppm]")]
+    [DataRow("1", "1", "1", "mol/mol")]
+    [DataRow("1", "mmol/mmol", "100", "%")]
+    [DataRow("1", "mmol/mmol", "1", "1")]
+    [DataRow("1", "umol/mol", "1", "[ppm]")]
+    [DataRow("60", "/min", "1", "Hz")]
+    public void CqlQuantity_DefaultUnitAndDimensionlessUnit_AreCompared(string leftValue, string? leftUnit, string rightValue, string? rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = new CqlQuantity(decimal.Parse(leftValue, CultureInfo.InvariantCulture), leftUnit);
+        var right = new CqlQuantity(decimal.Parse(rightValue, CultureInfo.InvariantCulture), rightUnit);
+        var more = new CqlQuantity(left.value * 4, leftUnit);
+
+        Assert.AreEqual(0, comparers.Compare(left, right, null));
+        Assert.AreEqual(true, comparers.Equals(left, right, null));
+        Assert.IsTrue(comparers.Equivalent(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+
+        Assert.AreEqual(true, operators.Equal(left, right));
+        Assert.AreEqual(true, operators.Greater(more, right));
+        Assert.AreEqual(false, operators.Less(more, right));
+        Assert.AreEqual(false, operators.Equal(more, right));
+        Assert.AreEqual(false, operators.Equivalent(more, right));
+        Assert.AreEqual(1, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// An annotation adds no dimension to a unit, so a unit with one is compared with the unit without it.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_UnitWithAnnotation_IsComparedWithTheUnitWithoutIt()
+    {
+        var comparers = new CqlComparers();
+        var annotated = new CqlQuantity(3m, "{cells}/uL");
+        var plain = new CqlQuantity(3m, "/uL");
+
+        Assert.AreEqual(0, comparers.Compare(annotated, plain, null));
+        Assert.IsTrue(comparers.Equivalent(annotated, plain, null));
+        Assert.AreEqual(comparers.GetHashCode(annotated), comparers.GetHashCode(plain));
+        Assert.IsNull(comparers.Compare(annotated, new CqlQuantity(3m, "1"), null));
+        // An exponent that starts with the digit 1 is part of its unit: a pressure stays a pressure.
+        Assert.AreEqual(0, comparers.Compare(new CqlQuantity(1m, "kPa"), new CqlQuantity(1000m, "Pa"), null));
+        Assert.IsNull(comparers.Compare(new CqlQuantity(1m, "Pa"), new CqlQuantity(1m, "g"), null));
+    }
+
+    /// <summary>
+    /// A value without a unit is not a wildcard: it equals neither of two quantities of other
+    /// dimensions, so the list operators do not find it among them and keep all three apart.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_DefaultUnit_IsDistinctFromOtherDimensions()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        CqlQuantity[] lengthAndMass = [new(1m, "cm"), new(1m, "g")];
+        var unitless = new CqlQuantity(1m, "1");
+
+        Assert.AreEqual(-1, operators.IndexOf(lengthAndMass, unitless));
+        Assert.AreEqual(0, operators.Intersect<CqlQuantity>(lengthAndMass, [unitless])!.Count());
+        Assert.AreEqual(3, operators.Distinct<CqlQuantity>([unitless, .. lengthAndMass])!.Count());
+    }
+
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, maximum and minimum: the maximum and the minimum Quantity have the
+    /// default unit. They stand for the null boundaries of an interval of quantities of any unit, so
+    /// they are compared by value with every quantity.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_MaximumAndMinimum_CompareWithEveryUnit()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var milligrams = new CqlQuantity(5m, "mg");
+
+        Assert.AreEqual(true, operators.Greater(operators.MaxValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.Less(operators.MinValue<CqlQuantity>(), milligrams));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(null, new CqlQuantity(1m, "g"), true, true), null));
+        Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(new CqlQuantity(1m, "ug"), null, true, true), null));
+
+        // The maximum equals its own value in any unit, while those two are not comparable with each other.
+        var maximumInMilligrams = new CqlQuantity(decimal.MaxValue, "mg");
+        var maximumInCentimeters = new CqlQuantity(decimal.MaxValue, "cm");
+        Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInMilligrams));
+        Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInCentimeters));
+        Assert.IsNull(operators.Equal(maximumInCentimeters, maximumInMilligrams));
+
+        var minimumInMilligrams = new CqlQuantity(decimal.MinValue, "mg");
+        var minimumInCentimeters = new CqlQuantity(decimal.MinValue, "cm");
+        Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInMilligrams));
+        Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInCentimeters));
+        Assert.IsNull(operators.Equal(minimumInCentimeters, minimumInMilligrams));
+    }
+
+    /// <summary>
+    /// UCUM, section 4.5: an arbitrary unit is commensurable with no other unit. A quantity in one is
+    /// compared only with a quantity whose unit has the same arbitrary unit in it.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("[IU]", "1")]
+    [DataRow("[IU]", null)]
+    [DataRow("[IU]", "{score}")]
+    [DataRow("[IU]", "%")]
+    [DataRow("[arb'U]", "1")]
+    [DataRow("[IU]", "[arb'U]")]
+    [DataRow("[CFU]", "[PFU]")]
+    [DataRow("[IU]/L", "/L")]
+    [DataRow("m[IU]", "1")]
+    [DataRow("[IU]/kg", "/kg")]
+    [DataRow("[IU]2", "[IU]")]
+    [DataRow("/[IU]", "[IU]")]
+    [DataRow("[arb'U]{[IU]}", "[IU]")]
+    [DataRow("[IU]/[IU][", "1")]
+    [DataRow("{[IU]}/L", "[IU]/L")]
+    public void CqlQuantity_ArbitraryUnit_IsNotComparableWithAnotherUnit(string leftUnit, string? rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = new CqlQuantity(1m, leftUnit);
+        var right = new CqlQuantity(1m, rightUnit);
+
+        Assert.IsNull(comparers.Compare(left, right, null));
+        Assert.IsNull(comparers.Compare(right, left, null));
+        Assert.IsNull(operators.Equal(left, right));
+        Assert.IsNull(operators.Greater(left, right));
+        Assert.AreEqual(false, operators.Equivalent(left, right));
+        Assert.AreEqual(false, operators.Equivalent(right, left));
+        Assert.AreEqual(2, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// The same arbitrary unit is compared with itself, also through a prefix or another denominator.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("5", "[IU]", "5", "[IU]")]
+    [DataRow("1", "[IU]/mL", "1000", "[IU]/L")]
+    [DataRow("1", "[IU]", "1000", "m[IU]")]
+    [DataRow("2", "[IU]", "2", "[iU]")]
+    [DataRow("1", "[IU]/[IU]", "1", "1")]
+    [DataRow("1", "[IU]/[IU]", "100", "%")]
+    [DataRow("1", "[IU].mg/[IU]", "1", "mg")]
+    [DataRow("1", "[IU]/mL/[IU]", "1", "/mL")]
+    [DataRow("1", "[IU]-1", "1", "/[IU]")]
+    [DataRow("1", "[arb'U]{[IU]}", "1", "[arb'U]")]
+    public void CqlQuantity_SameArbitraryUnit_IsCompared(string leftValue, string leftUnit, string rightValue, string rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var left = new CqlQuantity(decimal.Parse(leftValue, CultureInfo.InvariantCulture), leftUnit);
+        var right = new CqlQuantity(decimal.Parse(rightValue, CultureInfo.InvariantCulture), rightUnit);
+
+        Assert.AreEqual(0, comparers.Compare(left, right, null));
+        Assert.IsTrue(comparers.Equivalent(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+        Assert.AreEqual(1, comparers.Compare(new CqlQuantity(left.value * 4, leftUnit), right, null));
+        Assert.AreEqual(1, FhirCqlContext.WithDataSource().Operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// The list of arbitrary units is the one of the UCUM essence file that the metric service reads.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_ArbitraryUnits_AreThoseOfTheMetricService()
+    {
+        using var essence = typeof(global::Fhir.Metrics.IMetricService).Assembly.GetManifestResourceStream("Fhir.Metrics.Data.ucum-essence.xml");
+        Assert.IsNotNull(essence, "The metric service no longer has the resource Fhir.Metrics.Data.ucum-essence.xml.");
+        var marked = System.Xml.Linq.XDocument.Load(essence).Descendants()
+            .Where(unit => unit.Name.LocalName == "unit" && (string?)unit.Attribute("isArbitrary") == "yes")
+            .Select(unit => (string)unit.Attribute("Code")!)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        CollectionAssert.AreEqual(marked, CqlComparers.ArbitraryUnits.Order(StringComparer.Ordinal).ToArray());
+    }
+
+    /// <summary>
+    /// The canonical unit of the metric service, with the terms of the unity left out. An exponent or a
+    /// later character that is the digit 1 stays part of its term.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("10*3/uL", "m-3")]
+    [DataRow("mm[Hg]", "g.m-1.s-2")]
+    [DataRow("kPa", "g.m-1.s-2")]
+    [DataRow("mol/L", "m-3")]
+    [DataRow("{cells}/uL", "m-3")]
+    [DataRow("/{hpf}", "1")]
+    [DataRow("{score}", "1")]
+    [DataRow("%", "1")]
+    [DataRow("m", "m")]
+    public void CqlQuantity_CanonicalUnit_LosesOnlyTheUnity(string unit, string expected)
+    {
+        Assert.IsTrue(Hl7.Cql.Conversion.UcumConversionExtensions.TryCanonicalize(new CqlQuantity(1m, unit), Hl7.Cql.Conversion.UcumConversionExtensions.Default, out var canonical));
+        Assert.AreEqual(expected, CqlComparers.CanonicalUnitWithoutUnity(canonical!.unit!), canonical.unit);
     }
 
     // Regression tests for #1418: GetHashCodeValue used to hash CqlQuantity.ToString(), which
@@ -1069,11 +1467,11 @@ public class CqlComparersTests
         ])!.ToList();
         Assert.AreEqual(2, distinct.Count);
 
-        // Quantity equality treats the unit '1' as matching any unit, so these ratios are equal and
-        // must collapse even though their parts differ in unit.
+        // The default unit '1' is dimensionless and a length is not, so these ratios are not
+        // comparable and stay apart.
         var defaultUnit = operators.Distinct<CqlRatio>([Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")])!.ToList();
-        Assert.AreEqual(true, operators.Equal(Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")));
-        Assert.AreEqual(1, defaultUnit.Count);
+        Assert.IsNull(operators.Equal(Ratio(1m, "1", 2m, "1"), Ratio(1m, "cm", 2m, "cm")));
+        Assert.AreEqual(2, defaultUnit.Count);
 
         var union = operators.Union<CqlRatio>([Ratio(1m, "cm", 2m, "cm")], [Ratio(1m, "cm", 2m, "cm"), Ratio(1m, "cm", 3m, "cm")])!.ToList();
         Assert.AreEqual(2, union.Count);

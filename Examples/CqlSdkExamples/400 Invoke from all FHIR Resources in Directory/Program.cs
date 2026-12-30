@@ -10,6 +10,7 @@ using Hl7.Cql.CodeGeneration.NET;
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit;
 using Hl7.Cql.CqlToElm.Toolkit.Extensions;
+using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
 using Hl7.Cql.Invocation.Toolkit.Extensions;
@@ -76,10 +77,26 @@ partial class Program
                               InvocationExceptionCallback: (definition, exception, _) => errors.Add((definition,exception))))
                       .ToList();
 
-        if (errors.Count > 0)
+        // Two definitions of the input select an interval that is not valid, which the specification makes a
+        // run-time error. The CQL signals such an error itself: it is an ICqlEvaluationError.
+        string[] definitionsThatSignalAnError = ["Interval.InvalidIntegerInterval", "Interval.InvalidIntegerIntervalA"];
+        var signalled = errors
+                        .Where(error => error.Exception is CqlException { Error: ICqlEvaluationError }
+                                        && definitionsThatSignalAnError.Contains(error.DefinitionInvoker.DefinitionName))
+                        .ToList();
+        var failed = errors.Except(signalled).ToList();
+
+        if (signalled.Count > 0)
         {
-            Console.WriteLine($"There were {errors.Count} definition result(s) that failed:");
-            foreach (var (definitionInvoker, exception) in errors)
+            Console.WriteLine($"There were {signalled.Count} definition(s) that signalled an error, as their CQL intends:");
+            foreach (var (definitionInvoker, exception) in signalled)
+                Console.WriteLine($"- {definitionInvoker.LibraryIdentifier} '{definitionInvoker.DefinitionName}': {exception.Message}");
+        }
+
+        if (failed.Count > 0)
+        {
+            Console.WriteLine($"There were {failed.Count} definition result(s) that failed:");
+            foreach (var (definitionInvoker, exception) in failed)
                 Console.WriteLine($"- {definitionInvoker.LibraryIdentifier} '{definitionInvoker.DefinitionName}': {exception.Message}");
 
             // A failed definition makes the run fail, so a script running the examples can tell.

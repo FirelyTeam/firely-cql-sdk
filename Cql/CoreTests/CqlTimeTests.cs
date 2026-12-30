@@ -115,36 +115,17 @@ public class CqlTimeTests
     }
 
     [TestMethod]
-    public void ConvertStringToTime_WithTimezoneOffset_StripsTimezone()
+    [DataRow("T14:30:00.0+05:30")]
+    [DataRow("T10:00:00.0Z")]
+    [DataRow("T08:15:30.0-04:00")]
+    public void ConvertStringToTime_WithTimezoneOffset_IsNull(string value)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
-        var result = ops.ConvertStringToTime("T14:30:00.0+05:30");
-        Assert.IsNotNull(result);
-        Assert.AreEqual("14:30:00.000", result.ToString());
-        Assert.IsNull(result.Value.OffsetHour);
-        Assert.IsNull(result.Value.OffsetMinute);
-    }
 
-    [TestMethod]
-    public void ConvertStringToTime_WithUtcOffset_StripsTimezone()
-    {
-        var ops = FhirCqlContext.WithDataSource().Operators;
-        var result = ops.ConvertStringToTime("T10:00:00.0Z");
-        Assert.IsNotNull(result);
-        Assert.AreEqual("10:00:00.000", result.ToString());
-        Assert.IsNull(result.Value.OffsetHour);
-        Assert.IsNull(result.Value.OffsetMinute);
-    }
-
-    [TestMethod]
-    public void ConvertStringToTime_WithNegativeOffset_StripsTimezone()
-    {
-        var ops = FhirCqlContext.WithDataSource().Operators;
-        var result = ops.ConvertStringToTime("T08:15:30.0-04:00");
-        Assert.IsNotNull(result);
-        Assert.AreEqual("08:15:30.000", result.ToString());
-        Assert.IsNull(result.Value.OffsetHour);
-        Assert.IsNull(result.Value.OffsetMinute);
+        Assert.IsNull(ops.ConvertStringToTime(value));
+        Assert.AreEqual(false, ops.ConvertsToTime(value));
+        Assert.IsFalse(CqlTime.TryParse(value, out var time));
+        Assert.IsNull(time);
     }
 
     [TestMethod]
