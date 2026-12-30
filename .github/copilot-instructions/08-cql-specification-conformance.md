@@ -74,4 +74,4 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 8.5.2 When you fix how an ELM node compiles or prints, test it with reference ELM too: check in the ELM as a fixture under `Cql/CoreTests/Input/ELM/` and compile it in a `CoreTests` test.
 
-8.5.3 Produce reference ELM with result types (`--result-types` on `cql-to-elm-cli`). Without them the compiler stops with "Cannot resolve type for expression".
+8.5.3 Produce reference ELM with result types (`-result-types true` on `cql-to-elm-cli`, as `tools/CqlTooling/CqlTooling.Targets.xml` passes it). Without them the compiler can stop with "Cannot resolve type for expression", or silently pick other types.
