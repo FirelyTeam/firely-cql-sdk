@@ -222,6 +222,7 @@ public class ProfileModelElementsTests
     {
         var library = ElmLibrary.LoadFromJson(fixture);
         library.statements = [.. library.statements.Where(statement => statement.name == define || statement.name == "Patient")];
+        library.statements.Should().Contain(statement => statement.name == define);
         rewrite?.Invoke(library.statements.Single(statement => statement.name == define));
 
         var librarySetInvoker = new ElmToolkit()
