@@ -707,6 +707,18 @@ public class CqlQuantityTests
     [DataRow("1", "d")]
     [DataRow("1", "10*-29")]
     [DataRow("%", "10*-29")]
+    [DataRow("10*-29", "1")]
+    [DataRow("10*-29", "%")]
+    [DataRow("[IU]", "1")]
+    [DataRow("1", "[IU]")]
+    [DataRow(null, "[IU]")]
+    [DataRow("[IU]", "%")]
+    [DataRow("%", "[IU]")]
+    [DataRow("[arb'U]", "1")]
+    [DataRow("1", "[arb'U]")]
+    [DataRow(null, "[arb'U]")]
+    [DataRow("[arb'U]", "%")]
+    [DataRow("[IU]", "[arb'U]")]
     public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
@@ -726,6 +738,15 @@ public class CqlQuantityTests
     [DataRow("0.000003", "1", "[ppm]", "3")]
     [DataRow("3", "1", "1", "3")]
     [DataRow("3", null, "1", "3")]
+    [DataRow("3", "1", "/{hpf}", "3")]
+    [DataRow("3", "/{hpf}", "1", "3")]
+    [DataRow("3", null, "/{hpf}", "3")]
+    [DataRow("0.5", "/{hpf}", "%", "50")]
+    [DataRow("3", "1", "mol/mol", "3")]
+    [DataRow("3", "mol/mol", "1", "3")]
+    [DataRow("3", "1", "{count}", "3")]
+    [DataRow("5", "[IU]", "[iU]", "5")]
+    [DataRow("1", "[IU]/mL", "[IU]/L", "1000")]
     public void ConvertQuantity_DefaultUnitAndDimensionlessUnit_ConvertsTheValue(string value, string? fromUnit, string toUnit, string expected)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
@@ -737,6 +758,36 @@ public class CqlQuantityTests
         Assert.AreEqual(toUnit, converted.unit);
         Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), converted.value);
         Assert.AreEqual(true, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// A quantity converts to a unit exactly when the comparer of quantities can compare it with a quantity
+    /// of that unit, and the converted quantity equals the one it came from.
+    /// </summary>
+    [TestMethod]
+    public void ConvertQuantity_AgreesWithQuantityComparison()
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        string?[] units = ["1", null, "%", "[ppm]", "{count}", "mol/mol", "/{hpf}", "[IU]", "mg", "mm[Hg]"];
+        foreach (var fromUnit in units)
+            foreach (var toUnit in units)
+            {
+                if (toUnit is null)
+                    continue;
+                var source = new CqlQuantity(3m, fromUnit);
+                var pair = $"{fromUnit ?? "(no unit)"} to {toUnit}";
+
+                var converted = ops.ConvertQuantity(source, toUnit);
+                var comparable = ops.Equal(source, new CqlQuantity(3m, toUnit)) is not null;
+
+                Assert.AreEqual(comparable, converted is not null, pair);
+                Assert.AreEqual(comparable, ops.CanConvertQuantity(source, toUnit), pair);
+                if (converted is not null)
+                {
+                    Assert.AreEqual(toUnit, converted.unit, pair);
+                    Assert.AreEqual(true, ops.Equal(converted, source), pair);
+                }
+            }
     }
 
     [TestMethod]

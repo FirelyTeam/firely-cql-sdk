@@ -8,6 +8,7 @@
 
 using Fhir.Metrics;
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.Conversion
@@ -85,6 +86,26 @@ namespace Hl7.Cql.Conversion
                 return true;
             }
 
+            // An arbitrary unit such as '[IU]' is commensurable with no other unit, so it converts only to a
+            // unit with the same arbitrary unit in it. The comparer of quantities decides the same way.
+            if (!CqlComparers.HaveTheSameArbitraryUnits(fromUnit, toUnit))
+            {
+                converted = default;
+                return false;
+            }
+
+            fromUnit = DefaultWhenOnlyAnnotated(fromUnit);
+            toUnit = DefaultWhenOnlyAnnotated(toUnit);
+
+            // Units of the same size, such as '1' and 'mol/mol', keep the value as it is. The metric service
+            // would take it through the canonical unit and back, which leaves a rounding difference.
+            var hasRatio = TryGetRatio(fromUnit, toUnit, out var ratio);
+            if (hasRatio && Math.Round(ratio, 8) == 1m)
+            {
+                converted = value;
+                return true;
+            }
+
             // Fast built-in method failed, call the slower UCUM library
             if (new CqlQuantity(value, fromUnit).TryConvert(toUnit, MetricService, out var quantity))
             {
@@ -92,19 +113,56 @@ namespace Hl7.Cql.Conversion
                 return true;
             }
 
-            // The metric service can refuse a conversion between the default unit '1' and another
-            // dimensionless unit such as '%', while it converts the same quantity with the unit left empty.
-            if ((fromUnit == UCUMUnits.Default || toUnit == UCUMUnits.Default)
-                && new CqlQuantity(value, EmptyWhenDefault(fromUnit)).TryConvert(EmptyWhenDefault(toUnit), MetricService, out quantity))
+            // The metric service can refuse a conversion between two dimensionless units that it writes
+            // differently in canonical form, such as '1' and '%', or '%' and '{count}'.
+            if (hasRatio)
             {
-                converted = quantity!.value!.Value;
+                converted = value * ratio;
                 return true;
             }
 
             converted = default;
             return false;
+        }
 
-            static string EmptyWhenDefault(string unit) => unit == UCUMUnits.Default ? string.Empty : unit;
+        /// <summary>
+        /// The default unit for a unit that is a slash and annotations only, such as <c>'/{hpf}'</c>: one
+        /// divided by the unity. The metric service has no conversion for that spelling.
+        /// </summary>
+        private static string DefaultWhenOnlyAnnotated(string unit)
+        {
+            if (unit.Length < 2 || unit[0] != '/')
+                return unit;
+
+            var position = 1;
+            while (position < unit.Length && unit[position] == '{')
+            {
+                var end = unit.IndexOf('}', position);
+                if (end < 0)
+                    return unit;
+                position = end + 1;
+            }
+
+            return position == unit.Length ? UCUMUnits.Default : unit;
+        }
+
+        /// <summary>
+        /// How many of <paramref name="toUnit"/> one of <paramref name="fromUnit"/> is, when both have a
+        /// canonical form of the same dimension.
+        /// </summary>
+        private bool TryGetRatio(string fromUnit, string toUnit, out decimal ratio)
+        {
+            ratio = 1m;
+            if (fromUnit == toUnit)
+                return true;
+            if (!new CqlQuantity(1m, fromUnit).TryCanonicalize(MetricService, out var from)
+                || !new CqlQuantity(1m, toUnit).TryCanonicalize(MetricService, out var to)
+                || to!.value is not { } toSize || toSize == 0
+                || CqlComparers.CanonicalUnitWithoutUnity(from!.unit!) != CqlComparers.CanonicalUnitWithoutUnity(to.unit!))
+                return false;
+
+            ratio = from.value!.Value / toSize;
+            return true;
         }
 
         /// <summary>
@@ -136,6 +194,10 @@ namespace Hl7.Cql.Conversion
                 // of Decimal, and a ratio too small for Decimal is zero; such a value cannot be represented.
                 return null;
             }
+
+            // A ratio of the units too small for Decimal turns a value into zero.
+            if (newValue == 0 && source.value.Value != 0)
+                return null;
 
             var newQuantity = new CqlQuantity(newValue, ucumUnits);
             return newQuantity;
