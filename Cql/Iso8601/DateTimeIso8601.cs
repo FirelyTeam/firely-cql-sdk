@@ -89,7 +89,7 @@ namespace Hl7.Cql.Iso8601
         private string? _string;
 
         private string String => _string ??=
-            Format(Year, Month, Day, Hour, Minute, Second, Millisecond, OffsetHour, OffsetMinute);
+            Format(Year, Month, Day, Hour, Minute, Second, Millisecond, OffsetHour, OffsetMinute, DayOffset);
 
         /// <summary>
         /// The regular expression used to parse ISO 8601 date times.
@@ -548,7 +548,7 @@ namespace Hl7.Cql.Iso8601
             return utcTicks >= DateTime.MinValue.Ticks && utcTicks <= DateTime.MaxValue.Ticks;
         }
 
-        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute)
+        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute, TimeSpan? dayOffset)
         {
             var sb = new StringBuilder();
             sb.Append(year.ToString("D4", CultureInfo.InvariantCulture));
@@ -581,6 +581,12 @@ namespace Hl7.Cql.Iso8601
                         }
                         if (osHour.HasValue)
                             sb.Append(FormatKnownOffset(osHour.Value, osMinute ?? 0));
+                    }
+                    else if (dayOffset is { } offset)
+                    {
+                        // A value that stops at the day writes its offset after a bare T, the form the parser reads.
+                        sb.Append('T');
+                        sb.Append(FormatKnownOffset(offset.Hours, offset.Minutes));
                     }
                 }
             }

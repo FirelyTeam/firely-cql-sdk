@@ -524,10 +524,10 @@ namespace Hl7.Cql.Fhir
         {
             var dt = dateTime.Value;
 
-            // A date-only value stays offset-free — FHIR forbids an offset without a time, and a CQL
-            // value coarser than hour precision cannot carry one either.
+            // A date-only value stays offset-free: FHIR forbids an offset without a time. The date is written from
+            // the components, because the text of a CQL value that stops at the day can carry an offset.
             if (dt.Precision < DateTimePrecision.Hour)
-                return new M.FhirDateTime(dateTime.ToString());
+                return new M.FhirDateTime(new DateIso8601(dt.Year, dt.Month, dt.Day).ToString());
 
             var offsetWhenAbsent = ResolveOffsetWhenAbsent(dt, defaultOffset);
 

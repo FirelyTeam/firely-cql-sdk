@@ -26,6 +26,23 @@ public class CqlDateTimeTests
     private CqlContext GetNewContext() => FhirCqlContext.WithDataSource();
 
     [TestMethod]
+    [DataRow("2025-12-31T+12:00", "2026-01-01T+12:00")]
+    [DataRow("2025-12-31T-09:30", "2026-01-01T-09:30")]
+    [DataRow("2025-12-31TZ", "2026-01-01TZ")]
+    [DataRow("2025-12-31", "2026-01-01")]
+    public void Add_DayPrecisionWithOffset_TextKeepsTheOffsetAndReadsBackAsTheSameValue(string text, string expected)
+    {
+        Assert.IsTrue(CqlDateTime.TryParse(text, out var value));
+
+        var nextDay = value!.Add(new CqlQuantity(1m, "day"));
+
+        Assert.AreEqual(expected, nextDay!.ToString());
+        Assert.IsTrue(CqlDateTime.TryParse(nextDay.ToString(), out var readBack));
+        Assert.AreEqual(nextDay, readBack);
+        Assert.AreEqual(0, nextDay.CompareToValue(readBack!, null));
+    }
+
+    [TestMethod]
     public void Add_Year_By_Units()
     {
         Assert.IsTrue(CqlDateTime.TryParse("1960", out var baseDate));
