@@ -350,9 +350,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 _ when expressions.Length is 2 => expressions,
                 _                              => throw new InvalidOperationException($"Expecting 1 or 2 arguments, but found {expressions.Length}")
             };
-            return InvocationBuilder.Invoke(function, arguments)
-                                    .WithId()
-                                    .WithLocator(context.Locator());
+            // The null literal as the source of collapse matches every typed overload alike. The result is null
+            // whichever is taken, so the call takes the signature over intervals of Any, as the reference translator
+            // does.
+            var invocation = (keyword, arguments[0]) switch
+            {
+                (CqlKeyword.Collapse, Null { resultTypeSpecifier: var type }) when type == SystemTypes.AnyType =>
+                    InvocationBuilder.Invoke(SystemLibrary.CollapseOfNull, arguments),
+                _ => InvocationBuilder.Invoke(function, arguments)
+            };
+            return invocation
+                   .WithId()
+                   .WithLocator(context.Locator());
         }
 
     }
