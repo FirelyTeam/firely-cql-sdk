@@ -146,6 +146,61 @@ public class OverflowGuardTests
         Assert.AreEqual(0m, operators.Divide(0m, 10m));
     }
 
+    /// <summary>
+    /// A Decimal result that is not zero but closer to zero than the step size of 10^-8 underflows: comparison uses
+    /// 8 digits after the decimal point, so the result would compare as zero where the specification asks for null.
+    /// </summary>
+    [TestMethod]
+    public void Operators_DecimalResultBelowTheStepSize_ReturnsNullWithAWarning()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+
+        Assert.IsNull(operators.Multiply(0.0001m, 0.00001m));
+        Assert.IsNull(operators.Multiply(-0.0001m, 0.00001m));
+        Assert.IsNull(operators.Divide(1.0m, 1000000000.0m));
+        Assert.IsNull(operators.Power(0.001m, 3.0m));
+        Assert.IsNull(operators.Power(10, -9));
+        Assert.IsNull(operators.Power(10L, -9L));
+        Assert.IsNull(operators.Exp(-20m));
+        Assert.IsNull(operators.Log(1.00000001m, 10.0m));
+        Assert.IsNull(operators.Multiply(new CqlQuantity(0.0001m, "mg"), new CqlQuantity(0.00001m, "1")));
+        Assert.IsNull(operators.Divide(new CqlQuantity(1.0m, "mg"), new CqlQuantity(1000000000.0m, "mg")));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "CqlOperators.ArithmeticOperators.Multiply", "CqlOperators.ArithmeticOperators.Multiply",
+                "CqlOperators.ArithmeticOperators.Divide", "CqlOperators.ArithmeticOperators.Power",
+                "CqlOperators.ArithmeticOperators.Power", "CqlOperators.ArithmeticOperators.Power",
+                "CqlOperators.ArithmeticOperators.Exp", "CqlOperators.ArithmeticOperators.Log",
+                "CqlOperators.ArithmeticOperators.Multiply", "CqlOperators.ArithmeticOperators.Divide",
+            },
+            warnings);
+    }
+
+    [TestMethod]
+    public void Operators_DecimalResultAtTheStepSizeOrZero_IsReturned()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(0.00000001m, operators.Multiply(0.0001m, 0.0001m));
+        Assert.AreEqual(-0.00000001m, operators.Multiply(-0.0001m, 0.0001m));
+        Assert.AreEqual(0.00000001m, operators.Divide(1.0m, 100000000.0m));
+        Assert.AreEqual(0.00000001m, operators.Power(10, -8));
+        Assert.AreEqual(0m, operators.Multiply(0m, 0.00001m));
+        Assert.AreEqual(0m, operators.Divide(0m, 1000000000.0m));
+        Assert.AreEqual(0m, operators.Power(0m, 3m));
+        Assert.AreEqual(0m, operators.Log(1m, 10m));
+        Assert.AreEqual(0m, operators.Ln(1m));
+        // An operand finer than the step size is kept where the result is not.
+        Assert.AreEqual(0.1m, operators.Multiply(0.000000001m, 100000000m));
+    }
+
     [TestMethod]
     public void Operators_TruncatedDivideWithQuotientBelowOne_ReturnsZero()
     {
