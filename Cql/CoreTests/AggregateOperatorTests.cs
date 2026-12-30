@@ -712,10 +712,6 @@ public class AggregateOperatorTests
         Assert.AreEqual(1, source.EnumerationCount);
     }
 
-    /// <summary>
-    /// A sequence that counts how often it is walked and refuses a second walk, standing in for a source that is
-    /// expensive rather than impossible to produce twice.
-    /// </summary>
     #region Quantities in convertible units
 
     private static void AssertQuantity(decimal value, string unit, CqlQuantity? actual)
@@ -769,6 +765,37 @@ public class AggregateOperatorTests
         AssertQuantity(1800m, "s", operators.Median(backward));
     }
 
+    /// <summary>Null elements, and elements without a value, are skipped before the units are converted.</summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_SkipNullElements()
+    {
+        var operators = Operators();
+        CqlQuantity?[] quantities = [new CqlQuantity(1m, "g"), null, new CqlQuantity(null, "kg"), new CqlQuantity(500m, "mg")];
+
+        AssertQuantity(1500m, "mg", operators.Sum(quantities));
+        AssertQuantity(750m, "mg", operators.Avg(quantities));
+        AssertQuantity(750m, "mg", operators.Median(quantities));
+        AssertQuantity(62500m, "mg", operators.PopulationVariance(quantities));
+    }
+
+    /// <summary>
+    /// Each distinct unit is converted once, by the converter behind ConvertQuantity, so a conversion that is a
+    /// whole number leaves no rounding noise in the result.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_ConvertExactly()
+    {
+        var operators = Operators();
+        CqlQuantity?[] yearAndMonths = [new CqlQuantity(1m, "a"), new CqlQuantity(12m, "mo")];
+
+        AssertQuantity(24m, "mo", operators.Sum(yearAndMonths));
+        AssertQuantity(12m, "mo", operators.Avg(yearAndMonths));
+        AssertQuantity(12m, "mo", operators.Median(yearAndMonths));
+        AssertQuantity(0m, "mo", operators.Variance(yearAndMonths));
+        AssertQuantity(0m, "mo", operators.PopulationVariance(yearAndMonths));
+        AssertQuantity(396.6875m, "d", operators.Sum([new CqlQuantity(1m, "month"), new CqlQuantity(1m, "a"), new CqlQuantity(1m, "d")]));
+    }
+
     /// <summary>
     /// A CQL calendar duration keyword counts as its UCUM unit, as it does when quantities are compared; of two
     /// units of the same size the result takes the first.
@@ -813,14 +840,21 @@ public class AggregateOperatorTests
     [TestMethod]
     public void QuantityAggregates_ConvertedValueOutsideDecimalRange_IsNullWithOneWarning()
     {
-        AssertNullWithOneWarning(
-            o => o.Sum([new CqlQuantity(decimal.MaxValue, "km"), new CqlQuantity(1m, "nm")]),
-            "CqlOperators.AggregateFunctions.Sum");
+        var operators = Operators();
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) => warnings.Add(e.Message);
+
+        Assert.IsNull(operators.Sum([new CqlQuantity(decimal.MaxValue, "km"), new CqlQuantity(1m, "nm")]));
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains(warnings[0], "overflow", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Max and Min compare quantities across units and return the element as it was written.</summary>
+    /// <summary>
+    /// Max and Min compare quantities across units through the quantity comparer and return the element as it was
+    /// written. They do not use the conversion of the other aggregates; this guards that they stay that way.
+    /// </summary>
     [TestMethod]
-    public void MaxAndMin_ConvertibleUnits_ReturnTheElementInItsOwnUnit()
+    public void MaxAndMin_ConvertibleUnits_ReturnTheElementInItsOwnUnit_Guard()
     {
         CqlQuantity?[] quantities = [new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min")];
 
@@ -830,6 +864,10 @@ public class AggregateOperatorTests
 
     #endregion
 
+    /// <summary>
+    /// A sequence that counts how often it is walked and refuses a second walk, standing in for a source that is
+    /// expensive rather than impossible to produce twice.
+    /// </summary>
     private sealed class CountingSequence<T>(T[] items) : IEnumerable<T>
     {
         public int EnumerationCount { get; private set; }

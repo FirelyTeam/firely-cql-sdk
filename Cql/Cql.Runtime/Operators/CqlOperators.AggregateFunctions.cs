@@ -133,8 +133,8 @@ namespace Hl7.Cql.Operators
         /// quantity without a unit has the unit <c>'1'</c>.
         /// </summary>
         /// <remarks>
-        /// Quantities whose units are written the same way keep their values. Otherwise every value is converted by
-        /// the metric service into the most granular unit among the elements, as addition does: "The unit of the
+        /// Quantities whose units are written the same way keep their values. Otherwise every value is converted, as
+        /// <see cref="ConvertQuantity"/> converts, into the most granular unit among the elements, as addition does: "The unit of the
         /// result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
         /// section "Arithmetic Operators", "Add"), so the result does not depend on the order of the elements. Of two
         /// units of the same size the one that comes first is used. A CQL calendar duration keyword counts as its
@@ -183,29 +183,38 @@ namespace Hl7.Cql.Operators
                     (commonUnit, commonSize) = (unit, one.value!.Value);
             }
 
+            // One factor for each distinct unit, from the converter behind ConvertQuantity; a conversion between two
+            // units of one dimension is a multiplication.
             var commonUcumUnit = UcumConversionExtensions.ToUcumUnit(commonUnit!);
+            var factors = new Dictionary<string, decimal>(StringComparer.Ordinal);
             for (var i = 0; i < values.Count; i++)
             {
-                var ucumUnit = UcumConversionExtensions.ToUcumUnit(units[i]);
-                if (ucumUnit == commonUcumUnit)
-                    continue;
-
-                try
+                if (!factors.TryGetValue(units[i], out var factor))
                 {
-                    if (!MetricServiceExtensions.TryConvertTo(MetricService, (values[i], ucumUnit, UcumConversionExtensions.UcumSystemUrl), commonUcumUnit, out var converted))
+                    var ucumUnit = UcumConversionExtensions.ToUcumUnit(units[i]);
+                    if (ucumUnit == commonUcumUnit)
+                        factor = 1m;
+                    else if (UnitConverter.ChangeUnits(new CqlQuantity(1m, ucumUnit), commonUcumUnit) is { value: { } converted })
+                        factor = converted;
+                    else
                     {
                         InconsistentUnits(new { source }, code, operation);
                         return null;
                     }
 
-                    values[i] = converted!.Value.Item1;
+                    factors.Add(units[i], factor);
                 }
-                catch (OverflowException)
+
+                if (factor == 1m)
+                    continue;
+
+                if (OverflowGuard.Multiply(values[i], factor) is not { } scaled)
                 {
-                    // The metric service scales a value to its unit's base, which can leave the range of Decimal.
                     Overflowed<CqlQuantity>(new { source }, code, "type quantity unit conversion");
                     return null;
                 }
+
+                values[i] = scaled;
             }
 
             return (values, commonUnit!);
