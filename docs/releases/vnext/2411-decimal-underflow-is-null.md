@@ -14,4 +14,5 @@
   and two quantities of the same unit divided. Addition, subtraction, the aggregate functions and the multiplication
   and division of quantities that need a unit conversion are unchanged. Because CQL evaluation results change, this
   forces at least a MESO version bump ([versioning](../../versioning.md)).
-  ([#2410](https://github.com/FirelyTeam/firely-cql-sdk/issues/2410))
+  ([#2411](https://github.com/FirelyTeam/firely-cql-sdk/pull/2411),
+  [#2410](https://github.com/FirelyTeam/firely-cql-sdk/issues/2410))
