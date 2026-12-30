@@ -7,7 +7,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-using Fhir.Metrics;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 using System.Numerics;
@@ -134,11 +133,11 @@ namespace Hl7.Cql.Operators
         /// </summary>
         /// <remarks>
         /// Quantities whose units are written the same way keep their values. Otherwise every value is converted, as
-        /// <see cref="ConvertQuantity"/> converts, into the most granular unit among the elements, as addition does: "The unit of the
-        /// result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B - CQL Reference,
-        /// section "Arithmetic Operators", "Add"), so the result does not depend on the order of the elements. Of two
-        /// units of the same size the one that comes first is used. A CQL calendar duration keyword counts as its
-        /// UCUM unit, as it does when quantities are compared.
+        /// <see cref="ConvertQuantity"/> converts, into the most granular unit among the elements, as addition does:
+        /// "The unit of the result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B -
+        /// CQL Reference, section "Arithmetic Operators", "Add"), so the result does not depend on the order of the
+        /// elements. Of two units of the same size the one that comes first is used. A CQL calendar duration keyword
+        /// counts as its UCUM unit, as it does when quantities are compared.
         /// </remarks>
         private (List<decimal> Values, string Unit)? CommonUnitValues(IEnumerable<CqlQuantity?> source, string code, string operation)
         {
@@ -161,48 +160,39 @@ namespace Hl7.Cql.Operators
             if (sameUnit)
                 return (values, units[0]);
 
-            // The size of each distinct unit, read from the canonical form of one of it; units of one dimension
-            // share a canonical unit.
-            string? commonUnit = null;
-            string? canonicalUnit = null;
-            decimal commonSize = 0;
-            var seen = new HashSet<string>(StringComparer.Ordinal);
+            // The most granular unit: the first unit, replaced by each later unit of which one is less than one of it.
+            // A unit that does not convert to it has no common unit with the others.
+            var commonUnit = units[0];
+            var commonUcumUnit = UcumConversionExtensions.ToUcumUnit(commonUnit);
+            var seen = new HashSet<string>(StringComparer.Ordinal) { commonUnit };
             foreach (var unit in units)
             {
                 if (!seen.Add(unit))
                     continue;
 
-                if (!UcumConversionExtensions.TryCanonicalize(new CqlQuantity(1m, unit), MetricService, out var one)
-                    || (canonicalUnit ??= one!.unit) != one!.unit)
+                if (factorTo(unit, commonUcumUnit) is not { } size)
                 {
                     InconsistentUnits(new { source }, code, operation);
                     return null;
                 }
 
-                if (commonUnit is null || one.value < commonSize)
-                    (commonUnit, commonSize) = (unit, one.value!.Value);
+                if (size < 1m)
+                    (commonUnit, commonUcumUnit) = (unit, UcumConversionExtensions.ToUcumUnit(unit));
             }
 
-            // One factor for each distinct unit, from the converter behind ConvertQuantity; a conversion between two
-            // units of one dimension is a multiplication.
-            var commonUcumUnit = UcumConversionExtensions.ToUcumUnit(commonUnit!);
+            // One factor for each distinct unit; a conversion between two units of one dimension is a multiplication.
             var factors = new Dictionary<string, decimal>(StringComparer.Ordinal);
             for (var i = 0; i < values.Count; i++)
             {
                 if (!factors.TryGetValue(units[i], out var factor))
                 {
-                    var ucumUnit = UcumConversionExtensions.ToUcumUnit(units[i]);
-                    if (ucumUnit == commonUcumUnit)
-                        factor = 1m;
-                    else if (UnitConverter.ChangeUnits(new CqlQuantity(1m, ucumUnit), commonUcumUnit) is { value: { } converted })
-                        factor = converted;
-                    else
+                    if (factorTo(units[i], commonUcumUnit) is not { } converted)
                     {
                         InconsistentUnits(new { source }, code, operation);
                         return null;
                     }
 
-                    factors.Add(units[i], factor);
+                    factors.Add(units[i], factor = converted);
                 }
 
                 if (factor == 1m)
@@ -217,7 +207,16 @@ namespace Hl7.Cql.Operators
                 values[i] = scaled;
             }
 
-            return (values, commonUnit!);
+            return (values, commonUnit);
+
+            // How many of the target unit one of the unit is, by the converter behind ConvertQuantity.
+            decimal? factorTo(string unit, string targetUcumUnit)
+            {
+                var ucumUnit = UcumConversionExtensions.ToUcumUnit(unit);
+                return ucumUnit == targetUcumUnit
+                    ? 1m
+                    : UnitConverter.ChangeUnits(new CqlQuantity(1m, ucumUnit), targetUcumUnit)?.value;
+            }
         }
 
         #endregion

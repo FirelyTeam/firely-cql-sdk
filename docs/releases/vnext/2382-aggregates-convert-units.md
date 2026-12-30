@@ -14,7 +14,8 @@
     cannot be converted.
   - **`StdDev` and `Variance` no longer treat units that differ only in case as the same unit.**
 
-  The result is still null, with one warning, when the units have different dimensions or one is not a UCUM unit.
+  The aggregates accept the units that `convert` converts: `Sum({ 1 '1', 50 '%' })` is `150 '%'`. The result is still
+  null, with one warning, when the units have different dimensions or one is not a UCUM unit.
   Elements whose units are written the same way are aggregated as before. `Product`, `Max` and `Min` are unchanged.
   Generated C# does not change. Because CQL evaluation results change, this forces at least a MESO version bump
   ([versioning](../../versioning.md)).

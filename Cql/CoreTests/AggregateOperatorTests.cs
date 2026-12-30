@@ -813,6 +813,28 @@ public class AggregateOperatorTests
     }
 
     /// <summary>
+    /// The aggregates accept the units that ConvertQuantity converts and the comparer compares: dimensionless
+    /// units written differently have a common unit, an arbitrary unit and the default unit have none.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_DimensionlessUnits_AreBroughtToOneUnit()
+    {
+        var operators = Operators();
+
+        AssertQuantity(150m, "%", operators.Sum([new CqlQuantity(1m, "1"), new CqlQuantity(50m, "%")]));
+        AssertQuantity(150m, "%", operators.Sum([new CqlQuantity(50m, "%"), new CqlQuantity(1m, null)]));
+        AssertQuantity(2m, "mol/mol", operators.Sum([new CqlQuantity(1m, "mol/mol"), new CqlQuantity(1m, "1")]));
+        AssertQuantity(2m, "1", operators.Sum([new CqlQuantity(1m, "1"), new CqlQuantity(1m, "mol/mol")]));
+
+        AssertNullWithOneWarning(
+            o => o.Sum([new CqlQuantity(1m, "[IU]"), new CqlQuantity(1m, "1")]),
+            "CqlOperators.AggregateFunctions.Sum");
+        AssertNullWithOneWarning(
+            o => o.Sum([new CqlQuantity(1m, "g"), new CqlQuantity(1m, "m")]),
+            "CqlOperators.AggregateFunctions.Sum");
+    }
+
+    /// <summary>
     /// A quantity without a unit has the unit '1', which is not a mass; a text that is no UCUM unit cannot be
     /// converted. Quantities whose units are written the same way need no conversion.
     /// </summary>
