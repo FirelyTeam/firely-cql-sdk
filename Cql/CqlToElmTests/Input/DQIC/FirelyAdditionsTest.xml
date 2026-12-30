@@ -802,4 +802,77 @@
 			<output>false</output>
 		</test>
 	</group>
+	<group name="DecimalUnderflow">
+		<!-- A Decimal result that is not zero but closer to zero than the step size of 10^-8 underflows and is null.
+		     The three IsNotZero cases are those of cqframework/cql-tests pull request 227, which accept null or a
+		     value greater than 0. -->
+		<test name="MultiplyDecimalUnderflowIsNull">
+			<expression>0.0001 * 0.00001</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyNegativeDecimalUnderflowIsNull">
+			<expression>-0.0001 * 0.00001</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyDecimalToTheStepSizeIsNotNull">
+			<expression>0.0001 * 0.0001</expression>
+			<output>0.00000001</output>
+		</test>
+		<test name="MultiplyDecimalByZeroIsZero">
+			<expression>0.0 * 0.00001</expression>
+			<output>0.0</output>
+		</test>
+		<test name="DivideDecimalUnderflowIsNull">
+			<expression>1.0 / 1000000000.0</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerDecimalUnderflowIsNull">
+			<expression>Power(0.001, 3.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="ExpDecimalUnderflowIsNull">
+			<expression>Exp(-20.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="LogDecimalUnderflowIsNull">
+			<expression>Log(1.00000001, 10.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyDecimalUnderflowIsNotZero">
+			<expression>Coalesce(0.0001 * 0.00001, 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+		<test name="DivideDecimalUnderflowIsNotZero">
+			<expression>Coalesce(1.0 / 1000000000.0, 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+		<test name="PowerDecimalUnderflowIsNotZero">
+			<expression>Coalesce(Power(0.001, 3.0), 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="GeometricMeanIntermediateResults">
+		<!-- The cases of cqframework/cql-tests pull request 227. Where the product of the elements is outside the
+		     range of Decimal, the result is null or the mean, and the Coalesce accepts both. -->
+		<test name="GeometricMeanRounded">
+			<expression>Round(GeometricMean({ 1.0, 2.0, 4.0 }), 6)</expression>
+			<output>2.0</output>
+		</test>
+		<test name="GeometricMeanWithZero">
+			<expression>GeometricMean({ 0.0, 4.0 })</expression>
+			<output>0.0</output>
+		</test>
+		<test name="GeometricMeanProductOverflow">
+			<expression>Round(Coalesce(GeometricMean({ 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0 }), 100.0), 3)</expression>
+			<output>100.0</output>
+		</test>
+		<test name="GeometricMeanProductUnderflow">
+			<expression>Round(Coalesce(GeometricMean({ 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001 }), 0.001), 8)</expression>
+			<output>0.001</output>
+		</test>
+		<test name="GeometricMeanNegativeProduct">
+			<expression>GeometricMean({ -2.0, 8.0 })</expression>
+			<output>null</output>
+		</test>
+	</group>
 </tests>
