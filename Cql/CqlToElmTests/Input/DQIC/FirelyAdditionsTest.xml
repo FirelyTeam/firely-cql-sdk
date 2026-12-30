@@ -105,6 +105,52 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="DifferenceBoundaries">
+		<test name="DifferenceInDaysBackwards">
+			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
+			<output>-9</output>
+		</test>
+		<test name="DifferenceInHoursBackwards">
+			<expression>difference in hours between @2024-01-10T06:30:00.000 and @2024-01-10T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+		<test name="DifferenceInMinutesBackwards">
+			<expression>difference in minutes between @2024-01-10T06:30:20.000 and @2024-01-10T06:27:40.000</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInSecondsBackwards">
+			<expression>difference in seconds between @2024-01-10T06:27:43.100 and @2024-01-10T06:27:40.900</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInDaysFromLastMillisecond">
+			<expression>difference in days between @2024-01-01T23:59:59.999 and @2024-01-10T00:00:00.000</expression>
+			<output>9</output>
+		</test>
+		<test name="DifferenceInDaysBackwardsToLastMillisecond">
+			<expression>difference in days between @2024-01-02T00:00:00.000 and @2024-01-01T23:59:59.999</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInWeeksWithinSaturday">
+			<expression>difference in weeks between @2024-01-06T01:00:00.000 and @2024-01-06T23:00:00.000</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSundayToSaturday">
+			<expression>difference in weeks between @2024-01-07T00:00:00.000 and @2024-01-13T23:59:59.999</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSaturdayToSunday">
+			<expression>difference in weeks between @2024-01-06 and @2024-01-07</expression>
+			<output>1</output>
+		</test>
+		<test name="DifferenceInWeeksSundayBackToSaturday">
+			<expression>difference in weeks between @2024-01-07 and @2024-01-06</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInHoursBetweenTimesBackwards">
+			<expression>difference in hours between @T06:30:00.000 and @T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+	</group>
 	<group name="FractionalSeconds">
 		<test name="DateTimeFourFractionDigits">
 			<expression>millisecond from @2017-12-21T02:00:00.1239</expression>
