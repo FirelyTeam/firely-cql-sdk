@@ -528,6 +528,40 @@ namespace CoreTests
             Assert.AreEqual(10, converted!.high.value);
         }
 
+        // Only an interval selector checks that an interval is valid. A Period or a Range whose end lies before its
+        // start is converted as it is.
+        [TestMethod]
+        public void ConvertPeriod_EndBeforeStart_GivesTheInvertedIntervalWithoutAnError()
+        {
+            var period = new Period(start: new FhirDateTime("2024-03-01"), end: new FhirDateTime("2024-02-01"));
+
+            var converted = FhirTypeConverter.Convert<CqlInterval<CqlDateTime>>(period);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual(new CqlDateTime(2024, 3, 1, null, null, null, null, null, null), converted.low);
+            Assert.AreEqual(new CqlDateTime(2024, 2, 1, null, null, null, null, null, null), converted.high);
+            Assert.AreEqual(true, converted.lowClosed);
+            Assert.AreEqual(true, converted.highClosed);
+        }
+
+        [TestMethod]
+        public void ConvertRange_HighBelowLow_GivesTheInvertedIntervalWithoutAnError()
+        {
+            var range = new Hl7.Fhir.Model.Range
+            {
+                Low = new Quantity(5, "mg"),
+                High = new Quantity(3, "mg"),
+            };
+
+            var converted = FhirTypeConverter.Convert<CqlInterval<CqlQuantity>>(range);
+
+            Assert.IsNotNull(converted);
+            Assert.AreEqual(5, converted.low.value);
+            Assert.AreEqual("mg", converted.low.unit);
+            Assert.AreEqual(3, converted.high.value);
+            Assert.AreEqual("mg", converted.high.unit);
+        }
+
         [TestMethod]
         public void ConvertCqlDate_FhirDate()
         {
