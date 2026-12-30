@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -200,5 +201,122 @@ public class CqlTemporalEqualityTests
         Assert.IsTrue(operators.SameAs(left, right, null));
         Assert.IsFalse(operators.Before(left, right, null));
         Assert.IsFalse(operators.After(left, right, null));
+    }
+
+    // Seconds and milliseconds are one precision in a comparison (CQL 1.5.3 Errata 2, Author's Guide, "Comparing
+    // Dates and Times"): a value that ends at the second is compared as having 0 milliseconds.
+
+    [TestMethod]
+    public void DateTimeWithoutMilliseconds_ComparedWithoutAPrecision_CountsAsZeroMilliseconds()
+    {
+        var operators = Operators();
+        var second = DateTime("2024-03-15T10:00:00Z");
+        var zero = DateTime("2024-03-15T10:00:00.000Z");
+        var later = DateTime("2024-03-15T10:00:00.001Z");
+
+        Assert.AreEqual(0, second.CompareToValue(zero, null));
+        Assert.AreEqual(0, zero.CompareToValue(second, null));
+        Assert.AreEqual(-1, second.CompareToValue(later, null));
+        Assert.AreEqual(1, later.CompareToValue(second, null));
+
+        Assert.AreEqual(true, operators.Equal(second, zero));
+        Assert.AreEqual(true, operators.Equivalent(second, zero));
+        Assert.AreEqual(false, operators.Equal(second, later));
+        Assert.AreEqual(true, operators.Less(second, later));
+        Assert.AreEqual(false, operators.Greater(second, later));
+        Assert.AreEqual(true, operators.LessOrEqual(second, zero));
+        Assert.AreEqual(true, operators.GreaterOrEqual(second, zero));
+        Assert.AreEqual(true, operators.SameAs(second, zero, null));
+        Assert.AreEqual(true, operators.Before(second, later, null));
+        Assert.AreEqual(false, operators.After(second, later, null));
+    }
+
+    [TestMethod]
+    public void TimeWithoutMilliseconds_ComparedWithoutAPrecision_CountsAsZeroMilliseconds()
+    {
+        var operators = Operators();
+        var second = Time("T12:00:00");
+        var zero = Time("T12:00:00.000");
+        var later = Time("T12:00:00.001");
+
+        Assert.AreEqual(0, second.CompareToValue(zero));
+        Assert.AreEqual(0, zero.CompareToValue(second));
+        Assert.AreEqual(-1, second.CompareToValue(later));
+        Assert.AreEqual(1, later.CompareToValue(second));
+
+        Assert.AreEqual(true, operators.Equal(second, zero));
+        Assert.AreEqual(true, operators.Equivalent(second, zero));
+        Assert.AreEqual(false, operators.Equal(second, later));
+        Assert.AreEqual(true, operators.Less(second, later));
+        Assert.AreEqual(false, operators.Greater(second, later));
+    }
+
+    [TestMethod]
+    public void ValuesWithoutMilliseconds_ComparedToMillisecondPrecision_StayUnknown()
+    {
+        Assert.IsNull(DateTime("2024-03-15T10:00:00Z").CompareToValue(DateTime("2024-03-15T10:00:00.000Z"), "millisecond"));
+        Assert.IsNull(Time("T12:00:00").CompareToValue(Time("T12:00:00.000"), "millisecond"));
+    }
+
+    [TestMethod]
+    public void ValuesWithoutSeconds_ComparedWithMilliseconds_StayUnknown()
+    {
+        Assert.IsNull(DateTime("2024-03-15T10:00Z").CompareToValue(DateTime("2024-03-15T10:00:00.000Z"), null));
+        Assert.IsNull(Time("T12:00").CompareToValue(Time("T12:00:00.000")));
+    }
+
+    [TestMethod]
+    public void TimeWithoutMilliseconds_ProperlyIncludedIn_IsDecidedAsZeroMilliseconds()
+    {
+        var operators = Operators();
+        var interval = new CqlInterval<CqlTime>(Time("T12:00:00.001"), Time("T21:59:59.999"), true, true);
+        var fromZero = new CqlInterval<CqlTime>(Time("T12:00:00.000"), Time("T21:59:59.999"), true, true);
+
+        Assert.AreEqual(false, operators.ElementProperlyIncludedInInterval(Time("T12:00:00"), interval, null));
+        Assert.AreEqual(false, operators.IntervalProperlyIncludesElement(interval, Time("T12:00:00"), null));
+        Assert.AreEqual(true, operators.ElementProperlyIncludedInInterval(Time("T12:00:00"), fromZero, null));
+        Assert.IsNull(operators.ElementProperlyIncludedInInterval(Time("T12:00"), fromZero, null));
+    }
+
+    [TestMethod]
+    public void DateTimeWithoutMilliseconds_ProperlyIncludedIn_IsDecidedAsZeroMilliseconds()
+    {
+        var operators = Operators();
+        var interval = new CqlInterval<CqlDateTime>(DateTime("2024-03-15T10:00:00.001Z"), DateTime("2024-03-15T11:00:00.000Z"), true, true);
+
+        Assert.AreEqual(false, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:00Z"), interval, null));
+        Assert.AreEqual(true, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:01Z"), interval, null));
+        Assert.IsNull(operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:30Z"), interval, null));
+    }
+
+    private static IEnumerable<object[]> EqualValuesWithAndWithoutMilliseconds =>
+    [
+        [DateTime("2017-09-01T00:00:00"), DateTime("2017-09-01T00:00:00.000")],
+        [Time("T12:00:00"), Time("T12:00:00.000")],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(EqualValuesWithAndWithoutMilliseconds))]
+    public void ValuesWithAndWithoutMilliseconds_ThatCompareEqual_HaveTheSameHashCode(object left, object right)
+    {
+        var comparers = new CqlComparers();
+
+        Assert.AreEqual(true, comparers.Equals(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(EqualValuesWithAndWithoutMilliseconds))]
+    public void CqlSetOperators_ValuesWithAndWithoutMilliseconds_AreOneElement(object left, object right)
+    {
+        var operators = Operators();
+        object[] both = [left, right];
+        object[] onlyLeft = [left];
+        object[] onlyRight = [right];
+
+        Assert.HasCount(1, operators.Distinct(both)!.ToList());
+        Assert.HasCount(1, operators.Union(onlyLeft, onlyRight)!.ToList());
+        Assert.HasCount(1, operators.Intersect(onlyLeft, onlyRight)!.ToList());
+        Assert.IsEmpty(operators.Except(onlyLeft, onlyRight)!.ToList());
     }
 }

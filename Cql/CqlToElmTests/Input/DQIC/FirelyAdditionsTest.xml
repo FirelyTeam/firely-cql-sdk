@@ -159,6 +159,92 @@
 			<output>23</output>
 		</test>
 	</group>
+	<group name="SecondsAndMillisecondsAreOnePrecision">
+		<test name="DateTimeEqualNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeLessNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 &lt; @2017-09-01T00:00:00.001</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeInNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 in Interval[@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeSameMillisecondAsNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 same millisecond as @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeEqualNoSeconds">
+			<expression>@2017-09-01T00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeEqualNoMilliseconds">
+			<expression>@T12:00:00 = @T12:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeGreaterNoMilliseconds">
+			<expression>@T12:00:00.001 &gt; @T12:00:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeMaxNoMilliseconds">
+			<expression>Max({ @2017-09-01T00:00:00, @2017-09-01T00:00:00.001 })</expression>
+			<output>@2017-09-01T00:00:00.001</output>
+		</test>
+		<test name="DateTimeMinNoMilliseconds">
+			<expression>Min({ @2017-09-01T00:00:00.001, @2017-09-01T00:00:00 })</expression>
+			<output>@2017-09-01T00:00:00</output>
+		</test>
+		<test name="DateTimeMeetsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:00.999] meets Interval[@2017-09-01T00:00:01, @2017-09-01T00:00:02]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000] overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsOpenNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000) overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeStartsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00, @2017-09-01T00:00:05] starts Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeEndsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09] ends Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeStartsNoMilliseconds">
+			<expression>Interval[@T12:00:00, @T12:00:05] starts Interval[@T12:00:00.000, @T12:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @T12:00:00, @T12:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @2017-09-01T00:00:00, @2017-09-01T00:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="DateTimeDifferenceInMillisecondsNoMilliseconds">
+			<expression>difference in milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="TimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @T12:00:00 and @T12:00:00.500</expression>
+			<output>500</output>
+		</test>
+		<test name="TimeMaxNoMilliseconds">
+			<expression>Max({ @T12:00:00, @T12:00:00.001 })</expression>
+			<output>@T12:00:00.001</output>
+		</test>
+	</group>
 	<group name="DateFollowedByTWithoutHour">
 		<test name="ToDateNoTimeAfterT">
 			<expression>ToDate('2014-01-01T')</expression>

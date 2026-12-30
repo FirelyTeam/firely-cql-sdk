@@ -40,15 +40,25 @@ namespace CoreTests
 
         [TestMethod]
         [DataRow("2026-09-29", DisplayName = "Day precision on the closed high")]
-        [DataRow("2026-09-29T00:00:00Z", DisplayName = "Second precision on the closed high")]
+        [DataRow("2026-09-29T00:00Z", DisplayName = "Minute precision on the closed high")]
         public void In_PointLessPreciseThanClosedBoundary_MatchingIt_IsNull(string point) =>
             Assert.IsNull(Context.Operators.In(Dt(point), Window(), null));
 
         [TestMethod]
         [DataRow("2026-03-29", DisplayName = "Day precision on the open low")]
-        [DataRow("2026-03-29T00:00:00Z", DisplayName = "Second precision on the open low")]
+        [DataRow("2026-03-29T00:00Z", DisplayName = "Minute precision on the open low")]
         public void In_PointLessPreciseThanOpenBoundary_MatchingIt_IsNull(string point) =>
             Assert.IsNull(Context.Operators.In(Dt(point), Window(), null));
+
+        // Seconds and milliseconds are one precision in a comparison, so a point that ends at the second is
+        // compared as having 0 milliseconds.
+        [TestMethod]
+        public void In_PointOfSecondPrecision_OnTheClosedBoundary_IsTrue() =>
+            Assert.AreEqual(true, Context.Operators.In(Dt("2026-09-29T00:00:00Z"), Window(), null));
+
+        [TestMethod]
+        public void In_PointOfSecondPrecision_OnTheOpenBoundary_IsFalse() =>
+            Assert.AreEqual(false, Context.Operators.In(Dt("2026-03-29T00:00:00Z"), Window(), null));
 
         [TestMethod]
         public void In_DateConvertedToDateTimeOnTheOpenBoundary_IsNull() =>
