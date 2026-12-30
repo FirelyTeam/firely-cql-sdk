@@ -213,4 +213,64 @@ public class OverflowGuardTests
         Assert.AreEqual(0L, operators.TruncatedDivide(-1L, 10L));
         Assert.AreEqual(3m, operators.TruncatedDivide(10m, 3m));
     }
+
+    [TestMethod]
+    public void Operators_IntegerPowerOutsideTheIntegerRange_ReturnsNull()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+
+        Assert.IsNull(operators.Power(2, 31));
+        Assert.IsNull(operators.Power(-2, 32));
+        Assert.IsNull(operators.Power(10, 10));
+        Assert.IsNull(operators.Power(int.MinValue, 2));
+        CollectionAssert.AreEqual(Enumerable.Repeat("CqlOperators.ArithmeticOperators.Power", 4).ToArray(), warnings);
+    }
+
+    [TestMethod]
+    public void Operators_LongPowerOutsideTheLongRange_ReturnsNull()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.IsNull(operators.Power(2L, 63L));
+        Assert.IsNull(operators.Power(-2L, 64L));
+        Assert.IsNull(operators.Power(2L, 4294967297L));
+        Assert.IsNull(operators.Power(long.MinValue, 2L));
+    }
+
+    [TestMethod]
+    public void Operators_IntegerAndLongPowerWithinTheRange_IsExact()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(2147483647m, operators.Power(2147483647, 1));
+        Assert.AreEqual(1073741824m, operators.Power(2, 30));
+        Assert.AreEqual(-2147483648m, operators.Power(-2, 31));
+        Assert.AreEqual(4611686018427387904m, operators.Power(2L, 62L));
+        Assert.AreEqual(-9223372036854775808m, operators.Power(-2L, 63L));
+        Assert.AreEqual(4052555153018976267m, operators.Power(3L, 39L));
+        Assert.AreEqual(1m, operators.Power(0, 0));
+        Assert.AreEqual(0m, operators.Power(0, 5));
+        Assert.AreEqual(1m, operators.Power(1, 2000000000));
+        Assert.AreEqual(-1m, operators.Power(-1L, long.MaxValue));
+        Assert.AreEqual(1m, operators.Power(int.MinValue, 0));
+    }
+
+    [TestMethod]
+    public void Operators_IntegerAndLongPowerWithNegativeExponent_IsADecimalFraction()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(0.25m, operators.Power(2, -2));
+        Assert.AreEqual(0.25m, operators.Power(2L, -2L));
+        Assert.AreEqual(1m, operators.Power(-1, int.MinValue));
+        Assert.AreEqual(-1m, operators.Power(-1L, -4294967297L));
+        Assert.IsNull(operators.Power(0, -1));
+        Assert.IsNull(operators.Power(0L, -4294967297L));
+    }
 }
