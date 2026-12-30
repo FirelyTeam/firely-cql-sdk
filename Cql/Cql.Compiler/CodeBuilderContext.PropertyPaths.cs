@@ -219,7 +219,7 @@ partial class CodeBuilderContext
             if (valueElement.elementType is not { } elementType || !elementType.StartsWith(systemPrefix, StringComparison.Ordinal))
                 return null;
 
-            var systemType = _typeResolver.ResolveType($"{{urn:hl7-org:elm-types:r1}}{elementType[systemPrefix.Length..]}", throwError: false);
+            var systemType = ResolveElmType($"{{urn:hl7-org:elm-types:r1}}{elementType[systemPrefix.Length..]}", throwError: false);
             return systemType is not null
                    && systemType != memberType
                    && _cqlOperatorsBinder.TryConvert(new CodeLocal(memberType), systemType, out _)

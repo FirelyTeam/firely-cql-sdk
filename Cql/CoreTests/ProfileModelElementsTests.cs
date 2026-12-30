@@ -9,7 +9,6 @@
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.Compiler;
-using ElmLibrary = Hl7.Cql.Elm.Library;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
@@ -18,6 +17,7 @@ using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
 using Hl7.Fhir.Model;
+using ElmLibrary = Hl7.Cql.Elm.Library;
 
 namespace CoreTests;
 
@@ -154,6 +154,27 @@ public class ProfileModelElementsTests
     }
 
     /// <summary>
+    /// ELM may name the type of a cast with a type name where the fixture has a type specifier.
+    /// </summary>
+    [TestMethod]
+    public void StatusOfAVitalSignsProfile_CastToItsTypeByName_IsItsCode()
+    {
+        var bundle = BundleOf(VitalSigns("final", ObservationStatus.Final));
+
+        var statuses = Invoke<IEnumerable<string>>(ProfileModelFixture, "Vital Signs Cast Statuses", bundle, castByTypeName);
+
+        statuses.Should().Equal("final");
+
+        static void castByTypeName(Hl7.Cql.Elm.ExpressionDef definition)
+        {
+            var cast = (Hl7.Cql.Elm.As)((Hl7.Cql.Elm.Query)definition.expression).@return.expression;
+            cast.asType = new(((Hl7.Cql.Elm.NamedTypeSpecifier)cast.asTypeSpecifier).name.Name);
+            cast.asTypeSpecifier = null;
+            cast.asType.Name.Should().Be("{http://hl7.org/fhir}Status");
+        }
+    }
+
+    /// <summary>
     /// ELM does not say which model a type name is from. In a library that uses the FHIR model beside
     /// a profile model, <c>Status</c> is the FHIR model's.
     /// </summary>
@@ -197,11 +218,11 @@ public class ProfileModelElementsTests
     /// The result of <paramref name="define"/>, compiled on its own: of the fixture's definitions the
     /// library holds this one only, so that a definition that does not compile fails its own tests.
     /// </summary>
-    private static T Invoke<T>(FileInfo fixture, string define, Bundle bundle) where T : class
+    private static T Invoke<T>(FileInfo fixture, string define, Bundle bundle, Action<Hl7.Cql.Elm.ExpressionDef>? rewrite = null) where T : class
     {
         var library = ElmLibrary.LoadFromJson(fixture);
         library.statements = [.. library.statements.Where(statement => statement.name == define || statement.name == "Patient")];
-        library.statements.Should().Contain(statement => statement.name == define);
+        rewrite?.Invoke(library.statements.Single(statement => statement.name == define));
 
         var librarySetInvoker = new ElmToolkit()
                                 .AddElmLibraries(new LibrarySet("", ElmLibrary.LoadFromJson(FhirHelpersFile), library))
