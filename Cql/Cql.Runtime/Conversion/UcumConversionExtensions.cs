@@ -74,6 +74,43 @@ namespace Hl7.Cql.Conversion
         }
 
         /// <summary>
+        /// Asks the metric service how two quantities compare. Both need a value and a unit.
+        /// </summary>
+        /// <param name="quantity">The left quantity.</param>
+        /// <param name="other">The right quantity.</param>
+        /// <param name="service">The <see cref="M.IMetricService"/> that compares the two.</param>
+        /// <param name="order">-1 when <paramref name="quantity"/> is less than <paramref name="other"/>, 0 when
+        /// they are equal and 1 when it is greater.</param>
+        /// <returns><c>true</c> when the metric service compared the two quantities, <c>false</c> otherwise.</returns>
+        internal static bool TryCompare(this CqlQuantity quantity, CqlQuantity other, M.IMetricService service, out int order)
+        {
+            order = 0;
+            if (quantity is not { value: { } value, unit: { } unit }
+                || other is not { value: { } otherValue, unit: { } otherUnit })
+                return false;
+
+            try
+            {
+                // Call the decimal overload from MetricServiceExtensions explicitly to avoid extension method resolution ambiguity.
+                if (M.MetricServiceExtensions.TryCompare(
+                        service,
+                        (value, ToUcumUnit(unit), UcumSystemUrl),
+                        (otherValue, ToUcumUnit(otherUnit), UcumSystemUrl),
+                        out var comparison))
+                {
+                    order = Math.Sign(comparison.Value);
+                    return true;
+                }
+            }
+            catch (OverflowException)
+            {
+                // A value outside the range the metric service can represent has no comparison there.
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Try to convert a quantity to another unit using the supplied metric service.
         /// </summary>
         /// <remarks>

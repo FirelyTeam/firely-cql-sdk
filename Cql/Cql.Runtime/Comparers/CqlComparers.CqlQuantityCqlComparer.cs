@@ -58,6 +58,12 @@ partial class CqlComparers
                 && TryCanonicalize(y, out var right1)
                 && left1.unit == right1.unit)
             {
+                // The metric service compares the two values in one unit. A canonical value is in
+                // base units, where a clinical value can lie below the digits that a comparison of
+                // decimals reads: 0.25 'mg/d' is 0.0000000029 'g.s-1'.
+                if (x.TryCompare(y, MetricService, out var order))
+                    return order;
+
                 var valueComparison = ValueComparer.Compare(left1.value!, right1.value!, precision);
                 return valueComparison;
             }

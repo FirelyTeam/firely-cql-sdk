@@ -423,4 +423,50 @@
 			<output>1</output>
 		</test>
 	</group>
+	<group name="QuantityComparisonAcrossUnits">
+		<test name="SmallDoseGreaterAcrossUnits">
+			<expression>0.25 'mg/d' &gt; 125 'ug/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallDoseEqualAcrossUnits">
+			<expression>0.25 'mg/d' = 125 'ug/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="SmallDoseSameAmountAcrossUnits">
+			<expression>0.25 'mg/d' = 250 'ug/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallVolumeGreaterAcrossUnits">
+			<expression>5 'uL' &gt; 0.002 'mL'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallMassLessAcrossUnits">
+			<expression>1 'ng' &lt; 2000 'pg'</expression>
+			<output>true</output>
+		</test>
+		<test name="RateLessAcrossUnits">
+			<expression>2 'mL/h' &lt; 40 'mL/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="RateSameAmountAcrossUnits">
+			<expression>24 'ug/h' = 0.576 'mg/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="DividedDoseGreaterThanThreshold">
+			<expression>(1.25 'mg' / 5 'd') &gt; 0.125 'mg/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="DividedDoseEqualToThreshold">
+			<expression>(1.25 'mg' / 5 'd') = 0.125 'mg/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="DividedDoseGreaterThanLargerThreshold">
+			<expression>(1.25 'mg' / 5 'd') &gt; 6 'mg/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="DividedDoseInInterval">
+			<expression>(1.25 'mg' / 5 'd') in Interval[0.2 'mg/d', 0.3 'mg/d']</expression>
+			<output>true</output>
+		</test>
+	</group>
 </tests>

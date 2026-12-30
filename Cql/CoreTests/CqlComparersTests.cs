@@ -566,6 +566,84 @@ public class CqlComparersTests
     }
 
     /// <summary>
+    /// Quantities in different units are compared by the metric service, so two values that are far
+    /// below 0.00000001 in base units are still told apart: 0.25 'mg/d' is 0.0000000029 'g.s-1'.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("0.25", "mg/d", "125", "ug/d")]
+    [DataRow("0.25", "mg/d", "0.125", "mg.d-1")]
+    [DataRow("0.0000000028935185185185185185", "g.s-1", "0.125", "mg/d")]
+    [DataRow("5", "uL", "0.002", "mL")]
+    [DataRow("5", "ng", "0.002", "ug")]
+    [DataRow("2000", "pg", "1", "ng")]
+    [DataRow("2", "mL/h", "40", "mL/d")]
+    [DataRow("90", "mg/kg/d", "2", "mg/kg/h")]
+    [DataRow("1001", "g", "1", "kg")]
+    [DataRow("-5", "ng", "-1", "ug")]
+    public void CqlQuantity_DifferentUnits_AreToldApartBelowTheScaleOfADecimal(string greaterValue, string greaterUnit, string lessValue, string lessUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var greater = new CqlQuantity(decimal.Parse(greaterValue, CultureInfo.InvariantCulture), greaterUnit);
+        var less = new CqlQuantity(decimal.Parse(lessValue, CultureInfo.InvariantCulture), lessUnit);
+
+        Assert.AreEqual(1, comparers.Compare(greater, less, null));
+        Assert.AreEqual(-1, comparers.Compare(less, greater, null));
+        Assert.AreEqual(false, comparers.Equals(greater, less, null));
+
+        Assert.AreEqual(true, operators.Greater(greater, less));
+        Assert.AreEqual(true, operators.GreaterOrEqual(greater, less));
+        Assert.AreEqual(false, operators.Less(greater, less));
+        Assert.AreEqual(false, operators.LessOrEqual(greater, less));
+        Assert.AreEqual(false, operators.Equal(greater, less));
+        Assert.AreEqual(true, operators.Less(less, greater));
+        Assert.AreEqual(2, operators.Distinct<CqlQuantity>([greater, less])!.Count());
+    }
+
+    /// <summary>
+    /// Quantities that are the same amount in different units stay equal where the conversion between
+    /// the units has a factor without a finite decimal form, such as the 86400 seconds of a day.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("0.25", "mg/d", "250", "ug/d")]
+    [DataRow("24", "ug/h", "0.576", "mg/d")]
+    [DataRow("90", "mg/kg/d", "3.75", "mg/kg/h")]
+    [DataRow("1", "L/min", "60", "L/h")]
+    [DataRow("0.000005", "L", "5", "uL")]
+    public void CqlQuantity_DifferentUnitsWithTheSameAmount_AreEqual(string leftValue, string leftUnit, string rightValue, string rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = new CqlQuantity(decimal.Parse(leftValue, CultureInfo.InvariantCulture), leftUnit);
+        var right = new CqlQuantity(decimal.Parse(rightValue, CultureInfo.InvariantCulture), rightUnit);
+
+        Assert.AreEqual(0, comparers.Compare(left, right, null));
+        Assert.AreEqual(0, comparers.Compare(right, left, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+
+        Assert.AreEqual(true, operators.Equal(left, right));
+        Assert.AreEqual(false, operators.Greater(left, right));
+        Assert.AreEqual(false, operators.Less(left, right));
+        Assert.AreEqual(1, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// A quotient of two quantities is in base units. It is compared with a quantity in clinical units.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_QuotientInBaseUnits_IsComparedWithClinicalUnit()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var dailyDose = operators.Divide(new CqlQuantity(1.25m, "mg"), new CqlQuantity(5m, "d"));
+
+        Assert.AreEqual(true, operators.Greater(dailyDose, new CqlQuantity(0.125m, "mg/d")));
+        Assert.AreEqual(false, operators.Equal(dailyDose, new CqlQuantity(0.125m, "mg/d")));
+        Assert.AreEqual(false, operators.Greater(dailyDose, new CqlQuantity(6m, "mg/d")));
+        Assert.AreEqual(true, operators.Less(dailyDose, new CqlQuantity(6m, "mg/d")));
+        Assert.AreEqual(true, operators.Equal(dailyDose, new CqlQuantity(0.25m, "mg/d")));
+    }
+
+    /// <summary>
     /// An annotation adds no dimension to a unit, so a unit with one is compared with the unit without it.
     /// </summary>
     [TestMethod]
