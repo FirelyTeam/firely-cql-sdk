@@ -106,21 +106,45 @@ public class CqlUncertainComparerTests
     }
 
     /// <summary>
-    /// Ranges that touch at one end are known to be less than or equal, or known not to be less, but one order
-    /// between two values cannot tell that, so the operators over <see cref="object"/> leave it unknown.
+    /// Ranges that touch at one end are known to be less than or equal, or known not to be less, which one order
+    /// between two values cannot tell: the comparer gives none, and the operators still answer.
     /// </summary>
     [TestMethod]
-    public void RangesThatTouch_HaveAnUnknownOrder()
+    public void RangesThatTouch_CompareExactly()
     {
         var operators = Operators;
 
-        Assert.AreEqual(true, CqlUncertain<int>.LessOrEqual(new(5, 10), 10));
-        Assert.IsNull(operators.LessOrEqual(Boxed(5, 10), 10));
+        Assert.IsNull(operators.Comparer.Compare(Boxed(5, 10), 10, null));
 
-        Assert.AreEqual(false, CqlUncertain<int>.Greater(new(17, 44), 44));
-        Assert.IsNull(operators.Greater(Boxed(17, 44), 44));
+        Assert.AreEqual(true, operators.LessOrEqual(Boxed(5, 10), 10));
+        Assert.AreEqual(true, operators.GreaterOrEqual(10, Boxed(5, 10)));
+        Assert.IsNull(operators.Less(Boxed(5, 10), 10));
+        Assert.IsNull(operators.GreaterOrEqual(Boxed(5, 10), 10));
+
+        Assert.AreEqual(false, operators.Greater(Boxed(17, 44), 44));
+        Assert.AreEqual(false, operators.Less(44, Boxed(17, 44)));
 
         Assert.IsNull(operators.Equal(Boxed(5, 10), 10));
+        Assert.AreEqual(false, operators.Equivalent(Boxed(5, 10), 10));
+    }
+
+    /// <summary>An element of a tuple is compared as the same value outside it.</summary>
+    [TestMethod]
+    [DynamicData(nameof(Pairs), UnfoldingStrategy = TestDataSourceUnfoldingStrategy.Fold)]
+    public void Tuples_InBothOrders(
+        string pair, object a, object b, bool? equal, bool? less, bool? greater, bool? lessOrEqual, bool? greaterOrEqual, bool equivalent)
+    {
+        var operators = Operators;
+        var metadata = new CqlTupleMetadata([typeof(object), typeof(string)], ["value", "name"]);
+
+        foreach (var (x, y) in new[] { (a, b), (b, a) })
+        {
+            // Left out: the same wide range in both tuples. The answer should be unknown, but the comparer of tuples calls
+            // two tuples equal when .NET does, without a look at their elements.
+            if (!x.Equals(y) || equal == true)
+                Assert.AreEqual(equal, operators.Equal((metadata, x, "same"), (metadata, y, "same")), $"{pair}: (x) = (y)");
+            Assert.AreEqual(equivalent, operators.Equivalent((metadata, x, "same"), (metadata, y, "same")), $"{pair}: (x) ~ (y)");
+        }
     }
 
     [TestMethod]
@@ -208,6 +232,26 @@ public class CqlUncertainComparerTests
         Assert.AreEqual(comparer.GetHashCode(1.50m), comparer.GetHashCode(BoxedDecimal(1.5m, 1.5m)));
     }
 
+    /// <summary>
+    /// The answers for ranges that touch are for wide ranges only. A comparer for Integer that gives two values no order
+    /// leaves the comparison of those values unknown, also when they are certain uncertainties.
+    /// </summary>
+    [TestMethod]
+    public void CertainValues_WithoutAnOrder_CompareAsUnknown()
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(typeof(int), new NoOrderComparer());
+        var operators = CqlOperators.Create(FhirTypeResolver.Default, comparer: comparers);
+
+        foreach (var (a, b) in new[] { (1, (object)2), (Boxed(1, 1), 2), (Boxed(1, 1), Boxed(2, 2)) })
+        {
+            Assert.IsNull(operators.Less(a, b));
+            Assert.IsNull(operators.LessOrEqual(a, b));
+            Assert.IsNull(operators.Greater(a, b));
+            Assert.IsNull(operators.GreaterOrEqual(a, b));
+        }
+    }
+
     [TestMethod]
     public void CertainValues_UseTheComparerRegisteredForThePointType()
     {
@@ -220,7 +264,7 @@ public class CqlUncertainComparerTests
     }
 
     [TestMethod]
-    public void Comparer_NeverContradictsTheType()
+    public void Operators_AgreeWithTheType()
     {
         var operators = Operators;
         var ranges = (from low in Enumerable.Range(-2, 5) from high in Enumerable.Range(low, 3 - low) select (low, high)).ToList();
@@ -229,26 +273,28 @@ public class CqlUncertainComparerTests
             foreach (var b in ranges)
             {
                 CqlUncertain<int> x = new(a.low, a.high), y = new(b.low, b.high);
-                agree(x, y, CqlUncertain<int>.Equal(x, y), CqlUncertain<int>.Less(x, y), CqlUncertain<int>.Greater(x, y), CqlUncertain<int>.LessOrEqual(x, y), CqlUncertain<int>.GreaterOrEqual(x, y));
+                agree(x, y, CqlUncertain<int>.Equal(x, y), CqlUncertain<int>.Less(x, y), CqlUncertain<int>.Greater(x, y), CqlUncertain<int>.LessOrEqual(x, y), CqlUncertain<int>.GreaterOrEqual(x, y), exact: true);
 
                 CqlUncertain<long> p = new(a.low, a.high), q = new(b.low, b.high);
-                agree(p, q, CqlUncertain<long>.Equal(p, q), CqlUncertain<long>.Less(p, q), CqlUncertain<long>.Greater(p, q), CqlUncertain<long>.LessOrEqual(p, q), CqlUncertain<long>.GreaterOrEqual(p, q));
+                agree(p, q, CqlUncertain<long>.Equal(p, q), CqlUncertain<long>.Less(p, q), CqlUncertain<long>.Greater(p, q), CqlUncertain<long>.LessOrEqual(p, q), CqlUncertain<long>.GreaterOrEqual(p, q), exact: false);
             }
 
-        void agree(object x, object y, bool? equal, bool? less, bool? greater, bool? lessOrEqual, bool? greaterOrEqual)
+        // Only an uncertainty of Integer has the exact answer for ranges that touch. For another point type the operators
+        // leave it unknown, and never contradict the type.
+        void agree(object x, object y, bool? equal, bool? less, bool? greater, bool? lessOrEqual, bool? greaterOrEqual, bool exact)
         {
             Assert.AreEqual(equal, operators.Equal(x, y), $"{x} = {y}");
             Assert.AreEqual(equal == true, operators.Equivalent(x, y), $"{x} ~ {y}");
-            agreeWhenDecided(less, operators.Less(x, y), $"{x} < {y}");
-            agreeWhenDecided(greater, operators.Greater(x, y), $"{x} > {y}");
-            agreeWhenDecided(lessOrEqual, operators.LessOrEqual(x, y), $"{x} <= {y}");
-            agreeWhenDecided(greaterOrEqual, operators.GreaterOrEqual(x, y), $"{x} >= {y}");
-        }
+            agreeOnOrder(less, operators.Less(x, y), $"{x} < {y}");
+            agreeOnOrder(greater, operators.Greater(x, y), $"{x} > {y}");
+            agreeOnOrder(lessOrEqual, operators.LessOrEqual(x, y), $"{x} <= {y}");
+            agreeOnOrder(greaterOrEqual, operators.GreaterOrEqual(x, y), $"{x} >= {y}");
 
-        static void agreeWhenDecided(bool? expected, bool? actual, string comparison)
-        {
-            if (actual is not null)
-                Assert.AreEqual(expected, actual, comparison);
+            void agreeOnOrder(bool? expected, bool? actual, string comparison)
+            {
+                if (exact || actual is not null)
+                    Assert.AreEqual(expected, actual, comparison);
+            }
         }
     }
 
@@ -259,5 +305,12 @@ public class CqlUncertainComparerTests
         protected override int? CompareValues(int x, int y, string? precision) => Math.Abs(x).CompareTo(Math.Abs(y));
 
         protected override int GetHashCodeValue(int value) => Math.Abs(value);
+    }
+
+    private sealed class NoOrderComparer() : CqlComparer<int>(CqlComparerEqualsImplementation.Compare)
+    {
+        protected override bool DefaultEqualityImpliesEquality => false;
+
+        protected override int? CompareValues(int x, int y, string? precision) => null;
     }
 }

@@ -30,3 +30,13 @@ static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator !=(Hl7.Cql.Oper
 static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator ==(Hl7.Cql.Operators.Errors.CqlInvalidIntervalError left, Hl7.Cql.Operators.Errors.CqlInvalidIntervalError right) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Equals(object obj) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.ToString() -> string
+Hl7.Cql.Operators.ICqlOperators.Abs(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Add(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CertainValue(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> int?
+Hl7.Cql.Operators.ICqlOperators.In(Hl7.Cql.Primitives.CqlUncertain<int>? point, Hl7.Cql.Primitives.CqlInterval<int?>? interval, string? precision) -> bool?
+Hl7.Cql.Operators.ICqlOperators.Modulo(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> int?
+Hl7.Cql.Operators.ICqlOperators.Multiply(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Negate(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Subtract(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Sum(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlUncertain<int>?>? values) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.TruncatedDivide(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?

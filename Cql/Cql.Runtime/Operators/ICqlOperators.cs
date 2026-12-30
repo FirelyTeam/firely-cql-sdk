@@ -35,6 +35,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Abs(decimal? argument);
         int?                                     Abs(int? argument);
         long?                                    Abs(long? argument);
+        CqlUncertain<int>?                       Abs(CqlUncertain<int>? argument);
         CqlDate?                                 Add(CqlDate? left, CqlQuantity? right);
         CqlDateTime?                             Add(CqlDateTime? left, CqlQuantity? right);
         CqlQuantity?                             Add(CqlQuantity? left, CqlQuantity? right);
@@ -42,6 +43,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Add(decimal? left, decimal? right);
         int?                                     Add(int? left, int? right);
         long?                                    Add(long? left, long? right);
+        CqlUncertain<int>?                       Add(CqlUncertain<int>? left, CqlUncertain<int>? right);
         bool?                                    After(CqlDate? right,CqlInterval<CqlDate?>? left,string? precision);
         bool?                                    After(CqlDateTime? right,CqlInterval<CqlDateTime?>? left,string? precision);
         bool?                                    After(CqlInterval<CqlDate?>? left,CqlDate? right,string? precision);
@@ -116,6 +118,7 @@ namespace Hl7.Cql.Operators
         int?                                     Ceiling(decimal? argument);
         int?                                     Ceiling(int? argument);
         long?                                    Ceiling(long? argument);
+        int?                                     CertainValue(CqlUncertain<int>? argument);
         IEnumerable<object>                      Children(object o);
 
         /// <summary>
@@ -300,6 +303,7 @@ namespace Hl7.Cql.Operators
         bool?                                    Implies(Lazy<bool?> left, Lazy<bool?> right);
         bool?                                    In<T>(T? t, CqlInterval<T>? interval,string? precision);
         bool?                                    In<T>(T? element, IEnumerable<T?>? argument);
+        bool?                                    In(CqlUncertain<int>? point, CqlInterval<int?>? interval, string? precision);
         string?                                  Indexer(string? argument, int? index);
         T?                                       Indexer<T>(IEnumerable<T>? source, int? index);
         int?                                     IndexOf<T>(IEnumerable<T>? list, T element);
@@ -436,14 +440,17 @@ namespace Hl7.Cql.Operators
         decimal?                                 Modulo(decimal? left, decimal? right);
         int?                                     Modulo(int? left, int? right);
         long?                                    Modulo(long? left, long? right);
+        int?                                     Modulo(CqlUncertain<int>? left, CqlUncertain<int>? right);
         CqlQuantity?                             Multiply(CqlQuantity? left, CqlQuantity? right);
         decimal?                                 Multiply(decimal? left, decimal? right);
         int?                                     Multiply(int? left, int? right);
         long?                                    Multiply(long? left, long? right);
+        CqlUncertain<int>?                       Multiply(CqlUncertain<int>? left, CqlUncertain<int>? right);
         CqlQuantity?                             Negate(CqlQuantity? argument);
         decimal?                                 Negate(decimal? argument);
         int?                                     Negate(int? argument);
         long?                                    Negate(long? argument);
+        CqlUncertain<int>?                       Negate(CqlUncertain<int>? argument);
         bool?                                    Not(bool? @this);
         bool?                                    NotEqual(object? left, object? right);
         bool?                                    NotEquivalent(object? left, object? right);
@@ -562,6 +569,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Subtract(decimal? left, decimal? right);
         int?                                     Subtract(int? left, int? right);
         long?                                    Subtract(long? left, long? right);
+        CqlUncertain<int>?                       Subtract(CqlUncertain<int>? left, CqlUncertain<int>? right);
         CqlDate?                                 Successor(CqlDate? argument);
         CqlDateTime?                             Successor(CqlDateTime? argument);
         CqlQuantity?                             Successor(CqlQuantity? argument);
@@ -573,6 +581,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 Sum(IEnumerable<decimal?>? values);
         int?                                     Sum(IEnumerable<int?>? values);
         long?                                    Sum(IEnumerable<long?>? values);
+        CqlUncertain<int>?                       Sum(IEnumerable<CqlUncertain<int>?>? values);
         IEnumerable<(T1,                         T2, T3, T4, T5, T6, T7, T8)> CrossJoin<T1, T2, T3, T4, T5, T6, T7, T8>(IEnumerable<T1>? source1,IEnumerable<T2>? source2,IEnumerable<T3>? source3,IEnumerable<T4>? source4,IEnumerable<T5>? source5,IEnumerable<T6>? source6,IEnumerable<T7>? source7,IEnumerable<T8>? source8);
         IEnumerable<(T1,                         T2, T3, T4, T5, T6, T7)> CrossJoin<T1, T2, T3, T4, T5, T6, T7>(IEnumerable<T1>? source1,IEnumerable<T2>? source2,IEnumerable<T3>? source3,IEnumerable<T4>? source4,IEnumerable<T5>? source5,IEnumerable<T6>? source6,IEnumerable<T7>? source7);
         IEnumerable<(T1,                         T2, T3, T4, T5, T6)> CrossJoin<T1, T2, T3, T4, T5, T6>(IEnumerable<T1>? source1,IEnumerable<T2>? source2,IEnumerable<T3>? source3,IEnumerable<T4>? source4,IEnumerable<T5>? source5,IEnumerable<T6>? source6);
@@ -602,6 +611,7 @@ namespace Hl7.Cql.Operators
         decimal?                                 TruncatedDivide(decimal? left, decimal? right);
         int?                                     TruncatedDivide(int? left, int? right);
         long?                                    TruncatedDivide(long? left, long? right);
+        CqlUncertain<int>?                       TruncatedDivide(CqlUncertain<int>? left, CqlUncertain<int>? right);
         CqlInterval<T>?                          Union<T>(CqlInterval<T>? left, CqlInterval<T>? right);
         IEnumerable<T>?                          Union<T>(IEnumerable<T>? left, IEnumerable<T>? right);
         string?                                  Upper(string argument);

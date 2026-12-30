@@ -277,23 +277,23 @@ namespace Hl7.Cql.Operators
 
         #region Max
         public T Max<T>(IEnumerable<T>? items) =>
-            Extreme(items, static comparison => comparison > 0);
+            Extreme(items, Greater, LessOrEqual);
 
         #endregion
 
         #region Min
 
         public T Min<T>(IEnumerable<T>? items) =>
-            Extreme(items, static comparison => comparison < 0);
+            Extreme(items, Less, GreaterOrEqual);
 
-        // The element that no other non-null element is beyond, or null when there is no such element. CQL 1.5.3,
+        // The element that every other non-null element is known not to be beyond, or null when there is none. CQL 1.5.3,
         // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
-        // value being aggregated." A comparison can be unknown: two quantities of different dimensions, or two
-        // dates of different precision that agree as far as both go. An element is only the maximum or the minimum
-        // when its comparison with every other element is known. Every element that qualifies compares as equal
-        // with every other one that does, so the value of the result does not depend on the order of the list;
-        // among those elements the first in the list is returned.
-        private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
+        // value being aggregated." A comparison can be unknown: two quantities of different dimensions, two dates of
+        // different precision that agree as far as both go, or two uncertainties that overlap. An element is only the
+        // maximum or the minimum when that is known for its comparison with every other element. Every element that
+        // qualifies compares as equal with every other one that does, so the value of the result does not depend on
+        // the order of the list; among those elements the first in the list is returned.
+        private T Extreme<T>(IEnumerable<T>? items, Func<object, object, bool?> isBeyond, Func<object, object, bool?> isNotBeyond)
         {
             if (items == null)
                 return default!;
@@ -306,7 +306,7 @@ namespace Hl7.Cql.Operators
             var candidate = notNull[0];
             for (int i = 1; i < notNull.Count; i++)
             {
-                if (Comparer.Compare(notNull[i], candidate, null) is { } comparison && isBeyond(comparison))
+                if (isBeyond(notNull[i], candidate) == true)
                     candidate = notNull[i];
             }
 
@@ -327,9 +327,7 @@ namespace Hl7.Cql.Operators
             {
                 foreach (var item in notNull)
                 {
-                    if (ReferenceEquals(item, element))
-                        continue;
-                    if (Comparer.Compare(item, element, null) is not { } comparison || isBeyond(comparison))
+                    if (!ReferenceEquals(item, element) && isNotBeyond(item, element) != true)
                         return false;
                 }
 
@@ -769,6 +767,25 @@ namespace Hl7.Cql.Operators
 
                 if (OverflowGuard.Add(sum ?? T.Zero, addend) is not { } next)
                     return Overflowed<T?>(new { values }, "CqlOperators.AggregateFunctions.Sum", operation);
+                sum = next;
+            }
+
+            return sum;
+        }
+
+        public CqlUncertain<int>? Sum(IEnumerable<CqlUncertain<int>?>? values)
+        {
+            if (values == null)
+                return null;
+
+            CqlUncertain<int>? sum = null;
+            foreach (var value in values)
+            {
+                if (value is not { } addend)
+                    continue;
+
+                if (CqlUncertain<int>.Add(sum ?? 0, addend) is not { } next)
+                    return Overflowed<CqlUncertain<int>?>(new { values }, "CqlOperators.AggregateFunctions.Sum", "type uncertain integer summation");
                 sum = next;
             }
 

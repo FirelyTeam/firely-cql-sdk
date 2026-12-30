@@ -21,7 +21,8 @@ partial class CqlComparers
     /// Semantics, "Uncertainty"), so two values that are both certain are compared, tested for equivalence and hashed
     /// as their point values, by the comparer registered for the point type. When either is wider, the comparison
     /// methods of <see cref="CqlUncertain{T}"/> decide. A single order cannot tell that ranges which touch at one end
-    /// are known to be less than or equal, so the comparison of such ranges is unknown.
+    /// are known to be less than or equal, so the comparison of such ranges is unknown, and the comparison operators
+    /// ask <see cref="UncertainComparison"/>.
     /// </remarks>
     private class CqlUncertainCqlComparer<T>(CqlComparers pointComparer) :
         CqlComparer<object>

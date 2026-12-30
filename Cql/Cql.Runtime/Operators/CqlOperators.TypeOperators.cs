@@ -299,6 +299,12 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        #region Certain value
+
+        public int? CertainValue(CqlUncertain<int>? argument) => argument?.CertainValue;
+
+        #endregion
+
         #region Descendents
 
         public IEnumerable<object?>? Descendents(object? argument) => argument == null ? null : throw new NotSupportedException();
@@ -533,6 +539,9 @@ namespace Hl7.Cql.Operators
         {
             subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
             supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
+            // An uncertainty is a run-time result of an expression of its point type.
+            if (subtype.IsGenericType && subtype.GetGenericTypeDefinition() == typeof(CqlUncertain<>))
+                subtype = subtype.GetGenericArguments()[0];
             if (supertype == typeof(object))
                 return true;
             if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)
