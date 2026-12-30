@@ -1021,6 +1021,11 @@ public class AggregateOperatorTests
             Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
         }
 
+        // A missing millisecond compares as 0, so these two are one value and the first in the list is returned.
+        var sameWithMilliseconds = DateTimeOf("2012-01-01T00:00:00.000Z");
+        Assert.AreSame(seconds, operators.Max<CqlDateTime?>([seconds, sameWithMilliseconds]));
+        Assert.AreSame(sameWithMilliseconds, operators.Min<CqlDateTime?>([sameWithMilliseconds, seconds]));
+
         foreach (var list in Permutations([minutes, seconds]))
         {
             Assert.IsNull(operators.Max<CqlDateTime?>(list));

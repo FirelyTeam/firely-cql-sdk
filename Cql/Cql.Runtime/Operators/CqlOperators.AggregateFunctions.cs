@@ -291,7 +291,8 @@ namespace Hl7.Cql.Operators
         // value being aggregated." A comparison can be unknown: two quantities of different dimensions, or two
         // dates of different precision that agree as far as both go. An element is only the maximum or the minimum
         // when its comparison with every other element is known. Every element that qualifies compares as equal
-        // with every other one that does, so the value of the result does not depend on the order of the list.
+        // with every other one that does, so the value of the result does not depend on the order of the list;
+        // among those elements the first in the list is returned.
         private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
         {
             if (items == null)

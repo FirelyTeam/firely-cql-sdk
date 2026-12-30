@@ -1,8 +1,9 @@
 ## Potentially Breaking
 
-- **Runtime** — `Max`, `Min` and interval `intersect` no longer depend on the order of their input when two values
-  cannot be compared: two quantities of different dimensions, or two dates, date times or times of different precision
-  that agree as far as both go.
+- **Runtime** — the value that `Max`, `Min` and interval `intersect` return no longer depends on the order of their
+  input when two values cannot be compared: two quantities of different dimensions, or two dates, date times or times
+  of different precision that agree as far as both go. Among elements of equal value, such as `1 'g'` and `1000 'mg'`,
+  `Max` and `Min` return the first in the list.
 
   `Max` and `Min` return `null` unless one element is known to be at or beyond every other. `Max({ 128 'mm[Hg]', 150 'g' })`
   and `Max({ @2012, @2012-01 })` are `null`; they used to return the first element. `Max({ @2012, @2012-01, @2013-05-01 })`
@@ -14,10 +15,8 @@
   `Interval[@2012-01-01, @2014-01-01] intersect Interval[@2012, @2013-06-01]` is `Interval(null, @2013-06-01]`, where it
   used to start at the right operand's `@2012`.
 
-  The SDK compares a date time or time that ends at seconds with one that has milliseconds as values of different
-  precision, so the same holds for them: `Max({ @2024-01-01T00:00:00Z, @2024-01-01T00:00:00.000Z })` is `null`, and an
-  interval boundary where two such values meet is unknown. Values that differ in a part both have are decided as before.
-
   This changes CQL evaluation results for lists and intervals that hold such values. Lists and intervals of one
-  dimension and one precision are not affected
-  ([#2354](https://github.com/FirelyTeam/firely-cql-sdk/issues/2354)).
+  dimension and one precision are not affected. Because CQL evaluation results change, this forces at least a MESO
+  version bump ([docs/versioning.md](../../versioning.md))
+  ([#2354](https://github.com/FirelyTeam/firely-cql-sdk/issues/2354),
+  [#2355](https://github.com/FirelyTeam/firely-cql-sdk/pull/2355)).
