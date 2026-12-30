@@ -451,6 +451,12 @@ public class CqlComparersTests
         Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInMilligrams));
         Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInCentimeters));
         Assert.IsNull(operators.Equal(maximumInCentimeters, maximumInMilligrams));
+
+        var minimumInMilligrams = new CqlQuantity(decimal.MinValue, "mg");
+        var minimumInCentimeters = new CqlQuantity(decimal.MinValue, "cm");
+        Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInMilligrams));
+        Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInCentimeters));
+        Assert.IsNull(operators.Equal(minimumInCentimeters, minimumInMilligrams));
     }
 
     /// <summary>
@@ -466,6 +472,10 @@ public class CqlComparersTests
     [DataRow("[IU]", "[arb'U]")]
     [DataRow("[CFU]", "[PFU]")]
     [DataRow("[IU]/L", "/L")]
+    [DataRow("m[IU]", "1")]
+    [DataRow("[IU]/kg", "/kg")]
+    [DataRow("[IU]2", "[IU]")]
+    [DataRow("/[IU]", "[IU]")]
     [DataRow("{[IU]}/L", "[IU]/L")]
     public void CqlQuantity_ArbitraryUnit_IsNotComparableWithAnotherUnit(string leftUnit, string? rightUnit)
     {
@@ -491,6 +501,9 @@ public class CqlComparersTests
     [DataRow("1", "[IU]/mL", "1000", "[IU]/L")]
     [DataRow("1", "[IU]", "1000", "m[IU]")]
     [DataRow("2", "[IU]", "2", "[iU]")]
+    [DataRow("1", "[IU]/[IU]", "1", "1")]
+    [DataRow("1", "[IU]/[IU]", "100", "%")]
+    [DataRow("1", "[IU].mg/[IU]", "1", "mg")]
     public void CqlQuantity_SameArbitraryUnit_IsCompared(string leftValue, string leftUnit, string rightValue, string rightUnit)
     {
         var comparers = new CqlComparers();
@@ -501,6 +514,24 @@ public class CqlComparersTests
         Assert.IsTrue(comparers.Equivalent(left, right, null));
         Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
         Assert.AreEqual(1, comparers.Compare(new CqlQuantity(left.value * 4, leftUnit), right, null));
+        Assert.AreEqual(1, FhirCqlContext.WithDataSource().Operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// The list of arbitrary units is the one of the UCUM essence file that the metric service reads.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_ArbitraryUnits_AreThoseOfTheMetricService()
+    {
+        using var essence = typeof(global::Fhir.Metrics.IMetricService).Assembly.GetManifestResourceStream("Fhir.Metrics.Data.ucum-essence.xml");
+        Assert.IsNotNull(essence);
+        var marked = System.Xml.Linq.XDocument.Load(essence).Descendants()
+            .Where(unit => unit.Name.LocalName == "unit" && (string?)unit.Attribute("isArbitrary") == "yes")
+            .Select(unit => (string)unit.Attribute("Code")!)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        CollectionAssert.AreEqual(marked, CqlComparers.ArbitraryUnits.Order(StringComparer.Ordinal).ToArray());
     }
 
     /// <summary>

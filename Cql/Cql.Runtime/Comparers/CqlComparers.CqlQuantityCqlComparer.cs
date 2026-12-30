@@ -203,55 +203,120 @@ partial class CqlComparers
     }
 
     /// <summary>
-    /// The units UCUM marks as arbitrary (<c>isArbitrary="yes"</c> in the UCUM essence file).
+    /// The units marked as arbitrary (<c>isArbitrary="yes"</c>) in the UCUM essence file of the metric
+    /// service.
     /// </summary>
     /// <remarks>
     /// UCUM, section 4.5, Arbitrary Units: "arbitrary units are not 'of any specific dimension' and are
     /// not 'commensurable with' any other unit."
     /// </remarks>
-    private static readonly HashSet<string> ArbitraryUnits = new(StringComparer.Ordinal)
+    internal static readonly IReadOnlySet<string> ArbitraryUnits = new HashSet<string>(StringComparer.Ordinal)
     {
-        "[hp_X]", "[hp_C]", "[hp_M]", "[hp_Q]", "[kp_X]", "[kp_C]", "[kp_M]", "[kp_Q]", "[UA]", "[iU]", "[IU]",
-        "[arb'U]", "[USP'U]", "[GPL'U]", "[MPL'U]", "[APL'U]", "[beth'U]", "[anti'Xa'U]", "[todd'U]", "[dye'U]",
-        "[smgy'U]", "[bdsk'U]", "[ka'U]", "[knk'U]", "[mclg'U]", "[tb'U]", "[CCID_50]", "[TCID_50]", "[EID_50]",
-        "[PFU]", "[FFU]", "[CFU]", "[IR]", "[BAU]", "[AU]", "[Amb'a'1'U]", "[PNU]", "[Lf]", "[D'ag'U]", "[FEU]",
-        "[ELU]", "[EU]", "[Shore_A_scale]", "[Shore_D_scale]", "[Shore_OO_scale]",
+        "[hp_X]", "[hp_C]", "[hp_M]", "[hp_Q]", "[kp_X]", "[kp_C]", "[kp_M]", "[kp_Q]", "[iU]", "[IU]", "[arb'U]",
+        "[USP'U]", "[GPL'U]", "[MPL'U]", "[APL'U]", "[beth'U]", "[anti'Xa'U]", "[todd'U]", "[dye'U]", "[smgy'U]",
+        "[bdsk'U]", "[ka'U]", "[knk'U]", "[mclg'U]", "[tb'U]", "[CCID_50]", "[TCID_50]", "[EID_50]", "[PFU]",
+        "[FFU]", "[CFU]", "[BAU]", "[AU]", "[Amb'a'1'U]", "[PNU]", "[Lf]", "[D'ag'U]", "[FEU]", "[ELU]", "[EU]",
     };
 
     /// <summary>
-    /// Whether two units name the same arbitrary units, or none: <c>'[IU]/L'</c> and <c>'[IU]/mL'</c> do,
-    /// <c>'[IU]'</c> and <c>'1'</c> do not, and neither do <c>'[IU]'</c> and <c>'[arb'U]'</c>.
+    /// Whether two units have the same arbitrary units to the same power, or none: <c>'[IU]/L'</c> and
+    /// <c>'[IU]/mL'</c> do, <c>'[IU]'</c> and <c>'1'</c> do not, and neither do <c>'[IU]'</c> and
+    /// <c>'[arb'U]'</c>. An arbitrary unit that is divided by itself is gone: <c>'[IU]/[IU]'</c> has none.
     /// <c>'[iU]'</c> and <c>'[IU]'</c> are two spellings of the international unit.
     /// </summary>
+    /// <remarks>
+    /// The canonical unit of the metric service cannot answer this, since it has no base for an arbitrary
+    /// unit. The power of a group in parentheses is not read.
+    /// </remarks>
     internal static bool HaveTheSameArbitraryUnits(string left, string right)
     {
+        if (!left.Contains('[') && !right.Contains('['))
+            return true;
+
         var inLeft = arbitraryUnitsIn(left);
         var inRight = arbitraryUnitsIn(right);
-        return inLeft is null || inRight is null
-            ? inLeft is null && inRight is null
-            : inLeft.SetEquals(inRight);
+        if (inLeft is null || inRight is null)
+            return inLeft is null && inRight is null;
+        return inLeft.Count == inRight.Count
+               && inLeft.All(power => inRight.TryGetValue(power.Key, out var other) && other == power.Value);
 
-        static HashSet<string>? arbitraryUnitsIn(string unit)
+        // Each arbitrary unit in the text with its power, or null when none is left.
+        static Dictionary<string, int>? arbitraryUnitsIn(string unit)
         {
-            HashSet<string>? found = null;
+            Dictionary<string, int>? powers = null;
+            Stack<int>? groups = null;
+            var group = 1;      // 1 in a numerator, -1 in a denominator
+            var sign = 1;       // the same for the next term
             var position = 0;
             while (position < unit.Length)
             {
-                // An annotation is free text, so a bracket inside one names no unit.
-                var closing = unit[position] switch
+                switch (unit[position])
                 {
-                    '{' => unit.IndexOf('}', position),
-                    '[' => unit.IndexOf(']', position),
-                    _   => position,
-                };
-                if (closing < 0)
-                    break;
-                if (unit[position] == '[' && ArbitraryUnits.TryGetValue(unit[position..(closing + 1)], out var arbitrary))
-                    (found ??= new(StringComparer.Ordinal)).Add(arbitrary == "[iU]" ? "[IU]" : arbitrary);
-                position = closing + 1;
+                    // An annotation is free text, so a bracket inside one names no unit.
+                    case '{':
+                        var annotationEnd = unit.IndexOf('}', position);
+                        position = annotationEnd < 0 ? unit.Length : annotationEnd + 1;
+                        continue;
+                    case '(':
+                        (groups ??= new()).Push(group);
+                        group = sign;
+                        break;
+                    case ')':
+                        if (groups is { Count: > 0 })
+                            group = groups.Pop();
+                        sign = group;
+                        break;
+                    case '/':
+                        sign = -group;
+                        break;
+                    case '.':
+                        sign = group;
+                        break;
+                    case '[':
+                        var end = unit.IndexOf(']', position);
+                        if (end < 0)
+                            return powers;
+                        var code = unit[position..(end + 1)];
+                        position = end + 1;
+                        var exponent = readExponent(unit, ref position);
+                        if (ArbitraryUnits.Contains(code))
+                        {
+                            if (code == "[iU]")
+                                code = "[IU]";
+                            powers ??= new(StringComparer.Ordinal);
+                            var power = powers.GetValueOrDefault(code) + sign * exponent;
+                            if (power == 0)
+                                powers.Remove(code);
+                            else
+                                powers[code] = power;
+                        }
+
+                        continue;
+                }
+
+                position++;
             }
 
-            return found;
+            return powers is { Count: > 0 } ? powers : null;
+        }
+
+        static int readExponent(string unit, ref int position)
+        {
+            var start = position;
+            if (position < unit.Length && unit[position] is '+' or '-')
+                position++;
+            var digits = position;
+            while (position < unit.Length && char.IsAsciiDigit(unit[position]))
+                position++;
+            if (position == digits)
+            {
+                position = start;
+                return 1;
+            }
+
+            return int.TryParse(unit.AsSpan(start, position - start), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent)
+                ? exponent
+                : 1;
         }
     }
 }
