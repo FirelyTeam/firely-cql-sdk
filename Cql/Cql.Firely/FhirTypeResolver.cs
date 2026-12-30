@@ -147,6 +147,11 @@ namespace Hl7.Cql.Fhir
             // positiveInt resolve to their own classes: those are not subclasses of their base's class.
             Types["{http://hl7.org/fhir}SimpleQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
             Types["{http://hl7.org/fhir}MoneyQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
+
+            // Elements the QICore model declares with a type of its own, named after
+            // the element, whose instances are the data type's POCOs.
+            Types["{http://hl7.org/fhir}Patient.Telecom"] = Types["{http://hl7.org/fhir}ContactPoint"];
+            Types["{http://hl7.org/fhir}Patient.Address"] = Types["{http://hl7.org/fhir}Address"];
         }
 
         private void AddTypesFromInspector()
