@@ -286,7 +286,8 @@ public class CqlTemporalEqualityTests
 
         Assert.AreEqual(false, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:00Z"), interval, null));
         Assert.AreEqual(true, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00:01Z"), interval, null));
-        Assert.IsNull(operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:30Z"), interval, null));
+        Assert.AreEqual(true, operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:30Z"), interval, null));
+        Assert.IsNull(operators.ElementProperlyIncludedInInterval(DateTime("2024-03-15T10:00Z"), interval, null));
     }
 
     private static IEnumerable<object[]> EqualValuesWithAndWithoutMilliseconds =>

@@ -172,6 +172,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 .For(T, IntegerType, LongType, DecimalType, QuantityType, DateType, DateTimeType, TimeType)
                 .Combine(binary<Collapse>(T.ToIntervalType().ToListType(), QuantityType, T.ToIntervalType().ToListType())
                     .For(T, IntegerType, LongType, DecimalType, QuantityType, DateType, DateTimeType, TimeType));
+        // The null literal as the source of collapse: the reference translator's signature for it, over intervals of Any.
+        internal static readonly SystemFunction<Collapse> CollapseOfNull =
+            binary<Collapse>(AnyType.ToIntervalType().ToListType(), QuantityType, AnyType.ToIntervalType().ToListType());
         public static SystemFunction<Combine> Combine = nary<Combine>(new TypeSpecifier[] { StringType.ToListType(), StringType }, 1, StringType);
         public static SystemFunction<Concatenate> Concatenate = binary<Concatenate>(StringType, StringType, StringType);
         public static OverloadedFunctionDef Contains = OverloadedFunctionDef.Create(binary<Contains>(T.ToListType(), T, BooleanType), binary<Contains>(T.ToIntervalType(), T, BooleanType));

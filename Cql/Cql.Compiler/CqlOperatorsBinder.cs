@@ -81,6 +81,7 @@ internal partial class CqlOperatorsBinder(
             ("ToList"           ,_ , _)    => ToList(args) ?? BindToBestMethodOverload(methodName, args, typeArgs)!,
             ("Size"             ,_ , _)    => NullForIntervalOfAny(args) ?? BindToBestMethodOverload(methodName, args, typeArgs)!,
             ("Width"            ,_ , _)    => NullForIntervalOfAny(args) ?? BindToBestMethodOverload(methodName, args, typeArgs)!,
+            ("Collapse"         ,_ , _)    => NullForNullListOfAnyIntervals(args) ?? BindToBestMethodOverload(methodName, args, typeArgs)!,
             _                                        => BindToBestMethodOverload(methodName, args, typeArgs)!,
             // @formatter:on
         };
@@ -95,6 +96,21 @@ internal partial class CqlOperatorsBinder(
             args is [{ Type:{} t }] && t == typeof(CqlInterval<object>)
                 ? new CodeConstant(null, typeof(int?)) // This should be disallowed but isn't, so handle it:
                 : null;
+
+        // Collapse has no overload for a list of intervals over Any. A null literal of that type is what the
+        // translators write for the source of "collapse null", and collapsing null gives null.
+        CodeExpression? NullForNullListOfAnyIntervals(CodeExpression[] args) =>
+            args is [{ Type: { } t } source, ..] && t == typeof(IEnumerable<CqlInterval<object>>) && isNullLiteral(source)
+                ? new CodeDefault(t)
+                : null;
+
+        static bool isNullLiteral(CodeExpression expression) =>
+            expression switch
+            {
+                CodeDefault or CodeConstant { Value: null } => true,
+                CodeCast cast                               => isNullLiteral(cast.Operand),
+                _                                           => false
+            };
 
         CodeExpression? ToList(CodeExpression[] args) =>
             args is [{ Type:{} t } a] && _typeResolver.IsListType(t)
