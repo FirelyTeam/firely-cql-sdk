@@ -24,6 +24,8 @@ namespace Hl7.Cql.Packaging;
 /// </remarks>
 internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary focusLibrary)
 {
+    private readonly LibrarySetWithDefinitions _librarySetWithDefinitions = new(librarySet);
+
     /// <summary>
     /// Caches the direct, non-transitive data requirements produced from each library's ELM nodes.
     /// Entries are scoped to their <see cref="ElmLibrarySet"/> and remain alive only while their keys are alive.
@@ -50,7 +52,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
 
         allRequirements.AddRange(GetDirectRequirements(library).Select(r => (DataRequirement)r.DeepCopy()));
 
-        var dependencies = librarySet.GetLibraryDependencies(library);
+        var dependencies = _librarySetWithDefinitions.LibrarySet.GetLibraryDependencies(library);
         foreach (var dependency in dependencies)
         {
             Visit(dependency, allRequirements, visited);
@@ -64,7 +66,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
     /// guarantees a single factory result is published per key even if the factory races.
     /// </summary>
     private List<DataRequirement> GetDirectRequirements(ElmLibrary library) =>
-        _directRequirementsCache.GetValue(librarySet, _ =>
+        _directRequirementsCache.GetValue(_librarySetWithDefinitions.LibrarySet, _ =>
             new System.Runtime.CompilerServices.ConditionalWeakTable<ElmLibrary, List<DataRequirement>>())
         .GetValue(library, lib =>
         {
@@ -104,7 +106,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
         // Collect must supports
         HashSet<string> ps = [];
 
-        var codeFilterBuilder = new CodeFilterComponentBuilder(librarySet, library);
+        var codeFilterBuilder = new CodeFilterComponentBuilder(_librarySetWithDefinitions.Definitions, library);
 
         // Set code path if specified
         if (retrieve.codeProperty is { } codeProperty)
@@ -161,7 +163,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
     //   private static string ToReference(Elm.CodeSystemDef def) => def.id + (def.version is { } v ? $"|{v}" : null);
 
 
-    private class CodeFilterComponentBuilder(ElmLibrarySet librarySet, ElmLibrary contextLibrary)
+    private class CodeFilterComponentBuilder(LibraryDefinitionCache definitions, ElmLibrary contextLibrary)
     {
         /// <summary>
         /// The code filter for a retrieve's terminology, or null when the terminology cannot be
@@ -181,7 +183,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
             switch (value)
             {
                 case Elm.ValueSetRef vsr:
-                    if (librarySet.TryResolveDefinition<Elm.ValueSetDef>(contextLibrary, vsr, out var vsd))
+                    if (definitions.TryResolveDefinition<Elm.ValueSetDef>(contextLibrary, vsr, out var vsd))
                         cfc.ValueSet = ToReference(vsd);
                     else
                         throw new UnresolvedReferenceError(contextLibrary, vsr).ToException();
@@ -232,7 +234,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
 
         private CodeableConcept BuildCodeableConcept(Elm.ConceptRef conceptRef)
         {
-            if (librarySet.TryResolveDefinition<Elm.ConceptDef>(contextLibrary, conceptRef, out var cd, out var conceptLibrary))
+            if (definitions.TryResolveDefinition<Elm.ConceptDef>(contextLibrary, conceptRef, out var cd, out var conceptLibrary))
                 return BuildCodeableConcept(cd.display, cd.code, conceptLibrary);
 
             throw new UnresolvedReferenceError(contextLibrary, conceptRef).ToException();
@@ -267,7 +269,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
 
         private Coding BuildCoding(Elm.CodeRef codeRef, ElmLibrary codeContextLibrary)
         {
-            if (librarySet.TryResolveDefinition<Elm.CodeDef>(codeContextLibrary, codeRef, out var cd, out var codeDefLibrary))
+            if (definitions.TryResolveDefinition<Elm.CodeDef>(codeContextLibrary, codeRef, out var cd, out var codeDefLibrary))
                 return BuildCoding(cd.id, cd.codeSystem, cd.display, codeDefLibrary);
             else
                 throw new UnresolvedReferenceError(codeContextLibrary, codeRef).ToException();
@@ -281,7 +283,7 @@ internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary foc
             string display,
             ElmLibrary codeSystemContextLibrary)
         {
-            if (librarySet.TryResolveDefinition<Elm.CodeSystemDef>(codeSystemContextLibrary, codeSystemRef, out var csd))
+            if (definitions.TryResolveDefinition<Elm.CodeSystemDef>(codeSystemContextLibrary, codeSystemRef, out var csd))
             {
                 return new Coding
                 {
