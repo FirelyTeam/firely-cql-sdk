@@ -24,6 +24,7 @@ namespace Hl7.Cql.CqlToElm.Test
             library TimingPhraseResolution version '1.0.0'
             using FHIR version '4.0.1'
             include FHIRHelpers version '4.0.1'
+            parameter O FHIR.Observation
             define D: @2020-01-02
             define DT: @2020-01-02T10:00:00.000Z
             define FD: FHIR.date { value: @2020-01-02 }
@@ -34,6 +35,9 @@ namespace Hl7.Cql.CqlToElm.Test
             define R: FHIR.Range { low: FHIR.Quantity { value: FHIR.decimal { value: 5.0 } }, high: FHIR.Quantity { value: FHIR.decimal { value: 8.0 } } }
             define Mixed: if true then DT else Jan
             define NoDT: if true then null else DT
+            define NoStart: Interval(null as DateTime, @2020-01-31T00:00:00.000Z]
+            define NoEnd: Interval[@2020-01-01T00:00:00.000Z, null as DateTime)
+            define LIv: { Jan }
             {{string.Join('\n', expressions.Select((expression, index) => $"define X{index}: {expression}"))}}
             """);
 
@@ -47,6 +51,7 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 FunctionRef call => $"{call.name}({operands(call.operand)})",
                 ExpressionRef reference => reference.name,
+                Property property => property.path,
                 Literal literal => literal.value,
                 As cast => $"As<{cast.asTypeSpecifier}>({Shape(cast.operand)})",
                 Null => "Null",
@@ -113,6 +118,29 @@ namespace Hl7.Cql.CqlToElm.Test
             // The reference translator takes the point from the interval here (PointFrom), which fails at run time for an
             // interval of more than one point; this translator makes the point an interval, as for on or before.
             ["FDT same day or before Feb", $"SameOrBefore.Day({PointInterval("ToDateTime(FDT)")}, Feb)", true],
+            // The function syntax takes a point and an interval as the phrase does.
+            ["SameOrBefore(DT, Feb)", $"SameOrBefore({PointInterval("DT")}, Feb)", true],
+            ["SameOrAfter(Feb, DT)", $"SameOrAfter(Feb, {PointInterval("DT")})", true],
+            ["SameOrAfter(D, P)", $"SameOrAfter({PointInterval("ToDateTime(D)")}, ToInterval(P))", false],
+            ["SameOrBefore(DT, Feb, 'Day')", $"SameOrBefore.Day({PointInterval("DT")}, Feb)", true],
+            // A FHIR instant with a Period, as a FHIR dateTime: the reference translator reports the dateTime (#2321).
+            ["O.issued same month or before P", $"SameOrBefore.Month({PointInterval("ToDateTime(issued)")}, ToInterval(P))", true],
+            ["O.issued on or before P", $"SameOrBefore({PointInterval("ToDateTime(issued)")}, ToInterval(P))", false],
+            ["P same month or after O.issued", $"SameOrAfter.Month(ToInterval(P), {PointInterval("ToDateTime(issued)")})", true],
+            // The null guard tests the point the interval is made from, which can be null when the interval is not.
+            ["DT 3 days or less on or before NoStart", "And(In(DT, [Subtract(Start(NoStart), Quantity), Start(NoStart)]), Not(IsNull(Start(NoStart))))", false],
+            ["DT 3 days or less before start NoStart", "And(In(DT, [Subtract(Start(NoStart), Quantity), Start(NoStart))), Not(IsNull(Start(NoStart))))", false],
+            ["DT less than 3 days on or after NoEnd", "And(In(DT, [End(NoEnd), Add(End(NoEnd), Quantity))), Not(IsNull(End(NoEnd))))", false],
+            ["DT less than 3 days before NoStart", "In(DT, (Subtract(Start(NoStart), Quantity), Start(NoStart)))", null],
+            // A list of intervals is demoted, as any operand that takes a single value demotes one; the reference
+            // translator reports these.
+            ["LIv meets Feb", "Meets(SingletonFrom(LIv), Feb)", true],
+            ["LIv overlaps Feb", "Overlaps(SingletonFrom(LIv), Feb)", false],
+            ["LIv same as Jan", "SameAs(SingletonFrom(LIv), Jan)", true],
+            ["LIv same or before Feb", "SameOrBefore(SingletonFrom(LIv), Feb)", true],
+            // An interval of nulls takes the point type of the other one, and equality needs none.
+            ["Interval[null, null] meets Feb", "Meets([As<DateTime>(Null), As<DateTime>(Null)], Feb)", false],
+            ["Interval[null, null] same as Interval[null, null]", "SameAs([Null, Null], [Null, Null])", true],
         ];
 
         [TestMethod]
@@ -127,7 +155,9 @@ namespace Hl7.Cql.CqlToElm.Test
                 .Should().Equal(rows.Select(row => (row[0], (string)row[1]!)));
 
             using var invoker = toolkit.CreateLibrarySetInvoker();
-            var context = FhirCqlContext.CreateContext();
+            // The backend does not build a FHIR instant from its value, so the one of O is given.
+            var observation = new Hl7.Fhir.Model.Observation { Issued = new DateTimeOffset(2020, 1, 2, 8, 0, 0, TimeSpan.Zero) };
+            var context = FhirCqlContext.CreateContext(parameters: new Dictionary<string, object> { ["O"] = observation });
             rows.Select((row, index) => (row[0], invoker.InvokeLibraryDefinition(context, cql.LibraryIdentifier, $"X{index}")))
                 .Should().Equal(rows.Select(row => (row[0], row[2])));
         }
@@ -142,6 +172,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Jan same as start Jan", "SameAs(Interval<DateTime>, DateTime)")]
         [DataRow("1 same or before 'a'", "SameOrBefore(Integer, String)")]
         [DataRow("Interval[1, 4] same or before 'a'", "SameOrBefore(Interval<Integer>, String)")]
+        [DataRow("SameOrBefore(DT, Jan, 'abc')", "SameOrBefore(DateTime, Interval<DateTime>, String)")]
+        [DataRow("SameOrBefore(DT, Interval[1, 4])", "SameOrBefore(DateTime, Interval<Integer>)")]
         [DataRow("1 same or after 'a'", "SameOrAfter(Integer, String)")]
         [DataRow("P same or before 1", "SameOrBefore({http://hl7.org/fhir}Period, Integer)")]
         [DataRow("null meets null", "Meets(Any, Any)")]
@@ -182,7 +214,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void A_Mismatch_Within_An_Offset_Is_Reported_Once()
         {
-            Shape(X("DT 3 days or less before Feb")).Should().StartWith("And(In(DT, ").And.EndWith(", Not(IsNull(Feb)))");
+            Shape(X("DT 3 days or less before Feb")).Should().StartWith("And(In(DT, ").And.EndWith(", Not(IsNull(Start(Feb))))");
             X("'a' 3 days or less before Feb", "Could not resolve call to In(String, Interval<DateTime>).");
         }
 
@@ -194,5 +226,61 @@ namespace Hl7.Cql.CqlToElm.Test
         public void The_Function_Syntax_Of_Meets_Gives_The_Phrase(string function, string phrase) =>
             WithoutIdsAndLocators(X($"{function}(P, Feb)")).ToJsonString()
                 .Should().Be(WithoutIdsAndLocators(X($"P {phrase} Feb")).ToJsonString());
+
+        // Of a choice of a Period and a Range either could be meant, in function syntax as in the phrase.
+        [TestMethod]
+        [DataRow("Meets(if true then P else R, null)", "Meets")]
+        [DataRow("Overlaps(if true then P else R, null)", "Overlaps")]
+        [DataRow("(if true then P else R) meets null", "Meets")]
+        public void A_Choice_Of_Intervals_Is_Ambiguous(string expression, string function) =>
+            X(expression, $"Call to {function}(Choice<*>, Any) is ambiguous with:*");
+
+        // Two intervals of Any have no point type to find a successor or an order by.
+        [TestMethod]
+        [DataRow("Interval[null, null] meets Interval[null, null]", "Meets(Interval<Any>, Interval<Any>)")]
+        [DataRow("Interval[null, null] meets before Interval[null, null]", "MeetsBefore(Interval<Any>, Interval<Any>)")]
+        [DataRow("Interval[null, null] meets after day of Interval[null, null]", "MeetsAfter(Interval<Any>, Interval<Any>) with precision day")]
+        [DataRow("Interval[null, null] overlaps Interval[null, null]", "Overlaps(Interval<Any>, Interval<Any>)")]
+        [DataRow("Interval[null, null] same or before Interval[null, null]", "SameOrBefore(Interval<Any>, Interval<Any>)")]
+        [DataRow("Interval[null, null] on or after Interval[null, null]", "SameOrAfter(Interval<Any>, Interval<Any>)")]
+        [DataRow("Meets(Interval[null, null], Interval[null, null])", "Meets(Interval<Any>, Interval<Any>)")]
+        public void Two_Intervals_Without_A_Point_Type_Are_Reported(string expression, string call) =>
+            X(expression, $"Could not resolve call to {call}.").resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+
+        [TestMethod]
+        public void A_List_Of_Intervals_Is_Reported_Without_List_Demotion() =>
+            CreateCqlToolkit(DisableListDemotion: true).AddFHIRHelpers()
+                .MakeLibrary(Cql("LIv meets Feb").Cql, "Could not resolve call to Meets(List<Interval<DateTime>>, Interval<DateTime>).");
+
+        // An own function that takes the point and the interval comes before the System operator, which would convert the point.
+        [TestMethod]
+        public void An_Own_SameOrBefore_Takes_The_Operands_As_Written()
+        {
+            var library = CreateCqlToolkit().MakeLibrary("""
+                library OwnSameOrBefore version '1.0.0'
+                define function SameOrBefore(value Integer, other Interval<Integer>): 'own'
+                define X: SameOrBefore(1, Interval[1, 4])
+                """);
+            library.ShouldDefine<ExpressionDef>("X").expression.Should().BeOfType<FunctionRef>()
+                .Which.operand[0].Should().BeOfType<Literal>();
+        }
+
+        // An own function that does not apply leaves the System operator its own error.
+        [TestMethod]
+        public void An_Own_SameOrBefore_That_Does_Not_Apply_Keeps_The_Ambiguity() =>
+            CreateCqlToolkit().MakeLibrary("""
+                library OwnSameOrBefore version '1.0.0'
+                define function SameOrBefore(value Integer): 'own'
+                define X: SameOrBefore(null, null)
+                """, "Call to SameOrBefore(Any, Any) is ambiguous with:*");
+
+        // The point is made an interval for the System operator only, not for an own function that takes two intervals.
+        [TestMethod]
+        public void An_Own_SameOrBefore_Of_Intervals_Does_Not_Take_A_Point() =>
+            CreateCqlToolkit().MakeLibrary("""
+                library OwnSameOrBefore version '1.0.0'
+                define function SameOrBefore(one Interval<Integer>, other Interval<DateTime>): 'own'
+                define X: SameOrBefore(1, null as Interval<DateTime>)
+                """, "Could not resolve call to SameOrBefore(Integer, Interval<DateTime>).");
     }
 }
