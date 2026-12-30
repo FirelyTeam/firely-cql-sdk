@@ -59,12 +59,32 @@ namespace CoreTests
         [TestMethod]
         public void ConvertInvalidCalendarDuration_ReturnsFalse()
         {
-            // A calendar duration of weeks or below converts only to the UCUM unit it stands for.
-            var q = new CqlQuantity(1m, "day");
-            Service.ConvertTo(q, "hour").Should().BeNull();
-
             // UCUM units are case-sensitive: 'S' is the siemens.
             Service.ConvertTo(new CqlQuantity(1m, "second"), "S").Should().BeNull();
+
+            // A calendar duration is no mass.
+            Service.ConvertTo(new CqlQuantity(1m, "day"), "mg").Should().BeNull();
+            Service.ConvertTo(new CqlQuantity(1m, "mg"), "days").Should().BeNull();
+        }
+
+        [DataTestMethod]
+        [DataRow("week", "days", "7")]
+        [DataRow("weeks", "day", "7")]
+        [DataRow("day", "hour", "24")]
+        [DataRow("day", "hours", "24")]
+        [DataRow("hour", "minutes", "60")]
+        [DataRow("minute", "seconds", "60")]
+        [DataRow("second", "milliseconds", "1000")]
+        [DataRow("week", "h", "168")]
+        [DataRow("d", "hours", "24")]
+        [DataRow("wk", "days", "7")]
+        public void ConvertCalendarDuration_WeeksAndBelow_ConvertAmongEachOther(string from, string to, string expected)
+        {
+            var converted = Service.ConvertTo(new CqlQuantity(1m, from), to);
+
+            converted.Should().NotBeNull();
+            converted!.value.Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+            converted.unit.Should().Be(to);
         }
 
         #endregion

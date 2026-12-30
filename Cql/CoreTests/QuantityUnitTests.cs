@@ -149,14 +149,14 @@ public class QuantityUnitTests
     }
 
     /// <summary>
-    /// Quantities are compared by their exact values, in any unit.
+    /// Quantities in different units are compared by their exact amounts, and quantities in one unit as Decimals.
     /// </summary>
     [TestMethod]
     [DataRow("1 'a'", "12 'mo'", 0)]
     [DataRow("1 'a'", "365.25 'd'", 0)]
     [DataRow("60 '/min'", "1 'Hz'", 0)]
-    [DataRow("0.000000001 'kg'", "1 'ug'", 0)]
-    [DataRow("0.000000001 'mg'", "0.000000002 'mg'", -1)]
+    [DataRow("0.000001 'kg'", "1 'mg'", 0)]
+    [DataRow("0.00000001 'mg'", "0.00000002 'mg'", -1)]
     [DataRow("1.000000001 'm'", "100 'cm'", 1)]
     [DataRow("79228162514264337593543950335 'kg'", "1 'mg'", 1)]
     public void Comparison_IsExact(string left, string right, int expected)

@@ -94,8 +94,9 @@ internal static class CalendarDurations
     /// </summary>
     /// <remarks>
     /// CQL 1.5.3, Appendix B, ConvertQuantity, gives "an equivalent Quantity with the target unit", so a calendar year
-    /// or month converts to and from the other durations as it is equivalent to them. A calendar duration of weeks or
-    /// below converts only to its own UCUM unit.
+    /// or month converts to and from the other durations as it is equivalent to them. Calendar durations of weeks or
+    /// below convert among each other and with their UCUM units, as Equal has them: "1 week = 7 days", "1 day = 24
+    /// hours", down to "1 second = 1000 milliseconds".
     /// </remarks>
     /// <param name="from">The unit of the quantity.</param>
     /// <param name="to">The target unit.</param>
@@ -108,7 +109,7 @@ internal static class CalendarDurations
             return true;
         if (IsYearOrMonth(from) || IsYearOrMonth(to))
             return areComparable && isDuration(ToUcumUnit(from)) && isDuration(ToUcumUnit(to));
-        return !IsKeyword(to) && (!IsKeyword(from) || ucumUnits.From == to);
+        return (!IsKeyword(from) && !IsKeyword(to)) || (IsWeekOrBelow(ucumUnits.From) && IsWeekOrBelow(ucumUnits.To));
 
         static bool isDuration(string ucumUnit) => IsWeekOrBelow(ucumUnit) || ucumUnit is UCUMUnits.Year or UCUMUnits.Month;
     }

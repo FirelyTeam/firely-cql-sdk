@@ -132,7 +132,7 @@ namespace Hl7.Cql.Operators
         /// quantity without a unit has the unit <c>'1'</c>.
         /// </summary>
         /// <remarks>
-        /// Quantities whose units are written the same way keep their values. Otherwise every value is converted into the
+        /// A unit that is not valid UCUM has no values, as it has no sum with <c>+</c>. Quantities whose units are written the same way keep their values. Otherwise every value is converted into the
         /// most granular unit among the elements, as addition does:
         /// "The unit of the result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B -
         /// CQL Reference, section "Arithmetic Operators", "Add"), so the result does not depend on the order of the
@@ -158,7 +158,13 @@ namespace Hl7.Cql.Operators
             if (units.Count == 0)
                 return null;
             if (sameUnit)
-                return (values, units[0]);
+            {
+                if (MetricService.IsValidUnit(CalendarDurations.ToUcumUnit(units[0])))
+                    return (values, units[0]);
+
+                InconsistentUnits(new { source }, code, operation);
+                return null;
+            }
 
             // The most granular unit: the first unit, replaced by each later unit of which one is less than one of it.
             // A unit that does not compare with it has no common unit with the others.
@@ -615,7 +621,9 @@ namespace Hl7.Cql.Operators
                     return Overflowed<CqlQuantity>(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
                 product = next;
             }
-            return new CqlQuantity(product, unit ?? "1");
+            return MetricService.IsValidUnit(CalendarDurations.ToUcumUnit(unit ?? "1"))
+                ? new CqlQuantity(product, unit ?? "1")
+                : InconsistentUnits(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
         }
 
         /// <summary>

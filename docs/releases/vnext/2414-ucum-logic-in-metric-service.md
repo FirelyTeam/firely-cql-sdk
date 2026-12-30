@@ -20,19 +20,23 @@
     `0 'm'`. A product or a quotient with a unit such as `'Cel'` or `'[pH]'` gives a value where it gave `null`: `37 'Cel' / 2 'h'` is `18.5 'Cel/h'`.
   - **A unit that is not valid UCUM gives `null`**, also when both quantities have the same unit: `1 'foo' + 1 'foo'` was
     `2 'foo'` and `1 'foo' = 1 'foo'` was `true`. This includes common spellings such as `'mmHg'` and an empty unit. `~`
-    still gives `true` for the same value and unit text, and `Sum`, `Avg` and the other aggregates still calculate with
-    elements that all have the same unit text.
+    still gives `true` for the same value and unit text. `Sum`, `Avg`, `Product` and the other aggregates give `null`
+    with a warning, as `+` does: `Sum({ 1 'tablets', 2 'tablets' })` was `3 'tablets'`.
   - **Arbitrary units do not mix in arithmetic.** `1 '[IU]' + 1 '[arb'U]'` and `1 '[IU]' + 1` are `null` where they gave a
     value ([#2384](https://github.com/FirelyTeam/firely-cql-sdk/issues/2384)).
-  - **Quantities are compared by their exact values.** They used to be compared to 8 decimal places.
-    `1 'a' = 12 'mo'` is `true` where it was `false`, and `1.000000001 'cm' = 1 'cm'` is `false` where it was `true`. A
-    result with more digits than a Decimal holds no longer equals its rounded value: `10.0 'm' / 3 = 3.33333333 'm'` and
-    `(convert 5.5 'cm' to '[in_i]') = 5.5 'cm'` are `false` where they were `true`. Round, or use `~`, for these.
+  - **Quantities in different units are compared by their exact amounts.** They used to be compared to 8 decimal places
+    in base units, where a difference between small amounts was lost: `1 'a' = 12 'mo'` is `true` where it was `false`,
+    and `0.25 'mg/d' > 125 'ug/d'` is `true` where it was `false`. Quantities in the same unit compare as Decimals do,
+    on 8 decimal places, as before: `10.0 'm' / 3 = 3.33333333 'm'` is `true`. A converted value is compared exactly
+    with a quantity in another unit: `(convert 5.5 'cm' to '[in_i]') = 5.5 'cm'` is `false` where it was `true`, because
+    the converted value is cut off at the digits a Decimal holds. Use `~` for these.
   - **Dimensionless units convert in arithmetic**: `0.5 + 50 '%'` is `100.0 '%'` where it was `null`. A quantity
     without a unit calculates as one with the unit `'1'`, and an annotation such as `'{count}'` converts to and from `'%'`.
   - **`convert` is exact and gives no trailing zeros**: `convert 1 'd' to 'wk'` and back is `1 'd'`.
   - **A calendar duration divides by the same duration in singular or plural**: `10 days / 2 day` is `5 '1'` where it was
     `null`. `convert 1 second to 'S'` is `null` where it was `1 'S'`: UCUM units are case-sensitive.
+  - **Calendar durations of weeks and below convert among each other**: `convert 1 week to days` is `7 days` and
+    `convert 1 day to hours` is `24 hours`, where both were `null`.
 
   A service in `FhirCqlContextOptions.MetricService` now answers for every pair of quantities, also in the same unit. It must
   implement the members that `Fhir.Metrics` 2.0.0 adds to `IMetricService`, and has to calculate exactly: a service that

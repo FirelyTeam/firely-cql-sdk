@@ -836,7 +836,7 @@ public class AggregateOperatorTests
 
     /// <summary>
     /// A quantity without a unit has the unit '1', which is not a mass; a text that is no UCUM unit cannot be
-    /// converted. Quantities whose units are written the same way need no conversion.
+    /// converted or added, also when every element has it.
     /// </summary>
     [TestMethod]
     public void QuantityAggregates_UnitsThatCannotBeConverted_AreNullWithOneWarning()
@@ -855,7 +855,9 @@ public class AggregateOperatorTests
         }
 
         AssertQuantity(3m, "1", Operators().Sum([new CqlQuantity(1m, null), new CqlQuantity(2m, "1")]));
-        AssertQuantity(3m, "tablets", Operators().Sum([new CqlQuantity(1m, "tablets"), new CqlQuantity(2m, "tablets")]));
+        AssertNullWithOneWarning(
+            o => o.Sum([new CqlQuantity(1m, "tablets"), new CqlQuantity(2m, "tablets")]),
+            "CqlOperators.AggregateFunctions.Sum");
     }
 
     /// <summary>A value that leaves the Decimal range when it is converted cannot be aggregated.</summary>
