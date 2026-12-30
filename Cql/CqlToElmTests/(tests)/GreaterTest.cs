@@ -235,11 +235,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Integer_GreaterThan_Quantity()
         {
-            // 1 converts to 1.0 '1' and '1' units are greater to all units
+            // 1 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Integer_GreaterThan_Quantity: 2 > 1.0 'g'
+                define private Integer_GreaterThan_Quantity: 2 > 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -670,11 +670,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Long_GreaterThan_Quantity()
         {
-            // 1L converts to 1.0 '1' and '1' units are greater to all units
+            // 1L converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Long_GreaterThan_Quantity: 10L > 1.0 'g'
+                define private Long_GreaterThan_Quantity: 10L > 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -1105,11 +1105,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Decimal_GreaterThan_Quantity()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are greater to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Decimal_GreaterThan_Quantity: 2.0 > 1.0 'g'
+                define private Decimal_GreaterThan_Quantity: 2.0 > 1.0 '1'
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
@@ -1540,11 +1540,11 @@ namespace Hl7.Cql.CqlToElm.Test
         [TestMethod]
         public void Quantity_GreaterThan_Decimal()
         {
-            // 1.0 converts to 1.0 '1' and '1' units are greater to all units
+            // 1.0 converts to 1.0 '1', the default unit of the other operand
             var library = CreateCqlToolkit().MakeLibrary("""
                 library EqualsTest version '1.0.0'
 
-                define private Quantity_GreaterThan_Decimal: 1.0 'g' > 0.1
+                define private Quantity_GreaterThan_Decimal: 1.0 '1' > 0.1
                 """);
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);

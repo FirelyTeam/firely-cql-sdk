@@ -88,6 +88,11 @@ namespace Hl7.Cql.Operators
         {
             if (year == null)
                 return null;
+            // "No component may be specified at a precision below an unspecified precision" (CQL 1.5.3 Errata 2,
+            // Appendix B, Date). The CqlDate constructor accepts such components: the value keeps them, and its text
+            // stops at the gap.
+            if (month == null && day != null)
+                throw new CqlInvalidDateTimeComponentsError("Date", year, month, day, null, null, null, null, null).ToException();
             try
             {
                 return new CqlDate(year.Value, month, day);
@@ -405,7 +410,8 @@ namespace Hl7.Cql.Operators
                 return null;
             try
             {
-                return new CqlTime(hour.Value, minute, second, millisecond, null, null);
+                // The CqlTime constructor does not validate the components; strict construction does.
+                return new CqlTime(new TimeIso8601(hour.Value, minute, second, millisecond, null, null, strict: true));
             }
             catch (Exception e) when (e is ArgumentException or OverflowException)
             {

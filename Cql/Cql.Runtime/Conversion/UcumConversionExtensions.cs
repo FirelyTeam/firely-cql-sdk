@@ -156,8 +156,8 @@ namespace Hl7.Cql.Conversion
         /// <returns><c>false</c> when the pair is not comparable; otherwise <c>true</c>.</returns>
         internal static bool TryApplyCalendarDurationSemantics(ref CqlQuantity x, ref CqlQuantity y, bool forEquivalence)
         {
-            var daysPerX = daysPerVariableCalendarUnit(x.unit);
-            var daysPerY = daysPerVariableCalendarUnit(y.unit);
+            var daysPerX = DaysPerCalendarYearOrMonth(x.unit);
+            var daysPerY = DaysPerCalendarYearOrMonth(y.unit);
             if (daysPerX is null && daysPerY is null)
                 return true;
             if (daysPerX is not null && daysPerY is not null)
@@ -184,14 +184,6 @@ namespace Hl7.Cql.Conversion
                 ? tryRewrite(ref x, perX, UCUMUnits.Day)
                 : tryRewrite(ref y, daysPerY!.Value, UCUMUnits.Day);
 
-            static int? daysPerVariableCalendarUnit(string? unit) =>
-                unit switch
-                {
-                    "year" or "years" => CqlDateTimeMath.DaysPerYear,
-                    "month" or "months" => CqlDateTimeMath.DaysPerMonth,
-                    _ => null,
-                };
-
             static bool tryRewrite(ref CqlQuantity quantity, int factor, string unit)
             {
                 if (quantity.value is not { } value)
@@ -209,6 +201,86 @@ namespace Hl7.Cql.Conversion
                 }
             }
         }
+
+        /// <summary>
+        /// Whether one of two units is a calendar year or month and the other is not a calendar duration keyword.
+        /// </summary>
+        /// <remarks>
+        /// Spec §9.B, Equal: "UCUM definite-time duration quantities above days (and weeks) are not comparable to
+        /// calendar duration quantities above days (and weeks)", and conversion between years or months and
+        /// "definite-time durations (i.e. days or below) results in null".
+        /// </remarks>
+        internal static bool IsCalendarYearOrMonthAgainstUcumUnit(string unitA, string unitB) =>
+            IsCalendarYearOrMonth(unitA) ? !CalendarDurationMapping.ContainsKey(unitB)
+            : IsCalendarYearOrMonth(unitB) && !CalendarDurationMapping.ContainsKey(unitA);
+
+        private static bool IsCalendarYearOrMonth(string unit) => DaysPerCalendarYearOrMonth(unit) is not null;
+
+        /// <summary>
+        /// Converts between two calendar duration keywords of which at least one is a year or a month, by the
+        /// calendar conversions of spec §9.B, Equivalent: a year is 12 months and 365 days, and a month is 30 days.
+        /// </summary>
+        /// <returns>
+        /// <c>null</c> when the pair is not of that kind; otherwise whether the value could be converted.
+        /// </returns>
+        internal static bool? TryConvertCalendarYearOrMonth(decimal value, string fromUnit, string toUnit, M.IMetricService service, out decimal converted)
+        {
+            converted = default;
+            var daysPerFrom = DaysPerCalendarYearOrMonth(fromUnit);
+            var daysPerTo = DaysPerCalendarYearOrMonth(toUnit);
+            if ((daysPerFrom is null && daysPerTo is null)
+                || !CalendarDurationMapping.TryGetValue(fromUnit, out var fromUcumUnit)
+                || !CalendarDurationMapping.TryGetValue(toUnit, out var toUcumUnit))
+                return null;
+
+            try
+            {
+                if (daysPerFrom is { } perFrom && daysPerTo is { } perTo)
+                {
+                    converted = perFrom == perTo ? value
+                        : perFrom == CqlDateTimeMath.DaysPerYear ? value * MonthsPerYear
+                        : value / MonthsPerYear;
+                    return true;
+                }
+
+                if (daysPerFrom is { } days)
+                {
+                    if (!new CqlQuantity(value * days, UCUMUnits.Day).TryConvert(toUcumUnit, service, out var fromDays))
+                        return false;
+                    converted = fromDays!.value!.Value;
+                    return true;
+                }
+
+                if (!new CqlQuantity(value, fromUcumUnit).TryConvert(UCUMUnits.Day, service, out var inDays))
+                    return false;
+                converted = inDays!.value!.Value / daysPerTo!.Value;
+                return true;
+            }
+            catch (OverflowException)
+            {
+                // A value outside the range of Decimal cannot be represented, so the conversion fails.
+                return false;
+            }
+
+        }
+
+        /// <summary>
+        /// The days a calendar year or month counts for, or <c>null</c> for any other unit.
+        /// </summary>
+        private static int? DaysPerCalendarYearOrMonth(string? unit) =>
+            unit switch
+            {
+                "year" or "years" => CqlDateTimeMath.DaysPerYear,
+                "month" or "months" => CqlDateTimeMath.DaysPerMonth,
+                _ => null,
+            };
+
+        /// <summary>
+        /// The UCUM unit of a CQL calendar duration keyword (<c>"days"</c> gives <c>"d"</c>), or the unit itself when
+        /// it is not such a keyword.
+        /// </summary>
+        internal static string ToUcumUnit(string unit) =>
+            CalendarDurationMapping.TryGetValue(unit, out var ucumUnit) ? ucumUnit : unit;
 
         /// <summary>
         /// Initializes the bidirectional mapping between CQL calendar duration units and UCUM units.
