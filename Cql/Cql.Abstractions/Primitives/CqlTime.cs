@@ -94,7 +94,7 @@ namespace Hl7.Cql.Primitives
         /// <returns><see langword="true"/> if successfully parsed; otherwise, <see langword="false"/>.</returns>
         public static bool TryParse(string s, out CqlTime? time)
         {
-            if (TimeIso8601.TryParse(s, out var isoTime) && !isoTime!.OffsetHour.HasValue)
+            if (TimeIso8601.TryParse(s, out var isoTime) && isoTime is { OffsetHour: null })
             {
                 time = new CqlTime(isoTime);
                 return true;

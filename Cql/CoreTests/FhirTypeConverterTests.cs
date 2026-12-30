@@ -345,12 +345,17 @@ namespace CoreTests
             Assert.AreEqual(1, converted!.Value.Millisecond);
         }
 
+        [DataTestMethod]
+        [DataRow("T14:30:00Z")]
+        [DataRow("T14:30:00-05:00")]
+        [DataRow("T14:30:00.0+05:30")]
+        [DataRow("T14:30Z")]
+        public void ConvertStringToTime_WithTimezoneOffset_IsNull(string value) =>
+            Assert.IsNull(FhirTypeConverter.Convert<CqlTime?>(value));
+
         [TestMethod]
-        public void ConvertStringToTime_WithTimezoneOffset_IsNull()
-        {
-            Assert.IsNull(FhirTypeConverter.Convert<CqlTime?>("T14:30:00.0+05:30"));
+        public void ConvertStringToTime_WithoutTimezoneOffset_IsTheTime() =>
             Assert.AreEqual("14:30:00.000", FhirTypeConverter.Convert<CqlTime?>("T14:30:00.0")!.ToString());
-        }
 
         [TestMethod]
         public void ConvertParameters_Quantity()
