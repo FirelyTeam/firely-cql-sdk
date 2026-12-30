@@ -719,7 +719,6 @@ public class CqlQuantityTests
     [DataRow(null, "[arb'U]")]
     [DataRow("[arb'U]", "%")]
     [DataRow("[IU]", "[arb'U]")]
-    [DataRow("year", "day")]
     [DataRow("{count}", "%")]
     public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
     {
@@ -765,14 +764,19 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// A converted quantity equals the one it came from. To and from the default unit, a quantity converts
-    /// exactly when the comparer of quantities can compare it with a quantity of that unit.
+    /// A converted quantity equals the one it came from. To and from the default unit, and to and from a
+    /// calendar year or month, a quantity converts exactly when the comparer of quantities can compare it with
+    /// a quantity of that unit.
     /// </summary>
     [TestMethod]
     public void ConvertQuantity_AgreesWithQuantityComparison()
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
-        string?[] units = ["1", null, "%", "[ppm]", "{count}", "mol/mol", "/{hpf}", "[IU]", "mg", "mm[Hg]"];
+        string?[] units =
+        [
+            "1", null, "%", "[ppm]", "{count}", "mol/mol", "/{hpf}", "[IU]", "mg", "mm[Hg]",
+            "year", "a", "month", "mo", "week", "wk", "day", "d",
+        ];
         foreach (var fromUnit in units)
             foreach (var toUnit in units)
             {
@@ -785,16 +789,76 @@ public class CqlQuantityTests
                 var comparable = ops.Equal(source, new CqlQuantity(3m, toUnit)) is not null;
 
                 Assert.AreEqual(converted is not null, ops.CanConvertQuantity(source, toUnit), pair);
-                if (fromUnit is null or "1" or "/{hpf}" || toUnit is "1" or "/{hpf}")
+                if (fromUnit is null or "1" or "/{hpf}" or "year" or "month" || toUnit is "1" or "/{hpf}" or "year" or "month")
                     Assert.AreEqual(comparable, converted is not null, pair);
                 else if (converted is not null)
                     Assert.IsTrue(comparable, pair);
                 if (converted is not null)
                 {
                     Assert.AreEqual(toUnit, converted.unit, pair);
-                    Assert.AreEqual(true, ops.Equal(converted, source), pair);
+                    // A duration can convert by a division that does not end (3 weeks are 21/365 year),
+                    // so a converted duration is equivalent to its source and not always equal to it.
+                    // Between two UCUM durations the converter's own table rounds its factors;
+                    // UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum covers those.
+                    if (IsUcumDuration(fromUnit) && IsUcumDuration(toUnit))
+                        continue;
+                    if (IsDuration(fromUnit) || IsDuration(toUnit))
+                        Assert.AreEqual(true, ops.Equivalent(converted, source), pair);
+                    else
+                        Assert.AreEqual(true, ops.Equal(converted, source), pair);
                 }
             }
+    }
+
+    private static bool IsUcumDuration(string? unit) => unit is "a" or "mo" or "wk" or "d";
+
+    private static bool IsDuration(string? unit) => IsUcumDuration(unit) || unit is "year" or "month" or "week" or "day";
+
+    /// <summary>
+    /// Spec §9.B, Equal: a calendar year or month is not comparable with a UCUM duration, and conversion
+    /// between them "results in null".
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("year", "a")]
+    [DataRow("years", "a")]
+    [DataRow("month", "mo")]
+    [DataRow("a", "year")]
+    [DataRow("mo", "months")]
+    [DataRow("year", "d")]
+    [DataRow("d", "month")]
+    public void ConvertQuantity_CalendarYearOrMonthAndUcumDuration_ReturnsNull(string fromUnit, string toUnit)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(3m, fromUnit);
+
+        Assert.IsNull(ops.ConvertQuantity(quantity, toUnit));
+        Assert.AreEqual(false, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equivalent: "1 year ~ 12 months", "1 year ~ 365 days", "1 month ~ 30 days".
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("2", "years", "months", "24")]
+    [DataRow("6", "months", "year", "0.5")]
+    [DataRow("1", "year", "days", "365")]
+    [DataRow("1", "month", "day", "30")]
+    [DataRow("1", "year", "weeks", "52.142857142857142857142857143")]
+    [DataRow("1", "month", "hours", "720")]
+    [DataRow("730", "days", "years", "2")]
+    [DataRow("3", "weeks", "month", "0.7")]
+    [DataRow("5", "year", "years", "5")]
+    public void ConvertQuantity_CalendarYearOrMonthAndCalendarDuration_ConvertsByCalendarDurations(string value, string fromUnit, string toUnit, string expected)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(decimal.Parse(value, CultureInfo.InvariantCulture), fromUnit);
+
+        var converted = ops.ConvertQuantity(quantity, toUnit);
+
+        Assert.IsNotNull(converted);
+        Assert.AreEqual(toUnit, converted.unit);
+        Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), converted.value!.Value, 0.00000001m);
+        Assert.AreEqual(true, ops.Equivalent(converted, quantity));
     }
 
     [TestMethod]

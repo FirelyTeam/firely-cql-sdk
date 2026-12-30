@@ -94,6 +94,18 @@ namespace Hl7.Cql.Conversion
                 return false;
             }
 
+            // A calendar year or month has no definite length, so it converts to no UCUM unit, and no UCUM
+            // unit converts to it. The comparer of quantities decides the same way.
+            if (UcumConversionExtensions.IsCalendarYearOrMonthAgainstUcumUnit(fromUnit, toUnit))
+            {
+                converted = default;
+                return false;
+            }
+
+            // Between calendar duration keywords, a year is 12 months and 365 days, and a month is 30 days.
+            if (UcumConversionExtensions.TryConvertCalendarYearOrMonth(value, fromUnit, toUnit, MetricService, out converted) is { } calendarResult)
+                return calendarResult;
+
             fromUnit = DefaultWhenOnlyAnnotated(fromUnit);
             toUnit = DefaultWhenOnlyAnnotated(toUnit);
 

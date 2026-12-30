@@ -15,6 +15,12 @@
   - **A year is exactly 12 months.** `1 year = 12 months` is now `true` (it was `false`, by a rounding difference
     between the UCUM year and twelve UCUM months).
 
+  - **`convert` follows the comparison.** A calendar year or month converts to no UCUM unit, and no UCUM unit converts
+    to it: `convert 1 year to 'a'` and `convert 1 month to 'mo'` are now `null` (they were `1 'a'` and `1 'mo'`).
+    Between calendar duration keywords it uses the same numbers: `convert 2 years to months` is `24 months`,
+    `convert 1 year to days` is `365 days` and `convert 1 month to days` is `30 days` (all three were `null`).
+    `convert 1 week to 'wk'` and `convert 1 day to 'd'` are unchanged.
+
   Operators that compare quantities through the same rules change with them: `in`, `contains`, `distinct`, `union`,
   `intersect`, `except`, `IndexOf`, sorting, and interval operators over quantity boundaries. Calendar durations of
   weeks and below are unchanged, as are comparisons between two UCUM units. Because CQL evaluation results change,
