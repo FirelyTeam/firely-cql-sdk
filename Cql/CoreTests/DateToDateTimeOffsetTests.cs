@@ -257,9 +257,9 @@ public class DateToDateTimeOffsetTests
     }
 
     /// <summary>
-    /// "If the two inputs have different timezone offsets, the values are normalized to the timezone offset of the
-    /// evaluation request, but only when the comparison precision is hours, minutes, seconds, or milliseconds." (CQL
-    /// Appendix B, "Duration").
+    /// "When computing the duration between DateTime values with different timezone offsets, implementations should
+    /// normalize to the timezone offset of the evaluation request timestamp, but only when the comparison precision is
+    /// hours, minutes, seconds, or milliseconds." (CQL 1.5.3, Appendix B, "Duration").
     /// </summary>
     [TestMethod]
     [DataRow("2017-03-12T00:00:00-07:00", "2017-03-13T00:00:00-06:00", "day", 1)]
