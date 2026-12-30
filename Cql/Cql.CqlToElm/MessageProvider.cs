@@ -44,12 +44,12 @@ namespace Hl7.Cql.CqlToElm
 
         public string CallIsAmbiguous(string name, Expression[] arguments, SignatureMatchResult[] others) {
             var argTypeString = ArgumentTypes(arguments);
-            // The call, then one line per overload it is ambiguous with, each written as the call is: Name(types).
+            // The call, then one line per overload it is ambiguous with, each written as the call is: Name(types). The lines
+            // are sorted, so that the message does not depend on the order in which a library defines the overloads.
             var errorSb = new StringBuilder();
             errorSb.AppendLine(string.Format(Culture, Messages.CallIsAmbiguous, name, argTypeString));
-            foreach (var match in others)
+            foreach (var matchTypeString in others.Select(match => ArgumentTypes(match.Arguments.Select(od => od.Result))).Order(StringComparer.Ordinal))
             {
-                var matchTypeString = string.Join(", ", match.Arguments.Select(od => TypeName(od.Result.resultTypeSpecifier)));
                 errorSb.AppendLine(CultureInfo.InvariantCulture, $"\t- {name}({matchTypeString})");
             }
             return errorSb.ToString();
@@ -106,7 +106,7 @@ namespace Hl7.Cql.CqlToElm
         /// <param name="arguments">The arguments of the call, the target first.</param>
         /// <param name="isSystemOperator">Whether the function is a System operator.</param>
         /// <param name="library">The name of the included library that defines the function, if any.</param>
-        /// <param name="operandTypes">The operand types of the function, or null when several of its overloads take the call.</param>
+        /// <param name="operandTypes">The types of the operands of the function that the call has arguments for, or null when several of its overloads take the call.</param>
         public string FunctionCalledFluentlyIsNotFluent(string functionName, Expression[] arguments, bool isSystemOperator,
             string? library, IEnumerable<TypeSpecifier?>? operandTypes)
         {

@@ -19,7 +19,9 @@ namespace Hl7.Cql.CqlToElm
         Func<string?> Error)
     {
         /// <summary>
-        /// The matches of the overloads that take an ambiguous call equally well; empty for any other match.
+        /// The matches of the overloads that take an ambiguous call equally well; empty for any other match. Also empty where
+        /// the call is ambiguous within one generic signature, whose parameters can be bound to several types equally well:
+        /// no other overload ties then, and only <see cref="Error"/> lists the types.
         /// </summary>
         public IReadOnlyList<SignatureMatchResult> Tied { get; init; } = [];
 

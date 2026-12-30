@@ -38,8 +38,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
 
         public string Name => "System";
 
-        public ISymbolScope? Parent => null;
-
         public void Dispose() { } // do nothing
 
         public bool TryAdd(IDefinitionElement symbol) => throw new NotSupportedException($"Symbols cannot be added to the System scope.");
@@ -47,6 +45,9 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol) =>
             symbols.TryGetValue(identifier, out symbol);
 
+        /// <summary>
+        /// The functions of this name that this library defines.
+        /// </summary>
         public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
         {
             if (symbols.TryGetValue(identifier, out var local) && local is IFunctionElement function)
@@ -162,11 +163,11 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef AgeInDaysAt = unary<Elm.CalculateAgeAt>(T, IntegerType, "AgeInDaysAt")
             .InvokeWithPatientBirthDate(Invokers.AgeInDaysAt)
             .For(T, DateType, DateTimeType);
-        public static SystemFunction<Elm.CalculateAgeAt> AgeInHoursAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInHoursAt")
+        public static SystemFunction<Elm.CalculateAgeAt> AgeInHoursAt = unary<Elm.CalculateAgeAt>(DateTimeType, IntegerType, "AgeInHoursAt")
             .InvokeWithPatientBirthDate(Invokers.AgeInHoursAt);
-        public static SystemFunction<Elm.CalculateAgeAt> AgeInMinutesAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInMinutesAt")
+        public static SystemFunction<Elm.CalculateAgeAt> AgeInMinutesAt = unary<Elm.CalculateAgeAt>(DateTimeType, IntegerType, "AgeInMinutesAt")
             .InvokeWithPatientBirthDate(Invokers.AgeInMinutesAt);
-        public static SystemFunction<Elm.CalculateAgeAt> AgeInSecondsAt = binary<Elm.CalculateAgeAt>(DateTimeType, DateTimeType, IntegerType, "AgeInSecondsAt")
+        public static SystemFunction<Elm.CalculateAgeAt> AgeInSecondsAt = unary<Elm.CalculateAgeAt>(DateTimeType, IntegerType, "AgeInSecondsAt")
             .InvokeWithPatientBirthDate(Invokers.AgeInSecondsAt);
 
 
@@ -225,8 +226,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static SystemFunction<Elm.DateTime> DateTime = nary<Elm.DateTime>(new[] { IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, IntegerType, DecimalType }, 1, DateTimeType);
         // The FHIRPath method X.descendants(), and the same method under the spelling of the ELM schema, which names the
         // node Descendents. These are the only fluent functions here: they are always called like <any>.descendants().
-        public static SystemFunction<Descendents> Descendants = unary<Descendents>(AnyType, AnyType, "descendants").MakeFluent();
-        public static SystemFunction<Descendents> Descendents = unary<Descendents>(AnyType, AnyType, "descendents").MakeFluent();
+        public static SystemFunction<Descendents> Descendants = unary<Descendents>(AnyType, AnyType.ToListType(), "descendants").MakeFluent();
+        public static SystemFunction<Descendents> Descendents = unary<Descendents>(AnyType, AnyType.ToListType(), "descendents").MakeFluent();
         public static OverloadedFunctionDef DifferenceBetween = binaryWithPrecision<DifferenceBetween>(T, T, IntegerType)
             .ValidateWith(Validators.Validate)
             .For(T, DateType, DateTimeType, TimeType);

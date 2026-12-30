@@ -581,15 +581,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return setOperation(setOperator, funcName, paramList[0], paramList[1], locator, calledAs: funcName);
 
                 // None is applicable: report the call against the first candidate that takes the arguments in functions
-                // that are not fluent, else against the only candidate, or as unresolved when there are none or several.
+                // that are not fluent, else as unresolved.
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
                     if (callWhereTaken(notFluentOverloads(functions), candidateLibrary, paramList, fluent: true) is { } notFluentCall)
                         return notFluentCall;
                 }
-                if (candidates().Count != 1)
-                    return unresolved();
-                (libraryName, symbolDef) = candidates()[0];
+                return candidates() is [var (onlyLibrary, onlyFunctions)]
+                    ? noneApplies(onlyFunctions.Overloads(), onlyLibrary)
+                    : unresolved();
             }
             else if (libraryName is null)
             {
@@ -610,8 +610,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 LibraryBuilder.SymbolTable.TryResolveSystemFunction(funcName, out symbolDef);
                 if (own is not null)
                     return callWhereTaken(notFluentOverloads(symbolDef), null, paramList, fluent: false)
-                        ?? notApplicable([.. own.Overloads(), .. symbolDef.Overloads()], null, paramList,
-                            () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
+                        ?? noneApplies([.. own.Overloads(), .. symbolDef.Overloads()], null);
             }
             else if (libraryName is not null)
             {
@@ -632,7 +631,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         return unresolved();
                 }
             }
-            return invoke(symbolDef, libraryName, paramList, fluent);
+            return invoke(symbolDef);
 
             // A call in function syntax to the functions a library defines itself: to the functions that are not fluent
             // when one applies or several do ambiguously; else, when a fluent function or several apply, the call is reported
@@ -642,14 +641,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 ?? callWhereTaken(fluentOverloads(functions), library, paramList, fluent: false);
 
             // An unresolved call names the library only when it was searched: an include of this library.
-            FunctionRef unresolved(string? searchedLibrary = null) => new FunctionRef { name = funcName, libraryName = searchedLibrary, operand = paramList }
-                    .WithResultType(SystemTypes.AnyType)
-                    .WithLocator(locator)
-                    .AddError(MessagingProvider.CouldNotResolveFunction(funcName, paramList));
-            // The call to a function that takes the arguments. A function that is still being built has no result yet, and
+            FunctionRef unresolved(string? searchedLibrary = null) => noneApplies([], searchedLibrary);
+            // The call to a function. A function that is still being built has no result yet, and
             // the call closes a cycle: it has the type the function declares, or Any. It is written under the name of the
             // function with its operand types, so that it does not refer to the function: C# that calls itself without end
-            // could be compiled from that.
+            // could be compiled from that. A call in method syntax to a function that reads the birth date of the patient is
+            // an error whatever that birth date is, so it is not read, which could be an error too.
             Expression initializeFunctionRef(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 var call = LibraryBuilder.Cycles.IsBeingBuilt(function, out var declaredType)
@@ -659,16 +656,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         libraryName = libraryName,
                         operand = arguments,
                     }.WithResultType(declaredType ?? SystemTypes.AnyType)
+                    : fluent && function is SystemFunction { ReadsPatientBirthDate: true }
+                    ? new FunctionRef { name = function.Name, operand = arguments }.WithResultType(function.ResultTypeSpecifier!)
                     : InvocationBuilder.Invoke(function, libraryName, withPatientBirthDate(function, arguments));
-                // Looked for once the function is built, which is when it is known to be in a cycle.
-                if (callError(function, libraryName, arguments, fluent) is { } error)
+                // Looked for once the function is built, which is when it is known to be in a cycle. A call that already is
+                // an error, because the function does not take the arguments, has that error only.
+                if (callError(function, libraryName, arguments, fluent) is { } error && !call.HasOwnError())
                     call.AddError(error);
                 return call.WithLocator(locator);
             }
-            Expression initializeOverload(OverloadedFunctionDef function, string? libraryName, Expression[] arguments, bool fluent) =>
-                callWhereTaken(function, libraryName, arguments, fluent)
-                ?? notApplicable(function.Functions, libraryName, arguments,
-                    () => MessagingProvider.CouldNotResolveFunction(funcName, arguments));
+            // The call as the author wrote it, where none of the overloads takes the arguments.
+            FunctionRef noneApplies(IReadOnlyList<IHasSignature> overloads, string? library) =>
+                notApplicable(overloads, library, paramList, () => MessagingProvider.CouldNotResolveFunction(funcName, paramList));
 
             // The call that is an error over the overloads: none of them takes the arguments, or several do equally well.
             FunctionRef notApplicable(IReadOnlyList<IHasSignature> overloads, string? libraryName, Expression[] arguments, Func<string> error)
@@ -699,7 +698,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
             string? callError(IHasSignature function, string? libraryName, Expression[] arguments, bool fluent)
             {
                 if (libraryName is not null && function.Access == AccessModifier.Private)
-                    return MessagingProvider.IdentifierIsPrivate(function.Name, nameOfLibrary(libraryName));
+                    return MessagingProvider.IdentifierIsPrivate(function.Name, LibraryBuilder.SymbolTable.GetLibraryName(libraryName));
                 if (fluent && !function.Fluent)
                     return notFluentError(function, libraryName, arguments, function.Operands.Select(operand => operand.GetTypeSpecifier()));
                 if (!fluent && function.Fluent)
@@ -714,24 +713,24 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // callError.
             string tieError(SignatureMatchResult match, string? libraryName, Expression[] arguments, bool fluent)
             {
-                if (libraryName is not null && match.Tied.Count(tied => tied.Function.Access != AccessModifier.Private) < 2)
-                    return MessagingProvider.IdentifierIsPrivate(funcName, nameOfLibrary(libraryName));
+                // The author can choose only between the functions the call can reach.
+                var reachable = match.Tied.Where(tied => libraryName is null || tied.Function.Access != AccessModifier.Private).ToArray();
+                if (libraryName is not null && reachable.Length < 2)
+                    return MessagingProvider.IdentifierIsPrivate(funcName, LibraryBuilder.SymbolTable.GetLibraryName(libraryName));
                 return (fluent, match.Function.Fluent) switch
                 {
                     (true, false) => notFluentError(match.Function, libraryName, arguments, operandTypes: null),
                     (false, true) => MessagingProvider.FluentFunctionCalledWithoutFluentSyntax(funcName, arguments),
-                    _ => match.Error()!,
+                    // A call that is ambiguous within one generic signature has no overloads that tie.
+                    _ => reachable is [] ? match.Error()! : MessagingProvider.CallIsAmbiguous(funcName, arguments, reachable),
                 };
             }
 
-            // The error of a call in method syntax to a function that is not fluent, which it names.
+            // The error of a call in method syntax to a function that is not fluent, which it names, with the operands that the
+            // call has arguments for: a System function can have optional ones after them.
             string notFluentError(IHasSignature function, string? libraryName, Expression[] arguments, IEnumerable<Elm.TypeSpecifier?>? operandTypes) =>
                 MessagingProvider.FunctionCalledFluentlyIsNotFluent(function.Name, arguments, function is SystemFunction,
-                    libraryName is null ? null : nameOfLibrary(libraryName), operandTypes);
-
-            // The name of the library included under the alias.
-            string nameOfLibrary(string alias) =>
-                LibraryBuilder.SymbolTable.TryGetLibraryNameFromLocalAlias(alias, out var name) ? name! : alias;
+                    libraryName is null ? null : LibraryBuilder.SymbolTable.GetLibraryName(libraryName), operandTypes?.Take(arguments.Length));
 
             // Names the function as the author wrote it, with its operand types when its library overloads the name.
             string circularReference(IHasSignature function, string? libraryName)
@@ -766,7 +765,11 @@ namespace Hl7.Cql.CqlToElm.Visitors
             {
                 if (overloads is null)
                     return null;
-                var match = InvocationBuilder.MatchSignature(overloads, arguments);
+                // A single function is matched as itself: the match of a set of overloads does not say what a call is
+                // ambiguous over when that is the types one generic signature can be bound to.
+                var match = overloads.Functions is [var only]
+                    ? InvocationBuilder.MatchSignature(only, arguments)
+                    : InvocationBuilder.MatchSignature(overloads, arguments);
                 if (match.Compatible)
                     return initializeFunctionRef(match.Function, libraryName, arguments, fluent);
                 return match.IsAmbiguous
@@ -787,12 +790,18 @@ namespace Hl7.Cql.CqlToElm.Visitors
             static OverloadedFunctionDef? notFluentOverloads(IFunctionElement? functions) =>
                 overloadsWhere(functions, function => !function.Fluent);
 
-            Expression invoke(IFunctionElement? symbolDef, string? libraryName, Expression[] paramList, bool fluent)
+            // The call in function syntax to a function or a set of overloads, whether or not it takes the arguments.
+            Expression invoke(IFunctionElement? functions)
             {
-                return symbolDef switch
+                return functions switch
                 {
-                    OverloadedFunctionDef overloadedDef => initializeOverload(overloadedDef, libraryName, paramList, fluent),
-                    IHasSignature function => initializeFunctionRef(function, libraryName, paramList, fluent),
+                    OverloadedFunctionDef overloads => callWhereTaken(overloads, libraryName, paramList, fluent: false)
+                        ?? noneApplies(overloads.Functions, libraryName),
+                    // The birth date of the patient is read only for a call that has the arguments of the function, and the
+                    // error of any other call names the function as the author wrote it.
+                    SystemFunction { ReadsPatientBirthDate: true } function when !InvocationBuilder.MatchSignature(function, paramList).Compatible =>
+                        noneApplies([function], libraryName),
+                    IHasSignature function => initializeFunctionRef(function, libraryName, paramList, fluent: false),
                     _ => unresolved()
                 };
             }
