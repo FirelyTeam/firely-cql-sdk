@@ -1,4 +1,5 @@
 using Hl7.Cql.CodeGeneration.NET;
+using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Elm.Serialization;
 using Hl7.Cql.Fhir.Serialization.Extensions;
@@ -71,7 +72,7 @@ internal static class FhirLibraryExtensions
             byte[]? assemblyBytes,
             byte[]? debugSymbols,
             IEnumerable<KeyValuePair<string, string>>? cSharpSourceCodeById,
-            ElmLibrarySet elmLibrarySet,
+            LibrarySetWithDefinitions elmLibrarySet,
             ResourceCanonicalBuilder resourceCanonicalBuilder,
             SysDateTime? elmFileLastWriteTimeUtc = null,
             ElmAttachmentFormatting elmAttachmentFormatting = ElmAttachmentFormatting.Passthrough)
@@ -114,7 +115,7 @@ internal static class FhirLibraryExtensions
             AddOutParameters(elmLibrary, parameters, typeCrosswalk);
             fhirLibrary.Parameter = parameters.Count > 0 ? parameters : null!;
 
-            fhirLibrary.AddRelatedArtefacts(elmLibrary, elmLibrarySet, resourceCanonicalBuilder);
+            fhirLibrary.AddRelatedArtefacts(elmLibrary, elmLibrarySet.LibrarySet, resourceCanonicalBuilder);
             fhirLibrary.AddDataRequirements(elmLibrary, elmLibrarySet);
             fhirLibrary.SetCqlOptionsParameterAndExtension(elmLibrary);
 
@@ -193,7 +194,7 @@ internal static class FhirLibraryExtensions
 
         private void AddDataRequirements(
             ElmLibrary elmLibrary,
-            ElmLibrarySet elmLibrarySet)
+            LibrarySetWithDefinitions elmLibrarySet)
         {
             // Analyze datarequirements and add to the FHIR Library resource.
             var dataRequirementsAnalyzer = new DataRequirementsAnalyzer(elmLibrarySet, elmLibrary);

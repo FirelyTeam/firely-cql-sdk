@@ -11,8 +11,19 @@ using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.Compiler;
 
-internal class LibrarySetDefinitionCache(LibrarySet parent)
+/// <summary>
+/// Resolves references to the definitions of libraries, indexing each library the first time it is used.
+/// </summary>
+/// <param name="getLibrary">Gets a library by its versioned identifier; used to follow an include alias.</param>
+internal class LibraryDefinitionCache(Func<string, Library?> getLibrary)
 {
+    /// <summary>
+    /// Given a reference that appears in a library, this method will attempt to resolve the definition.
+    /// </summary>
+    /// <param name="refContext">The library where <paramref name="reference"/> was found.</param>
+    /// <param name="reference">The reference to resolve</param>
+    /// <param name="def">The resolved definition, or null if resolution failed.</param>
+    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
     public bool TryResolveDefinition<TDefinition>(
         Library refContext,
         IReferenceElement reference,
@@ -25,6 +36,15 @@ internal class LibrarySetDefinitionCache(LibrarySet parent)
         return reference.name is not null && TryResolveDefinition(refContext, reference.name, libraryName, out def);
     }
 
+    /// <summary>
+    /// Given a reference that appears in a library, this method will attempt to resolve the definition,
+    /// also returning the library in which the definition was found.
+    /// </summary>
+    /// <param name="refContext">The library where <paramref name="reference"/> was found.</param>
+    /// <param name="reference">The reference to resolve.</param>
+    /// <param name="def">The resolved definition, or null if resolution failed.</param>
+    /// <param name="defLibrary">The library where the definition was found.</param>
+    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
     public bool TryResolveDefinition<TDefinition>(
         Library refContext,
         IReferenceElement reference,
@@ -39,6 +59,14 @@ internal class LibrarySetDefinitionCache(LibrarySet parent)
         return reference.name is not null && TryResolveDefinition(refContext, reference.name, libraryAlias, out def, out defLibrary);
     }
 
+    /// <summary>
+    /// Given a reference that appears in a library, this method will attempt to resolve the definition.
+    /// </summary>
+    /// <param name="refContext">The library where the reference was found.</param>
+    /// <param name="name">The name of the definition to resolve.</param>
+    /// <param name="libraryAlias">Qualifier alias for the name, or null if unqualified.</param>
+    /// <param name="def">The resolved definition, or null if resolution failed.</param>
+    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
     public bool TryResolveDefinition<TDefinition>(
         Library refContext,
         string name, string? libraryAlias,
@@ -84,7 +112,7 @@ internal class LibrarySetDefinitionCache(LibrarySet parent)
         if (!contextCache.TryResolveDefinition<IncludeDef>(libraryAlias, out var includeDef))
             throw new LibraryAliasUnresolvedError(context, libraryAlias).ToException();
 
-        var aliasedLibrary = parent.GetLibrary(includeDef.VersionedLibraryIdentifier)!;
+        var aliasedLibrary = getLibrary(includeDef.VersionedLibraryIdentifier)!;
 
         return (GetLibraryCache(aliasedLibrary), aliasedLibrary);
     }

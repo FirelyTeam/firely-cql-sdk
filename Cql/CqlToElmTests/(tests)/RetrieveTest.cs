@@ -413,7 +413,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var retrieve = (Retrieve)lib.statements.Single(s => s.name == "Observations").expression;
             retrieve.codeProperty.Should().Be("code");
 
-            var requirements = new DataRequirementsAnalyzer(new LibrarySet("Test", lib), lib).Analyze();
+            var requirements = new DataRequirementsAnalyzer(new LibrarySetWithDefinitions(new LibrarySet("Test", lib)), lib).Analyze();
             var observation = requirements.Should().ContainSingle(r => r.Type == FHIRAllTypes.Observation).Subject;
             observation.CodeFilter.Should().BeEmpty();
             observation.MustSupport.Should().Contain("code");
@@ -429,7 +429,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 define "Immunizations": [Immunization: "Statins"]
                 """);
 
-            var requirements = new DataRequirementsAnalyzer(new LibrarySet("Test", lib), lib).Analyze();
+            var requirements = new DataRequirementsAnalyzer(new LibrarySetWithDefinitions(new LibrarySet("Test", lib)), lib).Analyze();
             var immunization = requirements.Should().ContainSingle(r => r.Type == FHIRAllTypes.Immunization).Subject;
             var codeFilter = immunization.CodeFilter.Should().ContainSingle().Subject;
             codeFilter.Path.Should().Be("vaccineCode");

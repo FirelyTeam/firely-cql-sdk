@@ -34,7 +34,7 @@ public class TestDataRequirementsAnalyzer
         var (lset, main) = LoadTestLibrarySet();
 
         // Act
-        var analyzer = new DataRequirementsAnalyzer(lset,main);
+        var analyzer = new DataRequirementsAnalyzer(new LibrarySetWithDefinitions(lset), main);
         var dataRequirements = analyzer.Analyze();
 
         // Assert
@@ -54,7 +54,7 @@ public class TestDataRequirementsAnalyzer
         var main = lset.GetLibrary("TestCodeSystemRetrieve-1.0.0");
 
         // Act - this should not throw "Cannot resolve CodeSystemRef with name TaskCodeSystem"
-        var analyzer = new DataRequirementsAnalyzer(lset, main);
+        var analyzer = new DataRequirementsAnalyzer(new LibrarySetWithDefinitions(lset), main);
         var dataRequirements = analyzer.Analyze();
 
         // Assert
@@ -76,7 +76,7 @@ public class TestDataRequirementsAnalyzer
         var main = lset.GetLibrary("TestCodeSystemConceptRetrieve-1.0.0");
 
         // Act
-        var analyzer = new DataRequirementsAnalyzer(lset, main);
+        var analyzer = new DataRequirementsAnalyzer(new LibrarySetWithDefinitions(lset), main);
         var dataRequirements = analyzer.Analyze();
 
         // Assert

@@ -15,11 +15,11 @@ namespace Hl7.Cql.Compiler.Preprocessing;
 /// the Java cql2elm tool.
 /// </summary>
 internal class LibraryPreprocessor(
-    LibrarySet librarySet,
+    LibraryDefinitionCache definitions,
     ILoggerFactory loggerFactory)
 {
     private readonly DuplicateOverloadCorrector _duplicateOverloadCorrector = new(loggerFactory.CreateLogger<DuplicateOverloadCorrector>());
-    private readonly ExpressionRefCorrector _expressionRefCorrector = new(loggerFactory.CreateLogger<ExpressionRefCorrector>(), librarySet);
+    private readonly ExpressionRefCorrector _expressionRefCorrector = new(loggerFactory.CreateLogger<ExpressionRefCorrector>(), definitions);
     private readonly MissingResultTypeSpecifierCorrector _missingResultTypeSpecifierCorrector = new(loggerFactory.CreateLogger<MissingResultTypeSpecifierCorrector>());
     private readonly PowerResultTypeCorrector _powerResultTypeCorrector = new(loggerFactory.CreateLogger<PowerResultTypeCorrector>());
     private readonly ProfiledValueSetPropertyCorrector _profiledValueSetPropertyCorrector = new(loggerFactory.CreateLogger<ProfiledValueSetPropertyCorrector>());
