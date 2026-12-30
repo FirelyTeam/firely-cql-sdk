@@ -624,6 +624,10 @@ partial class CodeBuilderContext
             if (pathMemberInfo == null)
                 throw UnboundElement(path!, source.Type, _elementStack.TryPeek(out var current) ? current : null);
 
+            if (pathMemberInfo.DeclaringType is not { } declaringType || !declaringType.IsAssignableFrom(source.Type))
+                throw this.NewExpressionBuildingException(
+                    $"The type resolver returned property '{pathMemberInfo.Name}' of type '{pathMemberInfo.DeclaringType}' for path '{path}' on '{source.Type}', but a property must be declared on the type it is read from or on one of its bases.");
+
             result = AsModelledValue(PropagateNull(source, pathMemberInfo), source.Type, path!, pathMemberInfo);
         }
 

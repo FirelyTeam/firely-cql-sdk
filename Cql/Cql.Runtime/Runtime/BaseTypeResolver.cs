@@ -144,8 +144,12 @@ namespace Hl7.Cql.Runtime
         }
 
         /// <summary>
-        /// Additional logic get retrieve a <see cref="PropertyInfo"/> by name for a given type.
+        /// Gets the property with the given name of <paramref name="type"/>.
         /// </summary>
+        /// <returns>
+        /// A property declared on <paramref name="type"/> or on one of its base types, or <c>null</c> when the type has
+        /// no property of that name.
+        /// </returns>
         protected virtual PropertyInfo? GetPropertyCore(Type type, string propertyName) =>
             type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
 
