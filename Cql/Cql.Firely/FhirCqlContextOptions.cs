@@ -111,9 +111,14 @@ namespace Hl7.Cql.Fhir
         public bool HoldConvertedDateTimeValues { get; init; }
 
         /// <summary>
-        /// The <see cref="IMetricService"/> to use for UCUM unit conversions, or <see langword="null"/> to use the default service.
+        /// The <see cref="IMetricService"/> to use for all UCUM units, or <see langword="null"/> to use the default service.
         /// Inject a custom implementation here.
         /// </summary>
+        /// <remarks>
+        /// Comparison, conversion and arithmetic of quantities give the answers of this service as they are, also for two
+        /// quantities in the same unit. CQL values are exact numbers, so use a service that calculates exactly: one that
+        /// rounds to significant digits makes <c>5.5 'mg' / 2.0</c> give <c>2.8 'mg'</c>.
+        /// </remarks>
         public IMetricService? MetricService { get; init; }
 
         /// <summary>

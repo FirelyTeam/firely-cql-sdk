@@ -7,7 +7,6 @@
  */
 
 using Hl7.Cql.Comparers;
-using Hl7.Cql.Conversion;
 using Hl7.Cql.Fhir.Comparers;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Operators;
@@ -81,7 +80,6 @@ namespace Hl7.Cql.Fhir
             }
 
             FhirTypeResolver typeResolver = FhirTypeResolver.Default;
-            IUnitConverter unitConverter = metricService is not null ? new UnitConverter(metricService) : UnitConverter.Default;
             FhirEnumComparer fhirEnumComparer = FhirEnumComparer.Default;
             CqlOperators operators = CqlOperators.Create(
                 typeResolver,
@@ -89,7 +87,6 @@ namespace Hl7.Cql.Fhir
                 dataSource,
                 comparers,
                 valueSets,
-                unitConverter,
                 nowIso8601,
                 fhirEnumComparer,
                 metricService);

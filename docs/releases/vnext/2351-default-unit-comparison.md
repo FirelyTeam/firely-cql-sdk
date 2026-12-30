@@ -24,8 +24,6 @@
   - A quantity in an arbitrary unit, such as `'[IU]'` or `'[arb'U]'`, is compared only with a quantity whose unit has
     the same arbitrary unit in it: `1 '[IU]' = 1 '1'` and `1 '[IU]' = 1 '[arb'U]'` are `null` where they were `true`,
     and `1 '[IU]/mL' = 1000 '[IU]/L'` stays `true`. UCUM defines an arbitrary unit as commensurable with no other unit.
-    Quantity arithmetic is unchanged and still combines arbitrary units: `1 '[IU]' + 1 '[arb'U]'` is `2 '[IU]'`
-    ([#2384](https://github.com/FirelyTeam/firely-cql-sdk/issues/2384)).
   - Equal quantities of dimensionless units are one value for `distinct`, `union` and `except`:
     `distinct { 1 '1', 1 'mol/mol' }` has one element where it had two.
 

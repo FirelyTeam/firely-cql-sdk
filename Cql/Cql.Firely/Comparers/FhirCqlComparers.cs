@@ -9,7 +9,6 @@
 using System.Runtime.CompilerServices;
 using Fhir.Metrics;
 using Hl7.Cql.Comparers;
-using Hl7.Cql.Conversion;
 using Hl7.Cql.Fhir.Extensions;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -94,7 +93,6 @@ namespace Hl7.Cql.Fhir.Comparers
                 dataSource: null,
                 comparers,
                 valueSets: null,
-                UnitConverter.Default,
                 now: null,
                 FhirEnumComparer.Default,
                 metricService);

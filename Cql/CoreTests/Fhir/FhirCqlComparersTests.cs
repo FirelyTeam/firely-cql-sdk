@@ -299,7 +299,6 @@ public class FhirCqlComparersTests
             FhirCqlContext.DataSourceForBundle(bundle),
             comparers,
             null,
-            metricService is not null ? new UnitConverter(metricService) : UnitConverter.Default,
             null,
             FhirEnumComparer.Default,
             metricService);
@@ -604,7 +603,7 @@ public class FhirCqlComparersTests
 
             try
             {
-                return targetMethod!.Invoke(UcumConversionExtensions.Default, args);
+                return targetMethod!.Invoke(MetricServiceQuantityExtensions.Default, args);
             }
             catch (TargetInvocationException e) when (e.InnerException is not null)
             {

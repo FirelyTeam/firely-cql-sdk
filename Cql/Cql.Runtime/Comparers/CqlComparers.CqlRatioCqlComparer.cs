@@ -9,7 +9,6 @@
 #nullable enable
 
 using Fhir.Metrics;
-using Hl7.Cql.Abstractions;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 
@@ -39,7 +38,7 @@ partial class CqlComparers
     {
         private CqlComparers QuantityComparer { get; } = quantityComparer ?? throw new ArgumentNullException(nameof(quantityComparer));
 
-        private IMetricService MetricService { get; } = metricService ?? UcumConversionExtensions.Default;
+        private IMetricService MetricService { get; } = metricService ?? MetricServiceQuantityExtensions.Default;
 
         /// <summary>
         /// Two ratios with the same representation are not equal when a part is null, since a null
@@ -91,43 +90,16 @@ partial class CqlComparers
             && QuantityComparer.Equivalent(left, right, precision);
 
         /// <summary>
-        /// Divides the numerator of <paramref name="ratio"/> by its denominator in the way the CQL Divide
-        /// operator divides quantities. This comparer cannot call that operator, since the operators are
-        /// built on top of the comparer.
+        /// Divides the numerator of <paramref name="ratio"/> by its denominator, as the CQL Divide operator
+        /// divides quantities.
         /// </summary>
         private bool TryDivide(
             CqlRatio ratio,
             [NotNullWhen(true)] out CqlQuantity? quotient)
         {
-            quotient = null;
-            if (ratio is not
-                {
-                    numerator: { value: { } numeratorValue, unit: { } numeratorUnit },
-                    denominator: { value: { } denominatorValue, unit: { } denominatorUnit },
-                }
-                || denominatorValue == 0m)
-                return false;
-
-            try
-            {
-                if (numeratorUnit == denominatorUnit)
-                    quotient = new CqlQuantity(numeratorValue / denominatorValue, UCUMUnits.Default);
-                else if (denominatorUnit == UCUMUnits.Default)
-                    quotient = new CqlQuantity(numeratorValue / denominatorValue, numeratorUnit);
-                else if (MetricServiceExtensions.TryDivide(
-                             MetricService,
-                             (numeratorValue, numeratorUnit, UcumConversionExtensions.UcumSystemUrl),
-                             (denominatorValue, denominatorUnit, UcumConversionExtensions.UcumSystemUrl),
-                             out var result))
-                    quotient = new CqlQuantity(result!.Value.Item1, result.Value.Item2);
-            }
-            // Equivalence always returns true or false, so a quotient beyond the Decimal range, or a
-            // metric service that does not implement division, leaves the ratio without a quotient.
-            catch (Exception e) when (e is OverflowException or NotImplementedException)
-            {
-                quotient = null;
-            }
-
+            quotient = ratio is { numerator: { } numerator, denominator: { } denominator }
+                ? MetricService.Calculate(numerator, denominator, MetricServiceExtensions.TryDivide, requiresSameDimension: false, out _)
+                : null;
             return quotient is not null;
         }
 
