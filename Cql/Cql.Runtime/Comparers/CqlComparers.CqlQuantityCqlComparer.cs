@@ -128,9 +128,10 @@ partial class CqlComparers
             //     which is non-transitive (0.15 ~ 0.2, 0.2 ~ 0.24, 0.15 !~ 0.24).
             //   The maximum and the minimum Quantity equal a quantity of the same value in any unit,
             //     and those are unequal to each other.
-            //   Calendar years and months: a year equals 12 months and 365 days, and a month 30 days,
-            //     so 12 months equal a year but 360 days. The hash is taken over the UCUM units 'a'
-            //     and 'mo', so a year or month can hash differently from the months or days it equals.
+            //
+            // A calendar year equals 12 months, which UCUM's 'a' and 'mo' only match up to rounding,
+            // so years are hashed as the months they equal.
+            value = UcumConversionExtensions.CalendarYearsAsMonths(value);
             if (TryCanonicalize(value, out var canonical))
                 return combine(canonical.value, canonical.unit);
 

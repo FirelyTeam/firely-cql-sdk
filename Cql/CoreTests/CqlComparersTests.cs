@@ -395,19 +395,39 @@ public class CqlComparersTests
     }
 
     /// <summary>
-    /// Against a calendar duration in weeks or below, equality and ordering use the calendar
-    /// conversions as well: the Author's Guide takes a year as 365 days and a month as 30 days
-    /// "for comparisons involving time durations (where no anchor to a calendar is available)".
+    /// Spec §9.B, Equal: "unit conversion between variable length calendar durations (i.e. years and
+    /// months) and definite-time durations (i.e. days or below) results in null". A calendar
+    /// duration of weeks or below is definite ("1 day = 1 'd'"), so equality and ordering against
+    /// it have no answer; the 365 and 30 days stand under Equivalent only.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(1, "year", 365, "days")]
+    [DataRow(1, "month", 30, "days")]
+    [DataRow(1, "year", 366, "day")]
+    [DataRow(1, "month", 4, "weeks")]
+    [DataRow(2, "years", 1, "hour")]
+    public void CqlQuantity_CalendarYearOrMonthAgainstCalendarDaysOrBelow_IsNotComparable(int value, string unit, int otherValue, string otherUnit)
+    {
+        var comparers = new CqlComparers();
+
+        var x = new CqlQuantity(value, unit);
+        var y = new CqlQuantity(otherValue, otherUnit);
+
+        Assert.IsNull(comparers.Compare(x, y, null));
+        Assert.IsNull(comparers.Compare(y, x, null));
+        Assert.IsNull(comparers.Equals(x, y, null));
+        Assert.IsNull(comparers.Equals(y, x, null));
+    }
+
+    /// <summary>
+    /// Spec §9.B, Equal: "1 year = 12 months". Years and months compare with each other.
     /// </summary>
     [DataTestMethod]
     [DataRow(1, "year", 12, "months", 0)]
-    [DataRow(1, "year", 365, "days", 0)]
-    [DataRow(1, "month", 30, "days", 0)]
-    [DataRow(1, "year", 366, "days", -1)]
-    [DataRow(1, "month", 4, "weeks", 1)]
-    [DataRow(13, "months", 1, "year", 1)]
     [DataRow(3, "years", 36, "month", 0)]
-    public void CqlQuantity_CalendarYearOrMonth_ComparesByCalendarDurations(int value, string unit, int otherValue, string otherUnit, int expected)
+    [DataRow(13, "months", 1, "year", 1)]
+    [DataRow(1, "year", 2, "years", -1)]
+    public void CqlQuantity_CalendarYearsAndMonths_CompareWithTwelveMonthsToTheYear(int value, string unit, int otherValue, string otherUnit, int expected)
     {
         var comparers = new CqlComparers();
 
@@ -416,6 +436,24 @@ public class CqlComparersTests
 
         Assert.AreEqual(expected, comparers.Compare(x, y, null));
         Assert.AreEqual(-expected, comparers.Compare(y, x, null));
+    }
+
+    /// <summary>
+    /// Years and the months they equal hash alike, so the set operators see them as one value.
+    /// </summary>
+    [TestMethod]
+    public void CqlQuantity_CalendarYearAndItsTwelveMonths_AreOneElementOfASet()
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var year = new CqlQuantity(1m, "year");
+        var months = new CqlQuantity(12m, "months");
+
+        Assert.AreEqual(comparers.GetHashCode(year), comparers.GetHashCode(months));
+        Assert.AreEqual(comparers.GetHashCode(new CqlQuantity(2.5m, "years")), comparers.GetHashCode(new CqlQuantity(30.0m, "month")));
+        Assert.AreEqual(1, operators.Distinct<CqlQuantity>([year, months])!.Count());
+        Assert.AreEqual(1, operators.Union<CqlQuantity>([year], [months])!.Count());
+        Assert.AreEqual(2, operators.Distinct<CqlQuantity>([year, new CqlQuantity(1m, "a")])!.Count());
     }
 
     /// <summary>
