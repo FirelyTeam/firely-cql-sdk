@@ -7,7 +7,9 @@
   before a more precise one that starts at the same moment. This is the rule that
   [cqframework/cql-tests#168](https://github.com/cqframework/cql-tests/issues/168) gives for the conformance cases
   `SortDatesAsc` and `SortDatesDesc` and that [FHIR-60579](https://jira.hl7.org/browse/FHIR-60579) proposes for the
-  specification; the published specification does not state it yet.
+  specification; the published specification does not state it yet. Until FHIR-60579 is resolved this order is
+  provisional: if the specification settles on another rule, a later release follows it and the order of these values
+  changes again.
   - `sort asc` of `{ @2012-01-01T12, @2012-01-01T, @2012T, @2012-01T }` is
     `{ @2012T, @2012-01T, @2012-01-01T, @2012-01-01T12 }`, whatever the order of the list. `sort desc` is the reverse.
     The same holds for `sort by` an element or an expression of these types. The order used to depend on the order
