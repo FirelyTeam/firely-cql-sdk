@@ -1940,7 +1940,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
+            if (precision == null && (SameComparisonPrecision(left.Precision, right.high?.Precision) == false || SameComparisonPrecision(left.Precision, right.low?.Precision) == false))
                 return null;
             else if (GreaterOrSamePrecision(left, precision) == false
                     || GreaterOrSamePrecision(right.low, precision) == false
@@ -1958,7 +1958,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
+            if (precision == null && (SameComparisonPrecision(left.Precision, right.high?.Precision) == false || SameComparisonPrecision(left.Precision, right.low?.Precision) == false))
                 return null;
             else if (GreaterOrSamePrecision(left, precision) == false
                      || GreaterOrSamePrecision(right.low, precision) == false
@@ -1970,6 +1970,16 @@ namespace Hl7.Cql.Operators
             // steps it by one unit of its own precision and so preserves that precision either way.
             return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
+
+        /// <summary>
+        /// Whether two date time or time values are compared at the same precision when none is requested. Seconds
+        /// and milliseconds are one precision in a comparison, so a value that ends at the second and one that has
+        /// milliseconds count as the same. The result is <see langword="null"/> when <paramref name="right"/> has no value.
+        /// </summary>
+        private static bool? SameComparisonPrecision(Iso8601.DateTimePrecision left, Iso8601.DateTimePrecision? right) =>
+            right is { } other
+                ? left == other || (left >= Iso8601.DateTimePrecision.Second && other >= Iso8601.DateTimePrecision.Second)
+                : null;
 
         /// <summary>
         /// Whether <paramref name="point"/> is in <paramref name="closed"/> and the interval is not a unit interval

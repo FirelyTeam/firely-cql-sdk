@@ -447,7 +447,9 @@ public class ToOperatorTests
     /// "The operator expects the string to be formatted using ISO-8601 time representation hh:mm:ss.fff [...] In
     /// addition, the string must be interpretable as a valid time-of-day value. [...] If the input string is not
     /// formatted correctly, or does not represent a valid time-of-day value, the result is null." Table 5-H bounds the
-    /// hour to [0, 23], the minute and second to [0, 59], and the timezone offset to [-13.00, 14.00].
+    /// hour to [0, 23], the minute and second to [0, 59]. A Time has no timezone offset ("Only DateTime values may
+    /// specify a timezone offset", Author's Guide, "Date, DateTime, and Time Values"), so a string with one is not
+    /// formatted correctly.
     /// </summary>
     internal static IEnumerable<object?[]> ToTimeCases =>
     [
@@ -456,9 +458,14 @@ public class ToOperatorTests
         ["Minute precision '14:30'", "14:30", new CqlTime(14, 30, null, null, null, null)],
         ["Minimum '00:00:00.000'", "00:00:00.000", new CqlTime(0, 0, 0, 0, null, null)],
         ["Maximum '23:59:59.999'", "23:59:59.999", new CqlTime(23, 59, 59, 999, null, null)],
-        ["Offset, which is dropped, 'T14:30:00.0+05:30'", "T14:30:00.0+05:30", new CqlTime(14, 30, 0, 0, null, null)],
-        ["Largest offset, which is dropped, '10:00:00+14:00'", "10:00:00+14:00", new CqlTime(10, 0, 0, null, null, null)],
-        ["Smallest offset, which is dropped, '10:00:00-13:00'", "10:00:00-13:00", new CqlTime(10, 0, 0, null, null, null)],
+        ["Offset 'T14:30:00.0+05:30'", "T14:30:00.0+05:30", null],
+        ["Offset 'T14:30:00.0-05:45'", "T14:30:00.0-05:45", null],
+        ["Offset Z 'T14:30:00.0Z'", "T14:30:00.0Z", null],
+        ["Offset +00:00 '14:30:00+00:00'", "14:30:00+00:00", null],
+        ["Offset without minutes '14:30:00+05'", "14:30:00+05", null],
+        ["Offset after minute precision '14:30Z'", "14:30Z", null],
+        ["Largest offset '10:00:00+14:00'", "10:00:00+14:00", null],
+        ["Smallest offset '10:00:00-13:00'", "10:00:00-13:00", null],
         ["Hour 25 '25:00:00'", "25:00:00", null],
         ["Hour 24 '24:00:00'", "24:00:00", null],
         ["Minute 61 '10:61'", "10:61", null],
