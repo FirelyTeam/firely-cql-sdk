@@ -17,7 +17,6 @@
     `Max({ @2012T, @2012-06-15T })` is `@2012-06-15T`.
   - A value that ends at the second equals the same value with milliseconds and sorts before it:
     `Max({ @T10:00:00, @T10:00:00.0 })` is `@T10:00:00.0`, where `Max` used to return the first of the two in the list.
-
   - `collapse` reads its intervals in this order, so its result for intervals whose starts differ in precision no
     longer depends on the order of the list.
 
@@ -28,6 +27,6 @@
   `null`. A DateTime without a timezone offset is compared with one that has an offset by its components as written,
   as the comparison operators do; in a list that mixes both, the order can still depend on the order of the list, and
   `Max` and `Min` can be `null`. Because CQL evaluation results change, this forces at least a MESO version bump
-  ([docs/versioning.md](../../versioning.md)).
+  ([docs/versioning.md](../../versioning.md))
   ([#2401](https://github.com/FirelyTeam/firely-cql-sdk/issues/2401),
-  [#2402](https://github.com/FirelyTeam/firely-cql-sdk/pull/2402))
+  [#2402](https://github.com/FirelyTeam/firely-cql-sdk/pull/2402)).

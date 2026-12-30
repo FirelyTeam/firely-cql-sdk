@@ -285,6 +285,23 @@ public class SortOperatorTests
             new CqlDateTime(2012, 1, 1, 1, 0, 0, 0, 0, 0),
         ]);
 
+    /// <summary>
+    /// Two Times in different offsets that compare as equal at hour precision sort by their earliest values, as
+    /// DateTimes do. The comparison of Times reads 06:00 at +05:30 as 11:30 and 10:00 at +02:00 as 12:00; the sort
+    /// follows the comparison, and this test is about the order among values that compare as equal, not about that
+    /// reading. See https://github.com/FirelyTeam/firely-cql-sdk/issues/2404.
+    /// </summary>
+    [TestMethod]
+    public void ListSort_TimesInDifferentOffsets_SortByEarliestValueWhereTheyCompareAsEqual() =>
+        AssertSortsTo<CqlTime?>(
+        [
+            new CqlTime(11, null, null, null, 0, 0),
+            new CqlTime(11, 15, null, null, 0, 0),
+            new CqlTime(6, null, null, null, 5, 30),
+            new CqlTime(10, null, null, null, 2, 0),
+            new CqlTime(12, 0, 0, 0, 0, 0),
+        ]);
+
     [TestMethod]
     public void SortBy_DateTimeAndTimeKeysOfDifferentPrecision_SortByEarliestValueThenByPrecision()
     {
