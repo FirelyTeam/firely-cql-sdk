@@ -45,6 +45,18 @@ namespace Hl7.Cql.Operators
             return default;
         }
 
+        /// <summary>
+        /// The result of a Decimal operation, or <see langword="null"/> when it underflows: when it is not zero but
+        /// closer to zero than <see cref="MinDecimalPrecisionValue"/>, the smallest step between Decimal values that
+        /// comparison, <see cref="Successor(decimal?)"/> and <see cref="Predecessor(decimal?)"/> distinguish. CQL
+        /// 1.5.3 Errata 2, Appendix B - CQL Reference, section "Arithmetic Operators": "operations that cause
+        /// arithmetic overflow or underflow, or otherwise cannot be performed (such as division by 0) will result in
+        /// null, rather than a run-time error". Such a result compares as equal to zero, so returning it would give
+        /// a zero where the specification asks for null.
+        /// </summary>
+        private static decimal? NullWhenUnderflowed(decimal? result) =>
+            result is { } value && value != 0m && Math.Abs(value) < MinDecimalPrecisionValue ? null : result;
+
         /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
         private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
             value is null ? null : new CqlQuantity(value, unit);
@@ -149,7 +161,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null) return null;
             if (right == 0m)
                 return null;
-            else return OverflowGuard.Divide(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
+            else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
         }
 
         public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right)
@@ -185,7 +197,7 @@ namespace Hl7.Cql.Operators
         public decimal? Exp(decimal? argument)
         {
             if (argument == null) return null;
-            else return OverflowGuard.ToDecimal(Math.Exp((double)argument)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
+            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument))) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
         }
 
         #endregion
@@ -338,7 +350,7 @@ namespace Hl7.Cql.Operators
                 var result = Math.Log((double)argument, (double)@base);
                 if (double.IsNaN(result) || double.IsInfinity(result))
                     return null;
-                return (decimal?)result;
+                return NullWhenUnderflowed((decimal)result) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
             }
         }
 
@@ -413,7 +425,7 @@ namespace Hl7.Cql.Operators
             if (argument < 0)
                 return null;
             else
-                return OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
+                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
         }
 
         #endregion
@@ -553,7 +565,7 @@ namespace Hl7.Cql.Operators
         public decimal? Multiply(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            else return OverflowGuard.Multiply(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
+            else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
         }
 
         public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right)
@@ -739,21 +751,21 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
         }
 
         public decimal? Power(long? argument, long? exponent)
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
         }
 
         public decimal? Power(decimal? argument, decimal? exponent)
         {
             if (argument == null || exponent == null) return null;
             var result = Math.Pow((double)argument, (double)exponent);
-            return OverflowGuard.ToDecimal(result) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         #endregion
