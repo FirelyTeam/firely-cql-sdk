@@ -39,6 +39,7 @@ internal static class CqlToElmServiceCollectionExtensions
         {
             var provider = new BuiltinModelProvider();
             builder(provider);
+            provider.CheckConversionTargets();
             return provider;
         });
 

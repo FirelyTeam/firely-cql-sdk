@@ -101,6 +101,12 @@ namespace Hl7.Cql.CqlToElm.Test
             else Microsoft.VisualStudio.TestTools.UnitTesting.Assert.Fail("Subject is not an Expression");
         }
 
+        /// <summary>
+        /// The whole error of a call that is ambiguous, written as <c>Name(types)</c>, over the given overloads.
+        /// </summary>
+        public static string AmbiguousCall(string call, params string[] overloads) =>
+            string.Concat(overloads.Select(overload => $"\t- {overload}").Prepend($"Call to {call} is ambiguous with:").Select(line => line + Environment.NewLine));
+
         public static T ShouldReportError<T>(this T e, params string[] errorTexts) where T : Element
         {
             var errors = e.GetErrors();

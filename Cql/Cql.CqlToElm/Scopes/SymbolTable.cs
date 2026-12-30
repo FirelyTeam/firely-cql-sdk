@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.CqlToElm.Scopes
@@ -26,6 +27,9 @@ namespace Hl7.Cql.CqlToElm.Scopes
 
         public string Name { get; }
 
+        /// <summary>
+        /// The enclosing scope, if any.
+        /// </summary>
         public ISymbolScope? Parent { get; }
 
         public ISymbolScope EnterScope(string name) {
@@ -76,10 +80,19 @@ namespace Hl7.Cql.CqlToElm.Scopes
             return false;
         }
 
+        /// <summary>
+        /// The functions of this name that the System library defines, at the root of the parent scopes. The functions of
+        /// a library do not hide them here: the caller decides which come first.
+        /// </summary>
         public bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol)
         {
             symbol = null;
-            return Parent is not null && Parent.TryResolveSystemFunction(identifier, out symbol);
+            return Parent switch
+            {
+                SystemLibrary system => system.TryResolveSystemFunction(identifier, out symbol),
+                SymbolTable table => table.TryResolveSystemFunction(identifier, out symbol),
+                _ => false,
+            };
         }
 
         /// <summary>

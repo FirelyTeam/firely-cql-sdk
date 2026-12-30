@@ -215,7 +215,7 @@
   </data>
   <data name="IdentifierIsPrivate" xml:space="preserve">
     <value>Identifier {0} in library {1} is marked private and cannot be referenced from another library.</value>
-    <comment>{0} = unquoted identifier, {1} = the library: for a function the name of the library that defines it, otherwise the library as the reference names it</comment>
+    <comment>{0} = unquoted identifier, {1} = the name of the library that defines it, not the alias it is included under</comment>
   </data>
   <data name="IntervalContainsIntervalSuggestsIncludes" xml:space="preserve">
     <value>{0} The right operand of contains must be a point; to test whether an interval contains another, write '{1}'.</value>

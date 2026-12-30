@@ -15,11 +15,6 @@ namespace Hl7.Cql.CqlToElm
         string Name { get; }
 
         /// <summary>
-        /// The enclosing scope, if any.
-        /// </summary>
-        ISymbolScope? Parent { get; }
-
-        /// <summary>
         /// Adds a symbol to the scope.
         /// </summary>
         /// <returns>true if the symbol was added, false if it already existed in the symbol table.</returns>
@@ -32,20 +27,14 @@ namespace Hl7.Cql.CqlToElm
         bool TryResolveSymbol(string identifier, [NotNullWhen(true)] out IDefinitionElement? symbol);
 
         /// <summary>
-        /// The functions of this name that the System library defines, at the root of the parent scopes. The functions of
-        /// a library do not hide them here: the caller decides which come first.
-        /// </summary>
-        bool TryResolveSystemFunction(string identifier, [NotNullWhen(true)] out IFunctionElement? symbol);
-
-        /// <summary>
-        /// Gets any referenced libraries in this scope, including those in <see cref="Parent"/> if defined.
+        /// Gets any referenced libraries in this scope, including those in its parent scope, if any.
         /// </summary>
         IEnumerable<ReferencedLibrary> ReferencedLibraries { get; }
 
         /// <summary>
-        /// Creates a child scope for which this scope is its <see cref="Parent"/>.
+        /// Creates a child scope for which this scope is the parent.
         /// </summary>
-        /// <returns>A new scope whose <see cref="Parent"/> is this scope.</returns>
+        /// <returns>A new scope whose parent is this scope.</returns>
         ISymbolScope EnterScope(string name);
     }
 }

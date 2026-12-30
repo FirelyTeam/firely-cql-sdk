@@ -570,6 +570,62 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Call to F(Integer) uses fluent syntax, but the function F(Decimal) of library Included is not marked as fluent.");
         }
 
+        // A call that the function does not take either is one that does not resolve, and not one that needs the other syntax.
+        [TestMethod]
+        [DataRow("'a'.Truncate()", "Could not resolve call to Truncate(String).")]
+        [DataRow("1.5.Truncate(1)", "Could not resolve call to Truncate(Decimal, Integer).")]
+        [DataRow("descendants(1, 2)", "Could not resolve call to descendants(Integer, Integer).")]
+        // The birth date of the patient, which this library does not have, is not read for a call that is an error already.
+        [DataRow("@2020.AgeInYearsAt()", "Call to AgeInYearsAt(Date) uses fluent syntax, but the System operator AgeInYearsAt(Date) is not marked as fluent.")]
+        [DataRow("Now().AgeInHoursAt()", "Call to AgeInHoursAt(DateTime) uses fluent syntax, but the System operator AgeInHoursAt(DateTime) is not marked as fluent.")]
+        public void A_Failing_Call_Gives_One_Error(string call, string error) =>
+            Translate($"define T: {call}", error);
+
+        // The System operator is named with the operands the call has arguments for, and not with those it could have as well.
+        [TestMethod]
+        [DataRow("1.5.Round()", "Round(Decimal)", "Round(Decimal)")]
+        [DataRow("1.Round(1)", "Round(Integer, Integer)", "Round(Decimal, Integer)")]
+        [DataRow("2020.Date(1)", "Date(Integer, Integer)", "Date(Integer, Integer)")]
+        [DataRow("@2020.SameAs(@2021)", "SameAs(Date, Date)", "SameAs(Date, Date)")]
+        public void The_Error_Of_A_Call_To_A_Function_That_Is_Not_Fluent_Lists_No_Optional_Operands(string call, string called, string named) =>
+            Translate($"define T: {call}",
+                $"Call to {called} uses fluent syntax, but the System operator {named} is not marked as fluent.");
+
+        [TestMethod]
+        public void The_Warning_Lists_No_Optional_Operands() =>
+            Translate("define function Round(x Decimal): x",
+                "Function Round(Decimal) hides the System operator Round(Decimal): *");
+
+        // A System function that is ambiguous for the types of a choice says which, also beside an own function of its name
+        // that does not apply.
+        [TestMethod]
+        [DataRow("")]
+        [DataRow("define function Start(x String): 1")]
+        [DataRow("define fluent function Start(x String): 1")]
+        public void An_Ambiguity_Over_A_Choice_Is_Reported_Beside_An_Own_Function(string own) =>
+            Translate($"""
+                {own}
+                define function N(x Choice<Interval<Integer>, Interval<Time>>): Start(x)
+                """, TestHelpers.AmbiguousCall("Start(Choice<Interval<Integer>, Interval<Time>>)", "Start(Interval<Integer>)", "Start(Interval<Time>)"));
+
+        // The operand of these operators is the date and time to count to; the birth date is not one the author gives.
+        [TestMethod]
+        [DataRow("AgeInHoursAt")]
+        [DataRow("AgeInMinutesAt")]
+        [DataRow("AgeInSecondsAt")]
+        public void An_Own_Function_That_Does_Not_Apply_Leaves_The_Age_Operator(string name)
+        {
+            var library = Translate($"""
+                using FHIR version '4.0.1'
+                context Patient
+                define function {name}(x String): 42
+                define T: {name}(Now())
+                """);
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<CalculateAgeAt>();
+        }
+
         // The same for a call qualified by the library, beside a function that is not fluent and does not take the call.
         [TestMethod]
         [DataRow("Long", "Decimal")]
@@ -625,6 +681,29 @@ namespace Hl7.Cql.CqlToElm.Test
             }
         }
 
+        // With two public functions that take the call equally well it is ambiguous, over those two only: the author cannot
+        // choose the private one. The order of the definitions makes no difference.
+        [TestMethod]
+        [DataRow("fluent function", "null.F()")]
+        [DataRow("function", "Included.F(null)")]
+        public void An_Ambiguity_Lists_No_Private_Function_Of_An_Include(string kind, string call)
+        {
+            string[] functions = [$"define {kind} F(x String): 1", $"define private {kind} F(x Decimal): 2", $"define {kind} F(x Long): 3"];
+            foreach (var definitions in new[] { functions, functions.Reverse() })
+            {
+                var toolkit = CreateCqlToolkit();
+                toolkit.MakeLibrary($"""
+                    library Included version '1.0.0'
+                    {string.Join(Environment.NewLine, definitions)}
+                    """);
+                toolkit.MakeLibrary($"""
+                    library {LibraryName} version '1.0.0'
+                    include Included version '1.0.0'
+                    define T: {call}
+                    """, TestHelpers.AmbiguousCall("F(Any)", "F(Long)", "F(String)"));
+            }
+        }
+
         // A call that several functions take equally well is ambiguous in every syntax that reaches them, also where
         // another function would take it.
         [TestMethod]
@@ -666,9 +745,58 @@ namespace Hl7.Cql.CqlToElm.Test
             var library = Translate($"define T: (null as Tuple {{ a Integer }}).{name}()");
 
             library.GetErrors().Should().BeEmpty();
-            Statement(library).Should().BeOfType<Descendents>();
+            Statement(library).Should().BeOfType<Descendents>()
+                .Which.resultTypeSpecifier.Should().Be(SystemTypes.AnyType.ToListType());
             Evaluate("T", library).Should().BeNull();
             Translate($"define T: {name}(1)", $"Function {name}(Integer) is a fluent function and can only be invoked with fluent syntax.");
+        }
+
+        // The result is a list, List<Any> as the spec declares it, so it is used as one, without a conversion.
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void Descendants_Is_Used_As_A_List(string name)
+        {
+            var library = Translate($$"""
+                define Value: null as Tuple { a Integer }
+                define T: Count(Value.{{name}}())
+                define E: exists Value.{{name}}()
+                define F: First(Value.{{name}}())
+                define Q: (Value.{{name}}()) D where D is Integer return D as Integer
+                """);
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<Count>().Which.source.Should().BeOfType<Descendents>();
+            Statement(library, "E").Should().BeOfType<Exists>().Which.operand.Should().BeOfType<Descendents>();
+            Statement(library, "F").resultTypeSpecifier.Should().Be(SystemTypes.AnyType);
+            Evaluate("T", library).Should().Be(0);
+            Evaluate("E", library).Should().Be(false);
+            Evaluate("F", library).Should().BeNull();
+            Evaluate("Q", library).Should().BeNull();
+        }
+
+        // Where a single value is expected, the list is converted to its one element; a cast does not convert.
+        [TestMethod]
+        [DataRow("descendants")]
+        [DataRow("descendents")]
+        public void Descendants_Is_Cast_To_A_Single_Value_Through_SingletonFrom(string name)
+        {
+            var library = Translate($$"""
+                define Value: null as Tuple { a Integer }
+                define T: (singleton from (Value.{{name}}())) as Integer
+                define S: Upper(Value.{{name}}())
+                """);
+
+            library.GetErrors().Should().BeEmpty();
+            Statement(library).Should().BeOfType<As>().Which.operand.Should().BeOfType<SingletonFrom>();
+            Statement(library, "S").Should().BeOfType<Upper>().Which.operand.Should().BeOfType<SingletonFrom>();
+            Evaluate("T", library).Should().BeNull();
+            Evaluate("S", library).Should().BeNull();
+
+            Translate($$"""
+                define Value: null as Tuple { a Integer }
+                define T: Value.{{name}}() as Integer
+                """, "Expression of type 'List<Any>' cannot be cast as a value of type 'Integer'.");
         }
 
         [TestMethod]
