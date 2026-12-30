@@ -562,6 +562,12 @@
 			<expression>DateTime(2003, 10, 29, 20, 50, 33, 955)</expression>
 			<output>@2003-10-29T20:50:33.955</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#datetime -->
+		<test name="DateWithMilliseconds" version="1.4">
+			<capability code="date-and-time-operators.datetime" />
+			<expression>DateTime(2012, 1, 1, 12, 30, 0, 10, -7)</expression>
+			<output>@2012-01-01T12:30:00.010-07:00</output>
+		</test>
 	</group>
 	<group name="DateTimeComponentFrom" version="1.4">
 		<capability code="date-and-time-operators.from"/>
@@ -1957,6 +1963,12 @@
 		  	<capability code="date-and-time-operators.time"/>
 			<expression>@T23:59:59.999</expression>
 			<output>@T23:59:59.999</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#time -->
+		<test name="TimeWithMilliseconds" version="1.4">
+			<capability code="date-and-time-operators.time" />
+			<expression>Time(12, 30, 0, 10)</expression>
+			<output>@T12:30:00.010</output>
 		</test>
 	</group>
 	<group name="TimeOfDay" version="1.4">

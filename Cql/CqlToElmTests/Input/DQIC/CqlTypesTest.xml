@@ -94,6 +94,11 @@
 			<expression>@9999-12-31</expression>
 			<output>@9999-12-31</output>
 		</test>
+		<test name="DateNullComponentInvalid" version="1.0">
+			<capability code="system.date" />
+			<!-- No component may be specified at a precision below an unspecified precision; the spec gives this expression as "DateInvalid": https://cql.hl7.org/09-b-cqlreference.html#date-1 -->
+			<expression invalid="true">Date(2012, null, 1)</expression>
+		</test>
 	</group>
 	<group name="DateTime" version="1.0">
 		<capability code="system.datetime" />
@@ -111,6 +116,11 @@
 			<capability code="system.datetime" />
 			<expression invalid="true">DateTime(0000, 1, 1, 0, 0, 0, 0)</expression>
 			<!-- The year: 0 falls below the accepted bounds of 0001-9999. -->
+		</test>
+		<test name="DateTimeNullComponentInvalid" version="1.0">
+			<capability code="system.datetime" />
+			<!-- No component may be specified at a precision below an unspecified precision; the spec gives this expression as "DateInvalid": https://cql.hl7.org/09-b-cqlreference.html#datetime-1 -->
+			<expression invalid="true">DateTime(2012, 1, 1, 12, null, 0, 0, -7)</expression>
 		</test>
 		<test name="DateTimeProper" version="1.0">
 			<capability code="system.datetime" />
@@ -280,6 +290,11 @@
 			<capability code="system.time" />
 			<expression invalid="semantic">@T23:59:60.999</expression>
 			<!--Translation Error: Invalid date-time input (T23:59:60.999). Use ISO 8601 date time representation (yyyy-MM-ddThh:mm:ss.mmmmZhh:mm).  -->
+		</test>
+		<test name="TimeNullComponentInvalid" version="1.0">
+			<capability code="system.time" />
+			<!-- No component may be specified at a precision below an unspecified precision; the spec gives this expression as "TimeInvalid": https://cql.hl7.org/09-b-cqlreference.html#time-1 -->
+			<expression invalid="true">Time(12, null, 0, 0)</expression>
 		</test>
 		<test name="TimeMillisParsing" version="1.0">
 			<capability code="system.time" />

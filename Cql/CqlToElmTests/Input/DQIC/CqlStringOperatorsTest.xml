@@ -140,6 +140,12 @@
 			<expression>EndsWith('ABC', '')</expression>
 			<output>true</output>
 		</test>
+		<test name="EndsWithSuffixLongerThanArgument" version="1.0">
+			<capability code="string-operators" />
+			<!-- a suffix longer than the argument can't be its ending, so the result is false, not an error; per CQL spec "EndsWith" (https://cql.hl7.org/09-b-cqlreference.html#endswith) -->
+			<expression>EndsWith('ABC', 'ABCDEFG')</expression>
+			<output>false</output>
+		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#endswith -->
 		<test name="EndsWithIsTrue" version="1.0">
 			<capability code="string-operators" />
@@ -403,6 +409,17 @@
 			<expression>Matches('12three', null)</expression>
 			<output>null</output>
 		</test>
+		<test name="MatchesFalse" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('1,2three', '^\\w+$')</expression>
+			<output>false</output>
+		</test>
+		<!-- Partial matching (the pattern matches part of the string) was added in 1.5.3, together with this example -->
+		<test name="MatchesTrue2" version="1.5">
+			<capability code="string-operators" />
+			<expression>Matches('http://fhir.org/guides/cqf/common/Library/FHIR-ModelInfo|4.0.1', 'Library')</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="MatchesFull" version="2.0" reference="https://cql.hl7.org/09-b-cqlreference.html#matchesfull">
 		<!-- MatchesFull was introduced in CQL 2.0 with trial-use status -->
@@ -546,6 +563,18 @@
 			<capability code="string-operators" />
 			<expression>Split('a,b', ',')</expression>
 			<output>{'a','b'}</output>
+		</test>
+		<test name="SplitMultiCharacterSeparator" version="1.0">
+			<capability code="string-operators" />
+			<!-- the separator is a String, not a set of characters, and the string is split at each appearance of it; per CQL spec "Split" (https://cql.hl7.org/09-b-cqlreference.html#split) -->
+			<expression>Split('A--B--C', '--')</expression>
+			<output>{'A','B','C'}</output>
+		</test>
+		<test name="SplitMultiCharacterSeparatorPartialMatch" version="1.0">
+			<capability code="string-operators" />
+			<!-- a single ':' is not an appearance of the separator '::', so it doesn't split; per CQL spec "Split" (https://cql.hl7.org/09-b-cqlreference.html#split) -->
+			<expression>Split('A::B:C', '::')</expression>
+			<output>{'A','B:C'}</output>
 		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#split -->
 		<test name="SplitIsNull" version="1.0">

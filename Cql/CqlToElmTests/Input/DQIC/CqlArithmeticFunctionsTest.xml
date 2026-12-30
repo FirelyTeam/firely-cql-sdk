@@ -213,6 +213,13 @@
 			<expression>Ceiling(-2147483649.2)</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#ceiling -->
+		<!-- The 2.0 Reference states "If the result of the operation cannot be represented as an Integer, the result is null." This clarifies earlier versions, as for the other out-of-range tests in this group. -->
+		<test name="CeilingOverflowIsNull" version="1.0">
+			<capability code="precision-operators-for-decimal-and-date-time-types" />
+			<expression>Ceiling(3147483647.05)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Divide" version="1.0">
 		<capability code="arithmetic-operators"/>
@@ -302,6 +309,11 @@
 		</test>
 		<test name="DecimalDivideIsNull" version="1.0">
 			<expression>2.2 / null</expression>
+			<output>null</output>
+		</test>
+		<test name="DecimalDivideByZeroIsNull" version="1.0">
+			<capability code="arithmetic-operators" />
+			<expression>2.2 / 0</expression>
 			<output>null</output>
 		</test>
 	</group>
@@ -955,6 +967,11 @@
 			<expression>predecessor of (null as Quantity)</expression>
 			<output>null</output>
 		</test>
+		<test name="DecimalMostPrecisePredecessor" version="1.0">
+			<capability code="arithmetic-operators" />
+			<expression>predecessor of 1.00000000</expression>
+			<output>0.99999999</output>
+		</test>
 	</group>
 	<group name="Power" version="1.0">
 		<capability code="arithmetic-operators"/>
@@ -1067,6 +1084,11 @@
 			<expression>2.5^2.0</expression>
 			<output>6.25</output>
 		</test>
+		<test name="PowerIsNull" version="1.0">
+			<capability code="arithmetic-operators" />
+			<expression>2.5^null</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Round" version="1.0">
 		<capability code="precision-operators-for-decimal-and-date-time-types"/>
@@ -1132,6 +1154,12 @@
 		<test name="RoundIsNull" version="1.0">
 			<expression>Round(null)</expression>
 			<output>null</output>
+		</test>
+		<!-- Round(Quantity) is new in 2.0. -->
+		<test name="QuantityRound" version="2.0">
+			<capability code="precision-operators-for-decimal-and-date-time-types" />
+			<expression>Round(2.54 'cm')</expression>
+			<output>3 'cm'</output>
 		</test>
 	</group>
 	<group name="Subtract" version="1.0">
@@ -1253,6 +1281,11 @@
 		<test name="SuccessorIsNull" version="1.0">
 			<expression>successor of (null as Quantity)</expression>
 			<output>null</output>
+		</test>
+		<test name="DecimalMostPreciseSuccessor" version="1.0">
+			<capability code="arithmetic-operators" />
+			<expression>successor of 1.00000000</expression>
+			<output>1.00000001</output>
 		</test>
 	</group>
 	<group name="Truncate" version="1.0">

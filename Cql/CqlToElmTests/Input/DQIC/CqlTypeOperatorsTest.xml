@@ -173,6 +173,17 @@
 			<expression>{ 'a', 'b' } is List&lt;Any&gt;</expression>
 			<output>true</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#is -->
+		<test name="NullIsFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>null is Integer</expression>
+			<output>false</output>
+		</test>
+		<test name="NullAsIsFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>(null as Integer) is Integer</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="ToBoolean" version="1.0">
 		<capability code="type-operators" />
