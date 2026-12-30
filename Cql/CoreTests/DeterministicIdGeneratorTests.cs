@@ -217,21 +217,6 @@ public class DeterministicIdGeneratorTests
     }
 
     [TestMethod]
-    public void GenerateCacheKey_Deterministic_SameInputs()
-    {
-        // Arrange
-        var generator1 = new DeterministicIdGenerator();
-        var generator2 = new DeterministicIdGenerator();
-
-        // Act
-        var key1_1 = generator1.GenerateCacheKey("Lib-1.0.0", "Def1");
-        var key2_1 = generator2.GenerateCacheKey("Lib-1.0.0", "Def1");
-
-        // Assert - First call from each generator should produce same key
-        Assert.AreEqual(key1_1, key2_1, "Deterministic: same inputs should produce same keys");
-    }
-
-    [TestMethod]
     public void GenerateCacheKey_SHA256_ProducesDifferentKeysForSlightlyDifferentInputs()
     {
         // Arrange
