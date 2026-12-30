@@ -424,12 +424,16 @@ public class ElmJsonPolymorphismTests
     public void Depth_ParsingExpressionTooDeepForTheStack_ThrowsJsonException()
     {
         var json = NestedNotsJson(ExceedsOrdinaryStackDepth);
+        var utf8Json = Encoding.UTF8.GetBytes(json);
 
         for (var stackBytes = SmallestStackBytes; stackBytes <= LargestStackBytes; stackBytes += StackStepBytes)
         {
-            var failure = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), stackBytes);
+            var fromString = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), stackBytes);
+            var fromStream = CaptureOnThread(
+                () => Library.LoadFromJson(new MemoryStream(utf8Json), validate: false), stackBytes);
 
-            failure.Should().BeOfType<JsonException>($"parsing on a stack of {stackBytes / 1024} KB");
+            fromString.Should().BeOfType<JsonException>($"parsing a string on a stack of {stackBytes / 1024} KB");
+            fromStream.Should().BeOfType<JsonException>($"loading a stream on a stack of {stackBytes / 1024} KB");
         }
     }
 
