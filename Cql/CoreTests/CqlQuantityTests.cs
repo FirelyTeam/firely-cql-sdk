@@ -310,6 +310,44 @@ public class CqlQuantityTests
     }
 
     [TestMethod]
+    public void Modulo_CommensurableUcumUnits_ReturnsRemainderInMostGranularUnitInBothOrders()
+    {
+        var ops = GetOperators();
+
+        var metreModCentimetre = ops.Modulo(new CqlQuantity(1.0m, "m"), new CqlQuantity(30.0m, "cm"));
+        Assert.IsNotNull(metreModCentimetre);
+        Assert.AreEqual(10m, metreModCentimetre!.value);
+        Assert.AreEqual("cm", metreModCentimetre.unit);
+
+        var centimetreModMetre = ops.Modulo(new CqlQuantity(250.0m, "cm"), new CqlQuantity(1.0m, "m"));
+        Assert.IsNotNull(centimetreModMetre);
+        Assert.AreEqual(50m, centimetreModMetre!.value);
+        Assert.AreEqual("cm", centimetreModMetre.unit);
+
+        var kilogramModGram = ops.Modulo(new CqlQuantity(1.0m, "kg"), new CqlQuantity(300.0m, "g"));
+        Assert.IsNotNull(kilogramModGram);
+        Assert.AreEqual(100m, kilogramModGram!.value);
+        Assert.AreEqual("g", kilogramModGram.unit);
+    }
+
+    [TestMethod]
+    public void Modulo_RightOperandWithoutUnit_ReturnsRemainderWithLeftUnit()
+    {
+        var ops = GetOperators();
+        var result = ops.Modulo(new CqlQuantity(10.0m, "g"), new CqlQuantity(3m, UCUMUnits.Default));
+        Assert.IsNotNull(result);
+        Assert.AreEqual(1m, result!.value);
+        Assert.AreEqual("g", result.unit);
+    }
+
+    [TestMethod]
+    public void Modulo_LeftOperandWithoutUnit_ReturnsNull()
+    {
+        var ops = GetOperators();
+        Assert.IsNull(ops.Modulo(new CqlQuantity(10m, UCUMUnits.Default), new CqlQuantity(3m, "g")));
+    }
+
+    [TestMethod]
     public void Modulo_IncompatibleUnits_ReturnsNull()
     {
         var ops = GetOperators();

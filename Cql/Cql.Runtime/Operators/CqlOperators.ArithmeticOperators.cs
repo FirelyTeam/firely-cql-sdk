@@ -506,16 +506,35 @@ namespace Hl7.Cql.Operators
                 if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
                     return new CqlQuantity(Modulo(left.value, right.value), left.unit);
 
-                if (right.TryConvert(leftUnit, MetricService, out var rightInLeftUnit)
-                    && rightInLeftUnit?.value is { } rightValue)
+                // A right operand without a unit divides the left operand as a plain number, as in TruncatedDivide.
+                if (rightUnit == UCUMUnits.Default)
+                    return new CqlQuantity(Modulo(left.value, right.value), left.unit);
+
+                // The remainder is in the most granular unit of the operands, as the results of Add and Subtract are.
+                if (TryGetMostGranularUnit(leftUnit, rightUnit, out var resultUnit)
+                    && TryGetValueInUnit(left, resultUnit, out var leftValue)
+                    && TryGetValueInUnit(right, resultUnit, out var rightValue))
                 {
-                    return new CqlQuantity(Modulo(left.value, rightValue), left.unit);
+                    return new CqlQuantity(Modulo(leftValue, rightValue), resultUnit);
                 }
 
                 return null;
             }
             else
                 return new CqlQuantity(Modulo(left.value, right.value), left.unit);
+
+            bool TryGetValueInUnit(CqlQuantity quantity, string unit, out decimal value)
+            {
+                value = default;
+                if (quantity.unit == unit)
+                    value = quantity.value!.Value;
+                else if (quantity.TryConvert(unit, MetricService, out var converted) && converted?.value is { } convertedValue)
+                    value = convertedValue;
+                else
+                    return false;
+
+                return true;
+            }
         }
         #endregion
 
@@ -854,8 +873,21 @@ namespace Hl7.Cql.Operators
         {
             convertedResult = result;
 
-            if (leftUnit == rightUnit)
+            if (leftUnit == rightUnit || !TryGetMostGranularUnit(leftUnit, rightUnit, out var targetUnit))
                 return false;
+
+            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
+            {
+                convertedResult = converted!.Value;
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryGetMostGranularUnit(string leftUnit, string rightUnit, [NotNullWhen(true)] out string? mostGranularUnit)
+        {
+            mostGranularUnit = null;
 
             if (!MetricServiceExtensions.TryCanonicalize(MetricService, (1m, leftUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalLeft)
                 || !MetricServiceExtensions.TryCanonicalize(MetricService, (1m, rightUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalRight)
@@ -864,14 +896,8 @@ namespace Hl7.Cql.Operators
                 return false;
             }
 
-            string targetUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
-            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
-            {
-                convertedResult = converted!.Value;
-                return true;
-            }
-
-            return false;
+            mostGranularUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
+            return true;
         }
 
         #endregion

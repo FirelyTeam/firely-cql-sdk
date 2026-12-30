@@ -105,6 +105,54 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="ModuloQuantity">
+		<!-- The output is compared with CQL Equal, which converts between units, so the unit of each remainder has
+		     a case of its own. -->
+		<test name="Modulo1MBy30CM">
+			<expression>1.0 'm' mod 30.0 'cm'</expression>
+			<output>10.0 'cm'</output>
+		</test>
+		<test name="Modulo1MBy30CMUnit">
+			<expression>(1.0 'm' mod 30.0 'cm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo250CMBy1MUnit">
+			<expression>(250.0 'cm' mod 1.0 'm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo1KGBy300G">
+			<expression>1.0 'kg' mod 300.0 'g'</expression>
+			<output>100.0 'g'</output>
+		</test>
+		<test name="Modulo1KGBy300GUnit">
+			<expression>(1.0 'kg' mod 300.0 'g').unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="Modulo10GBy3">
+			<expression>10.0 'g' mod 3</expression>
+			<output>1.0 'g'</output>
+		</test>
+		<test name="Modulo10GBy3Unit">
+			<expression>(10.0 'g' mod 3).unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="ModuloNegativeLeftInFinerUnit">
+			<expression>-1.0 'm' mod 30.0 'cm'</expression>
+			<output>-10.0 'cm'</output>
+		</test>
+		<test name="ModuloByZeroInOtherUnit">
+			<expression>1.0 'm' mod 0.0 'cm'</expression>
+			<output>null</output>
+		</test>
+		<test name="ModuloLeftAlreadyFinerSmallerThanDivisor">
+			<expression>1.0 'mm' mod 1.0 'm'</expression>
+			<output>1.0 'mm'</output>
+		</test>
+		<test name="ModuloFractionalRemainderInFinerUnit">
+			<expression>1.0 'm' mod 0.3 'cm'</expression>
+			<output>0.1 'cm'</output>
+		</test>
+	</group>
 	<group name="DifferenceBoundaries">
 		<test name="DifferenceInDaysBackwards">
 			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
