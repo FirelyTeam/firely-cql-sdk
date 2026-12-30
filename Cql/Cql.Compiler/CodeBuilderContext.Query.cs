@@ -624,32 +624,6 @@ partial class CodeBuilderContext
             if (pathMemberInfo == null)
                 throw UnboundElement(path!, source.Type, _elementStack.TryPeek(out var current) ? current : null);
 
-            if (!pathMemberInfo.DeclaringType!.IsAssignableFrom(source.Type)) // the property is on a derived type, so cast it
-            {
-                var isCheck = source.NewTypeIsExpression(pathMemberInfo.DeclaringType!);
-                var typeAs = source.NewTypeAsExpression(pathMemberInfo.DeclaringType!);
-                var pathAccess = AsModelledValue(new CodeProperty(typeAs, pathMemberInfo), pathMemberInfo.DeclaringType!, path!, pathMemberInfo);
-                CodeExpression? ifIs = pathAccess;
-                CodeExpression elseNull = new CodeConstant(null, pathAccess.Type);
-                // some ops, like properties on alias refs, don't have type information on them.
-                // can't check against what we don't have.
-                if (expectedType != null)
-                {
-                    if (expectedType != ifIs.Type)
-                    {
-                        ifIs = ChangeType(ifIs, expectedType, throwOnError: true);
-                    }
-
-                    if (expectedType != elseNull.Type)
-                    {
-                        elseNull = ChangeType(elseNull, expectedType, throwOnError: true);
-                    }
-                }
-
-                var condition = new CodeConditional(isCheck, ifIs, elseNull, ifIs.Type);
-                return condition;
-            }
-
             result = AsModelledValue(PropagateNull(source, pathMemberInfo), source.Type, path!, pathMemberInfo);
         }
 
