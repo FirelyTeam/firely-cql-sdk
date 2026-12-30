@@ -73,7 +73,7 @@ partial class CodeBuilderContext
         var tested = @is.isTypeSpecifier is { } typeSpecifier
             ? TypeFor(typeSpecifier, throwIfNotFound: false)
             : !string.IsNullOrWhiteSpace(@is.isType?.Name)
-                ? _typeResolver.ResolveType(@is.isType.Name, throwError: false)
+                ? ResolveElmType(@is.isType.Name, throwError: false)
                 : null;
 
         return tested is null ? null : (@is.operand, tested);

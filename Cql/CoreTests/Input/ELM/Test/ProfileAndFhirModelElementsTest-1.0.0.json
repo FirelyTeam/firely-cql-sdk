@@ -1,0 +1,255 @@
+{
+   "library" : {
+      "annotation" : [ {
+         "type" : "CqlToElmInfo",
+         "translatorVersion" : "5.0.0",
+         "translatorOptions" : "EnableLocators,EnableResultTypes",
+         "signatureLevel" : "All"
+      } ],
+      "identifier" : {
+         "id" : "ProfileAndFhirModelElementsTest",
+         "version" : "1.0.0"
+      },
+      "schemaIdentifier" : {
+         "id" : "urn:hl7-org:elm",
+         "version" : "r1"
+      },
+      "usings" : {
+         "def" : [ {
+            "localIdentifier" : "System",
+            "uri" : "urn:hl7-org:elm-types:r1",
+            "annotation" : [ ]
+         }, {
+            "locator" : "9:1-9:26",
+            "localIdentifier" : "FHIR",
+            "uri" : "http://hl7.org/fhir",
+            "version" : "4.0.1",
+            "annotation" : [ ]
+         }, {
+            "locator" : "10:1-10:28",
+            "localIdentifier" : "QICore",
+            "uri" : "http://hl7.org/fhir",
+            "annotation" : [ ]
+         } ]
+      },
+      "includes" : {
+         "def" : [ {
+            "locator" : "12:1-12:56",
+            "localIdentifier" : "FHIRHelpers",
+            "path" : "FHIRHelpers",
+            "version" : "4.4.000",
+            "annotation" : [ ]
+         } ]
+      },
+      "contexts" : {
+         "def" : [ {
+            "locator" : "14:1-14:15",
+            "name" : "Patient",
+            "annotation" : [ ]
+         } ]
+      },
+      "statements" : {
+         "def" : [ {
+            "locator" : "14:1-14:15",
+            "name" : "Patient",
+            "context" : "Patient",
+            "annotation" : [ ],
+            "expression" : {
+               "type" : "SingletonFrom",
+               "annotation" : [ ],
+               "signature" : [ ],
+               "operand" : {
+                  "type" : "Retrieve",
+                  "locator" : "14:1-14:15",
+                  "dataType" : "{http://hl7.org/fhir}Patient",
+                  "templateId" : "http://hl7.org/fhir/StructureDefinition/Patient",
+                  "annotation" : [ ],
+                  "include" : [ ],
+                  "codeFilter" : [ ],
+                  "dateFilter" : [ ],
+                  "otherFilter" : [ ]
+               }
+            }
+         }, {
+            "locator" : "16:1-18:19",
+            "name" : "Verification Statuses",
+            "context" : "Patient",
+            "accessLevel" : "Public",
+            "annotation" : [ ],
+            "resultTypeSpecifier" : {
+               "type" : "ListTypeSpecifier",
+               "annotation" : [ ],
+               "elementType" : {
+                  "type" : "NamedTypeSpecifier",
+                  "name" : "{http://hl7.org/fhir}Status",
+                  "annotation" : [ ]
+               }
+            },
+            "expression" : {
+               "type" : "Query",
+               "locator" : "17:3-18:19",
+               "annotation" : [ ],
+               "resultTypeSpecifier" : {
+                  "type" : "ListTypeSpecifier",
+                  "annotation" : [ ],
+                  "elementType" : {
+                     "type" : "NamedTypeSpecifier",
+                     "name" : "{http://hl7.org/fhir}Status",
+                     "annotation" : [ ]
+                  }
+               },
+               "source" : [ {
+                  "locator" : "17:3-17:29",
+                  "alias" : "V",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}VerificationResult",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Retrieve",
+                     "locator" : "17:3-17:27",
+                     "dataType" : "{http://hl7.org/fhir}VerificationResult",
+                     "templateId" : "http://hl7.org/fhir/StructureDefinition/VerificationResult",
+                     "annotation" : [ ],
+                     "resultTypeSpecifier" : {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}VerificationResult",
+                           "annotation" : [ ]
+                        }
+                     },
+                     "include" : [ ],
+                     "codeFilter" : [ ],
+                     "dateFilter" : [ ],
+                     "otherFilter" : [ ]
+                  }
+               } ],
+               "let" : [ ],
+               "relationship" : [ ],
+               "return" : {
+                  "locator" : "18:5-18:19",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Status",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Property",
+                     "locator" : "18:12-18:19",
+                     "resultTypeName" : "{http://hl7.org/fhir}Status",
+                     "path" : "status",
+                     "scope" : "V",
+                     "annotation" : [ ]
+                  }
+               }
+            }
+         }, {
+            "locator" : "20:1-22:25",
+            "name" : "Verification Status Codes",
+            "context" : "Patient",
+            "accessLevel" : "Public",
+            "annotation" : [ ],
+            "resultTypeSpecifier" : {
+               "type" : "ListTypeSpecifier",
+               "annotation" : [ ],
+               "elementType" : {
+                  "type" : "NamedTypeSpecifier",
+                  "name" : "{urn:hl7-org:elm-types:r1}String",
+                  "annotation" : [ ]
+               }
+            },
+            "expression" : {
+               "type" : "Query",
+               "locator" : "21:3-22:25",
+               "annotation" : [ ],
+               "resultTypeSpecifier" : {
+                  "type" : "ListTypeSpecifier",
+                  "annotation" : [ ],
+                  "elementType" : {
+                     "type" : "NamedTypeSpecifier",
+                     "name" : "{urn:hl7-org:elm-types:r1}String",
+                     "annotation" : [ ]
+                  }
+               },
+               "source" : [ {
+                  "locator" : "21:3-21:29",
+                  "alias" : "V",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}VerificationResult",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Retrieve",
+                     "locator" : "21:3-21:27",
+                     "dataType" : "{http://hl7.org/fhir}VerificationResult",
+                     "templateId" : "http://hl7.org/fhir/StructureDefinition/VerificationResult",
+                     "annotation" : [ ],
+                     "resultTypeSpecifier" : {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}VerificationResult",
+                           "annotation" : [ ]
+                        }
+                     },
+                     "include" : [ ],
+                     "codeFilter" : [ ],
+                     "dateFilter" : [ ],
+                     "otherFilter" : [ ]
+                  }
+               } ],
+               "let" : [ ],
+               "relationship" : [ ],
+               "return" : {
+                  "locator" : "22:5-22:25",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{urn:hl7-org:elm-types:r1}String",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Property",
+                     "locator" : "22:12-22:25",
+                     "resultTypeName" : "{urn:hl7-org:elm-types:r1}String",
+                     "path" : "value",
+                     "annotation" : [ ],
+                     "source" : {
+                        "type" : "Property",
+                        "locator" : "22:12-22:19",
+                        "resultTypeName" : "{http://hl7.org/fhir}Status",
+                        "path" : "status",
+                        "scope" : "V",
+                        "annotation" : [ ]
+                     }
+                  }
+               }
+            }
+         } ]
+      }
+   }
+}
