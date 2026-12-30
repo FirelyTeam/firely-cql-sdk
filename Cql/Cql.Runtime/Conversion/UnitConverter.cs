@@ -94,6 +94,12 @@ namespace Hl7.Cql.Conversion
                 return false;
             }
 
+            // ConvertQuantity "converts a Quantity to an equivalent Quantity", so a calendar year or month
+            // converts as the comparer of quantities decides equivalence: 12 months to the year, and 365 and 30
+            // days against weeks and below.
+            if (UcumConversionExtensions.TryConvertCalendarYearOrMonth(value, fromUnit, toUnit, out converted) is { } calendarResult)
+                return calendarResult;
+
             fromUnit = DefaultWhenOnlyAnnotated(fromUnit);
             toUnit = DefaultWhenOnlyAnnotated(toUnit);
 

@@ -46,6 +46,10 @@ partial class CqlComparers
             if (!HaveTheSameArbitraryUnits(UnitOrDefault(x), UnitOrDefault(y)))
                 return null;
 
+            // A calendar year or month has no UCUM length; see TryApplyCalendarDurationSemantics.
+            if (!UcumConversionExtensions.TryApplyCalendarDurationSemantics(ref x, ref y, forEquivalence: false))
+                return null;
+
             // redo the comparison. TryCanonicalize succeeds for any valid UCUM unit, so the
             // canonical units have to agree before the values may be compared: quantities of
             // different base metrics are incommensurable, and comparing their canonical values
@@ -87,6 +91,10 @@ partial class CqlComparers
             if (!HaveTheSameArbitraryUnits(UnitOrDefault(x), UnitOrDefault(y)))
                 return false;
 
+            // A calendar year or month has no UCUM length; see TryApplyCalendarDurationSemantics.
+            if (!UcumConversionExtensions.TryApplyCalendarDurationSemantics(ref x, ref y, forEquivalence: true))
+                return false;
+
             // Spec §9.B: quantity equivalence considers unit conversion, so normalize the units
             // using UCUM and redo the comparison. The canonical units must agree for the same
             // reason they must in CompareValues, but where that method answers null, equivalence
@@ -120,6 +128,10 @@ partial class CqlComparers
             //     which is non-transitive (0.15 ~ 0.2, 0.2 ~ 0.24, 0.15 !~ 0.24).
             //   The maximum and the minimum Quantity equal a quantity of the same value in any unit,
             //     and those are unequal to each other.
+            //
+            // A calendar year equals 12 months, which UCUM's 'a' and 'mo' only match up to rounding,
+            // so years are hashed as the months they equal.
+            value = UcumConversionExtensions.CalendarYearsAsMonths(value);
             if (TryCanonicalize(value, out var canonical))
                 return combine(canonical.value, canonical.unit);
 
