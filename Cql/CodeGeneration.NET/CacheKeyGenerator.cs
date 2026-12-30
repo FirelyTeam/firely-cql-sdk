@@ -28,7 +28,7 @@ internal interface ICacheKeyGenerator
 /// <remarks>
 /// Generates deterministic 64-bit cache keys using SHA256 hash of the combined input:
 /// libraryIdentifier + definitionName + salt + version.
-/// The salt is derived from the library set name (or a random value if null).
+/// The salt is empty unless one is passed to the constructor.
 /// The version parameter (0-255) handles hash collisions by generating alternative keys.
 /// </remarks>
 internal sealed class DeterministicIdGenerator : ICacheKeyGenerator

@@ -185,7 +185,7 @@ public sealed class PackagingToolkit : IToolkit<PackagingToolkit>
                  })
                  .Select(n => n.Library!)
                  .ToArray();
-        ElmLibrarySet librarySet = new ElmLibrarySet("", resolvableLibraries);
+        ElmLibrarySet librarySet = new ElmLibrarySet(resolvableLibraries);
 
         var inputArtifactsById =
             builder.Values.ToDictionary(
