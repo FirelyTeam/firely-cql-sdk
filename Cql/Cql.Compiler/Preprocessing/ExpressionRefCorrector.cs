@@ -34,7 +34,7 @@ internal class ExpressionRefCorrector(
                     {
                         // We can only correct signatures if we know the function & it has a single signature
                         // (it is not a function with overloads), since we don't want to re-implement overload resolution here.
-                        // We could do so by making overload resulution a public method on LibrarySet, but that's a bigger change
+                        // We could do so by making overload resolution a public method on LibraryDefinitionCache, but that's a bigger change
                         // and will require isolating the resolution logic. This will be picked up by
                         // issue https://github.com/FirelyTeam/firely-cql-sdk/issues/497. For now, this is good enough.
                         functionRef.signature = hasSig.BuildSignatureFromOperands();
