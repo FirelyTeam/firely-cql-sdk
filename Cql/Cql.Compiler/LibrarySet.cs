@@ -19,14 +19,9 @@ namespace Hl7.Cql.Compiler;
 /// <summary>
 /// Contains a set of libraries ordered topologically.
 /// </summary>
-[DebuggerDisplay("LibrarySet {Name}")]
+[DebuggerDisplay("LibrarySet, Count = {Count}")]
 internal class LibrarySet : IReadOnlyCollection<Library> //, IReadOnlyDictionary<string, Library>
 {
-    /// <summary>
-    /// The name of this library set. An example could be the directory name containing the libraries.
-    /// </summary>
-    public string Name { get; }
-
     private readonly Dictionary<string, (Library library, LibraryByVersionedIdentifierHashSet dependencies)>
         _libraryInfosByVersionedIdentifier;
 
@@ -42,11 +37,9 @@ internal class LibrarySet : IReadOnlyCollection<Library> //, IReadOnlyDictionary
     /// <summary>
     /// Initializes a new instance of the <see cref="LibrarySet"/> class.
     /// </summary>
-    /// <param name="name">The name of the library set.</param>
     /// <param name="libraries">A set of libraries.</param>
-    public LibrarySet(string name = "", params Library[] libraries)
+    public LibrarySet(params Library[] libraries)
     {
-        Name = name;
         _librariesNotCalculatedYet = [];
         _calculatedState = EmptyCached;
         _libraryInfosByVersionedIdentifier =

@@ -126,7 +126,7 @@ public class ElmToAssemblyBenchmarks
         var libraries = librarySet.LoadLibraries(_elmDirectory.GetFiles("*.json"));
         return _compilableLibraries is null
             ? librarySet
-            : new LibrarySet("", libraries.Where(library => _compilableLibraries.Contains(library.VersionedLibraryIdentifier)).ToArray());
+            : new LibrarySet(libraries.Where(library => _compilableLibraries.Contains(library.VersionedLibraryIdentifier)).ToArray());
     }
 
     private CqlDefinitionDictionary BuildDefinitions(LibrarySet librarySet)

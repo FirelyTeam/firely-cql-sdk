@@ -41,7 +41,7 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
         LibraryVersionedIdentifier = Library.VersionedLibraryIdentifier;
         _preprocessor =
             LibrarySetContext?.Preprocessor
-            ?? libraryPreprocessorBuilder.Build(new LibrarySet(LibraryVersionedIdentifier, Library));
+            ?? libraryPreprocessorBuilder.Build(new LibrarySet(Library));
     }
 
     /// <summary>

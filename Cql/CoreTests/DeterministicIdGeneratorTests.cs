@@ -14,11 +14,20 @@ namespace CoreTests;
 public class DeterministicIdGeneratorTests
 {
     [TestMethod]
-    public void GenerateCacheKey_WithSameInputsAndSalt_ShouldReturnDeterministicKeys()
+    public void GenerateCacheKey_KeepsTheKeyFormat()
+    {
+        // Generated C# holds these keys as constants; a change to the hashed text changes every generated library.
+        var key = new DeterministicIdGenerator().GenerateCacheKey("TestLibrary-1.0.0", "TestDefinition");
+
+        Assert.AreEqual(-4144755718462227116L, key);
+    }
+
+    [TestMethod]
+    public void GenerateCacheKey_WithSameInputs_ShouldReturnDeterministicKeys()
     {
         // Arrange
-        var generator1 = new DeterministicIdGenerator("test-salt");
-        var generator2 = new DeterministicIdGenerator("test-salt");
+        var generator1 = new DeterministicIdGenerator();
+        var generator2 = new DeterministicIdGenerator();
         var libraryIdentifier = "TestLibrary-1.0.0";
         var definitionName = "TestDefinition";
 
@@ -26,15 +35,15 @@ public class DeterministicIdGeneratorTests
         var key1 = generator1.GenerateCacheKey(libraryIdentifier, definitionName);
         var key2 = generator2.GenerateCacheKey(libraryIdentifier, definitionName);
 
-        // Assert - Same inputs with same salt should produce identical keys
-        Assert.AreEqual(key1, key2, "Same inputs with same salt should produce identical keys");
+        // Assert - Same inputs should produce identical keys
+        Assert.AreEqual(key1, key2, "Same inputs should produce identical keys");
     }
 
     [TestMethod]
     public void GenerateCacheKey_WithSameInputs_ShouldIncrementVersion()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var libraryIdentifier = "TestLibrary-1.0.0";
         var definitionName = "TestDefinition";
 
@@ -53,7 +62,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithDifferentLibraries_ShouldReturnDifferentKeys()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var definitionName = "TestDefinition";
 
         // Act
@@ -68,7 +77,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithDifferentDefinitions_ShouldReturnDifferentKeys()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var libraryIdentifier = "TestLibrary-1.0.0";
 
         // Act
@@ -83,7 +92,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithDifferentVersions_ShouldReturnDifferentKeys()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var definitionName = "TestDefinition";
 
         // Act
@@ -95,27 +104,10 @@ public class DeterministicIdGeneratorTests
     }
 
     [TestMethod]
-    public void GenerateCacheKey_WithDifferentSalts_ShouldReturnDifferentKeys()
-    {
-        // Arrange
-        var generator1 = new DeterministicIdGenerator("salt1");
-        var generator2 = new DeterministicIdGenerator("salt2");
-        var libraryIdentifier = "TestLibrary-1.0.0";
-        var definitionName = "TestDefinition";
-
-        // Act
-        var key1 = generator1.GenerateCacheKey(libraryIdentifier, definitionName);
-        var key2 = generator2.GenerateCacheKey(libraryIdentifier, definitionName);
-
-        // Assert
-        Assert.AreNotEqual(key1, key2, "Different salts should generate different keys");
-    }
-
-    [TestMethod]
     public void GenerateCacheKey_ShouldReturnNonZeroKey()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
 
         // Act
         var key = generator.GenerateCacheKey("TestLibrary-1.0.0", "TestDefinition");
@@ -128,7 +120,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithEmptyStrings_ShouldGenerateValidKey()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
 
         // Act
         var key = generator.GenerateCacheKey("", "");
@@ -141,7 +133,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithSpecialCharacters_ShouldGenerateValidKey()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
 
         // Act
         var key1 = generator.GenerateCacheKey("Library-1.0.0", "Definition@#$%");
@@ -157,7 +149,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithLongStrings_ShouldGenerateValidKey()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var longLibrary = new string('A', 1000);
         var longDefinition = new string('B', 1000);
 
@@ -172,7 +164,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_WithUnicodeCharacters_ShouldGenerateValidKey()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
 
         // Act
         var key1 = generator.GenerateCacheKey("Library-1.0.0", "测试定义");
@@ -188,7 +180,7 @@ public class DeterministicIdGeneratorTests
     public void GenerateCacheKey_ParallelGeneration_ShouldGenerateUniqueKeysForDifferentInputs()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var keys = new System.Collections.Concurrent.ConcurrentBag<long>();
 
         // Act - Generate many keys in parallel
@@ -204,25 +196,10 @@ public class DeterministicIdGeneratorTests
     }
 
     [TestMethod]
-    public void GenerateCacheKey_WithNullSalt_ShouldUseEmptyString()
-    {
-        // Arrange
-        var generator1 = new DeterministicIdGenerator(null);
-        var generator2 = new DeterministicIdGenerator(string.Empty);
-
-        // Act
-        var key1 = generator1.GenerateCacheKey("TestLibrary-1.0.0", "TestDefinition");
-        var key2 = generator2.GenerateCacheKey("TestLibrary-1.0.0", "TestDefinition");
-
-        // Assert - Null salt should behave same as empty string
-        Assert.AreEqual(key1, key2, "Null salt should produce same key as empty string");
-    }
-
-    [TestMethod]
     public void GenerateCacheKey_MultipleCalls_ShouldBeThreadSafe()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
         var keys = new System.Collections.Concurrent.ConcurrentBag<long>();
         var libraryIdentifier = "TestLibrary-1.0.0";
         var definitionName = "TestDefinition";
@@ -240,26 +217,10 @@ public class DeterministicIdGeneratorTests
     }
 
     [TestMethod]
-    public void GenerateCacheKey_Deterministic_SameInputsSameSalt()
-    {
-        // Arrange
-        var salt = "my-library-set";
-        var generator1 = new DeterministicIdGenerator(salt);
-        var generator2 = new DeterministicIdGenerator(salt);
-
-        // Act
-        var key1_1 = generator1.GenerateCacheKey("Lib-1.0.0", "Def1");
-        var key2_1 = generator2.GenerateCacheKey("Lib-1.0.0", "Def1");
-
-        // Assert - First call from each generator should produce same key
-        Assert.AreEqual(key1_1, key2_1, "Deterministic: same inputs and salt should produce same keys");
-    }
-
-    [TestMethod]
     public void GenerateCacheKey_SHA256_ProducesDifferentKeysForSlightlyDifferentInputs()
     {
         // Arrange
-        var generator = new DeterministicIdGenerator("test-salt");
+        var generator = new DeterministicIdGenerator();
 
         // Act
         var key1 = generator.GenerateCacheKey("TestLibrary-1.0.0", "TestDefinition");
