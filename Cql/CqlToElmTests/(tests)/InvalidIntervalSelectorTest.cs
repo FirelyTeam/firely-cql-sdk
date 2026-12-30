@@ -96,7 +96,7 @@ namespace Hl7.Cql.CqlToElm.Test
             thrown.Error.HighClosed.Should().BeFalse();
             thrown.Error.GetMessage().Should().Be(
                 "The interval (5, 6) is not valid: the low boundary must be less than the high boundary, "
-                + "or equal to it when both boundaries are closed.");
+                + "or equal to it when both boundaries are closed, and the interval must contain at least one point.");
         }
 
         [TestMethod]

@@ -284,5 +284,6 @@ public readonly record struct CqlInvalidIntervalError : ICqlEvaluationError
     public string GetMessage() =>
         string.Create(CultureInfo.InvariantCulture,
             $"The interval {(LowClosed ? "[" : "(")}{Low}, {High}{(HighClosed ? "]" : ")")} is not valid: ")
-        + "the low boundary must be less than the high boundary, or equal to it when both boundaries are closed.";
+        + "the low boundary must be less than the high boundary, or equal to it when both boundaries are closed, "
+        + "and the interval must contain at least one point.";
 }
