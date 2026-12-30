@@ -22,7 +22,7 @@ namespace Hl7.Cql.Packaging;
 /// Resources used by the retrieves. There's much more to it, as can be glanced
 /// from the public Java version here: https://github.com/cqframework/clinical_quality_language/blob/master/Src/java/elm-fhir/src/main/java/org/cqframework/cql/elm/requirements/fhir/DataRequirementsProcessor.java
 /// </remarks>
-internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySet, ElmLibrary focusLibrary)
+internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySetWithDefinitions, ElmLibrary focusLibrary)
 {
     /// <summary>
     /// Caches the direct, non-transitive data requirements produced from each library's ELM nodes.
@@ -50,7 +50,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySet, El
 
         allRequirements.AddRange(GetDirectRequirements(library).Select(r => (DataRequirement)r.DeepCopy()));
 
-        var dependencies = librarySet.LibrarySet.GetLibraryDependencies(library);
+        var dependencies = librarySetWithDefinitions.LibrarySet.GetLibraryDependencies(library);
         foreach (var dependency in dependencies)
         {
             Visit(dependency, allRequirements, visited);
@@ -64,7 +64,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySet, El
     /// guarantees a single factory result is published per key even if the factory races.
     /// </summary>
     private List<DataRequirement> GetDirectRequirements(ElmLibrary library) =>
-        _directRequirementsCache.GetValue(librarySet.LibrarySet, _ =>
+        _directRequirementsCache.GetValue(librarySetWithDefinitions.LibrarySet, _ =>
             new System.Runtime.CompilerServices.ConditionalWeakTable<ElmLibrary, List<DataRequirement>>())
         .GetValue(library, lib =>
         {
@@ -104,7 +104,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySet, El
         // Collect must supports
         HashSet<string> ps = [];
 
-        var codeFilterBuilder = new CodeFilterComponentBuilder(librarySet.Definitions, library);
+        var codeFilterBuilder = new CodeFilterComponentBuilder(librarySetWithDefinitions.Definitions, library);
 
         // Set code path if specified
         if (retrieve.codeProperty is { } codeProperty)

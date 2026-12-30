@@ -117,7 +117,7 @@ public class PlatformReproducibleOutputTests
             (_, _, _) => "test.firely");
 
         var packaged = packager.PackageEachElmLibraryToFhirResources(
-            librarySet: new LibrarySetWithDefinitions(new ElmLibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new ElmLibrarySet("", [elmLibrary])),
             inputsById: _ => new ResourcePackager.InputArtifacts(cql, elmLibrary, "namespace Test {}", [], null),
             overrideDate: new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Local)).Single();
 

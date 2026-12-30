@@ -72,7 +72,7 @@ internal static class FhirLibraryExtensions
             byte[]? assemblyBytes,
             byte[]? debugSymbols,
             IEnumerable<KeyValuePair<string, string>>? cSharpSourceCodeById,
-            LibrarySetWithDefinitions elmLibrarySet,
+            LibrarySetWithDefinitions librarySetWithDefinitions,
             ResourceCanonicalBuilder resourceCanonicalBuilder,
             SysDateTime? elmFileLastWriteTimeUtc = null,
             ElmAttachmentFormatting elmAttachmentFormatting = ElmAttachmentFormatting.Passthrough)
@@ -115,8 +115,8 @@ internal static class FhirLibraryExtensions
             AddOutParameters(elmLibrary, parameters, typeCrosswalk);
             fhirLibrary.Parameter = parameters.Count > 0 ? parameters : null!;
 
-            fhirLibrary.AddRelatedArtefacts(elmLibrary, elmLibrarySet.LibrarySet, resourceCanonicalBuilder);
-            fhirLibrary.AddDataRequirements(elmLibrary, elmLibrarySet);
+            fhirLibrary.AddRelatedArtefacts(elmLibrary, librarySetWithDefinitions.LibrarySet, resourceCanonicalBuilder);
+            fhirLibrary.AddDataRequirements(elmLibrary, librarySetWithDefinitions);
             fhirLibrary.SetCqlOptionsParameterAndExtension(elmLibrary);
 
             if (cqlBytes != null)
@@ -194,10 +194,10 @@ internal static class FhirLibraryExtensions
 
         private void AddDataRequirements(
             ElmLibrary elmLibrary,
-            LibrarySetWithDefinitions elmLibrarySet)
+            LibrarySetWithDefinitions librarySetWithDefinitions)
         {
             // Analyze datarequirements and add to the FHIR Library resource.
-            var dataRequirementsAnalyzer = new DataRequirementsAnalyzer(elmLibrarySet, elmLibrary);
+            var dataRequirementsAnalyzer = new DataRequirementsAnalyzer(librarySetWithDefinitions, elmLibrary);
             var dataRequirements = dataRequirementsAnalyzer.Analyze();
             fhirLibrary.DataRequirement.AddRange(dataRequirements);
             fhirLibrary.DataRequirement = fhirLibrary.DataRequirement

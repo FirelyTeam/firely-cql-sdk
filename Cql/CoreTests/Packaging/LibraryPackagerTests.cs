@@ -103,7 +103,7 @@ public class LibraryPackagerTests
             assemblyBytes: AssemblyBytes,
             debugSymbols: DebugSymbolBytes,
             cSharpSourceCodeById: [new(CSharpFileName, CSharpString)],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
             resourceCanonicalBuilder: (
                 _,
                 _,
@@ -131,7 +131,7 @@ public class LibraryPackagerTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
             resourceCanonicalBuilder: (
                 _,
                 _,
@@ -161,7 +161,7 @@ public class LibraryPackagerTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet(
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet(
                 "",
                 [elmLibrary, fhirHelpers])),
                 resourceCanonicalBuilder: (_, _, _) => "");
@@ -206,7 +206,7 @@ public class LibraryPackagerTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
             resourceCanonicalBuilder: (_, _, _) => TestUrl,
             elmFileLastWriteTimeUtc: Date);
 

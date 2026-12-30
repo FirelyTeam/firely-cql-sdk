@@ -121,7 +121,7 @@ public class ElmBytesParsingTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [Library.LoadFromJson(ElmFile)])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [Library.LoadFromJson(ElmFile)])),
             resourceCanonicalBuilder: (_, _, _) => "test.firely",
             elmFileLastWriteTimeUtc: new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Local));
 

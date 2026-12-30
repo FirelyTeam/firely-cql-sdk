@@ -196,7 +196,7 @@ public sealed class PackagingToolkit : IToolkit<PackagingToolkit>
         var count =
             _services.ResourcePackager
                      .PackageEachElmLibraryToFhirResources(
-                         librarySet: new LibrarySetWithDefinitions(librarySet),
+                         librarySetWithDefinitions: new LibrarySetWithDefinitions(librarySet),
                          shouldPackage: library => inputArtifactsById.ContainsKey(library.VersionedLibraryIdentifier),
                          inputsById: id => inputArtifactsById[id],
                          overrideDate: Config.OverrideDate,

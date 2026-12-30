@@ -44,7 +44,7 @@ public class ElmAttachmentFormattingTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
             resourceCanonicalBuilder: (_, _, _) => "test.firely",
             elmFileLastWriteTimeUtc: new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Local),
             elmAttachmentFormatting: formatting);
@@ -166,7 +166,7 @@ public class ElmAttachmentFormattingTests
             assemblyBytes: [],
             debugSymbols: [],
             cSharpSourceCodeById: [],
-            elmLibrarySet: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
+            librarySetWithDefinitions: new LibrarySetWithDefinitions(new LibrarySet("", [elmLibrary])),
             resourceCanonicalBuilder: (_, _, _) => "test.firely",
             elmFileLastWriteTimeUtc: new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Local),
             elmAttachmentFormatting: ElmAttachmentFormatting.Compact);
