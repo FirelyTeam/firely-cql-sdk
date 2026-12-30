@@ -23,6 +23,8 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("ConvertQuantity(5 'mg', 'g')", "0.005", "g")]
         [DataRow("ConvertQuantity(1.5 'm', 'cm')", "150", "cm")]
         [DataRow("ConvertQuantity(5 'mg', 'mg')", "5", "mg")]
+        [DataRow("convert 0.5 '1' to '%'", "50", "%")]
+        [DataRow("convert 50 '%' to '1'", "0.5", "1")]
         public void ConvertQuantity_converts_to_the_unit(string expression, string value, string unit)
         {
             var result = Evaluate(expression);
@@ -33,6 +35,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         [TestMethod]
         [DataRow("ConvertQuantity(5 'mg', 's')")]
+        [DataRow("convert 128 '1' to 'mm[Hg]'")]
+        [DataRow("convert 128 'mm[Hg]' to '1'")]
         [DataRow("ConvertQuantity(null, 'g')")]
         [DataRow("ConvertQuantity(5 'mg', null)")]
         public void ConvertQuantity_is_null_for_null_or_an_incompatible_unit(string expression) =>

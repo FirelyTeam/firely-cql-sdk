@@ -692,6 +692,111 @@ public class CqlQuantityTests
         Assert.AreEqual(ucum!.value!.Value, converted.value!.Value, 0.000000001m);
     }
 
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, ConvertQuantity: "If the unit of the input quantity can be converted to the
+    /// target unit, the result is an equivalent Quantity with the target unit. Otherwise, the result is
+    /// null." The default unit <c>'1'</c> is dimensionless, so it has no conversion to or from a unit
+    /// of another dimension. A power of ten too small for Decimal has no conversion either.
+    /// </summary>
+    [TestMethod]
+    [DataRow("1", "mm[Hg]")]
+    [DataRow("mm[Hg]", "1")]
+    [DataRow(null, "mm[Hg]")]
+    [DataRow("1", "mg")]
+    [DataRow("cm", "1")]
+    [DataRow("1", "d")]
+    [DataRow("1", "10*-29")]
+    [DataRow("%", "10*-29")]
+    [DataRow("10*-29", "1")]
+    [DataRow("10*-29", "%")]
+    [DataRow("[IU]", "1")]
+    [DataRow("1", "[IU]")]
+    [DataRow(null, "[IU]")]
+    [DataRow("[IU]", "%")]
+    [DataRow("%", "[IU]")]
+    [DataRow("[arb'U]", "1")]
+    [DataRow("1", "[arb'U]")]
+    [DataRow(null, "[arb'U]")]
+    [DataRow("[arb'U]", "%")]
+    [DataRow("[IU]", "[arb'U]")]
+    [DataRow("year", "day")]
+    [DataRow("{count}", "%")]
+    public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(128m, fromUnit);
+
+        Assert.IsNull(ops.ConvertQuantity(quantity, toUnit));
+        Assert.AreEqual(false, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// A conversion between the default unit and another dimensionless unit converts the value.
+    /// </summary>
+    [TestMethod]
+    [DataRow("0.5", "1", "%", "50")]
+    [DataRow("50", "%", "1", "0.5")]
+    [DataRow("0.5", null, "%", "50")]
+    [DataRow("0.000003", "1", "[ppm]", "3")]
+    [DataRow("3", "1", "1", "3")]
+    [DataRow("3", null, "1", "3")]
+    [DataRow("3", "1", "/{hpf}", "3")]
+    [DataRow("3", "/{hpf}", "1", "3")]
+    [DataRow("3", null, "/{hpf}", "3")]
+    [DataRow("0.5", "/{hpf}", "%", "50")]
+    [DataRow("3", "1", "mol/mol", "3")]
+    [DataRow("3", "mol/mol", "1", "3")]
+    [DataRow("3", "1", "{count}", "3")]
+    [DataRow("3", "mmol/mol", "1", "0.003")]
+    [DataRow("3", "1", "mmol/mol", "3000")]
+    [DataRow("5", "[IU]", "[iU]", "5")]
+    [DataRow("1", "[IU]/mL", "[IU]/L", "1000")]
+    public void ConvertQuantity_DefaultUnitAndDimensionlessUnit_ConvertsTheValue(string value, string? fromUnit, string toUnit, string expected)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(decimal.Parse(value, CultureInfo.InvariantCulture), fromUnit);
+
+        var converted = ops.ConvertQuantity(quantity, toUnit);
+
+        Assert.IsNotNull(converted);
+        Assert.AreEqual(toUnit, converted.unit);
+        Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), converted.value);
+        Assert.AreEqual(true, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// A converted quantity equals the one it came from. To and from the default unit, a quantity converts
+    /// exactly when the comparer of quantities can compare it with a quantity of that unit.
+    /// </summary>
+    [TestMethod]
+    public void ConvertQuantity_AgreesWithQuantityComparison()
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        string?[] units = ["1", null, "%", "[ppm]", "{count}", "mol/mol", "/{hpf}", "[IU]", "mg", "mm[Hg]"];
+        foreach (var fromUnit in units)
+            foreach (var toUnit in units)
+            {
+                if (toUnit is null)
+                    continue;
+                var source = new CqlQuantity(3m, fromUnit);
+                var pair = $"{fromUnit ?? "(no unit)"} to {toUnit}";
+
+                var converted = ops.ConvertQuantity(source, toUnit);
+                var comparable = ops.Equal(source, new CqlQuantity(3m, toUnit)) is not null;
+
+                Assert.AreEqual(converted is not null, ops.CanConvertQuantity(source, toUnit), pair);
+                if (fromUnit is null or "1" or "/{hpf}" || toUnit is "1" or "/{hpf}")
+                    Assert.AreEqual(comparable, converted is not null, pair);
+                else if (converted is not null)
+                    Assert.IsTrue(comparable, pair);
+                if (converted is not null)
+                {
+                    Assert.AreEqual(toUnit, converted.unit, pair);
+                    Assert.AreEqual(true, ops.Equal(converted, source), pair);
+                }
+            }
+    }
+
     [TestMethod]
     public void UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum()
     {
