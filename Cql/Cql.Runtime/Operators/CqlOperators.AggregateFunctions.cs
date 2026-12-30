@@ -288,11 +288,13 @@ namespace Hl7.Cql.Operators
 
         // The element that no other non-null element is beyond, or null when there is no such element. CQL 1.5.3,
         // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
-        // value being aggregated." A comparison can be unknown: two quantities of different dimensions, or two
-        // dates of different precision that agree as far as both go. An element is only the maximum or the minimum
-        // when its comparison with every other element is known. Every element that qualifies compares as equal
-        // with every other one that does, so the value of the result does not depend on the order of the list;
-        // among those elements the first in the list is returned.
+        // value being aggregated." Dates, DateTimes and Times take the order they have in a sort (SortComparison),
+        // which decides every pair: the minimum is the first and the maximum the last element of the ascending
+        // sort. Where that order runs in a circle, as it can for DateTimes of which only some have a timezone
+        // offset, there may be no such element. For other types a comparison can be unknown, as for two quantities of different dimensions, and an
+        // element is only the maximum or the minimum when its comparison with every other element is known. Every
+        // element that qualifies compares as equal with every other one that does, so the value of the result does
+        // not depend on the order of the list; among those elements the first in the list is returned.
         private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
         {
             if (items == null)
@@ -306,7 +308,7 @@ namespace Hl7.Cql.Operators
             var candidate = notNull[0];
             for (int i = 1; i < notNull.Count; i++)
             {
-                if (Comparer.Compare(notNull[i], candidate, null) is { } comparison && isBeyond(comparison))
+                if (SortComparison(notNull[i], candidate) is { } comparison && isBeyond(comparison))
                     candidate = notNull[i];
             }
 
@@ -329,7 +331,7 @@ namespace Hl7.Cql.Operators
                 {
                     if (ReferenceEquals(item, element))
                         continue;
-                    if (Comparer.Compare(item, element, null) is not { } comparison || isBeyond(comparison))
+                    if (SortComparison(item, element) is not { } comparison || isBeyond(comparison))
                         return false;
                 }
 

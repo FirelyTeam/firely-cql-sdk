@@ -949,27 +949,75 @@ public class AggregateOperatorTests
     }
 
     /// <summary>
-    /// Two dates of different precision that agree as far as both go have no order. A date that every other date
-    /// is known to be before is still the maximum; the minimum among the two that cannot be ordered is unknown.
+    /// Dates, DateTimes and Times take the order they have in a sort: by the earliest value they can stand for,
+    /// then by precision. The minimum is the first and the maximum the last element of the ascending sort, whatever
+    /// the order of the list.
     /// </summary>
     [TestMethod]
-    public void MaxAndMin_DatesOfDifferentPrecision_AreDecidedOnlyWhereEveryComparisonIs()
+    public void MaxAndMin_DatesOfDifferentPrecision_AreTheEndsOfTheSortedList()
     {
         var operators = Operators();
         var year = new CqlDate(2012, null, null);
         var month = new CqlDate(2012, 1, null);
         var later = new CqlDate(2013, 5, 1);
 
-        foreach (var list in Permutations([year, month]))
+        foreach (var list in Permutations([year, month, null]))
         {
-            Assert.IsNull(operators.Max<CqlDate?>(list));
-            Assert.IsNull(operators.Min<CqlDate?>(list));
+            Assert.AreSame(month, operators.Max<CqlDate?>(list));
+            Assert.AreSame(year, operators.Min<CqlDate?>(list));
         }
 
         foreach (var list in Permutations([year, month, later]))
         {
             Assert.AreSame(later, operators.Max<CqlDate?>(list));
-            Assert.IsNull(operators.Min<CqlDate?>(list));
+            Assert.AreSame(year, operators.Min<CqlDate?>(list));
+        }
+    }
+
+    /// <summary>
+    /// The maximum goes by the earliest value, not the latest: the year 2012 could be later than 15 June 2012 and
+    /// still sorts before it.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_DateTimesOfDifferentPrecision_AreTheEndsOfTheSortedList()
+    {
+        var operators = Operators();
+        var year = new CqlDateTime(2012, null, null, null, null, null, null, null, null);
+        var month = new CqlDateTime(2012, 1, null, null, null, null, null, null, null);
+        var day = new CqlDateTime(2012, 1, 1, null, null, null, null, null, null);
+        var midnight = new CqlDateTime(2012, 1, 1, 0, null, null, null, 0, 0);
+        var noon = new CqlDateTime(2012, 1, 1, 12, null, null, null, 0, 0);
+        var june = new CqlDateTime(2012, 6, 15, null, null, null, null, null, null);
+
+        foreach (var list in Permutations([day, noon]))
+        {
+            Assert.AreSame(noon, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(day, operators.Min<CqlDateTime?>(list));
+        }
+
+        foreach (var list in Permutations([year, month, day, midnight, june]))
+        {
+            Assert.AreSame(june, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(year, operators.Min<CqlDateTime?>(list));
+        }
+    }
+
+    /// <summary>
+    /// A value that ends at the second equals the same value with 0 milliseconds and sorts before it.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_TimesOfDifferentPrecision_AreTheEndsOfTheSortedList()
+    {
+        var operators = Operators();
+        var hour = new CqlTime(10, null, null, null, null, null);
+        var minute = new CqlTime(10, 0, null, null, null, null);
+        var second = new CqlTime(10, 0, 0, null, null, null);
+        var millisecond = new CqlTime(10, 0, 0, 0, null, null);
+
+        foreach (var list in Permutations([hour, minute, second, millisecond]))
+        {
+            Assert.AreSame(millisecond, operators.Max<CqlTime?>(list));
+            Assert.AreSame(hour, operators.Min<CqlTime?>(list));
         }
     }
 
@@ -988,10 +1036,11 @@ public class AggregateOperatorTests
     }
 
     [TestMethod]
-    public void MaxAndMin_ElementThatTiesWithAnUndecidedOne_IsFoundInEveryOrder()
+    public void MaxAndMin_SameInstantInTwoOffsetsBesideADayWithoutOffset_AreFoundInEveryOrder()
     {
-        // "early" and "sameInstant" are the same instant in different offsets. Whether "sameInstant", read in
-        // its own offset, is before the day-precision value is unknown; "early" is before it.
+        // "early" and "sameInstant" are the same instant in different offsets. The day-precision value has no
+        // offset, so it is compared with each of them as written: "early" is before it, and "sameInstant", whose
+        // comparison with it is unknown, sorts after it because the day starts at midnight.
         var operators = Operators();
         var early = DateTimeOf("2012-01-01T23:00:00.000-02:00");
         var sameInstant = DateTimeOf("2012-01-02T01:00:00.000Z");
@@ -1003,12 +1052,12 @@ public class AggregateOperatorTests
         foreach (var list in Permutations([early, sameInstant, day]))
         {
             Assert.AreSame(early, operators.Min<CqlDateTime?>(list));
-            Assert.IsNull(operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(sameInstant, operators.Max<CqlDateTime?>(list));
         }
     }
 
     [TestMethod]
-    public void MaxAndMin_DateTimesOfDifferentPrecision_AreDecidedWhereTheSharedPartDiffers()
+    public void MaxAndMin_DateTimesOfDifferentPrecision_AreDecidedInEveryOrder()
     {
         var operators = Operators();
         var seconds = DateTimeOf("2012-01-01T00:00:00Z");
@@ -1021,15 +1070,19 @@ public class AggregateOperatorTests
             Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
         }
 
-        // A missing millisecond compares as 0, so these two are one value and the first in the list is returned.
+        // A missing millisecond compares as 0, so these two are equal; the one that ends at the second sorts first.
         var sameWithMilliseconds = DateTimeOf("2012-01-01T00:00:00.000Z");
-        Assert.AreSame(seconds, operators.Max<CqlDateTime?>([seconds, sameWithMilliseconds]));
-        Assert.AreSame(sameWithMilliseconds, operators.Min<CqlDateTime?>([sameWithMilliseconds, seconds]));
+        foreach (var list in Permutations([seconds, sameWithMilliseconds]))
+        {
+            Assert.AreSame(sameWithMilliseconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
+        }
 
+        // The minute starts at the same moment as its first second and is less precise, so it sorts first.
         foreach (var list in Permutations([minutes, seconds]))
         {
-            Assert.IsNull(operators.Max<CqlDateTime?>(list));
-            Assert.IsNull(operators.Min<CqlDateTime?>(list));
+            Assert.AreSame(seconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(minutes, operators.Min<CqlDateTime?>(list));
         }
     }
 

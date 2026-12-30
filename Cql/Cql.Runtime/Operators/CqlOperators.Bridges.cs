@@ -20,7 +20,7 @@ partial class CqlOperators
                 ? 0
                 : ReferenceEquals(x, y)
                     ? 0
-                    : owningCqlOperators.Comparer.Compare(x, y, null) ?? coalesceCompareTo;
+                    : owningCqlOperators.SortComparison(x, y) ?? coalesceCompareTo;
     }
 
     private readonly struct EqualityComparerBridge(

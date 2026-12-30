@@ -1212,6 +1212,53 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
+        /// The order of two values in a sort, and for <c>Max</c> and <c>Min</c>: the comparison of the two values, and
+        /// for two Dates, two DateTimes or two Times a decided order where that comparison is not. Those sort by the
+        /// earliest value they can stand for, <c>LowBoundary</c> at the greatest precision of the type, and then by
+        /// <c>Precision</c>, so a less precise value comes before a more precise one that starts at the same moment:
+        /// <c>@2012</c>, <c>@2012-01</c>, <c>@2012-01-01</c>. A value that ends at the second comes before the equal
+        /// value with milliseconds. For other types the result is <see langword="null"/> when the comparison is.
+        /// </summary>
+        /// <remarks>
+        /// A DateTime or Time without a timezone offset is compared with one that has an offset by its components as
+        /// written, as the comparison operators do. Three values of which only some have an offset can therefore
+        /// each come before the next in a circle.
+        /// </remarks>
+        private int? SortComparison(object? x, object? y)
+        {
+            // A decided comparison of two values is also the comparison of their earliest values, so the boundaries
+            // are only built where the values cannot be compared, and for values in different offsets that compare as
+            // equal: their comparison stops at their precision, where a half-hour offset can still set them apart.
+            var comparison = Comparer.Compare(x, y, null);
+            if (comparison is not (null or 0))
+                return comparison;
+
+            return (x, y) switch
+            {
+                (CqlDate left, CqlDate right) => thenByPrecision(
+                    comparison ?? Comparer.Compare(LowBoundary(left, MaxDateBoundaryPrecision), LowBoundary(right, MaxDateBoundaryPrecision), null),
+                    left.Precision,
+                    right.Precision),
+                (CqlDateTime left, CqlDateTime right) => thenByPrecision(
+                    comparison is 0 && left.Value.RationalOffset == right.Value.RationalOffset
+                        ? 0
+                        : Comparer.Compare(LowBoundary(left, MaxDateTimeBoundaryPrecision), LowBoundary(right, MaxDateTimeBoundaryPrecision), null),
+                    left.Precision,
+                    right.Precision),
+                (CqlTime left, CqlTime right) => thenByPrecision(
+                    comparison is 0 && left.Value.RationalOffset == right.Value.RationalOffset
+                        ? 0
+                        : Comparer.Compare(LowBoundary(left, MaxTimeBoundaryPrecision), LowBoundary(right, MaxTimeBoundaryPrecision), null),
+                    left.Precision,
+                    right.Precision),
+                _ => comparison,
+            };
+
+            static int thenByPrecision(int? earliestComparison, Iso8601.DateTimePrecision left, Iso8601.DateTimePrecision right) =>
+                earliestComparison is null or 0 ? left.CompareTo(right) : earliestComparison.Value;
+        }
+
+        /// <summary>
         /// The result of a sort. Nothing is read or compared until the sequence is enumerated. The first enumeration
         /// sorts, and every later enumeration returns the same list. Once sorted, the sequence holds only that list:
         /// it lets go of the source and of the sort key.
