@@ -274,9 +274,9 @@ namespace Hl7.Cql.Primitives
         /// <paramref name="high"/>, reading a value without an offset at <paramref name="absentOffset"/>.
         /// </summary>
         /// <remarks>
-        /// "If the two inputs have different timezone offsets, the values are normalized to the timezone offset of the
-        /// evaluation request, but only when the comparison precision is hours, minutes, seconds, or milliseconds." (CQL
-        /// Appendix B, "Duration"). So years, months, weeks and days are counted on each value's own calendar: the date
+        /// "When computing the duration between DateTime values with different timezone offsets, implementations should
+        /// normalize to the timezone offset of the evaluation request timestamp, but only when the comparison precision
+        /// is hours, minutes, seconds, or milliseconds." (CQL 1.5.3, Appendix B, "Duration"). So years, months, weeks and days are counted on each value's own calendar: the date
         /// and time of day each value states at its own offset, as <see cref="WholeCalendarPeriodsBetween(CqlDateTime, string)"/>
         /// describes for years and months. Hours and finer are elapsed time between the two moments. When the two values
         /// span nearly the whole range of <see cref="DateTime"/>, so that they cannot both be read with
