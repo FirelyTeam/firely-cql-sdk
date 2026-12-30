@@ -75,6 +75,20 @@
 			<expression>convert '2014/01/01' to DateTime</expression>
 			<output>null</output>
 		</test>
+		<test name="StringToDateTimeFractionTruncated" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- A string with more than three fractional second digits converts as the literal does: the digits past milliseconds are truncated. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>millisecond from (convert '2020-12-31T23:59:59.9996Z' to DateTime)</expression>
+			<output>999</output>
+		</test>
+		<test name="StringToTimeFractionTruncated" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded, and the result is not null. -->
+			<expression>millisecond from (convert '10:30:00.1239' to Time)</expression>
+			<output>123</output>
+		</test>
 	</group>
 	<group name="ConvertQuantity" version="1.4" reference="https://cql.hl7.org/09-b-cqlreference.html#convertquantity">
 		<capability code="type-operators" />
@@ -446,6 +460,62 @@
 			<expression>hour from ToDateTime(@2014-01-01) is null</expression>
 			<output>true</output>
 		</test>
+		<test name="ToDateTimeFractionNotNull" version="1.0">
+			<capability code="type-operators" />
+			<!-- More than three fractional second digits do not make the string incorrectly formatted. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ToDateTime('2020-12-31T23:59:59.9996Z') is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. -->
+			<expression>millisecond from ToDateTime('2017-12-21T02:00:00.1239')</expression>
+			<output>123</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would give 0 and carry into the next second. -->
+			<expression>millisecond from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>999</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. -->
+			<expression>second from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>59</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedKeepsYear" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the year. Rounding would give 2021-01-01T00:00:00.000. -->
+			<expression>year from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>2020</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedAtMaximum" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating cannot take a value out of the supported range, so the result is not null at the maximum DateTime either. -->
+			<expression>millisecond from ToDateTime('9999-12-31T23:59:59.9996Z')</expression>
+			<output>999</output>
+		</test>
+	</group>
+	<group name="ConvertsToDateTime" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToDateTimeFraction" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToDateTime is true where ToDateTime gives a value, and more than three fractional second digits do not make the string incorrectly formatted: clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ConvertsToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateTimeFractionAtMaximum" version="1.5">
+			<capability code="type-operators" />
+			<!-- The digits are truncated, not rounded, so the value stays within the supported range. -->
+			<expression>ConvertsToDateTime('9999-12-31T23:59:59.9996Z')</expression>
+			<output>true</output>
+		</test>
 	</group>
 	<group name="ToDecimal" version="1.4">
 		<capability code="type-operators" />
@@ -598,6 +668,48 @@
 			<capability code="type-operators" />
 			<expression>ToTime('T14-30-00.0')</expression>
 			<output>null</output>
+		</test>
+		<test name="ToTimeFractionNotNull" version="1.0">
+			<capability code="type-operators" />
+			<!-- More than three fractional second digits do not make the string incorrectly formatted. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ToTime('10:30:00.1239') is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. -->
+			<expression>millisecond from ToTime('10:30:00.1239')</expression>
+			<output>123</output>
+		</test>
+		<test name="ToTimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would carry into the next second, for which there is no Time value (24:00:00). -->
+			<expression>millisecond from ToTime('23:59:59.9996')</expression>
+			<output>999</output>
+		</test>
+		<test name="ToTimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. -->
+			<expression>second from ToTime('23:59:59.9996')</expression>
+			<output>59</output>
+		</test>
+	</group>
+	<group name="ConvertsToTime" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToTimeFraction" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToTime is true where ToTime gives a value, and more than three fractional second digits do not make the string incorrectly formatted: clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ConvertsToTime('10:30:00.1239')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToTimeFractionAtEndOfDay" version="1.5">
+			<capability code="type-operators" />
+			<!-- The digits are truncated, not rounded, so the value stays within the day. -->
+			<expression>ConvertsToTime('23:59:59.9996')</expression>
+			<output>true</output>
 		</test>
 	</group>
 </tests>
