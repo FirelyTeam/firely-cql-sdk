@@ -223,7 +223,7 @@ public class LibraryPreprocessorOverDotNetElmTest
         var reread = libraries.Single(l => l.VersionedLibraryIdentifier == library.VersionedLibraryIdentifier);
         var before = JsonNode.Parse(reread.SerializeToJson(writeIndented: false), documentOptions: ElmNormalizer.DocumentOptions)!;
 
-        new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(new LibrarySet("", libraries)).PreprocessLibrary(reread);
+        new LibraryPreprocessor(new LibrarySet("", libraries), NullLoggerFactory.Instance).PreprocessLibrary(reread);
 
         var after = JsonNode.Parse(reread.SerializeToJson(writeIndented: false), documentOptions: ElmNormalizer.DocumentOptions)!;
         return (before, after);

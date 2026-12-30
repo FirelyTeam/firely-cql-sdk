@@ -7,7 +7,6 @@
  */
 
 using Hl7.Cql.Abstractions.Infrastructure;
-using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Fhir.Serialization.Extensions;
 using Hl7.Cql.Packaging.Toolkit.Internal;
@@ -196,7 +195,7 @@ public sealed class PackagingToolkit : IToolkit<PackagingToolkit>
         var count =
             _services.ResourcePackager
                      .PackageEachElmLibraryToFhirResources(
-                         librarySetWithDefinitions: new LibrarySetWithDefinitions(librarySet),
+                         librarySet: librarySet,
                          shouldPackage: library => inputArtifactsById.ContainsKey(library.VersionedLibraryIdentifier),
                          inputsById: id => inputArtifactsById[id],
                          overrideDate: Config.OverrideDate,

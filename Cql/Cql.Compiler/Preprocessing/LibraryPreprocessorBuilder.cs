@@ -10,6 +10,5 @@ namespace Hl7.Cql.Compiler.Preprocessing;
 
 internal class LibraryPreprocessorBuilder(ILoggerFactory loggerFactory)
 {
-    public LibraryPreprocessor Build(LibrarySet librarySet) =>
-        new(new LibrarySetWithDefinitions(librarySet).Definitions, loggerFactory);
+    public LibraryPreprocessor Build(LibrarySet librarySet) => new(librarySet, loggerFactory);
 }

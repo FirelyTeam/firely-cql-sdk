@@ -9,7 +9,6 @@
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using Hl7.Cql.Abstractions;
-using Hl7.Cql.Compiler;
 using Hl7.Cql.Packaging.Toolkit;
 using Hl7.Cql.Runtime;
 
@@ -32,7 +31,7 @@ internal class ResourcePackager(
     /// <summary>Packages each library's FHIR resources.</summary>
     /// <remarks><paramref name="onNextLibrary"/> is invoked concurrently for libraries in arbitrary order.</remarks>
     public IEnumerable<(string libraryIdentifier, FhirLibrary fhirLibrary, FhirMeasure? fhirMeasure)> PackageEachElmLibraryToFhirResources(
-        LibrarySetWithDefinitions librarySetWithDefinitions,
+        ElmLibrarySet librarySet,
         Func<string, InputArtifacts> inputsById,
         SysDateTime? overrideDate = null,
         BatchProcessExceptionHandlingStrategyBuilder<ElmLibrary>? buildExceptionHandlingStrategy = null,
@@ -46,7 +45,7 @@ internal class ResourcePackager(
         // lazy and not thread-safe, so it must happen here rather than racing across the
         // Parallel.ForEach below the first time each library's dependencies are queried.
         // shouldPackage then leaves out the libraries that are in the set only to resolve includes.
-        var libraries = librarySetWithDefinitions.LibrarySet.Where(shouldPackage ?? (_ => true)).ToList();
+        var libraries = librarySet.Where(shouldPackage ?? (_ => true)).ToList();
 
         // Package each library in parallel after materializing the dependency graph.
         var results = new (FhirLibrary fhirLibrary, FhirMeasure? fhirMeasure)?[libraries.Count];
@@ -95,7 +94,7 @@ internal class ResourcePackager(
                 assemblyBinary,
                 debugSymbols,
                 GetCSharpSourceCodeByName(),
-                librarySetWithDefinitions,
+                librarySet,
                 resourceCanonicalBuilder,
                 localOverrideDate,
                 elmAttachmentFormatting);

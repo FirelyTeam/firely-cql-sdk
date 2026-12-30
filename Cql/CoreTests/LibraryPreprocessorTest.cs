@@ -41,7 +41,7 @@ namespace CoreTests
             rtsChecker.Nodes.Should().NotBeEmpty();
 
             var ls = new LibrarySet("", FHIRHelpers(), lib);
-            var pp = new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(ls);
+            var pp = new LibraryPreprocessor(ls, NullLoggerFactory.Instance);
             pp.PreprocessLibrary(lib);
             rtsChecker = new ResultTypeSpecifierChecker();
             rtsChecker.Start(lib);
@@ -94,7 +94,7 @@ namespace CoreTests
             };
 
             var ls = new LibrarySet("", lib);
-            var pp = new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(ls);
+            var pp = new LibraryPreprocessor(ls, NullLoggerFactory.Instance);
             pp.PreprocessLibrary(lib);
 
             power.resultTypeSpecifier.Should().BeEquivalentTo(SystemTypes.DecimalType);
@@ -165,7 +165,7 @@ namespace CoreTests
             refs.Should().NotBeEmpty();
 
             var ls = new LibrarySet("", fhirHelpers, lib);
-            new ExpressionRefCorrector(NullLogger<ExpressionRefCorrector>.Instance, new LibrarySetWithDefinitions(ls).Definitions).Fix(lib);
+            new ExpressionRefCorrector(NullLogger<ExpressionRefCorrector>.Instance, ls).Fix(lib);
 
             refs.Should().AllSatisfy(r => r.signature.Should().HaveSameCount(r.operand));
         }
@@ -217,7 +217,7 @@ namespace CoreTests
                 ]
             };
 
-            new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(new LibrarySet("", lib)).PreprocessLibrary(lib);
+            new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
             lib.statements.Where(s => s.name == "Dup").Should().HaveCount(2);
 
             var build = () => BuildLibrary(lib);
@@ -233,7 +233,7 @@ namespace CoreTests
             var lib = DuplicateFunctionLibrary();
             var firstFInteger = lib.statements.OfType<FunctionDef>().ElementAt(1);
 
-            new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(new LibrarySet("", lib)).PreprocessLibrary(lib);
+            new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
 
             lib.statements.OfType<FunctionDef>().Should().HaveCount(2).And.Contain(firstFInteger);
             var build = () => BuildLibrary(DuplicateFunctionLibrary());
@@ -246,7 +246,7 @@ namespace CoreTests
             var lib = DuplicateFunctionLibrary(secondFIntegerBody: "1");
             var functions = lib.statements.OfType<FunctionDef>().ToArray();
 
-            var preprocess = () => new LibraryPreprocessorBuilder(NullLoggerFactory.Instance).Build(new LibrarySet("", lib)).PreprocessLibrary(lib);
+            var preprocess = () => new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
 
             var error = preprocess.Should().Throw<CqlException<LibraryHasConflictingOverloads>>().Which.Error;
             error.First.Should().BeSameAs(functions[1]);

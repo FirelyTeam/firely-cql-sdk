@@ -22,8 +22,10 @@ namespace Hl7.Cql.Packaging;
 /// Resources used by the retrieves. There's much more to it, as can be glanced
 /// from the public Java version here: https://github.com/cqframework/clinical_quality_language/blob/master/Src/java/elm-fhir/src/main/java/org/cqframework/cql/elm/requirements/fhir/DataRequirementsProcessor.java
 /// </remarks>
-internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySetWithDefinitions, ElmLibrary focusLibrary)
+internal class DataRequirementsAnalyzer(ElmLibrarySet librarySet, ElmLibrary focusLibrary)
 {
+    private readonly LibrarySetWithDefinitions _librarySetWithDefinitions = new(librarySet);
+
     /// <summary>
     /// Caches the direct, non-transitive data requirements produced from each library's ELM nodes.
     /// Entries are scoped to their <see cref="ElmLibrarySet"/> and remain alive only while their keys are alive.
@@ -50,7 +52,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySetWith
 
         allRequirements.AddRange(GetDirectRequirements(library).Select(r => (DataRequirement)r.DeepCopy()));
 
-        var dependencies = librarySetWithDefinitions.LibrarySet.GetLibraryDependencies(library);
+        var dependencies = _librarySetWithDefinitions.LibrarySet.GetLibraryDependencies(library);
         foreach (var dependency in dependencies)
         {
             Visit(dependency, allRequirements, visited);
@@ -64,7 +66,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySetWith
     /// guarantees a single factory result is published per key even if the factory races.
     /// </summary>
     private List<DataRequirement> GetDirectRequirements(ElmLibrary library) =>
-        _directRequirementsCache.GetValue(librarySetWithDefinitions.LibrarySet, _ =>
+        _directRequirementsCache.GetValue(_librarySetWithDefinitions.LibrarySet, _ =>
             new System.Runtime.CompilerServices.ConditionalWeakTable<ElmLibrary, List<DataRequirement>>())
         .GetValue(library, lib =>
         {
@@ -104,7 +106,7 @@ internal class DataRequirementsAnalyzer(LibrarySetWithDefinitions librarySetWith
         // Collect must supports
         HashSet<string> ps = [];
 
-        var codeFilterBuilder = new CodeFilterComponentBuilder(librarySetWithDefinitions.Definitions, library);
+        var codeFilterBuilder = new CodeFilterComponentBuilder(_librarySetWithDefinitions.Definitions, library);
 
         // Set code path if specified
         if (retrieve.codeProperty is { } codeProperty)

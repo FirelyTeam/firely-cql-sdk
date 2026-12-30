@@ -1,5 +1,4 @@
 using Hl7.Cql.CodeGeneration.NET;
-using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Elm.Serialization;
 using Hl7.Cql.Fhir.Serialization.Extensions;
@@ -72,7 +71,7 @@ internal static class FhirLibraryExtensions
             byte[]? assemblyBytes,
             byte[]? debugSymbols,
             IEnumerable<KeyValuePair<string, string>>? cSharpSourceCodeById,
-            LibrarySetWithDefinitions librarySetWithDefinitions,
+            ElmLibrarySet elmLibrarySet,
             ResourceCanonicalBuilder resourceCanonicalBuilder,
             SysDateTime? elmFileLastWriteTimeUtc = null,
             ElmAttachmentFormatting elmAttachmentFormatting = ElmAttachmentFormatting.Passthrough)
@@ -115,8 +114,8 @@ internal static class FhirLibraryExtensions
             AddOutParameters(elmLibrary, parameters, typeCrosswalk);
             fhirLibrary.Parameter = parameters.Count > 0 ? parameters : null!;
 
-            fhirLibrary.AddRelatedArtefacts(elmLibrary, librarySetWithDefinitions.LibrarySet, resourceCanonicalBuilder);
-            fhirLibrary.AddDataRequirements(elmLibrary, librarySetWithDefinitions);
+            fhirLibrary.AddRelatedArtefacts(elmLibrary, elmLibrarySet, resourceCanonicalBuilder);
+            fhirLibrary.AddDataRequirements(elmLibrary, elmLibrarySet);
             fhirLibrary.SetCqlOptionsParameterAndExtension(elmLibrary);
 
             if (cqlBytes != null)
@@ -194,10 +193,10 @@ internal static class FhirLibraryExtensions
 
         private void AddDataRequirements(
             ElmLibrary elmLibrary,
-            LibrarySetWithDefinitions librarySetWithDefinitions)
+            ElmLibrarySet elmLibrarySet)
         {
             // Analyze datarequirements and add to the FHIR Library resource.
-            var dataRequirementsAnalyzer = new DataRequirementsAnalyzer(librarySetWithDefinitions, elmLibrary);
+            var dataRequirementsAnalyzer = new DataRequirementsAnalyzer(elmLibrarySet, elmLibrary);
             var dataRequirements = dataRequirementsAnalyzer.Analyze();
             fhirLibrary.DataRequirement.AddRange(dataRequirements);
             fhirLibrary.DataRequirement = fhirLibrary.DataRequirement
