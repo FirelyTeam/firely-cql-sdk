@@ -127,6 +127,16 @@
 			<output>@T23:59:59.123</output>
 		</test>
 	</group>
+	<group name="DurationAcrossTimezoneOffsets">
+		<test name="DurationInWeeksOwnCalendar">
+			<expression>weeks between @2017-03-12T00:00:00-07:00 and @2017-03-19T00:00:00-06:00</expression>
+			<output>1</output>
+		</test>
+		<test name="DurationInHoursNormalized">
+			<expression>hours between @2017-03-12T00:00:00-07:00 and @2017-03-13T00:00:00-06:00</expression>
+			<output>23</output>
+		</test>
+	</group>
 	<group name="DateFollowedByTWithoutHour">
 		<test name="ToDateNoTimeAfterT">
 			<expression>ToDate('2014-01-01T')</expression>

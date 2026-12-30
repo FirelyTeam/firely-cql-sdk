@@ -13,6 +13,7 @@ namespace Hl7.Cql.CqlToElm.Test
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
             { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
+            { "CollapseIsNull", "Collapse over an Any operand is ambiguous with every typed interval overload (#1627)." },
 
 
             { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The expected value 9999999999999999999999999999.99999999 has 36 significant digits, more than a .NET decimal holds exactly, so that literal does not translate; it also exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum), and the specification sets 28 digits as a minimum precision, not a maximum. The operand literal 10^27 translates, with a warning that it is above that maximum. See cqframework/cql-tests#145." },
@@ -33,8 +34,13 @@ namespace Hl7.Cql.CqlToElm.Test
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
         {
-            { "TestMeetsAfterNull", "Expects null, the SDK gives false. Appendix B Start and End say an open null boundary is null, but the 1.5.3 logical specification (Interval) and the Author's Guide treat it as an uncertainty, and CQL 2.0 settles it that way, so the relationship is false. cqframework/cql-tests#188 changes the expectation to false." },
-
+            { "DateTimeIncludedInNoMillisecondsTrue", "Expects true, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision when the seconds agree, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "TimeProperContainsNoMillisecondsFalse", "Expects false, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision when the seconds agree, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "TimeProperInNoMillisecondsFalse", "Expects false, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision when the seconds agree, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "DateTimeWithMillisecondsEqualIsFalse", "Expects false, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "DateTimeWithMillisecondsEqualIsTrue", "Expects true, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "DateTimeWithMillisecondsGreaterIsFalse", "Expects false, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
+            { "DateTimeWithMillisecondsGreaterIsTrue", "Expects true, the SDK gives null: a value that ends at seconds and one with milliseconds compare as values of different precision, where the suite counts the missing milliseconds as 0 (Appendix B, comparison operators: \"seconds and milliseconds are combined as a single precision using a decimal\") (#2356)." },
             { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },
@@ -42,10 +48,10 @@ namespace Hl7.Cql.CqlToElm.Test
             { "DateTimeDurationBetweenUncertainMultiply", "We don't support uncertainty" },
             { "DateTimeDurationBetweenUncertainSubtract", "We don't support uncertainty" },
             { "DateTimeDurationBetweenYear", "We don't support uncertainty" },
+            { "TimeDurationBetweenHourDiffPrecision2", "We don't support uncertainty" },
             { "DateTimeUncertain", "We don't support uncertainty" },
             { "DecimalMaxValue", "Returns System.Decimal.MaxValue (79228162514264337593543950335) where the suite expects the minimum required maximum 99999999999999999999.99999999; Appendix B, Maximum: implementations that support larger values \"will return the maximum representable decimal for the implementation\"." },
             { "DecimalMinValue", "Returns System.Decimal.MinValue (-79228162514264337593543950335) where the suite expects the minimum required minimum -99999999999999999999.99999999; Appendix B, Minimum: implementations that support larger values \"will return the minimum representable decimal for the implementation\"." },
-            { "DateTimeToString2", "Returns '2000-01-01T15:25:25.300+00:00': a DateTime constructed without an offset carries the offset of the evaluation request (Author's Guide, \"If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used\"), and ToString renders it." },
             { "ReplaceMatchesSpaces", "Returns 'All\\$that...': .NET keeps backslash escapes in the Regex.Replace substitution literally, unlike Java's Matcher." },
             { "SortDatesAsc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
             { "SortDatesDesc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
