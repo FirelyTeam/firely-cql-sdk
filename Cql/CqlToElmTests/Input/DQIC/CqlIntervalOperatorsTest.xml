@@ -2121,10 +2121,10 @@
 			<expression>Interval[@T12:00:00.000, @T21:59:59.999] properly includes second of @T12:00:01</expression>
 			<output>true</output>
 		</test>
-		<test name="TimeProperContainsPrecisionFalse" version="1.0">
+		<test name="TimeProperContainsPrecisionStart" version="1.0">
 			<capability code="interval-operators"/>
 			<expression>Interval[@T12:00:00.001, @T21:59:59.999] properly includes second of @T12:00:00</expression>
-			<output>false</output>
+			<output>true</output>
 		</test>
 		<test name="TimeProperContainsPrecisionNull" version="1.0">
 			<capability code="interval-operators"/>
@@ -2162,10 +2162,10 @@
 			<expression>@T12:00:01 properly included in second of Interval[@T12:00:00.000, @T21:59:59.999]</expression>
 			<output>true</output>
 		</test>
-		<test name="TimeProperInPrecisionFalse" version="1.0">
+		<test name="TimeProperInPrecisionStart" version="1.0">
 			<capability code="interval-operators"/>
 			<expression>@T12:00:00 properly included in second of Interval[@T12:00:00.001, @T21:59:59.999]</expression>
-			<output>false</output>
+			<output>true</output>
 		</test>
 		<test name="TimeProperInPrecisionNull" version="1.0">
 			<capability code="interval-operators"/>

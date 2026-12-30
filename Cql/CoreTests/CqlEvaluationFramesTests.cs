@@ -228,6 +228,7 @@ public class CqlEvaluationFramesTests
 
     [TestMethod]
     [DataRow(typeof(CqlPointFromNonUnitIntervalError))]
+    [DataRow(typeof(CqlInvalidIntervalError))]
     [DataRow(typeof(CqlUcumYearArithmeticError))]
     [DataRow(typeof(CqlUcumMonthArithmeticError))]
     [DataRow(typeof(ICqlArithmeticError))]

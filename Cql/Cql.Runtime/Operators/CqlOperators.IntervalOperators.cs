@@ -19,18 +19,18 @@ namespace Hl7.Cql.Operators
         #region Interval
 
         public CqlInterval<int?>? Interval(int? low, int? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<int?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<int?>(low, high, lowClosed, highClosed));
         public CqlInterval<decimal?>? Interval(decimal? low, decimal? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<decimal?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<decimal?>(low, high, lowClosed, highClosed));
         public CqlInterval<long?>? Interval(long? low, long? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<long?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<long?>(low, high, lowClosed, highClosed));
         public CqlInterval<CqlQuantity?>? Interval(CqlQuantity? low, CqlQuantity? high, bool? lowClosed, bool? highClosed) =>
-            ToClosed(new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed));
+            ValidClosed(new CqlInterval<CqlQuantity?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
         // overload for why.
         public CqlInterval<CqlDate?>? Interval(CqlDate? low, CqlDate? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlDate?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is deliberately preserved rather than normalized away with
         // ToClosed(): closing an exclusive date/time boundary shifts it by one unit of the
@@ -42,12 +42,50 @@ namespace Hl7.Cql.Operators
         // high of @2026-06-30T08:00 to @2026-06-30T07:59:59.999 turns 'in ... day' from an
         // exclusive same-day comparison into an inclusive one.
         public CqlInterval<CqlDateTime?>? Interval(CqlDateTime? low, CqlDateTime? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlDateTime?>(low, high, lowClosed, highClosed));
 
         // Boundary exclusivity is preserved, not normalized with ToClosed() - see the CqlDateTime
         // overload above for why.
         public CqlInterval<CqlTime?>? Interval(CqlTime? low, CqlTime? high, bool? lowClosed, bool? highClosed) =>
-            new(low, high, lowClosed, highClosed);
+            Valid(new CqlInterval<CqlTime?>(low, high, lowClosed, highClosed));
+
+        // "Note that the ending boundary must be greater than or equal to the starting boundary to
+        // construct a valid interval. Attempting to specify an invalid Interval will result in a
+        // run-time error." with the examples "Interval[1, -1] // Invalid interval" and
+        // "Interval[1, 1) // Invalid interval, conflicting to say it both includes and excludes 1"
+        // (CQL 1.5.3 Errata 2, Author's Guide, Interval Values). An interval is invalid only when the
+        // comparison of its boundaries is known: a null boundary, or two boundaries that cannot be
+        // compared (differing precisions, units of different dimensions), leave it as written.
+        private CqlInterval<T>? Valid<T>(CqlInterval<T>? interval)
+        {
+            if (interval is { low: { } low, high: { } high })
+            {
+                var lowClosed = interval.lowClosed ?? false;
+                var highClosed = interval.highClosed ?? false;
+                var order = Comparer.Compare(low, high, null);
+                if (order > 0 || (order == 0 && !(lowClosed && highClosed)))
+                    throw new CqlInvalidIntervalError(low, high, lowClosed, highClosed).ToException();
+            }
+
+            return interval;
+        }
+
+        // The closed form of a valid selector can still be without a point, as Interval(5, 6) of Integer is: its
+        // starting boundary 6 lies beyond its ending boundary 5.
+        private CqlInterval<T> ValidClosed<T>(CqlInterval<T> interval)
+        {
+            Valid(interval);
+            if ((interval.lowClosed ?? false) && (interval.highClosed ?? false))
+                return interval;
+
+            var closed = ToClosedForPointType(interval)!;
+            if (interval is { low: { } low, high: { } high }
+                && closed is { low: { } start, high: { } end }
+                && Comparer.Compare(start, end, null) > 0)
+                throw new CqlInvalidIntervalError(low, high, interval.lowClosed ?? false, interval.highClosed ?? false).ToException();
+
+            return closed;
+        }
         #endregion
 
         #region After
@@ -1069,10 +1107,10 @@ namespace Hl7.Cql.Operators
             // null; when the boundary cannot be decided it is emitted as a null open (unknown) boundary.
             var startsBeforeEnd = IsUnknownBoundary(right.low, right.lowClosed) || IsUnknownBoundary(left.high, left.highClosed)
                 ? RangeGreaterOrEqual(HighBoundaryRange(left), LowBoundaryRange(right), null)
-                : !(Comparer.Compare(right.low ?? MinValue<T>()!, left.high ?? MaxValue<T>()!, null) > 0);
+                : IsAtOrBeforeValue(right.low ?? MinValue<T>()!, left.high ?? MaxValue<T>()!);
             var endsAfterStart = IsUnknownBoundary(left.low, left.lowClosed) || IsUnknownBoundary(right.high, right.highClosed)
                 ? RangeLessOrEqual(LowBoundaryRange(left), HighBoundaryRange(right), null)
-                : !(Comparer.Compare(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!, null) > 0);
+                : IsAtOrBeforeValue(left.low ?? MinValue<T>()!, right.high ?? MaxValue<T>()!);
             if (AndAllowingUnknown(startsBeforeEnd, endsAfterStart) != true)
                 return null;
 
@@ -1086,22 +1124,31 @@ namespace Hl7.Cql.Operators
             return new CqlInterval<T>(lowValue, highValue, lowClosed, highClosed);
         }
 
-        // The later of two known low boundaries; a null (closed) low boundary is the minimum value.
+        // Whether a known boundary value is at or before another; null when the two cannot be compared, as two
+        // quantities of different dimensions or two dates of different precision that agree as far as both go.
+        private bool? IsAtOrBeforeValue<T>(T left, T right) =>
+            Comparer.Compare(left!, right!, null) is { } comparison ? comparison <= 0 : null;
+
+        // The later of two known low boundaries; a null (closed) low boundary is the minimum value. When the two
+        // cannot be compared, the boundary is unknown (null open).
         private (T? value, bool closed) LaterLowBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
             Comparer.Compare(left.low ?? MinValue<T>()!, right.low ?? MinValue<T>()!, null) switch
             {
-                > 0 => (left.low, left.lowClosed ?? false),
-                0   => (left.low, (left.lowClosed ?? false) && (right.lowClosed ?? false)),
-                _   => (right.low, right.lowClosed ?? false),
+                > 0  => (left.low, left.lowClosed ?? false),
+                0    => (left.low, (left.lowClosed ?? false) && (right.lowClosed ?? false)),
+                < 0  => (right.low, right.lowClosed ?? false),
+                null => (default, false),
             };
 
-        // The earlier of two known high boundaries; a null (closed) high boundary is the maximum value.
+        // The earlier of two known high boundaries; a null (closed) high boundary is the maximum value. When the two
+        // cannot be compared, the boundary is unknown (null open).
         private (T? value, bool closed) EarlierHighBoundary<T>(CqlInterval<T> left, CqlInterval<T> right) =>
             Comparer.Compare(left.high ?? MaxValue<T>()!, right.high ?? MaxValue<T>()!, null) switch
             {
-                < 0 => (left.high, left.highClosed ?? false),
-                0   => (left.high, (left.highClosed ?? false) && (right.highClosed ?? false)),
-                _   => (right.high, right.highClosed ?? false),
+                < 0  => (left.high, left.highClosed ?? false),
+                0    => (left.high, (left.highClosed ?? false) && (right.highClosed ?? false)),
+                > 0  => (right.high, right.highClosed ?? false),
+                null => (default, false),
             };
 
         // The later of two low boundaries at least one of which is unknown: the boundary that is not earlier
@@ -1462,12 +1509,6 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-            // Only the compared boundaries take part: the first interval's start and the second one's end.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
-                return null;
-
             return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
         }
 
@@ -1476,24 +1517,12 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-            // Only the compared boundaries take part: the first interval's start and the second one's end.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
-                return null;
-
             return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrAfter(CqlInterval<CqlTime?>? @this, CqlInterval<CqlTime?>? other, string? precision)
         {
             if (@this == null || other == null)
-                return null;
-
-            // Only the compared boundaries take part: the first interval's start and the second one's end.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.low!, precision) == false
-                    || GreaterOrSamePrecision(other.high!, precision) == false))
                 return null;
 
             return IntervalSameOrAfterHelper(@this, other, precision, ToClosed);
@@ -1531,12 +1560,6 @@ namespace Hl7.Cql.Operators
             if (@this is null || other is null)
                 return null;
 
-            // Only the compared boundaries take part: the first interval's end and the second one's start.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false))
-                return null;
-
             return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
         }
 
@@ -1545,24 +1568,12 @@ namespace Hl7.Cql.Operators
             if (@this == null || other == null)
                 return null;
 
-            // Only the compared boundaries take part: the first interval's end and the second one's start.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false))
-                return null;
-
             return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
         }
 
         public bool? SameOrBefore(CqlInterval<CqlTime?>? @this, CqlInterval<CqlTime?>? other, string? precision)
         {
             if (@this == null || other == null)
-                return null;
-
-            // Only the compared boundaries take part: the first interval's end and the second one's start.
-            if (precision != null
-                && (GreaterOrSamePrecision(@this.high!, precision) == false
-                    || GreaterOrSamePrecision(other.low!, precision) == false))
                 return null;
 
             return IntervalSameOrBeforeHelper(@this, other, precision, ToClosed);
@@ -1884,16 +1895,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            if (precision == null && (SamePrecision(left, right.high) == false || SamePrecision(left, right.low) == false))
-                return null;
-            else if (GreaterOrSamePrecision(left, precision) == false
-                    || GreaterOrSamePrecision(right.low, precision) == false
-                    || GreaterOrSamePrecision(right.high, precision) == false)
-                return null;
-
             // The interval's boundaries are its effective ones - see the interval-interval overload above.
-            // The precision guards above are applied to the operand as given: closing a date/time boundary
-            // steps it by one unit of its own precision and so preserves that precision either way.
+            // Each comparison stops at the first precision that only one of its values has, so a point that
+            // differs from a boundary at a precision both have is decided however precise each of them is.
             return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
 
@@ -1902,16 +1906,9 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            if (precision == null && (SameComparisonPrecision(left.Precision, right.high?.Precision) == false || SameComparisonPrecision(left.Precision, right.low?.Precision) == false))
-                return null;
-            else if (GreaterOrSamePrecision(left, precision) == false
-                    || GreaterOrSamePrecision(right.low, precision) == false
-                    || GreaterOrSamePrecision(right.high, precision) == false)
-                return null;
-
             // The interval's boundaries are its effective ones - see the interval-interval overload above.
-            // The precision guards above are applied to the operand as given: closing a date/time boundary
-            // steps it by one unit of its own precision and so preserves that precision either way.
+            // Each comparison stops at the first precision that only one of its values has, so a point that
+            // differs from a boundary at a precision both have is decided however precise each of them is.
             return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
 
@@ -1920,28 +1917,11 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null)
                 return null;
 
-            if (precision == null && (SameComparisonPrecision(left.Precision, right.high?.Precision) == false || SameComparisonPrecision(left.Precision, right.low?.Precision) == false))
-                return null;
-            else if (GreaterOrSamePrecision(left, precision) == false
-                     || GreaterOrSamePrecision(right.low, precision) == false
-                     || GreaterOrSamePrecision(right.high, precision) == false)
-                return null;
-
             // The interval's boundaries are its effective ones - see the interval-interval overload above.
-            // The precision guards above are applied to the operand as given: closing a date/time boundary
-            // steps it by one unit of its own precision and so preserves that precision either way.
+            // Each comparison stops at the first precision that only one of its values has, so a point that
+            // differs from a boundary at a precision both have is decided however precise each of them is.
             return InsideAndNotTheOnlyPoint(left, ToClosedForPointType(right)!, precision);
         }
-
-        /// <summary>
-        /// Whether two date time or time values are compared at the same precision when none is requested. Seconds
-        /// and milliseconds are one precision in a comparison, so a value that ends at the second and one that has
-        /// milliseconds count as the same. The result is <see langword="null"/> when <paramref name="right"/> has no value.
-        /// </summary>
-        private static bool? SameComparisonPrecision(Iso8601.DateTimePrecision left, Iso8601.DateTimePrecision? right) =>
-            right is { } other
-                ? left == other || (left >= Iso8601.DateTimePrecision.Second && other >= Iso8601.DateTimePrecision.Second)
-                : null;
 
         /// <summary>
         /// Whether <paramref name="point"/> is in <paramref name="closed"/> and the interval is not a unit interval

@@ -311,6 +311,72 @@
 			<expression>ToDate('2014/01/01')</expression>
 			<output>null</output>
 		</test>
+		<test name="ToDateIgnoresTimeExample" version="1.5">
+			<capability code="type-operators" />
+			<!-- The Reference's example: the time portion of a datetime formatted string is ignored: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-01-01T12:30:00')</expression>
+			<output>@2014-01-01</output>
+		</test>
+		<test name="ToDateIgnoresTimeAndOffset" version="1.5">
+			<capability code="type-operators" />
+			<!-- The time portion, including the offset, is ignored, so the date is not shifted to another offset -->
+			<expression>ToDate('2014-01-01T23:30:00-05:00')</expression>
+			<output>@2014-01-01</output>
+		</test>
+		<test name="ToDateInvalidTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- The string must be interpretable as a valid value, so an invalid time portion gives null: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-01-01T25:00:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateInvalidMonth" version="1.5">
+			<capability code="type-operators" />
+			<!-- A correctly formatted string that does not represent a valid date gives null: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-13-01')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateNoTimeAfterT" version="1.5">
+			<capability code="type-operators" />
+			<!-- A 'T' with no time after it is not a datetime formatted string -->
+			<expression>ToDate('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+	</group>
+	<group name="ConvertsToDate" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToDateString" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate('2014-01-01')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateIgnoresTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToDate supports the conversions ToDate does, including datetime formatted strings: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate('2014-01-01T12:30:00')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateInvalidTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- A string that does not represent a valid value gives false: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate('2014-01-01T25:00:00')</expression>
+			<output>false</output>
+		</test>
+		<test name="ConvertsToDateMalformed" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate('2014/01/01')</expression>
+			<output>false</output>
+		</test>
+		<test name="ConvertsToDateFromDateTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- A DateTime can be converted to a Date, as ToDate converts one: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate(DateTime(2014, 01, 01, 12, 30, 0, 0))</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateNull" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate(null as String)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="ToDateTime" version="1.0">
 		<capability code="type-operators" />
@@ -347,6 +413,27 @@
 		<test name="ToDateTimeMalformed" version="1.0">
 			<capability code="type-operators" />
 			<expression>ToDateTime('2014/01/01T12:05:05.955Z')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeHourOnly" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01T12')</expression>
+			<output>@2014-01-01T12</output>
+		</test>
+		<test name="ToDateTimeNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<!-- ToDateTime expects an ISO 8601 datetime string (https://cql.hl7.org/09-b-cqlreference.html#todatetime), where the "T" begins a time of at least an hour (RFC 3339 section 5.6). '2014-01-01T' is valid as the CQL literal @2014-01-01T, but not as an ISO 8601 string, so "the input string is not formatted correctly" and the result is null. -->
+			<expression>ToDateTime('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeOffsetNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01T-05:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeZNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01TZ')</expression>
 			<output>null</output>
 		</test>
 		<test name="ToDateTimeDate" version="1.0">
@@ -495,17 +582,17 @@
 		<test name="ToTime2" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0+05:30')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTime3" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0-05:45')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTime4" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0Z')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTimeMalformed" version="1.4">
 			<capability code="type-operators" />

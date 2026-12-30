@@ -355,5 +355,41 @@ namespace Hl7.Cql.CqlToElm.Test
             // expected {Interval [ @2012-01-01T, @2012-01-25T ], Interval [ @2012-05-10T, @2012-05-30T ]}
             var result = Run(collapse, lib);
         }
+
+        // Appendix B, Interval Operators, Collapse: "If the source argument is null, the result is null."
+        [DataTestMethod]
+        [DataRow("collapse null")]
+        [DataRow("collapse null per day")]
+        [DataRow("collapse null per 2 days")]
+        [DataRow("collapse null per null")]
+        public void CollapseOfTheNullLiteral_IsNull(string cql)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(cql);
+            var collapse = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Collapse>();
+            var intervalsOfAny = SystemTypes.AnyType.ToIntervalType().ToListType();
+            collapse.Should().HaveType(intervalsOfAny);
+            collapse.operand.Length.Should().Be(2);
+            collapse.operand[0].Should().BeOfType<As>().Which.operand.Should().BeOfType<Null>();
+            collapse.operand[0].Should().HaveType(intervalsOfAny);
+            collapse.operand[1].Should().HaveType(SystemTypes.QuantityType);
+            Run(collapse, lib).Should().BeNull();
+        }
+
+        [TestMethod]
+        public void CollapseOfTheNullLiteral_IsNullWhereItIsAnOperand()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("(collapse null) is null");
+            var isNull = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<IsNull>();
+            Run(isNull, lib).Should().Be(true);
+        }
+
+        [TestMethod]
+        public void CollapseOfATypedNull_KeepsItsPointType()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("collapse (null as List<Interval<Integer>>)");
+            var collapse = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Collapse>();
+            collapse.Should().HaveType(SystemTypes.IntegerType.ToIntervalType().ToListType());
+            Run(collapse, lib).Should().BeNull();
+        }
     }
 }

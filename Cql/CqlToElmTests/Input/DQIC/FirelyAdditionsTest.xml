@@ -105,6 +105,100 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="ModuloQuantity">
+		<!-- The output is compared with CQL Equal, which converts between units, so the unit of each remainder has
+		     a case of its own. -->
+		<test name="Modulo1MBy30CM">
+			<expression>1.0 'm' mod 30.0 'cm'</expression>
+			<output>10.0 'cm'</output>
+		</test>
+		<test name="Modulo1MBy30CMUnit">
+			<expression>(1.0 'm' mod 30.0 'cm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo250CMBy1MUnit">
+			<expression>(250.0 'cm' mod 1.0 'm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo1KGBy300G">
+			<expression>1.0 'kg' mod 300.0 'g'</expression>
+			<output>100.0 'g'</output>
+		</test>
+		<test name="Modulo1KGBy300GUnit">
+			<expression>(1.0 'kg' mod 300.0 'g').unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="Modulo10GBy3">
+			<expression>10.0 'g' mod 3</expression>
+			<output>1.0 'g'</output>
+		</test>
+		<test name="Modulo10GBy3Unit">
+			<expression>(10.0 'g' mod 3).unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="ModuloNegativeLeftInFinerUnit">
+			<expression>-1.0 'm' mod 30.0 'cm'</expression>
+			<output>-10.0 'cm'</output>
+		</test>
+		<test name="ModuloByZeroInOtherUnit">
+			<expression>1.0 'm' mod 0.0 'cm'</expression>
+			<output>null</output>
+		</test>
+		<test name="ModuloLeftAlreadyFinerSmallerThanDivisor">
+			<expression>1.0 'mm' mod 1.0 'm'</expression>
+			<output>1.0 'mm'</output>
+		</test>
+		<test name="ModuloFractionalRemainderInFinerUnit">
+			<expression>1.0 'm' mod 0.3 'cm'</expression>
+			<output>0.1 'cm'</output>
+		</test>
+	</group>
+	<group name="DifferenceBoundaries">
+		<test name="DifferenceInDaysBackwards">
+			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
+			<output>-9</output>
+		</test>
+		<test name="DifferenceInHoursBackwards">
+			<expression>difference in hours between @2024-01-10T06:30:00.000 and @2024-01-10T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+		<test name="DifferenceInMinutesBackwards">
+			<expression>difference in minutes between @2024-01-10T06:30:20.000 and @2024-01-10T06:27:40.000</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInSecondsBackwards">
+			<expression>difference in seconds between @2024-01-10T06:27:43.100 and @2024-01-10T06:27:40.900</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInDaysFromLastMillisecond">
+			<expression>difference in days between @2024-01-01T23:59:59.999 and @2024-01-10T00:00:00.000</expression>
+			<output>9</output>
+		</test>
+		<test name="DifferenceInDaysBackwardsToLastMillisecond">
+			<expression>difference in days between @2024-01-02T00:00:00.000 and @2024-01-01T23:59:59.999</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInWeeksWithinSaturday">
+			<expression>difference in weeks between @2024-01-06T01:00:00.000 and @2024-01-06T23:00:00.000</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSundayToSaturday">
+			<expression>difference in weeks between @2024-01-07T00:00:00.000 and @2024-01-13T23:59:59.999</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSaturdayToSunday">
+			<expression>difference in weeks between @2024-01-06 and @2024-01-07</expression>
+			<output>1</output>
+		</test>
+		<test name="DifferenceInWeeksSundayBackToSaturday">
+			<expression>difference in weeks between @2024-01-07 and @2024-01-06</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInHoursBetweenTimesBackwards">
+			<expression>difference in hours between @T06:30:00.000 and @T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+	</group>
 	<group name="FractionalSeconds">
 		<test name="DateTimeFourFractionDigits">
 			<expression>millisecond from @2017-12-21T02:00:00.1239</expression>
@@ -281,6 +375,256 @@
 		<test name="ConvertsToDateTimeNoTimeAfterT">
 			<expression>ConvertsToDateTime('2014-01-01T')</expression>
 			<output>false</output>
+		</test>
+	</group>
+	<group name="CalendarYearsAndMonths">
+		<test name="CalendarYearEqualDaysIsNull">
+			<expression>1 year = 365 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEquivalentDays">
+			<expression>1 year ~ 365 days</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessDaysIsNull">
+			<expression>1 year &lt; 366 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEqualTwelveMonths">
+			<expression>1 year = 12 months</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessUcumYearIsNull">
+			<expression>1 year &lt; 2 'a'</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertCalendarYearToDays">
+			<expression>convert 1 year to days</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToDaysKeywordAsString">
+			<expression>convert 1 year to 'days'</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToUcumYear">
+			<expression>convert 1 year to 'a'</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearToYears">
+			<expression>convert 1 year to years</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearsToMonths">
+			<expression>convert 2 years to 'months'</expression>
+			<output>24 months</output>
+		</test>
+		<test name="DistinctCalendarYearAndTwelveMonths">
+			<expression>Count(distinct { 1 year, 12 months })</expression>
+			<output>1</output>
+		</test>
+	</group>
+	<group name="ComparisonStopsAtTheFirstPrecisionOnlyOneValueHas">
+		<!-- A comparison goes precision by precision and "if one input has a value for the precision and the other does not,
+		     the comparison stops and the result is null" (CQL 1.5.3, Appendix B - CQL Reference, Less Or Equal). A difference at a
+		     precision both values have decides it before that; what the more precise value holds beyond it plays no part. -->
+		<test name="DateTimeDayPrecisionGreaterOrEqualMidnightIsNull">
+			<expression>@2024-01-01T &gt;= @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessOrEqualMidnightIsNull">
+			<expression>@2024-01-01T &lt;= @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessThanMidnightIsNull">
+			<expression>@2024-01-01T &lt; @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionEqualMidnightIsNull">
+			<expression>@2024-01-01T = @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionEquivalentMidnightIsFalse">
+			<expression>@2024-01-01T ~ @2024-01-01T00:00:00.000</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionGreaterOnALaterDay">
+			<expression>@2024-06-15T &gt; @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessOnAnEarlierDay">
+			<expression>@2023-12-31T &lt; @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionEqualSameValue">
+			<expression>@2024-01-01T = @2024-01-01T</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionSameDayOrAfterMidnight">
+			<expression>@2024-01-01T same day or after @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateAfterMonthOfYearIsNull">
+			<expression>@2012-01-01 after month of @2012</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionGreaterOrEqualIsNull">
+			<expression>@T10 &gt;= @T10:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionGreaterOnALaterHour">
+			<expression>@T11 &gt; @T10:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<!-- A point given to the day against an interval given to the millisecond: unknown on the first and the last day, decided on every other day. -->
+		<test name="DateTimeDayPrecisionInAtMillisecondStartIsNull">
+			<expression>@2024-01-01T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionInAtMillisecondEndIsNull">
+			<expression>@2024-12-31T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionInInsideMillisecondInterval">
+			<expression>@2024-06-15T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionInAfterMillisecondInterval">
+			<expression>@2025-01-01T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionDuringDayOfAtMillisecondStart">
+			<expression>@2024-01-01T during day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionDuringDayOfAtMillisecondEnd">
+			<expression>@2024-12-31T during day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateInDateTimeIntervalAtMillisecondStartIsNull">
+			<expression>@2024-01-01 in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionIncludedInAtMillisecondStartIsNull">
+			<expression>Interval[@2024-01-01T, @2024-03-01T] included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionIncludedInInsideMillisecondInterval">
+			<expression>Interval[@2024-02-01T, @2024-03-01T] included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<!-- Properly included in decides a point of another precision than the boundaries in the same way. -->
+		<test name="DateTimeDayPrecisionProperlyIncludedInInsideMillisecondInterval">
+			<expression>@2024-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAfterMillisecondInterval">
+			<expression>@2025-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInBeforeMillisecondInterval">
+			<expression>@2023-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAtMillisecondStartIsNull">
+			<expression>@2024-01-01T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAtMillisecondEndIsNull">
+			<expression>@2024-12-31T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeMillisecondIntervalProperlyIncludesDayPrecision">
+			<expression>Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999] properly includes @2024-06-15T</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInHourOfInside">
+			<expression>@2024-06-15T properly included in hour of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInHourOfAtStartIsNull">
+			<expression>@2024-01-01T properly included in hour of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInDayOfAtStart">
+			<expression>@2024-01-01T properly included in day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInInsideDayInterval">
+			<expression>@2024-06 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInFirstMonthIsNull">
+			<expression>@2024-01 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateYearPrecisionProperlyIncludedInAfterDayInterval">
+			<expression>@2025 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInDayOfInside">
+			<expression>@2024-06 properly included in day of Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInDayOfFirstMonthIsNull">
+			<expression>@2024-01 properly included in day of Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInInsideMillisecondInterval">
+			<expression>@T12 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInAtStartIsNull">
+			<expression>@T08 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInAfterMillisecondInterval">
+			<expression>@T18 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>false</output>
+		</test>
+		<!-- Same or after and same or before of two intervals, at a precision that a compared boundary does not have. -->
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInALaterYear">
+			<expression>Interval[@2024-06, @2024-07] same day or after Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInAnEarlierYear">
+			<expression>Interval[@2022-06, @2022-07] same day or after Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInTheSameMonthIsNull">
+			<expression>Interval[@2024-01, @2024-07] same day or after Interval[@2023-01-01, @2024-01-15]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrBeforeInAnEarlierYear">
+			<expression>Interval[@2022-06, @2022-07] same day or before Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrBeforeInTheSameMonthIsNull">
+			<expression>Interval[@2022-06, @2023-01] same day or before Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrAfterInALaterYear">
+			<expression>Interval[@2024-06-01T, @2024-07-01T] same hour or after Interval[@2023-01-01T00:00:00.000, @2023-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrAfterOnTheSameDayIsNull">
+			<expression>Interval[@2024-01-01T, @2024-07-01T] same hour or after Interval[@2023-01-01T00:00:00.000, @2024-01-01T00:00:00.000]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrBeforeInAnEarlierYear">
+			<expression>Interval[@2022-06-01T, @2022-07-01T] same hour or before Interval[@2023-01-01T00:00:00.000, @2023-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrBeforeInAnEarlierHour">
+			<expression>Interval[@T10, @T11] same minute or before Interval[@T12:00, @T13:00]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrBeforeInTheSameHourIsNull">
+			<expression>Interval[@T10, @T12] same minute or before Interval[@T12:00, @T13:00]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrAfterInALaterHour">
+			<expression>Interval[@T14, @T15] same minute or after Interval[@T12:00, @T13:00]</expression>
+			<output>true</output>
 		</test>
 	</group>
 </tests>
