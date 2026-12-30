@@ -38,24 +38,15 @@ public class LibraryDefinitionCacheTests
         library.statements.OfType<FunctionDef>().Where(f => f.name == name).ToArray();
 
     [TestMethod]
-    public void SameSignatureAndBody_ResolvesToTheFirstFunction()
+    public void SameSignatureAndBody_ResolvesToTheFirstFunctionAndLeavesTheLibraryAsItIs()
     {
         var library = Fixture();
+        var statements = library.statements.ToArray();
         var firstCommunity = Functions(library, "isCommunity")[0];
         var firstDischarge = Functions(library, "isDischarge")[0];
 
         Resolve(library, "isCommunity").Should().BeSameAs(firstCommunity);
         Resolve(library, "isDischarge").Should().BeSameAs(firstDischarge);
-    }
-
-    [TestMethod]
-    public void SameSignatureAndBody_LeavesTheLibraryAsItIs()
-    {
-        var library = Fixture();
-        var statements = library.statements.ToArray();
-
-        Resolve(library, "isCommunity");
-
         library.statements.Should().Equal(statements);
     }
 
