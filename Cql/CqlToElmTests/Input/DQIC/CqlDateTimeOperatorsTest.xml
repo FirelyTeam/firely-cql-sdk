@@ -28,8 +28,27 @@
 		</test>
 		<test name="DateTimeAddInvalidYears" version="1.4">
 		  	<capability code="date-and-time-operators.add"/>
-			<expression invalid="true">DateTime(2005, 10, 10) + 8000 years</expression>
-			<!-- EXPECT: The date time addition results in a year greater than the accepted range. -->
+			<!-- The result is beyond the maximum DateTime, so it cannot be represented and is null, per
+			     https://cql.hl7.org/09-b-cqlreference.html#arithmetic-operators-4 (overflow results in null,
+			     rather than a run-time error) -->
+			<expression>DateTime(2005, 10, 10) + 8000 years</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeAddDaysToMaximumOverflow" version="1.4">
+		  	<capability code="date-and-time-operators.add"/>
+			<!-- Overflow results in null (see DateTimeAddInvalidYears) -->
+			<expression>maximum DateTime + 1 day</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeAddMillisecondToMaximumOverflow" version="1.4">
+		  	<capability code="date-and-time-operators.add"/>
+			<expression>DateTime(9999, 12, 31, 23, 59, 59, 999) + 1 millisecond</expression>
+			<output>null</output>
+		</test>
+		<test name="DateAddDayToMaximumOverflow" version="1.4">
+		  	<capability code="date-and-time-operators.add"/>
+			<expression>@9999-12-31 + 1 day</expression>
+			<output>null</output>
 		</test>
 		<test name="DateTimeAdd5Months" version="1.4">
 		  	<capability code="date-and-time-operators.add"/>
@@ -1791,8 +1810,27 @@
 		</test>
 		<test name="DateTimeSubtractInvalidYears" version="1.4">
 		  	<capability code="date-and-time-operators.subtract"/>
-			<expression invalid="true">DateTime(2005, 10, 10) - 2005 years</expression>
-			<!-- EXPECT: The date time addition results in a year less than the accepted range. -->
+			<!-- The result is before the minimum DateTime, so it cannot be represented and is null, per
+			     https://cql.hl7.org/09-b-cqlreference.html#arithmetic-operators-4 (underflow results in null,
+			     rather than a run-time error) -->
+			<expression>DateTime(2005, 10, 10) - 2005 years</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeSubtractDayFromMinimumUnderflow" version="1.4">
+		  	<capability code="date-and-time-operators.subtract"/>
+			<!-- Underflow results in null (see DateTimeSubtractInvalidYears) -->
+			<expression>minimum DateTime - 1 day</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeSubtractMillisecondFromMinimumUnderflow" version="1.4">
+		  	<capability code="date-and-time-operators.subtract"/>
+			<expression>DateTime(0001, 1, 1, 0, 0, 0, 0) - 1 millisecond</expression>
+			<output>null</output>
+		</test>
+		<test name="DateSubtractDayFromMinimumUnderflow" version="1.4">
+		  	<capability code="date-and-time-operators.subtract"/>
+			<expression>@0001-01-01 - 1 day</expression>
+			<output>null</output>
 		</test>
 		<test name="DateTimeSubtract5Months" version="1.4">
 		  	<capability code="date-and-time-operators.subtract"/>
