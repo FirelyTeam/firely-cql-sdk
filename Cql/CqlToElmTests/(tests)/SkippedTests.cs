@@ -13,7 +13,6 @@ namespace Hl7.Cql.CqlToElm.Test
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
             { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
-            { "CollapseIsNull", "Collapse over an Any operand is ambiguous with every typed interval overload (#1627)." },
 
 
             { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The expected value 9999999999999999999999999999.99999999 has 36 significant digits, more than a .NET decimal holds exactly, so that literal does not translate; it also exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum), and the specification sets 28 digits as a minimum precision, not a maximum. The operand literal 10^27 translates, with a warning that it is above that maximum. See cqframework/cql-tests#145." },
