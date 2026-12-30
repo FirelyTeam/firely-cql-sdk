@@ -338,6 +338,17 @@
 			<expression>@2012-01-01 = @2012-01-01T12</expression>
 			<output>null</output>
 		</test>
+		<!-- "Note that for the purposes of comparison, seconds and milliseconds are combined as a single precision using a decimal, with decimal comparison semantics." The Reference has said this since 1.4. -->
+		<test name="DateTimeWithMillisecondsEqualIsTrue" version="1.4">
+			<capability code="comparison-operators" />
+			<expression>@2024-11-15T12:30:00.0 = @2024-11-15T12:30:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeWithMillisecondsEqualIsFalse" version="1.4">
+			<capability code="comparison-operators" />
+			<expression>@2024-11-15T12:30:00.5 = @2024-11-15T12:30:00</expression>
+			<output>false</output>
+		</test>
 	</group>
 	<group name="Greater" version="1.0">
 		<capability code="comparison-operators"/>
@@ -473,6 +484,17 @@
 		<test name="NullGreaterIsNull" version="1.0">
 			<expression>null &gt; 5</expression>
 			<output>null</output>
+		</test>
+		<!-- Seconds and milliseconds are one precision, as for Equal. -->
+		<test name="DateTimeWithMillisecondsGreaterIsFalse" version="1.4">
+			<capability code="comparison-operators" />
+			<expression>@2024-11-15T12:30:00.0 &gt; @2024-11-15T12:30:00</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeWithMillisecondsGreaterIsTrue" version="1.4">
+			<capability code="comparison-operators" />
+			<expression>@2024-11-15T12:30:00.5 &gt; @2024-11-15T12:30:00</expression>
+			<output>true</output>
 		</test>
 	</group>
 	<group name="Greater Or Equal" version="1.0">
