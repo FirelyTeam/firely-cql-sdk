@@ -368,6 +368,11 @@ public class CqlComparersTests
     [DataRow("3", "1", "3", "{score}")]
     [DataRow("3", "1", "3", "/{hpf}")]
     [DataRow("0.000003", "1", "3", "[ppm]")]
+    [DataRow("1", "1", "1", "mol/mol")]
+    [DataRow("1", "mmol/mmol", "100", "%")]
+    [DataRow("1", "mmol/mmol", "1", "1")]
+    [DataRow("1", "umol/mol", "1", "[ppm]")]
+    [DataRow("60", "/min", "1", "Hz")]
     public void CqlQuantity_DefaultUnitAndDimensionlessUnit_AreCompared(string leftValue, string? leftUnit, string rightValue, string? rightUnit)
     {
         var comparers = new CqlComparers();
@@ -439,6 +444,83 @@ public class CqlComparersTests
         Assert.AreEqual(true, operators.Less(operators.MinValue<CqlQuantity>(), milligrams));
         Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(null, new CqlQuantity(1m, "g"), true, true), null));
         Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(new CqlQuantity(1m, "ug"), null, true, true), null));
+
+        // The maximum equals its own value in any unit, while those two are not comparable with each other.
+        var maximumInMilligrams = new CqlQuantity(decimal.MaxValue, "mg");
+        var maximumInCentimeters = new CqlQuantity(decimal.MaxValue, "cm");
+        Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInMilligrams));
+        Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInCentimeters));
+        Assert.IsNull(operators.Equal(maximumInCentimeters, maximumInMilligrams));
+    }
+
+    /// <summary>
+    /// UCUM, section 4.5: an arbitrary unit is commensurable with no other unit. A quantity in one is
+    /// compared only with a quantity whose unit has the same arbitrary unit in it.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("[IU]", "1")]
+    [DataRow("[IU]", null)]
+    [DataRow("[IU]", "{score}")]
+    [DataRow("[IU]", "%")]
+    [DataRow("[arb'U]", "1")]
+    [DataRow("[IU]", "[arb'U]")]
+    [DataRow("[CFU]", "[PFU]")]
+    [DataRow("[IU]/L", "/L")]
+    [DataRow("{[IU]}/L", "[IU]/L")]
+    public void CqlQuantity_ArbitraryUnit_IsNotComparableWithAnotherUnit(string leftUnit, string? rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var left = new CqlQuantity(1m, leftUnit);
+        var right = new CqlQuantity(1m, rightUnit);
+
+        Assert.IsNull(comparers.Compare(left, right, null));
+        Assert.IsNull(comparers.Compare(right, left, null));
+        Assert.IsNull(operators.Equal(left, right));
+        Assert.IsNull(operators.Greater(left, right));
+        Assert.AreEqual(false, operators.Equivalent(left, right));
+        Assert.AreEqual(false, operators.Equivalent(right, left));
+        Assert.AreEqual(2, operators.Distinct<CqlQuantity>([left, right])!.Count());
+    }
+
+    /// <summary>
+    /// The same arbitrary unit is compared with itself, also through a prefix or another denominator.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("5", "[IU]", "5", "[IU]")]
+    [DataRow("1", "[IU]/mL", "1000", "[IU]/L")]
+    [DataRow("1", "[IU]", "1000", "m[IU]")]
+    [DataRow("2", "[IU]", "2", "[iU]")]
+    public void CqlQuantity_SameArbitraryUnit_IsCompared(string leftValue, string leftUnit, string rightValue, string rightUnit)
+    {
+        var comparers = new CqlComparers();
+        var left = new CqlQuantity(decimal.Parse(leftValue, CultureInfo.InvariantCulture), leftUnit);
+        var right = new CqlQuantity(decimal.Parse(rightValue, CultureInfo.InvariantCulture), rightUnit);
+
+        Assert.AreEqual(0, comparers.Compare(left, right, null));
+        Assert.IsTrue(comparers.Equivalent(left, right, null));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+        Assert.AreEqual(1, comparers.Compare(new CqlQuantity(left.value * 4, leftUnit), right, null));
+    }
+
+    /// <summary>
+    /// The canonical unit of the metric service, with the terms of the unity left out. An exponent or a
+    /// later character that is the digit 1 stays part of its term.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("10*3/uL", "m-3")]
+    [DataRow("mm[Hg]", "g.m-1.s-2")]
+    [DataRow("kPa", "g.m-1.s-2")]
+    [DataRow("mol/L", "m-3")]
+    [DataRow("{cells}/uL", "m-3")]
+    [DataRow("/{hpf}", "1")]
+    [DataRow("{score}", "1")]
+    [DataRow("%", "1")]
+    [DataRow("m", "m")]
+    public void CqlQuantity_CanonicalUnit_LosesOnlyTheUnity(string unit, string expected)
+    {
+        Assert.IsTrue(Hl7.Cql.Conversion.UcumConversionExtensions.TryCanonicalize(new CqlQuantity(1m, unit), Hl7.Cql.Conversion.UcumConversionExtensions.Default, out var canonical));
+        Assert.AreEqual(expected, CqlComparers.CanonicalUnitWithoutUnity(canonical!.unit!), canonical.unit);
     }
 
     // Regression tests for #1418: GetHashCodeValue used to hash CqlQuantity.ToString(), which

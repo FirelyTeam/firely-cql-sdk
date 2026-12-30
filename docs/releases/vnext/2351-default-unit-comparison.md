@@ -21,5 +21,11 @@
   - Units that differ only in an annotation or a unity are now compared: `3 '{cells}/uL' = 3 '/uL'` is `true` where it
     was `null`.
 
+  - A quantity in an arbitrary unit, such as `'[IU]'` or `'[arb'U]'`, is compared only with a quantity whose unit has
+    the same arbitrary unit in it: `1 '[IU]' = 1 '1'` and `1 '[IU]' = 1 '[arb'U]'` are `null` where they were `true`,
+    and `1 '[IU]/mL' = 1000 '[IU]/L'` stays `true`. UCUM defines an arbitrary unit as commensurable with no other unit.
+  - Equal quantities of dimensionless units are one value for `distinct`, `union` and `except`:
+    `distinct { 1 '1', 1 'mol/mol' }` has one element where it had two.
+
   The maximum and the minimum Quantity still compare with a quantity of every unit, so an interval of quantities with
   a null boundary behaves as before ([#1980](https://github.com/FirelyTeam/firely-cql-sdk/issues/1980)).
