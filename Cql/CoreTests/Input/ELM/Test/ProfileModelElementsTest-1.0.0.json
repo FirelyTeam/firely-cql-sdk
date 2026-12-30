@@ -832,6 +832,415 @@
                   } ]
                }
             }
+         }, {
+            "locator" : "40:1-42:19",
+            "name" : "Vital Signs Statuses",
+            "context" : "Patient",
+            "accessLevel" : "Public",
+            "annotation" : [ ],
+            "resultTypeSpecifier" : {
+               "type" : "ListTypeSpecifier",
+               "annotation" : [ ],
+               "elementType" : {
+                  "type" : "NamedTypeSpecifier",
+                  "name" : "{http://hl7.org/fhir}Status",
+                  "annotation" : [ ]
+               }
+            },
+            "expression" : {
+               "type" : "Query",
+               "locator" : "41:3-42:19",
+               "annotation" : [ ],
+               "resultTypeSpecifier" : {
+                  "type" : "ListTypeSpecifier",
+                  "annotation" : [ ],
+                  "elementType" : {
+                     "type" : "NamedTypeSpecifier",
+                     "name" : "{http://hl7.org/fhir}Status",
+                     "annotation" : [ ]
+                  }
+               },
+               "source" : [ {
+                  "locator" : "41:3-41:29",
+                  "alias" : "O",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Observation",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Retrieve",
+                     "locator" : "41:3-41:27",
+                     "dataType" : "{http://hl7.org/fhir}Observation",
+                     "templateId" : "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs",
+                     "annotation" : [ ],
+                     "resultTypeSpecifier" : {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}Observation",
+                           "annotation" : [ ]
+                        }
+                     },
+                     "include" : [ ],
+                     "codeFilter" : [ ],
+                     "dateFilter" : [ ],
+                     "otherFilter" : [ ]
+                  }
+               } ],
+               "let" : [ ],
+               "relationship" : [ ],
+               "return" : {
+                  "locator" : "42:5-42:19",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Status",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Property",
+                     "locator" : "42:12-42:19",
+                     "resultTypeName" : "{http://hl7.org/fhir}Status",
+                     "path" : "value",
+                     "annotation" : [ ],
+                     "source" : {
+                        "type" : "Property",
+                        "path" : "status",
+                        "scope" : "O",
+                        "annotation" : [ ]
+                     }
+                  }
+               }
+            }
+         }, {
+            "locator" : "44:1-46:31",
+            "name" : "Vital Signs Cast Statuses",
+            "context" : "Patient",
+            "accessLevel" : "Public",
+            "annotation" : [ ],
+            "resultTypeSpecifier" : {
+               "type" : "ListTypeSpecifier",
+               "annotation" : [ ],
+               "elementType" : {
+                  "type" : "NamedTypeSpecifier",
+                  "name" : "{http://hl7.org/fhir}Status",
+                  "annotation" : [ ]
+               }
+            },
+            "expression" : {
+               "type" : "Query",
+               "locator" : "45:3-46:31",
+               "annotation" : [ ],
+               "resultTypeSpecifier" : {
+                  "type" : "ListTypeSpecifier",
+                  "annotation" : [ ],
+                  "elementType" : {
+                     "type" : "NamedTypeSpecifier",
+                     "name" : "{http://hl7.org/fhir}Status",
+                     "annotation" : [ ]
+                  }
+               },
+               "source" : [ {
+                  "locator" : "45:3-45:29",
+                  "alias" : "O",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Observation",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Retrieve",
+                     "locator" : "45:3-45:27",
+                     "dataType" : "{http://hl7.org/fhir}Observation",
+                     "templateId" : "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs",
+                     "annotation" : [ ],
+                     "resultTypeSpecifier" : {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}Observation",
+                           "annotation" : [ ]
+                        }
+                     },
+                     "include" : [ ],
+                     "codeFilter" : [ ],
+                     "dateFilter" : [ ],
+                     "otherFilter" : [ ]
+                  }
+               } ],
+               "let" : [ ],
+               "relationship" : [ ],
+               "return" : {
+                  "locator" : "46:5-46:31",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Status",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "As",
+                     "locator" : "46:12-46:31",
+                     "resultTypeName" : "{http://hl7.org/fhir}Status",
+                     "strict" : false,
+                     "annotation" : [ ],
+                     "signature" : [ ],
+                     "operand" : {
+                        "type" : "Property",
+                        "locator" : "46:13-46:20",
+                        "resultTypeName" : "{http://hl7.org/fhir}Status",
+                        "path" : "value",
+                        "annotation" : [ ],
+                        "source" : {
+                           "type" : "Property",
+                           "path" : "status",
+                           "scope" : "O",
+                           "annotation" : [ ]
+                        }
+                     },
+                     "asTypeSpecifier" : {
+                        "type" : "NamedTypeSpecifier",
+                        "locator" : "46:25-46:30",
+                        "resultTypeName" : "{http://hl7.org/fhir}Status",
+                        "name" : "{http://hl7.org/fhir}Status",
+                        "annotation" : [ ]
+                     }
+                  }
+               }
+            }
+         }, {
+            "locator" : "48:1-50:18",
+            "name" : "Coverage Or Patient Payors",
+            "context" : "Patient",
+            "accessLevel" : "Public",
+            "annotation" : [ ],
+            "resultTypeSpecifier" : {
+               "type" : "ListTypeSpecifier",
+               "annotation" : [ ],
+               "elementType" : {
+                  "type" : "NamedTypeSpecifier",
+                  "name" : "{http://hl7.org/fhir}Reference",
+                  "annotation" : [ ]
+               }
+            },
+            "expression" : {
+               "type" : "Query",
+               "locator" : "49:3-50:18",
+               "annotation" : [ ],
+               "resultTypeSpecifier" : {
+                  "type" : "ListTypeSpecifier",
+                  "annotation" : [ ],
+                  "elementType" : {
+                     "type" : "NamedTypeSpecifier",
+                     "name" : "{http://hl7.org/fhir}Reference",
+                     "annotation" : [ ]
+                  }
+               },
+               "source" : [ {
+                  "locator" : "49:3-49:32",
+                  "alias" : "R",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "ChoiceTypeSpecifier",
+                        "annotation" : [ ],
+                        "choice" : [ {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}Coverage",
+                           "annotation" : [ ]
+                        }, {
+                           "type" : "NamedTypeSpecifier",
+                           "name" : "{http://hl7.org/fhir}Patient",
+                           "annotation" : [ ]
+                        } ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Union",
+                     "locator" : "49:3-49:30",
+                     "annotation" : [ ],
+                     "resultTypeSpecifier" : {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "ChoiceTypeSpecifier",
+                           "annotation" : [ ],
+                           "choice" : [ {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Coverage",
+                              "annotation" : [ ]
+                           }, {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Patient",
+                              "annotation" : [ ]
+                           } ]
+                        }
+                     },
+                     "signature" : [ {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "ChoiceTypeSpecifier",
+                           "annotation" : [ ],
+                           "choice" : [ {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Coverage",
+                              "annotation" : [ ]
+                           }, {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Patient",
+                              "annotation" : [ ]
+                           } ]
+                        }
+                     }, {
+                        "type" : "ListTypeSpecifier",
+                        "annotation" : [ ],
+                        "elementType" : {
+                           "type" : "ChoiceTypeSpecifier",
+                           "annotation" : [ ],
+                           "choice" : [ {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Coverage",
+                              "annotation" : [ ]
+                           }, {
+                              "type" : "NamedTypeSpecifier",
+                              "name" : "{http://hl7.org/fhir}Patient",
+                              "annotation" : [ ]
+                           } ]
+                        }
+                     } ],
+                     "operand" : [ {
+                        "type" : "As",
+                        "annotation" : [ ],
+                        "signature" : [ ],
+                        "operand" : {
+                           "type" : "Retrieve",
+                           "locator" : "49:4-49:13",
+                           "dataType" : "{http://hl7.org/fhir}Coverage",
+                           "templateId" : "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-coverage",
+                           "annotation" : [ ],
+                           "resultTypeSpecifier" : {
+                              "type" : "ListTypeSpecifier",
+                              "annotation" : [ ],
+                              "elementType" : {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Coverage",
+                                 "annotation" : [ ]
+                              }
+                           },
+                           "include" : [ ],
+                           "codeFilter" : [ ],
+                           "dateFilter" : [ ],
+                           "otherFilter" : [ ]
+                        },
+                        "asTypeSpecifier" : {
+                           "type" : "ListTypeSpecifier",
+                           "annotation" : [ ],
+                           "elementType" : {
+                              "type" : "ChoiceTypeSpecifier",
+                              "annotation" : [ ],
+                              "choice" : [ {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Coverage",
+                                 "annotation" : [ ]
+                              }, {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Patient",
+                                 "annotation" : [ ]
+                              } ]
+                           }
+                        }
+                     }, {
+                        "type" : "As",
+                        "annotation" : [ ],
+                        "signature" : [ ],
+                        "operand" : {
+                           "type" : "Retrieve",
+                           "locator" : "49:21-49:29",
+                           "dataType" : "{http://hl7.org/fhir}Patient",
+                           "templateId" : "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-patient",
+                           "annotation" : [ ],
+                           "resultTypeSpecifier" : {
+                              "type" : "ListTypeSpecifier",
+                              "annotation" : [ ],
+                              "elementType" : {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Patient",
+                                 "annotation" : [ ]
+                              }
+                           },
+                           "include" : [ ],
+                           "codeFilter" : [ ],
+                           "dateFilter" : [ ],
+                           "otherFilter" : [ ]
+                        },
+                        "asTypeSpecifier" : {
+                           "type" : "ListTypeSpecifier",
+                           "annotation" : [ ],
+                           "elementType" : {
+                              "type" : "ChoiceTypeSpecifier",
+                              "annotation" : [ ],
+                              "choice" : [ {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Coverage",
+                                 "annotation" : [ ]
+                              }, {
+                                 "type" : "NamedTypeSpecifier",
+                                 "name" : "{http://hl7.org/fhir}Patient",
+                                 "annotation" : [ ]
+                              } ]
+                           }
+                        }
+                     } ]
+                  }
+               } ],
+               "let" : [ ],
+               "relationship" : [ ],
+               "return" : {
+                  "locator" : "50:5-50:18",
+                  "annotation" : [ ],
+                  "resultTypeSpecifier" : {
+                     "type" : "ListTypeSpecifier",
+                     "annotation" : [ ],
+                     "elementType" : {
+                        "type" : "NamedTypeSpecifier",
+                        "name" : "{http://hl7.org/fhir}Reference",
+                        "annotation" : [ ]
+                     }
+                  },
+                  "expression" : {
+                     "type" : "Property",
+                     "locator" : "50:12-50:18",
+                     "resultTypeName" : "{http://hl7.org/fhir}Reference",
+                     "path" : "payor",
+                     "scope" : "R",
+                     "annotation" : [ ]
+                  }
+               }
+            }
          } ]
       }
    }

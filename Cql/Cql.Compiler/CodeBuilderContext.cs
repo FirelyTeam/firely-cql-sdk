@@ -99,7 +99,7 @@ internal partial class CodeBuilderContext
         arg switch
         {
             Type type                             => type,
-            XmlQualifiedName xmlQualifiedName     => _typeResolver.ResolveType(xmlQualifiedName.Name)!,
+            XmlQualifiedName xmlQualifiedName     => ResolveElmType(xmlQualifiedName.Name)!,
             NamedTypeSpecifier namedTypeSpecifier => TranslateType(namedTypeSpecifier.name)!,
             null                                  => throw this.NewExpressionBuildingException("Cannot translate null to a type"),
             _                                     => throw this.NewExpressionBuildingException($"Cannot translate '{arg}' to a type"),

@@ -6,11 +6,10 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
 using Hl7.Cql.CodeGeneration.NET.Toolkit;
 using Hl7.Cql.CodeGeneration.NET.Toolkit.Extensions;
 using Hl7.Cql.Compiler;
+using ElmLibrary = Hl7.Cql.Elm.Library;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Invocation.Toolkit;
@@ -32,26 +31,16 @@ namespace CoreTests;
 [TestClass]
 public class ProfileModelElementsTests
 {
-    private static readonly FileInfo FixtureFile = new(Path.Combine("Input", "ELM", "Test", "ProfileModelElementsTest-1.0.0.json"));
+    private static readonly FileInfo ProfileModelFixture = new(Path.Combine("Input", "ELM", "Test", "ProfileModelElementsTest-1.0.0.json"));
+    private static readonly FileInfo ProfileAndFhirModelFixture = new(Path.Combine("Input", "ELM", "Test", "ProfileAndFhirModelElementsTest-1.0.0.json"));
     private static readonly FileInfo FhirHelpersFile = new(Path.Combine(LibrarySetsDirs.DqmQiCore2025.ElmDir.FullName, "FHIRHelpers.json"));
 
     private const string VitalSignsProfile = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs";
 
-    private static LibrarySetInvoker _librarySetInvoker = null!;
-    private static LibraryInvoker _library = null!;
-
-    [ClassInitialize]
-    public static void Initialize(TestContext _)
-    {
-        _librarySetInvoker = new ElmToolkit()
-                             .AddElmFiles(new[] { FhirHelpersFile, FixtureFile })
-                             .CreateLibrarySetInvoker();
-
-        _library = _librarySetInvoker.LibraryInvokers[(CqlVersionedLibraryIdentifier)"ProfileModelElementsTest-1.0.0"]!;
-    }
+    private static readonly List<LibrarySetInvoker> LibrarySetInvokers = [];
 
     [ClassCleanup]
-    public static void Cleanup() => _librarySetInvoker?.Dispose();
+    public static void Cleanup() => LibrarySetInvokers.ForEach(librarySetInvoker => librarySetInvoker.Dispose());
 
     [TestMethod]
     public void ElementConstrainedToOneOccurrence_ReadsTheOccurrence()
@@ -96,6 +85,20 @@ public class ProfileModelElementsTests
             .Which.GetBaseException().Should().BeOfType<CqlException<CqlSingletonFromMultipleElementsError>>();
     }
 
+    /// <summary>
+    /// The source is one of several resource types, and the element is read off the one that has it.
+    /// </summary>
+    [TestMethod]
+    public void ElementConstrainedToOneOccurrence_OfOneOfTheSourceTypes_ReadsTheOccurrence()
+    {
+        var bundle = BundleOf(CoverageWithPayors("coverage", "Organization/payor"), new Patient { Id = "patient" });
+
+        var payors = Invoke<IEnumerable<ResourceReference?>>("Coverage Or Patient Payors", bundle).ToList();
+
+        payors.Should().HaveCount(2);
+        payors.Should().ContainSingle(payor => payor != null).Which!.Reference.Should().Be("Organization/payor");
+    }
+
     [TestMethod]
     public void ElementWithATypeOfTheProfileModel_ReadsTheDataType()
     {
@@ -134,6 +137,37 @@ public class ProfileModelElementsTests
         final.Should().ContainSingle().Which.Id.Should().Be("final");
     }
 
+    [TestMethod]
+    public void StatusOfAVitalSignsProfile_IsItsCode()
+    {
+        var bundle = BundleOf(VitalSigns("final", ObservationStatus.Final));
+
+        Invoke<IEnumerable<string>>("Vital Signs Statuses", bundle).Should().Equal("final");
+    }
+
+    [TestMethod]
+    public void StatusOfAVitalSignsProfile_CastToItsType_IsItsCode()
+    {
+        var bundle = BundleOf(VitalSigns("final", ObservationStatus.Final));
+
+        Invoke<IEnumerable<string>>("Vital Signs Cast Statuses", bundle).Should().Equal("final");
+    }
+
+    /// <summary>
+    /// ELM does not say which model a type name is from. In a library that uses the FHIR model beside
+    /// a profile model, <c>Status</c> is the FHIR model's.
+    /// </summary>
+    [TestMethod]
+    public void StatusOfTheFhirModel_InALibraryThatAlsoUsesAProfileModel_IsTheFhirCode()
+    {
+        var bundle = BundleOf(new VerificationResult { Id = "verification", Status = VerificationResult.StatusCode.Validated });
+
+        var statuses = Invoke<IEnumerable<Code<VerificationResult.StatusCode>>>(ProfileAndFhirModelFixture, "Verification Statuses", bundle);
+
+        statuses.Should().ContainSingle().Which.Value.Should().Be(VerificationResult.StatusCode.Validated);
+        Invoke<IEnumerable<string>>(ProfileAndFhirModelFixture, "Verification Status Codes", bundle).Should().Equal("validated");
+    }
+
     /// <summary>
     /// The data extraction libraries of the QICore content return nearly every element of the resources
     /// they retrieve, the elements above among them.
@@ -156,10 +190,26 @@ public class ProfileModelElementsTests
         assemblies.Values.Should().NotContainNulls();
     }
 
-    private static T Invoke<T>(string define, Bundle bundle) where T : class
+    private static T Invoke<T>(string define, Bundle bundle) where T : class =>
+        Invoke<T>(ProfileModelFixture, define, bundle);
+
+    /// <summary>
+    /// The result of <paramref name="define"/>, compiled on its own: of the fixture's definitions the
+    /// library holds this one only, so that a definition that does not compile fails its own tests.
+    /// </summary>
+    private static T Invoke<T>(FileInfo fixture, string define, Bundle bundle) where T : class
     {
+        var library = ElmLibrary.LoadFromJson(fixture);
+        library.statements = [.. library.statements.Where(statement => statement.name == define || statement.name == "Patient")];
+        library.statements.Should().Contain(statement => statement.name == define);
+
+        var librarySetInvoker = new ElmToolkit()
+                                .AddElmLibraries(new LibrarySet("", ElmLibrary.LoadFromJson(FhirHelpersFile), library))
+                                .CreateLibrarySetInvoker();
+        LibrarySetInvokers.Add(librarySetInvoker);
+
         var context = FhirCqlContext.ForBundle(bundle: bundle);
-        return _library.Invoke<T>(define, context)
+        return librarySetInvoker.LibraryInvokers[library.VersionedLibraryIdentifier]!.Invoke<T>(define, context)
                ?? throw new AssertFailedException($"'{define}' returned null.");
     }
 

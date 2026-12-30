@@ -148,7 +148,7 @@ namespace Hl7.Cql.Fhir
             Types["{http://hl7.org/fhir}SimpleQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
             Types["{http://hl7.org/fhir}MoneyQuantity"] = Types["{http://hl7.org/fhir}Quantity"];
 
-            // Elements the profile models (QICore, USCore) declare with a type of their own, named after
+            // Elements the QICore model declares with a type of its own, named after
             // the element, whose instances are the data type's POCOs.
             Types["{http://hl7.org/fhir}Patient.Telecom"] = Types["{http://hl7.org/fhir}ContactPoint"];
             Types["{http://hl7.org/fhir}Patient.Address"] = Types["{http://hl7.org/fhir}Address"];

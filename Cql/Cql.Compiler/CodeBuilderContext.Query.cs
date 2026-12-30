@@ -513,7 +513,7 @@ partial class CodeBuilderContext
             }
             else if (!string.IsNullOrWhiteSpace(queryAggregate.resultTypeName.Name!))
             {
-                resultType = _typeResolver.ResolveType(queryAggregate.resultTypeName.Name!);
+                resultType = ResolveElmType(queryAggregate.resultTypeName.Name!);
             }
 
             if (resultType is null)
@@ -637,7 +637,7 @@ partial class CodeBuilderContext
                 {
                     if (expectedType != ifIs.Type)
                     {
-                        ifIs = ChangeType(AsSingleOccurrence(ifIs, expectedType), expectedType, throwOnError: true);
+                        ifIs = ChangeType(ifIs, expectedType, throwOnError: true);
                     }
 
                     if (expectedType != elseNull.Type)
@@ -793,7 +793,7 @@ partial class CodeBuilderContext
 
     protected CodeExpression Instance(Instance ine)
     {
-        var instanceType = _typeResolver.ResolveType(ine.classType.Name)
+        var instanceType = ResolveElmType(ine.classType.Name)
                            ?? throw this.NewExpressionBuildingException($"Could not resolve type for '{ine.classType.Name}'");
 
         if (instanceType.IsEnum())

@@ -36,3 +36,15 @@ define "Vital Signs Tuples":
 define "Final Vital Signs":
   [USCoreVitalSignsProfile] O
     where O.status = 'final'
+
+define "Vital Signs Statuses":
+  [USCoreVitalSignsProfile] O
+    return O.status
+
+define "Vital Signs Cast Statuses":
+  [USCoreVitalSignsProfile] O
+    return (O.status as Status)
+
+define "Coverage Or Patient Payors":
+  ([Coverage] union [Patient]) R
+    return R.payor

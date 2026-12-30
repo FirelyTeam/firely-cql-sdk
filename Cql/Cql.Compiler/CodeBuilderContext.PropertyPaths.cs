@@ -471,9 +471,8 @@ partial class CodeBuilderContext
         var narrowed = new CodeLocal(narrowedType, isNotNull: true);
 
         // Read the element as its own type first, then convert to the target. When no
-        // conversion exists (the ELM types the element differently from the model, e.g. a
-        // profile that constrains a list element to a single value), the build fails.
-        var value = read(narrowed);
+        // conversion exists (the ELM types the element differently from the model), the build fails.
+        var value = AsSingleOccurrence(read(narrowed), target);
 
         // A value of a reference type the target is assignable from needs no conversion: it is
         // already a value of the switch's type.

@@ -46,7 +46,7 @@ partial class CodeBuilderContext
             }
             else if (!string.IsNullOrWhiteSpace(expressionRef.resultTypeName?.Name))
             {
-                expressionType = _typeResolver.ResolveType(expressionRef.resultTypeName.Name);
+                expressionType = ResolveElmType(expressionRef.resultTypeName.Name);
             }
             else
             {
@@ -88,7 +88,7 @@ partial class CodeBuilderContext
         if (string.IsNullOrWhiteSpace(codeRef.name))
             throw this.NewExpressionBuildingException("The code ref has no name.");
 
-        var type = _typeResolver.ResolveType(codeRef.resultTypeName.Name) ??
+        var type = ResolveElmType(codeRef.resultTypeName.Name) ??
                    throw this.NewExpressionBuildingException($"Unable to resolve type {codeRef.resultTypeName}");
         var definitionCallExpression = InvokeDefinitionThroughRuntimeContext(codeRef.name, codeRef.libraryName, type);
         return definitionCallExpression;
@@ -134,7 +134,7 @@ partial class CodeBuilderContext
                 throw this.NewExpressionBuildingException("If a Retrieve lacks a ResultTypeSpecifier it must have a DataType");
             cqlRetrieveResultType = retrieve.dataType.Name;
 
-            sourceElementType = _typeResolver.ResolveType(cqlRetrieveResultType);
+            sourceElementType = ResolveElmType(cqlRetrieveResultType);
         }
         else
         {
