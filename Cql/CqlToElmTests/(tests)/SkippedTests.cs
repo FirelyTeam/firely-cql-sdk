@@ -46,8 +46,6 @@ namespace Hl7.Cql.CqlToElm.Test
             { "DecimalMaxValue", "Returns System.Decimal.MaxValue (79228162514264337593543950335) where the suite expects the minimum required maximum 99999999999999999999.99999999; Appendix B, Maximum: implementations that support larger values \"will return the maximum representable decimal for the implementation\"." },
             { "DecimalMinValue", "Returns System.Decimal.MinValue (-79228162514264337593543950335) where the suite expects the minimum required minimum -99999999999999999999.99999999; Appendix B, Minimum: implementations that support larger values \"will return the minimum representable decimal for the implementation\"." },
             { "ReplaceMatchesSpaces", "Returns 'All\\$that...': .NET keeps backslash escapes in the Regex.Replace substitution literally, unlike Java's Matcher." },
-            { "SortDatesAsc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
-            { "SortDatesDesc", "The list mixes DateTimes that are equal up to the coarser precision, whose comparison is null (Appendix B, Less: \"if one input has a value for the precision and the other does not, the comparison stops and the result is null\"); the specification defines no order for such values, so the expected order is one arbitrary choice." },
 
 
 

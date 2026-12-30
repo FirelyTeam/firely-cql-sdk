@@ -221,6 +221,125 @@ public class SortOperatorTests
         Assert.IsNull(sorted[3]);
     }
 
+    /// <summary>
+    /// Dates, DateTimes and Times sort by the earliest value they can stand for and then by precision, so the result
+    /// does not depend on the order of the source, and descending is the reverse of ascending.
+    /// </summary>
+    [TestMethod]
+    public void ListSort_DateTimesOfDifferentPrecision_SortByEarliestValueThenByPrecision()
+    {
+        CqlDateTime?[] ascending =
+        [
+            null,
+            new CqlDateTime(2012, null, null, null, null, null, null, null, null),
+            new CqlDateTime(2012, 1, null, null, null, null, null, null, null),
+            new CqlDateTime(2012, 1, 1, null, null, null, null, null, null),
+            new CqlDateTime(2012, 1, 1, 0, null, null, null, 0, 0),
+            new CqlDateTime(2012, 1, 1, 0, 0, null, null, 0, 0),
+            new CqlDateTime(2012, 1, 1, 0, 0, 0, null, 0, 0),
+            new CqlDateTime(2012, 1, 1, 0, 0, 0, 0, 0, 0),
+            new CqlDateTime(2012, 1, 1, 12, null, null, null, 0, 0),
+            new CqlDateTime(2012, 6, 15, null, null, null, null, null, null),
+        ];
+
+        AssertSortsTo(ascending);
+    }
+
+    [TestMethod]
+    public void ListSort_DatesOfDifferentPrecision_SortByEarliestValueThenByPrecision() =>
+        AssertSortsTo<CqlDate?>(
+        [
+            null,
+            new CqlDate(2012, null, null),
+            new CqlDate(2012, 1, null),
+            new CqlDate(2012, 1, 1),
+            new CqlDate(2012, 1, 2),
+            new CqlDate(2012, 2, null),
+        ]);
+
+    [TestMethod]
+    public void ListSort_TimesOfDifferentPrecision_SortByEarliestValueThenByPrecision() =>
+        AssertSortsTo<CqlTime?>(
+        [
+            null,
+            new CqlTime(10, null, null, null, null, null),
+            new CqlTime(10, 0, null, null, null, null),
+            new CqlTime(10, 0, 0, null, null, null),
+            new CqlTime(10, 0, 0, 0, null, null),
+            new CqlTime(10, 15, null, null, null, null),
+            new CqlTime(11, null, null, null, null, null),
+        ]);
+
+    /// <summary>
+    /// 06:00 at +05:30 is 00:30 UTC. At hour precision it equals midnight UTC; its earliest value lies between
+    /// 00:15 UTC and 01:00 UTC.
+    /// </summary>
+    [TestMethod]
+    public void ListSort_DateTimesInDifferentOffsets_SortByEarliestValueAsInstants() =>
+        AssertSortsTo<CqlDateTime?>(
+        [
+            new CqlDateTime(2012, 1, 1, 0, null, null, null, 0, 0),
+            new CqlDateTime(2012, 1, 1, 0, 15, null, null, 0, 0),
+            new CqlDateTime(2012, 1, 1, 6, null, null, null, 5, 30),
+            new CqlDateTime(2012, 1, 1, 3, null, null, null, 2, 0),
+            new CqlDateTime(2012, 1, 1, 1, 0, 0, 0, 0, 0),
+        ]);
+
+    [TestMethod]
+    public void SortBy_DateTimeAndTimeKeysOfDifferentPrecision_SortByEarliestValueThenByPrecision()
+    {
+        CqlDateTime[] dateTimes =
+        [
+            new(2012, null, null, null, null, null, null, null, null),
+            new(2012, 1, 1, null, null, null, null, null, null),
+            new(2012, 3, null, null, null, null, null, null, null),
+        ];
+        CqlTime[] times = [new(10, null, null, null, null, null), new(10, 0, null, null, null, null), new(10, 0, 0, 1, null, null)];
+
+        AssertSameElements(dateTimes, Sut().SortBy(Enumerable.Reverse(dateTimes), item => item, ListSortDirection.Ascending)!.ToList());
+        AssertSameElements(times, Sut().SortBy(Enumerable.Reverse(times), item => item, ListSortDirection.Ascending)!.ToList());
+        AssertSameElements(Enumerable.Reverse(times).ToList(), Sut().SortBy(times, item => item, ListSortDirection.Descending)!.ToList());
+    }
+
+    [TestMethod]
+    public void SortBy_DateKeysOfDifferentPrecision_SortByEarliestValueThenByPrecision()
+    {
+        CqlDate[] ascending = [new(2012, null, null), new(2012, 1, null), new(2012, 1, 1), new(2012, 6, null)];
+        var source = new[] { ascending[2], ascending[3], ascending[0], ascending[1] }
+            .Select(date => (Key: date, Name: date.ToString()))
+            .ToList();
+
+        var sortedAscending = Sut().SortBy(source, item => item.Key, ListSortDirection.Ascending)!.Select(item => item.Key).ToList();
+        var sortedDescending = Sut().SortBy(source, item => item.Key, ListSortDirection.Descending)!.Select(item => item.Key).ToList();
+
+        AssertSameElements(ascending, sortedAscending);
+        AssertSameElements(Enumerable.Reverse(ascending).ToList(), sortedDescending);
+    }
+
+    /// <summary>
+    /// Sorts rotations and the reverse of <paramref name="ascending"/> and expects that order, and its reverse for a
+    /// descending sort.
+    /// </summary>
+    private static void AssertSortsTo<T>(IReadOnlyList<T> ascending)
+    {
+        var descending = Enumerable.Reverse(ascending).ToList();
+        var sources = Enumerable.Range(0, ascending.Count)
+            .Select(shift => ascending.Skip(shift).Concat(ascending.Take(shift)).ToList())
+            .Append(descending);
+        foreach (var source in sources)
+        {
+            AssertSameElements(ascending, Sut().ListSort(source, ListSortDirection.Ascending)!.ToList());
+            AssertSameElements(descending, Sut().ListSort(source, ListSortDirection.Descending)!.ToList());
+        }
+    }
+
+    private static void AssertSameElements<T>(IReadOnlyList<T> expected, IReadOnlyList<T> actual)
+    {
+        Assert.AreEqual(expected.Count, actual.Count);
+        for (int i = 0; i < expected.Count; i++)
+            Assert.AreSame(expected[i], actual[i], $"Element {i}: expected {expected[i]}, found {actual[i]}.");
+    }
+
     [TestMethod]
     public void ListSort_SourceChangedAfterTheFirstEnumeration_LaterEnumerationsGiveTheFirstResult()
     {

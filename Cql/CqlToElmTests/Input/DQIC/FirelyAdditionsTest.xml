@@ -423,4 +423,90 @@
 			<output>1</output>
 		</test>
 	</group>
+	<group name="SortDatesAndTimesOfDifferentPrecision">
+		<test name="SortDateTimesSameStartAsc">
+			<expression>(({ @2012-01-01T00:00, @2012-01-01T12, @2012-01T, @2012-06-15T, @2012-01-01T, @2012T, @2012-01-01T00 }) S sort asc) = { @2012T, @2012-01T, @2012-01-01T, @2012-01-01T00, @2012-01-01T00:00, @2012-01-01T12, @2012-06-15T }</expression>
+			<output>true</output>
+		</test>
+		<test name="SortDateTimesSameStartDesc">
+			<expression>(({ @2012-01-01T00:00, @2012-01-01T12, @2012-01T, @2012-06-15T, @2012-01-01T, @2012T, @2012-01-01T00 }) S sort desc) = { @2012-06-15T, @2012-01-01T12, @2012-01-01T00:00, @2012-01-01T00, @2012-01-01T, @2012-01T, @2012T }</expression>
+			<output>true</output>
+		</test>
+		<test name="SortDatesMixedPrecisionAsc">
+			<expression>({ @2012-01-02, @2012-01, @2012, @2012-01-01 }) S sort asc</expression>
+			<output>{ @2012, @2012-01, @2012-01-01, @2012-01-02 }</output>
+		</test>
+		<test name="SortDatesMixedPrecisionDesc">
+			<expression>({ @2012-01-02, @2012-01, @2012, @2012-01-01 }) S sort desc</expression>
+			<output>{ @2012-01-02, @2012-01-01, @2012-01, @2012 }</output>
+		</test>
+		<test name="SortTimesMixedPrecisionAsc">
+			<expression>({ @T10:30, @T10:00, @T10, @T10:15 }) S sort asc</expression>
+			<output>{ @T10, @T10:00, @T10:15, @T10:30 }</output>
+		</test>
+		<test name="SortTimesMixedPrecisionDesc">
+			<expression>({ @T10:30, @T10:00, @T10, @T10:15 }) S sort desc</expression>
+			<output>{ @T10:30, @T10:15, @T10:00, @T10 }</output>
+		</test>
+		<test name="SortNullsAsc">
+			<expression>({ 2, null, 1 }) S sort asc</expression>
+			<output>{ null, 1, 2 }</output>
+		</test>
+		<test name="SortNullsDesc">
+			<expression>({ 2, null, 1 }) S sort desc</expression>
+			<output>{ 2, 1, null }</output>
+		</test>
+		<test name="SortDateTimesNullAsc">
+			<expression>({ @2012-01-01T, null, @2012T }) S sort asc</expression>
+			<output>{ null, @2012T, @2012-01-01T }</output>
+		</test>
+		<test name="SortDateTimesNullDesc">
+			<expression>({ @2012-01-01T, null, @2012T }) S sort desc</expression>
+			<output>{ @2012-01-01T, @2012T, null }</output>
+		</test>
+		<test name="SortSecondsBeforeEqualMilliseconds">
+			<expression>Precision(First(({ @2012-01-01T10:00:00.0, @2012-01-01T10:00:00 }) S sort asc)) = 14 and Precision(First(({ @2012-01-01T10:00:00, @2012-01-01T10:00:00.0 }) S sort desc)) = 17</expression>
+			<output>true</output>
+		</test>
+		<test name="SortByTwoKeysDateThenInteger">
+			<expression>(({ { id: 2, onset: @2012-01 }, { id: 1, onset: @2012-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-01-01 } }) T sort by onset desc, id asc) T return T.id</expression>
+			<output>{ 4, 1, 2, 3 }</output>
+		</test>
+		<test name="MaxQuantitiesOfDifferentDimensionsStaysNull">
+			<expression>Max({ 128 'mm[Hg]', 150 'g' })</expression>
+			<output>null</output>
+		</test>
+		<test name="SortByDateElementDesc">
+			<expression>(({ { id: 1, onset: @2012-01 }, { id: 2, onset: @2012-01-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-02 } }) T sort by onset desc) T return T.id</expression>
+			<output>{ 4, 2, 1, 3 }</output>
+		</test>
+		<test name="SortByDateExpressionAsc">
+			<expression>(({ { id: 1, onset: @2012-01 }, { id: 2, onset: @2012-01-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-02 } }) T sort by (onset + 1 year)) T return T.id</expression>
+			<output>{ 3, 1, 2, 4 }</output>
+		</test>
+		<test name="MaxDateTimesMixedPrecision">
+			<expression>Max({ @2012-01-01T12, @2012-01-01T }) = @2012-01-01T12 and Max({ @2012-01-01T, @2012-01-01T12 }) = @2012-01-01T12</expression>
+			<output>true</output>
+		</test>
+		<test name="MinDateTimesMixedPrecision">
+			<expression>Precision(Min({ @2012-01-01T12, @2012-01-01T })) = 8 and Precision(Min({ @2012-01-01T, @2012-01-01T12 })) = 8</expression>
+			<output>true</output>
+		</test>
+		<test name="MaxDateTimesByEarliestValue">
+			<expression>Precision(Max({ @2012T, @2012-06-15T })) = 8 and Precision(Min({ @2012-06-15T, @2012T, null })) = 4</expression>
+			<output>true</output>
+		</test>
+		<test name="MaxDatesMixedPrecision">
+			<expression>Max({ @2012, @2012-01 })</expression>
+			<output>@2012-01</output>
+		</test>
+		<test name="MinDatesMixedPrecision">
+			<expression>Min({ @2012-01, @2012 })</expression>
+			<output>@2012</output>
+		</test>
+		<test name="MaxTimesSecondsAndMilliseconds">
+			<expression>Precision(Max({ @T10:00:00.0, @T10:00:00 })) = 9 and Precision(Min({ @T10:00:00.0, @T10:00:00 })) = 6</expression>
+			<output>true</output>
+		</test>
+	</group>
 </tests>
