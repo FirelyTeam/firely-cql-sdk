@@ -412,14 +412,25 @@ public class ElmJsonPolymorphismTests
         return failure;
     }
 
+    // Where the stack runs out depends on how large each frame is, which differs between builds of the runtime and
+    // with a profiler attached. Parsing runs through several walks of the nesting one after the other, and each must
+    // check the stack, so the depth is parsed on stacks of many sizes: every size makes a different walk the one that
+    // runs out.
+    private const int SmallestStackBytes = 512 * 1024;
+    private const int LargestStackBytes = 2 * 1024 * 1024;
+    private const int StackStepBytes = 16 * 1024;
+
     [TestMethod]
     public void Depth_ParsingExpressionTooDeepForTheStack_ThrowsJsonException()
     {
         var json = NestedNotsJson(ExceedsOrdinaryStackDepth);
 
-        var failure = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), OneMegabyteStackBytes);
+        for (var stackBytes = SmallestStackBytes; stackBytes <= LargestStackBytes; stackBytes += StackStepBytes)
+        {
+            var failure = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), stackBytes);
 
-        failure.Should().BeOfType<JsonException>();
+            failure.Should().BeOfType<JsonException>($"parsing on a stack of {stackBytes / 1024} KB");
+        }
     }
 
     [TestMethod]
