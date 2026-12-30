@@ -54,6 +54,8 @@ public class DifferenceBoundaryCountTests
     [DataRow("2024-01-07T00:00:00.000", "2024-01-13T23:59:59.999", "week", 0, DisplayName = "weeks, Sunday to the end of Saturday")]
     [DataRow("2024-01-06T12:00:00.000", "2024-01-21T12:00:00.000", "week", 3, DisplayName = "weeks, three Sundays")]
     [DataRow("2024-01-08T12:00:00.000", "2024-01-20T12:00:00.000", "week", 1, DisplayName = "weeks, Monday to the Saturday of the next week")]
+    [DataRow("2024-01-01T23:00:00.000+10:00", "2024-01-02T01:00:00.000-10:00", "day", 1, DisplayName = "days, two different offsets")]
+    [DataRow("2024-01-01T23:00:00.000+10:00", "2024-01-02T01:00:00.000-10:00", "hour", 22, DisplayName = "hours, two different offsets")]
     [DataRow("2023-12-31T23:59:59.999", "2024-01-01T00:00:00.000", "month", 1, DisplayName = "months")]
     [DataRow("2023-12-31T23:59:59.999", "2024-01-01T00:00:00.000", "year", 1, DisplayName = "years")]
     public void BetweenDateTimes_IsTheSameCountInBothDirections(string low, string high, string precision, int expected)
@@ -66,6 +68,7 @@ public class DifferenceBoundaryCountTests
 
     [TestMethod]
     [DataRow("2024-01-01", "2024-01-10", "day", 9, DisplayName = "days")]
+    [DataRow("2024-02-28", "2024-03-01", "day", 2, DisplayName = "days, across 29 February")]
     [DataRow("2024-01-06", "2024-01-07", "week", 1, DisplayName = "weeks, Saturday to Sunday")]
     [DataRow("2024-01-07", "2024-01-13", "week", 0, DisplayName = "weeks, Sunday to Saturday")]
     [DataRow("2024-01-08", "2024-01-06", "week", -1, DisplayName = "weeks, Monday back to Saturday")]

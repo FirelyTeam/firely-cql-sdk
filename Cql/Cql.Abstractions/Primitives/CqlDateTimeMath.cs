@@ -46,12 +46,12 @@ namespace Hl7.Cql.Primitives
         private const long MillisecondsPerDay = HoursPerDay * MillisecondsPerHour;
 
         /// <summary>
-        /// Returns the number of boundaries crossed for the specified precision between this and the argument.
-        /// If this is after the second argument, the result is negative.
-        /// The result of this operation is always an integer; any fractional boundaries are dropped.
+        /// Returns the number of boundaries of the specified precision between the two values: the count of whole
+        /// units of the second value, truncated to the precision, minus that of the first.
+        /// If the first value is after the second, the result is negative.
         /// </summary>
         /// <remarks>
-        /// This method is primarily used by the "difference betweeen" operator, which counts boundaries crossed.
+        /// This method is primarily used by the "difference between" operator, which counts boundaries crossed.
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#difference"/>
         internal static int? BoundariesBetween(DateTimeOffset? low, DateTimeOffset? high, string? precision)
@@ -78,7 +78,7 @@ namespace Hl7.Cql.Primitives
                 case "week":
                     // "Sunday is considered to be the first day of the week" (Appendix B, "Difference"). Day 0 of the
                     // clock, 1 January of year 1, is a Monday.
-                    return boundaries(TimeSpan.TicksPerDay * 7, TimeSpan.TicksPerDay);
+                    return boundaries(TimeSpan.TicksPerDay * DaysPerWeek, TimeSpan.TicksPerDay);
 
                 case "day":
                     return boundaries(TimeSpan.TicksPerDay);

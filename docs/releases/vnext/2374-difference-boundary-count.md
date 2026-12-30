@@ -1,4 +1,4 @@
-## Fixes
+## Potentially Breaking
 
 - **Runtime** — `difference in weeks`, `days`, `hours`, `minutes`, `seconds` and `milliseconds between` now count the
   boundaries between the two values truncated to the unit (Appendix H, "Difference Calculations"), so exchanging the
@@ -13,8 +13,9 @@
     between @2024-01-06T01:00:00.000 and @2024-01-06T23:00:00.000`, within a Saturday, is 0 (it was 1), and `difference
     in weeks between @2024-01-07 and @2024-01-06` is -1 (it was 0).
 
-  Years and months are unchanged, and so is `duration between`. The public `BoundariesBetween` methods of `CqlDate`,
-  `CqlDateTime` and `CqlTime` change the same way. Because CQL evaluation results change, this forces at least a MESO
+  Years and months are unchanged, and so is `duration between`. The public `BoundariesBetween` methods of `CqlDate` and
+  `CqlTime` change the same way. The public `CqlDateTime.BoundariesBetween` changes the same way in how it counts, and
+  still reads both values at UTC at every precision, where the operator reads them as Appendix H describes. Because CQL evaluation results change, this forces at least a MESO
   version bump ([versioning](../../versioning.md)).
   ([#2374](https://github.com/FirelyTeam/firely-cql-sdk/pull/2374),
   [#2373](https://github.com/FirelyTeam/firely-cql-sdk/issues/2373))
