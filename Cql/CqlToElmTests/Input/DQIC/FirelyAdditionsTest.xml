@@ -350,17 +350,21 @@
 			<expression>1 year &lt; 2 'a'</expression>
 			<output>null</output>
 		</test>
-		<test name="ConvertCalendarYearToDaysIsNull">
+		<test name="ConvertCalendarYearToDays">
 			<expression>convert 1 year to days</expression>
-			<output>null</output>
+			<output>365 days</output>
 		</test>
-		<test name="ConvertCalendarYearToDaysKeywordAsStringIsNull">
+		<test name="ConvertCalendarYearToDaysKeywordAsString">
 			<expression>convert 1 year to 'days'</expression>
-			<output>null</output>
+			<output>365 days</output>
 		</test>
-		<test name="ConvertCalendarYearToUcumYearIsNull">
+		<test name="ConvertCalendarYearToUcumYear">
 			<expression>convert 1 year to 'a'</expression>
-			<output>null</output>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearToYears">
+			<expression>convert 1 year to years</expression>
+			<output>1 'a'</output>
 		</test>
 		<test name="ConvertCalendarYearsToMonths">
 			<expression>convert 2 years to 'months'</expression>

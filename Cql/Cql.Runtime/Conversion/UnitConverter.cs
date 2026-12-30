@@ -94,8 +94,9 @@ namespace Hl7.Cql.Conversion
                 return false;
             }
 
-            // A calendar year or month has no definite length: years and months convert to each other and to
-            // no other unit, and no other unit converts to them. The comparer of quantities decides the same way.
+            // ConvertQuantity "converts a Quantity to an equivalent Quantity", so a calendar year or month
+            // converts as the comparer of quantities decides equivalence: 12 months to the year, and 365 and 30
+            // days against weeks and below.
             if (UcumConversionExtensions.TryConvertCalendarYearOrMonth(value, fromUnit, toUnit, out converted) is { } calendarResult)
                 return calendarResult;
 

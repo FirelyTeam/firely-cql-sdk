@@ -764,9 +764,9 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// A converted quantity equals the one it came from. To and from the default unit, and to and from a
-    /// calendar year or month, a quantity converts exactly when the comparer of quantities can compare it with
-    /// a quantity of that unit.
+    /// A converted quantity equals the one it came from. To and from the default unit a quantity converts
+    /// exactly when the comparer of quantities can compare it with a quantity of that unit. A calendar year or
+    /// month converts as equivalence decides: to and from every duration, and the result is equivalent.
     /// </summary>
     [TestMethod]
     public void ConvertQuantity_AgreesWithQuantityComparison()
@@ -789,7 +789,9 @@ public class CqlQuantityTests
                 var comparable = ops.Equal(source, new CqlQuantity(3m, toUnit)) is not null;
 
                 Assert.AreEqual(converted is not null, ops.CanConvertQuantity(source, toUnit), pair);
-                if (fromUnit is null or "1" or "/{hpf}" || toUnit is "1" or "/{hpf}" || IsCalendarYearOrMonth(fromUnit) || IsCalendarYearOrMonth(toUnit))
+                if (IsCalendarYearOrMonth(fromUnit) || IsCalendarYearOrMonth(toUnit))
+                    Assert.AreEqual(IsDuration(fromUnit) && IsDuration(toUnit), converted is not null, pair);
+                else if (fromUnit is null or "1" or "/{hpf}" || toUnit is "1" or "/{hpf}")
                     Assert.AreEqual(comparable, converted is not null, pair);
                 else if (converted is not null)
                     Assert.IsTrue(comparable, pair);
@@ -798,8 +800,8 @@ public class CqlQuantityTests
                     Assert.AreEqual(toUnit, converted.unit, pair);
                     if (expectedValue(fromUnit, toUnit) is { } expected)
                         Assert.AreEqual(expected, converted.value, pair);
-                    // A converted duration is checked by equivalence: a calendar keyword of weeks or below
-                    // equals its UCUM unit, and years and months equal each other.
+                    // A converted duration is checked by equivalence, as ConvertQuantity gives "an equivalent
+                    // Quantity".
                     // Between two UCUM durations the converter's own table rounds its factors;
                     // UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum covers those.
                     if (IsUcumDuration(fromUnit) && IsUcumDuration(toUnit))
@@ -819,6 +821,10 @@ public class CqlQuantityTests
                 ("year" or "years", "year" or "years") or ("month" or "months", "month" or "months") => 3m,
                 ("year" or "years", "month" or "months") => 36m,
                 ("month" or "months", "year" or "years") => 0.25m,
+                ("year" or "years", "a") or ("a", "year" or "years") => 3m,
+                ("month" or "months", "mo") or ("mo", "month" or "months") => 3m,
+                ("year" or "years", "day" or "d") => 1095m,
+                ("month" or "months", "day" or "d") => 90m,
                 ("week", "wk") or ("day", "d") or ("hour", "h") => 3m,
                 ("d", "h") => 72m,
                 _ => null,
@@ -833,23 +839,14 @@ public class CqlQuantityTests
         IsUcumDuration(unit) || IsCalendarYearOrMonth(unit) || unit is "week" or "day" or "hour";
 
     /// <summary>
-    /// Spec §9.B, Equal: a calendar year or month is not comparable with a UCUM duration, and "unit conversion
-    /// between variable length calendar durations (i.e. years and months) and definite-time durations (i.e. days
-    /// or below) results in null".
+    /// A calendar year or month converts to no unit that is not a duration, and no such unit converts to it.
     /// </summary>
     [DataTestMethod]
-    [DataRow("year", "a")]
-    [DataRow("years", "a")]
-    [DataRow("month", "mo")]
-    [DataRow("a", "year")]
-    [DataRow("mo", "months")]
-    [DataRow("year", "d")]
-    [DataRow("d", "month")]
-    [DataRow("year", "day")]
-    [DataRow("year", "days")]
-    [DataRow("month", "weeks")]
-    [DataRow("days", "years")]
-    [DataRow("year", "millisecond")]
+    [DataRow("year", "kg")]
+    [DataRow("months", "1")]
+    [DataRow("mg", "years")]
+    [DataRow("1", "month")]
+    [DataRow("year", "%")]
     public void ConvertQuantity_CalendarYearOrMonthAndAnotherUnit_ReturnsNull(string fromUnit, string toUnit)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
@@ -857,6 +854,41 @@ public class CqlQuantityTests
 
         Assert.IsNull(ops.ConvertQuantity(quantity, toUnit));
         Assert.AreEqual(false, ops.CanConvertQuantity(quantity, toUnit));
+    }
+
+    /// <summary>
+    /// Spec §9.B, ConvertQuantity gives "an equivalent Quantity", and Equivalent: "1 year ~ 365 days",
+    /// "1 month ~ 30 days", "1 year ~ 1 'a'". The converted value carries no scale of its own.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("3", "year", "day", "1095")]
+    [DataRow("3", "year", "days", "1095")]
+    [DataRow("3", "year", "d", "1095")]
+    [DataRow("3", "year", "millisecond", "94608000000")]
+    [DataRow("1", "year", "h", "8760")]
+    [DataRow("2", "months", "d", "60")]
+    [DataRow("7.0", "months", "weeks", "30")]
+    [DataRow("730", "days", "years", "2")]
+    [DataRow("3", "days", "years", "0.0082191780821917808219178082")]
+    [DataRow("60", "d", "month", "2")]
+    [DataRow("1", "year", "a", "1")]
+    [DataRow("1", "years", "a", "1")]
+    [DataRow("1", "month", "mo", "1")]
+    [DataRow("1", "year", "mo", "12")]
+    [DataRow("3", "a", "year", "3")]
+    [DataRow("24", "mo", "years", "2")]
+    public void ConvertQuantity_CalendarYearOrMonthAndADurationOfWeeksOrBelow_ConvertsAsEquivalence(string value, string fromUnit, string toUnit, string expected)
+    {
+        var ops = FhirCqlContext.WithDataSource().Operators;
+        var quantity = new CqlQuantity(decimal.Parse(value, CultureInfo.InvariantCulture), fromUnit);
+
+        var converted = ops.ConvertQuantity(quantity, toUnit);
+
+        Assert.IsNotNull(converted);
+        Assert.AreEqual(toUnit, converted.unit);
+        Assert.AreEqual(expected, converted.value!.Value.ToString(CultureInfo.InvariantCulture));
+        Assert.AreEqual(true, ops.Equivalent(converted, quantity));
+        Assert.AreEqual(true, ops.CanConvertQuantity(quantity, toUnit));
     }
 
     /// <summary>

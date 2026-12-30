@@ -226,10 +226,11 @@ namespace Hl7.Cql.Conversion
         /// Converts a value from or to calendar years or months.
         /// </summary>
         /// <remarks>
-        /// A year is 12 months, so years and months convert to each other. Spec §9.B, Equal: "unit conversion
-        /// between variable length calendar durations (i.e. years and months) and definite-time durations (i.e.
-        /// days or below) results in null", and UCUM durations above days are not comparable to them, so a year or
-        /// month converts to no other unit and no other unit converts to it.
+        /// Spec §9.B, ConvertQuantity: the operator "converts a Quantity to an equivalent Quantity with the given
+        /// unit", so a conversion follows the rules of equivalence. A year is 12 months. Against a duration of
+        /// weeks or below, as a calendar keyword or as its UCUM unit, a year counts as 365 days and a month as 30
+        /// days. The UCUM year <c>'a'</c> and month <c>'mo'</c> stand for the calendar year and month
+        /// (<c>1 year ~ 1 'a'</c>). A year or month converts to no other unit and no other unit converts to it.
         /// </remarks>
         /// <returns>
         /// <c>null</c> when neither unit is a calendar year or month; otherwise whether the value could be converted.
@@ -237,18 +238,19 @@ namespace Hl7.Cql.Conversion
         internal static bool? TryConvertCalendarYearOrMonth(decimal value, string fromUnit, string toUnit, out decimal converted)
         {
             converted = default;
-            var daysPerFrom = DaysPerCalendarYearOrMonth(fromUnit);
-            var daysPerTo = DaysPerCalendarYearOrMonth(toUnit);
-            if (daysPerFrom is null && daysPerTo is null)
+            if (DaysPerCalendarYearOrMonth(fromUnit) is null && DaysPerCalendarYearOrMonth(toUnit) is null)
                 return null;
-            if (daysPerFrom is null || daysPerTo is null)
-                return false;
 
             try
             {
-                var inTargetUnit = daysPerFrom == daysPerTo ? value
-                    : daysPerFrom == CqlDateTimeMath.DaysPerYear ? value * MonthsPerYear
-                    : value / MonthsPerYear;
+                decimal inTargetUnit;
+                if (monthsPer(fromUnit) is { } monthsPerFrom && monthsPer(toUnit) is { } monthsPerTo)
+                    inTargetUnit = monthsPerFrom == monthsPerTo ? value : value * monthsPerFrom / monthsPerTo;
+                else if (millisecondsPer(fromUnit) is { } millisecondsPerFrom && millisecondsPer(toUnit) is { } millisecondsPerTo)
+                    inTargetUnit = value * millisecondsPerFrom / millisecondsPerTo;
+                else
+                    return false;
+
                 converted = CqlComparerSharedMethods.NormalizeDecimalScale(inTargetUnit);
                 return true;
             }
@@ -256,6 +258,32 @@ namespace Hl7.Cql.Conversion
             {
                 // A value outside the range of Decimal cannot be represented, so the conversion fails.
                 return false;
+            }
+
+            static int? monthsPer(string unit) =>
+                ToUcumUnit(unit) switch
+                {
+                    UCUMUnits.Year => MonthsPerYear,
+                    UCUMUnits.Month => 1,
+                    _ => null,
+                };
+
+            static decimal? millisecondsPer(string unit)
+            {
+                const decimal perDay = 24 * 60 * 60 * 1000;
+                if (DaysPerCalendarYearOrMonth(unit) is { } days)
+                    return days * perDay;
+
+                return ToUcumUnit(unit) switch
+                {
+                    UCUMUnits.Week => 7 * perDay,
+                    UCUMUnits.Day => perDay,
+                    UCUMUnits.Hour => 60 * 60 * 1000,
+                    UCUMUnits.Minute => 60 * 1000,
+                    UCUMUnits.Second => 1000,
+                    UCUMUnits.Millisecond => 1,
+                    _ => null,
+                };
             }
         }
 

@@ -14,10 +14,9 @@
     `true`.
   - **A year is exactly 12 months.** `1 year = 12 months` is now `true` (it was `false`, by a rounding difference
     between the UCUM year and twelve UCUM months), and `distinct { 1 year, 12 months }` has one element.
-  - **`convert` follows the comparison.** A calendar year or month converts only to years and months:
-    `convert 1 year to 'a'` and `convert 1 month to 'mo'` are now `null` (they were `1 'a'` and `1 'mo'`), and
-    `convert 2 years to months` is `24 months` (it was `null`). `convert 1 year to days` stays `null`.
-    `convert 1 week to 'wk'` and `convert 1 day to 'd'` are unchanged.
+  - **`convert` follows equivalence.** A year converts to 12 months, and to weeks, days and below as 365 days (a month
+    as 30 days): `convert 1 year to days` is now `365 days` and `convert 2 years to months` is `24 months` (both were
+    `null`). `convert 1 year to 'a'` and `convert 1 month to 'mo'` stay `1 'a'` and `1 'mo'`.
 
   Operators that compare quantities through the same rules change with them: `in`, `contains`, `distinct`, `union`,
   `intersect`, `except`, `IndexOf`, sorting, and interval operators over quantity boundaries. Calendar durations of
