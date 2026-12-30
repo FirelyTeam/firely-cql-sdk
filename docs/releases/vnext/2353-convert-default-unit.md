@@ -11,7 +11,7 @@
   - An arbitrary unit such as `'[IU]'` or `'[arb'U]'` converts only to a unit with the same arbitrary unit in it:
     `convert 3 '[IU]' to '1'` is `null` where it was `3 '1'`, and `convert 1 '[IU]/mL' to '[IU]/L'` stays `1000 '[IU]/L'`.
   - A unit written as a slash and annotations only, such as `'/{hpf}'`, converts as the unit `'1'`.
-  - Units of the same size, such as `'1'` and `'mol/mol'`, keep the value exactly.
+  - A unit of the same size as `'1'`, such as `'mol/mol'`, keeps the value exactly.
   - A conversion whose result does not fit a Decimal gives `null`: to a power of ten such as `'10*-29'` and from it,
     where a value that is not zero would come out as zero.
 

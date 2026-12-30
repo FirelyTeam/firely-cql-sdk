@@ -97,12 +97,16 @@ namespace Hl7.Cql.Conversion
             fromUnit = DefaultWhenOnlyAnnotated(fromUnit);
             toUnit = DefaultWhenOnlyAnnotated(toUnit);
 
-            // Units of the same size, such as '1' and 'mol/mol', keep the value as it is. The metric service
-            // would take it through the canonical unit and back, which leaves a rounding difference.
-            var hasRatio = TryGetRatio(fromUnit, toUnit, out var ratio);
-            if (hasRatio && Math.Round(ratio, 8) == 1m)
+            // A conversion to or from the default unit scales the value by the ratio of the canonical forms.
+            // The metric service refuses some of these, such as '1' to '%', and takes the others through the
+            // canonical unit and back, which leaves a rounding difference. A unit of the same size as the
+            // default unit, such as 'mol/mol', keeps the value as it is.
+            if ((fromUnit == UCUMUnits.Default || toUnit == UCUMUnits.Default)
+                && TryGetRatio(fromUnit, toUnit, out var ratio))
             {
-                converted = value;
+                converted = Math.Abs(ratio - 1m) < 0.000000000001m
+                    ? value
+                    : value * RoundToSignificantDigits(ratio, 12);
                 return true;
             }
 
@@ -110,14 +114,6 @@ namespace Hl7.Cql.Conversion
             if (new CqlQuantity(value, fromUnit).TryConvert(toUnit, MetricService, out var quantity))
             {
                 converted = quantity!.value!.Value;
-                return true;
-            }
-
-            // The metric service can refuse a conversion between two dimensionless units that it writes
-            // differently in canonical form, such as '1' and '%', or '%' and '{count}'.
-            if (hasRatio)
-            {
-                converted = value * ratio;
                 return true;
             }
 
@@ -144,6 +140,18 @@ namespace Hl7.Cql.Conversion
             }
 
             return position == unit.Length ? UCUMUnits.Default : unit;
+        }
+
+        /// <summary>
+        /// Rounds <paramref name="value"/> to <paramref name="digits"/> significant digits, which takes the
+        /// rounding difference of the canonical forms out of a ratio.
+        /// </summary>
+        private static decimal RoundToSignificantDigits(decimal value, int digits)
+        {
+            if (value == 0)
+                return value;
+            var decimals = digits - 1 - (int)Math.Floor(Math.Log10((double)Math.Abs(value)));
+            return decimals is >= 0 and <= 28 ? Math.Round(value, decimals) : value;
         }
 
         /// <summary>
