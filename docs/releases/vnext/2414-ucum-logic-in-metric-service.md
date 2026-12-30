@@ -40,5 +40,5 @@
 
   Generated C# does not change. Because CQL evaluation results change and `Fhir.Metrics` crosses a major version, this
   forces at least a MESO version bump ([versioning](../../versioning.md)).
-  ([#NNNN](https://github.com/FirelyTeam/firely-cql-sdk/pull/NNNN),
+  ([#2414](https://github.com/FirelyTeam/firely-cql-sdk/pull/2414),
   [#2271](https://github.com/FirelyTeam/firely-cql-sdk/issues/2271))
