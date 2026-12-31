@@ -103,6 +103,12 @@
 			<expression>(maximum Integer) + 1</expression>
 			<output>null</output>
 		</test>
+		<test name="AddLongOverflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#add -->
+			<expression>(maximum Long) + 1L</expression>
+			<output>null</output>
+		</test>
 		<test name="AddLongAndInteger" version="1.5">
 			<capability code="system.long"/>
 			<expression>25L + 5</expression>
@@ -739,6 +745,31 @@
 			<expression>10.0 'g' mod 0.0 'g'</expression>
 			<output>null</output>
 		</test>
+		<!-- "Modulo should have the same units as its operands after converting to common units in the same way as for division"
+		     (FHIR-59659, https://jira.hl7.org/browse/FHIR-59659), and division converts to the most granular unit (FHIR-58137),
+		     so mixed units give the remainder in the smaller unit.
+		     See https://cql.hl7.org/09-b-cqlreference.html#modulo -->
+		<test name="Modulo1MBy30CMQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<capability code="modular-arithmetic-for-quantities"/>
+			<expression>1.0 'm' mod 30.0 'cm'</expression>
+			<output>10.0 'cm'</output>
+		</test>
+		<test name="Modulo1KGBy300GQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<capability code="modular-arithmetic-for-quantities"/>
+			<expression>1.0 'kg' mod 300.0 'g'</expression>
+			<output>100.0 'g'</output>
+		</test>
+		<!-- The Integer converts implicitly to the Quantity 3 '1'. As in division (10.0 'g' / 3 is 3.33 'g'), the unit '1'
+		     has no dimension to convert, so the remainder keeps the unit of the left operand (FHIR-59659).
+		     See https://cql.hl7.org/09-b-cqlreference.html#modulo -->
+		<test name="Modulo10GBy3Quantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<capability code="modular-arithmetic-for-quantities"/>
+			<expression>10.0 'g' mod 3</expression>
+			<output>1.0 'g'</output>
+		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#modulo -->
 		<test name="IntegerModulo" version="1.5">
 			<expression>3 mod 2</expression>
@@ -790,6 +821,18 @@
 		<test name="MultiplyIntegerOverflow" version="1.0">
 			<!-- arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#multiply -->
 			<expression>(maximum Integer) * 2</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyLongOverflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#multiply -->
+			<expression>(maximum Long) * 2L</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyMinLongByNeg1Overflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- -(minimum Long) cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#multiply -->
+			<expression>(minimum Long) * -1L</expression>
 			<output>null</output>
 		</test>
 	</group>
@@ -958,6 +1001,37 @@
 			<expression>predecessor of @T00:00:00.000</expression>
 			<output>null</output>
 		</test>
+		<test name="PredecessorUnderflowInteger" version="1.0">
+			<!-- The argument is already the minimum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#predecessor -->
+			<expression>predecessor of (minimum Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="PredecessorUnderflowLong" version="1.5">
+			<capability code="system.long"/>
+			<!-- The argument is already the minimum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#predecessor -->
+			<expression>predecessor of (minimum Long)</expression>
+			<output>null</output>
+		</test>
+		<test name="PredecessorUnderflowDecimal" version="1.4">
+			<!-- The argument is already the minimum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#predecessor -->
+			<expression>predecessor of (minimum Decimal)</expression>
+			<output>null</output>
+		</test>
+		<test name="PredecessorOfIntegerAboveMinimum" version="1.0">
+			<expression>predecessor of -2147483647</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="PredecessorOfLongAboveMinimum" version="1.5">
+			<capability code="system.long"/>
+			<expression>predecessor of -9223372036854775807L</expression>
+			<output>-9223372036854775808L</output>
+		</test>
+		<test name="PredecessorUnderflowQuantity" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<!-- The value is already the minimum Decimal, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#predecessor -->
+			<expression>predecessor of System.Quantity { value: minimum Decimal, unit: 'cm' }</expression>
+			<output>null</output>
+		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#predecessor -->
 		<test name="IntegerPredecessor" version="1.0">
 			<expression>predecessor of 100</expression>
@@ -1049,6 +1123,61 @@
 			<capability code="system.long"/>
 			<expression>2L^3L</expression>
 			<output>8L</output>
+		</test>
+		<test name="PowerIntegerOverflow" version="1.0" versionTo="1.5.3">
+			<!-- 2^31 cannot be represented as an Integer, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#power. Limited to 1.5.3: the 2.0 Reference gives Integer and Long power a Decimal result. -->
+			<expression>2^31</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNegativeIntegerAtMinimum" version="1.0" versionTo="1.5.3">
+			<!-- (-2)^31 is minimum Integer, so it can be represented. Limited to 1.5.3, as above. -->
+			<expression>(-2)^31</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="PowerLongOverflow" version="1.5" versionTo="1.5.3">
+			<capability code="system.long"/>
+			<!-- 2^64 cannot be represented as a Long, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#power. Limited to 1.5.3, as above. -->
+			<expression>2L^64L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroToNegativeExponent" version="1.0">
+			<!-- 1 / 0 cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#power -->
+			<expression>0^-1</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroLToNegativeLongExponent" version="1.5">
+			<capability code="system.long"/>
+			<!-- 1 / 0 cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#power -->
+			<expression>0L^-4294967297L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNeg1ToMinInteger" version="1.0">
+			<!-- -1 to an even negative power is exactly 1 -->
+			<expression>(-1)^(minimum Integer)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="PowerNeg1LToNegativeLongExponent" version="1.5">
+			<capability code="system.long"/>
+			<!-- -1 to an odd negative power is exactly -1, for an exponent outside Integer range -->
+			<expression>(-1L)^-4294967297L</expression>
+			<output>-1.0</output>
+		</test>
+		<test name="Power1ToLargeExponent" version="1.0" versionTo="1.5.3">
+			<!-- Limited to 1.5.3: the 2.0 Reference gives Integer and Long power a Decimal result. -->
+			<expression>1^2000000000</expression>
+			<output>1</output>
+		</test>
+		<test name="Power2LTo62L" version="1.5" versionTo="1.5.3">
+			<capability code="system.long"/>
+			<!-- The largest power of 2 that can be represented as a Long. Limited to 1.5.3: the 2.0 Reference gives Integer and Long power a Decimal result. -->
+			<expression>2L^62L</expression>
+			<output>4611686018427387904L</output>
+		</test>
+		<test name="PowerLongExponentOutsideIntegerRange" version="1.5">
+			<capability code="system.long"/>
+			<!-- 2^4294967297 cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#power. An implementation that truncates the exponent to an Integer gets 2L. -->
+			<expression>2L^4294967297L</expression>
+			<output>null</output>
 		</test>
 		<test name="Power2LTo3LDecimal" version="2.0">
 			<capability code="system.long"/>
@@ -1195,6 +1324,12 @@
 			<expression>(minimum Integer) - 1</expression>
 			<output>null</output>
 		</test>
+		<test name="SubtractLongOverflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#subtract -->
+			<expression>(minimum Long) - 1L</expression>
+			<output>null</output>
+		</test>
 		<test name="SubtractQuantityInvalidDimension" version="1.0">
 			<capability code="ucum-unit-conversion-support"/>
 			<expression>3.14 'cm' - 3.12 'cm2'</expression>
@@ -1271,6 +1406,37 @@
 		</test>
 		<test name="SuccessorOverflowT" version="1.0">
 			<expression>successor of @T23:59:59.999</expression>
+			<output>null</output>
+		</test>
+		<test name="SuccessorOverflowInteger" version="1.0">
+			<!-- The argument is already the maximum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#successor -->
+			<expression>successor of (maximum Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="SuccessorOverflowLong" version="1.5">
+			<capability code="system.long"/>
+			<!-- The argument is already the maximum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#successor -->
+			<expression>successor of (maximum Long)</expression>
+			<output>null</output>
+		</test>
+		<test name="SuccessorOverflowDecimal" version="1.4">
+			<!-- The argument is already the maximum value for the type, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#successor -->
+			<expression>successor of (maximum Decimal)</expression>
+			<output>null</output>
+		</test>
+		<test name="SuccessorOfIntegerBelowMaximum" version="1.0">
+			<expression>successor of 2147483646</expression>
+			<output>2147483647</output>
+		</test>
+		<test name="SuccessorOfLongBelowMaximum" version="1.5">
+			<capability code="system.long"/>
+			<expression>successor of 9223372036854775806L</expression>
+			<output>9223372036854775807L</output>
+		</test>
+		<test name="SuccessorOverflowQuantity" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<!-- The value is already the maximum Decimal, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#successor -->
+			<expression>successor of System.Quantity { value: maximum Decimal, unit: 'cm' }</expression>
 			<output>null</output>
 		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#successor -->
@@ -1473,6 +1639,40 @@
 			<capability code="ucum-unit-conversion-support"/>
 			<expression>10.0 'g' div 0.0 'g'</expression>
 			<output>null</output>
+		</test>
+		<test name="TruncatedDivideMinIntegerByNeg1Overflow" version="1.0">
+			<!-- -(minimum Integer) cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#truncated-divide -->
+			<expression>(minimum Integer) div -1</expression>
+			<output>null</output>
+		</test>
+		<test name="TruncatedDivideMinLongByNeg1Overflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- -(minimum Long) cannot be represented, so the result is null per https://cql.hl7.org/09-b-cqlreference.html#truncated-divide -->
+			<expression>(minimum Long) div -1L</expression>
+			<output>null</output>
+		</test>
+		<!-- "Div should be unitless after converting arguments to common units in the same way as for division"
+		     (FHIR-59659, https://jira.hl7.org/browse/FHIR-59659): it counts how many times one quantity fits into the other.
+		     See https://cql.hl7.org/09-b-cqlreference.html#truncated-divide -->
+		<test name="TruncatedDivide250CMBy1MQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>250.0 'cm' div 1.0 'm'</expression>
+			<output>2.0 '1'</output>
+		</test>
+		<test name="TruncatedDivideNeg250CMBy1MQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>-250.0 'cm' div 1.0 'm'</expression>
+			<output>-2.0 '1'</output>
+		</test>
+		<test name="TruncatedDivide10CMBy1MQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>10.0 'cm' div 1.0 'm'</expression>
+			<output>0.0 '1'</output>
+		</test>
+		<test name="TruncatedDivide7KGBy2GQuantity" version="1.5">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>7.0 'kg' div 2.0 'g'</expression>
+			<output>3500.0 '1'</output>
 		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#truncated-divide -->
 		<test name="IntegerTruncatedDivide" version="1.0">
