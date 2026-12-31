@@ -10,6 +10,7 @@ using System.Xml;
 using Hl7.Cql.Compiler;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Exceptions;
+using Hl7.Cql.Packaging;
 
 namespace CoreTests;
 
@@ -26,7 +27,7 @@ public class LibraryDefinitionCacheTests
     private static Library Fixture() => Library.LoadFromJson(FixtureFile);
 
     private static LibraryDefinitionCache Definitions(Library library) =>
-        new LibrarySetWithDefinitions(new LibrarySet("", Library.LoadFromJson(FhirHelpersFile), library)).Definitions;
+        new LibrarySetWithDefinitions(new LibrarySet(Library.LoadFromJson(FhirHelpersFile), library)).Definitions;
 
     private static IFunctionElement Resolve(Library library, string name)
     {
@@ -55,7 +56,7 @@ public class LibraryDefinitionCacheTests
     {
         var library = Fixture();
         var otherOverload = Functions(Fixture(), "isCommunity")[0];
-        var observation = new NamedTypeSpecifier { name = new XmlQualifiedName("Observation", "http://hl7.org/fhir") };
+        var observation = new NamedTypeSpecifier { name = new XmlQualifiedName("{http://hl7.org/fhir}Observation") };
         otherOverload.operand[0].operandTypeSpecifier = observation;
         otherOverload.operand[0].resultTypeSpecifier = observation;
         otherOverload.operand[0].resultTypeName = observation.name;
@@ -64,6 +65,27 @@ public class LibraryDefinitionCacheTests
         var group = Resolve(library, "isCommunity").Should().BeOfType<OverloadedFunctionDef>().Subject;
 
         group.Functions.Should().Equal(otherOverload, Functions(library, "isCommunity")[1]);
+    }
+
+    [TestMethod]
+    public void SameSignatureAndBody_InALibraryWithARetrieveByValueSet_GivesItsDataRequirements()
+    {
+        var library = Fixture();
+        library.valueSets = [new ValueSetDef { name = "Medications", id = "http://example.org/ValueSet/medications" }];
+        var retrieve = new Retrieve
+        {
+            dataType = new XmlQualifiedName("{http://hl7.org/fhir}MedicationRequest"),
+            codeProperty = "medication",
+            codes = new ValueSetRef { name = "Medications" },
+        };
+        library.statements = [.. library.statements, new ExpressionDef { name = "Medication Requests", context = "Patient", expression = retrieve }];
+        var librarySet = new LibrarySet(Library.LoadFromJson(FhirHelpersFile), library);
+
+        var requirements = new DataRequirementsAnalyzer(librarySet, library).Analyze();
+
+        requirements.Should().ContainSingle(requirement => requirement.Type == Hl7.Fhir.Model.FHIRAllTypes.MedicationRequest)
+            .Which.CodeFilter.Should().ContainSingle()
+            .Which.ValueSet.Should().Be("http://example.org/ValueSet/medications");
     }
 
     [TestMethod]
