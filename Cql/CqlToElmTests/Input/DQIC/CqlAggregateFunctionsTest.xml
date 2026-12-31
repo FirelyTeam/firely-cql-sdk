@@ -185,6 +185,11 @@
 			<expression>Product(null as List&lt;Decimal&gt;)</expression>
 			<output>null</output>
 		</test>
+		<test name="ProductIntegerOverflow" version="1.5">
+			<!-- 2^32 cannot be represented as an Integer. Arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#arithmetic-operators-4 -->
+			<expression>Product({ 65536, 65536 })</expression>
+			<output>null</output>
+		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#product -->
 		<test name="ProductAllNullsIsNull" version="1.5">
 			<capability code="aggregate-functions"/>
@@ -503,6 +508,22 @@
 			<!-- null source -> null -->
 			<expression>Sum(null as List&lt;Decimal&gt;)</expression>
 			<output>null</output>
+		</test>
+		<test name="SumIntegerOverflow" version="1.5">
+			<!-- The sum cannot be represented as an Integer. Arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#arithmetic-operators-4 -->
+			<expression>Sum({ 2147483647, 1, 5 })</expression>
+			<output>null</output>
+		</test>
+		<test name="SumLongOverflow" version="1.5">
+			<capability code="system.long"/>
+			<!-- The sum cannot be represented as a Long. Arithmetic overflow yields null per https://cql.hl7.org/09-b-cqlreference.html#arithmetic-operators-4 -->
+			<expression>Sum({ 9223372036854775807L, 1L, 5L })</expression>
+			<output>null</output>
+		</test>
+		<test name="SumIntegerAtMaximum" version="1.5">
+			<!-- The sum is maximum Integer, so it can be represented -->
+			<expression>Sum({ 2147483647, -1, 1 })</expression>
+			<output>2147483647</output>
 		</test>
 		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#sum -->
 		<test name="DecimalSum" version="1.5">
