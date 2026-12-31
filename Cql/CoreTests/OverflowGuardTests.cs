@@ -133,6 +133,43 @@ public class OverflowGuardTests
             warnings);
     }
 
+    /// <summary>
+    /// <see cref="Math.Pow"/> and <see cref="Math.Exp"/> give exactly zero for a result below the smallest double.
+    /// That zero is an underflow, and the result is null.
+    /// </summary>
+    [TestMethod]
+    public void Operators_PowerAndExpUnderflowToExactZero_ReturnNullWithAWarning()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+
+        Assert.AreEqual(0d, Math.Pow(2d, -1100d));
+        Assert.AreEqual(0d, Math.Exp(-1000d));
+
+        Assert.IsNull(operators.Power(2m, -1100m));
+        Assert.IsNull(operators.Power(-2m, -1101m));
+        Assert.IsNull(operators.Power(2m, int.MinValue));
+        Assert.IsNull(operators.Power(0.5m, 1100.5m));
+        Assert.IsNull(operators.Exp(-1000m));
+        Assert.AreEqual(5, warnings.Count);
+    }
+
+    [TestMethod]
+    public void Operators_PowerOfZero_IsZero()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(0m, operators.Power(0m, 2m));
+        Assert.AreEqual(0m, operators.Power(0m, 2.5m));
+        Assert.AreEqual(0, operators.Power(0, 3));
+        Assert.AreEqual(0L, operators.Power(0L, 3L));
+    }
+
     [TestMethod]
     public void Operators_DecimalMultiplyAndDivideUnderflow_ReturnNull()
     {

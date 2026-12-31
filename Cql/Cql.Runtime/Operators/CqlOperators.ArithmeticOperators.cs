@@ -58,6 +58,14 @@ namespace Hl7.Cql.Operators
         private static decimal? NullWhenUnderflowed(decimal? result) =>
             result is { } value && value != 0m && Math.Abs(value) < MinDecimalPrecisionValue ? null : result;
 
+        /// <summary>
+        /// As <see cref="NullWhenUnderflowed(decimal?)"/>, for an operation whose computation gives zero for a result
+        /// too close to zero to hold. A zero is the result only when <paramref name="isZero"/> says that the exact
+        /// result is zero; any other zero underflowed and is <see langword="null"/>.
+        /// </summary>
+        private static decimal? NullWhenUnderflowed(decimal? result, bool isZero) =>
+            result == 0m && !isZero ? null : NullWhenUnderflowed(result);
+
         /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
         private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
             value is null ? null : new CqlQuantity(value, unit);
@@ -198,7 +206,7 @@ namespace Hl7.Cql.Operators
         public decimal? Exp(decimal? argument)
         {
             if (argument == null) return null;
-            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument))) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
+            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument)), isZero: false) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
         }
 
         #endregion
@@ -771,7 +779,7 @@ namespace Hl7.Cql.Operators
                        ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
 
             var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result), isZero: argument == 0m) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         /// <summary>
