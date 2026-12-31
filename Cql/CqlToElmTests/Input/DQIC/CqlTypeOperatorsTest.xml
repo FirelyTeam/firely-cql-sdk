@@ -582,11 +582,46 @@
 			<expression>ToInteger(true)</expression>
 			<output>1</output>
 		</test>
+		<test name="StringAboveMaximumToInteger" version="1.0">
+			<capability code="type-operators"/>
+			<!-- A string that cannot be interpreted as a valid Integer value results in null: https://cql.hl7.org/09-b-cqlreference.html#tointeger -->
+			<expression>ToInteger('2147483648')</expression>
+			<output>null</output>
+		</test>
+		<test name="LongAboveMaximumToInteger" version="1.5">
+			<capability code="type-operators"/>
+			<capability code="system.long"/>
+			<!-- A Long value outside the range of Integer values results in null: https://cql.hl7.org/09-b-cqlreference.html#tointeger -->
+			<expression>ToInteger(2147483648L)</expression>
+			<output>null</output>
+		</test>
+		<test name="LongInRangeToInteger" version="1.5">
+			<capability code="type-operators"/>
+			<capability code="system.long"/>
+			<expression>ToInteger(12L)</expression>
+			<output>12</output>
+		</test>
 		<!-- Example "IsNull" from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#tointeger -->
 		<test name="ToIntegerIsNull" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToInteger('one')</expression>
 			<output>null</output>
+		</test>
+	</group>
+	<group name="ConvertsToInteger" version="1.5">
+		<capability code="type-operators" />
+		<test name="LongAboveMaximumConvertsToInteger" version="1.5">
+			<capability code="type-operators"/>
+			<capability code="system.long"/>
+			<!-- A Long value outside the range of Integer values cannot be converted: https://cql.hl7.org/09-b-cqlreference.html#convertstointeger -->
+			<expression>ConvertsToInteger(2147483648L)</expression>
+			<output>false</output>
+		</test>
+		<test name="LongInRangeConvertsToInteger" version="1.5">
+			<capability code="type-operators"/>
+			<capability code="system.long"/>
+			<expression>ConvertsToInteger(12L)</expression>
+			<output>true</output>
 		</test>
 	</group>
 	<group name="ToLong" version="1.5">
