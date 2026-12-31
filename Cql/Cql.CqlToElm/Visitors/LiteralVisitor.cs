@@ -194,12 +194,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                         valueType = integerType.name,
                         resultTypeSpecifier = integerType,
                     };
-                if (dateTime.RationalOffset.HasValue)
+                if ((dateTime.RationalOffset ?? (decimal?)dateTime.DayOffset?.TotalHours) is { } offset)
                 {
                     var decimalType = SystemTypes.DecimalType;
                     dateTimeLiteral.timezoneOffset = new Literal
                     {
-                        value = dateTime.RationalOffset.Value.ToString(CultureInfo.InvariantCulture),
+                        value = offset.ToString(CultureInfo.InvariantCulture),
                         localId = NextId(),
                         locator = TimezoneOffsetLocator(context, tokenText, timeStart),
                         resultTypeName = decimalType.name,
