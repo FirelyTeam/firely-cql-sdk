@@ -35,6 +35,28 @@ namespace Hl7.Cql.Comparers
         protected override bool DefaultEqualityImpliesEquality => false;
 
         /// <summary>
+        /// An interval is known to equal itself when both its boundaries are known, as <see cref="Normalise"/> has it:
+        /// each is closed, or has a value with a successor or predecessor.
+        /// </summary>
+        public override bool IsKnownToEqualItself(CqlInterval<T> value) =>
+            (value.lowClosed == true || (value.low is { } low && (IsFarFromTheExtremes(low) || Successor(low) is not null)))
+            && (value.highClosed == true || (value.high is { } high && (IsFarFromTheExtremes(high) || Predecessor(high) is not null)));
+
+        /// <summary>
+        /// Whether the value certainly has a successor and a predecessor. This is for the types whose successor and
+        /// predecessor are new objects, and saves making one.
+        /// </summary>
+        private static bool IsFarFromTheExtremes(T value) =>
+            typeof(T) != typeof(object)
+            && value switch
+            {
+                CqlDate date         => date.Value.Year is > 10 and < 9990,
+                CqlDateTime dateTime => dateTime.Value.Year is > 10 and < 9990,
+                CqlTime time         => time.Value.Hour is > 0 and < 23,
+                _                    => false,
+            };
+
+        /// <summary>
         /// Orders intervals by their Start, then by their End. A null closed boundary is the minimum
         /// or maximum value of the point type, and compares equal to that value written out; a null
         /// open boundary (or an open boundary whose closed equivalent cannot be represented) is

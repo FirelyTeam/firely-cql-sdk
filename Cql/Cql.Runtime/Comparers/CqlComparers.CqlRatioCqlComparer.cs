@@ -47,6 +47,10 @@ partial class CqlComparers
         /// </summary>
         protected override bool DefaultEqualityImpliesEquality => false;
 
+        /// <inheritdoc />
+        public override bool IsKnownToEqualItself(CqlRatio value) =>
+            value is { numerator: not null, denominator: not null };
+
         /// <summary>
         /// A ratio is not equivalent to itself when it represents no ratio, such as one with a zero
         /// denominator or a null part.

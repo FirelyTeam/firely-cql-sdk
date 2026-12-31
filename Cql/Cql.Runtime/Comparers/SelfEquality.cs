@@ -6,6 +6,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Primitives;
+
 namespace Hl7.Cql.Comparers;
 
 /// <summary>
@@ -38,7 +40,9 @@ internal static class SelfEquality
     /// <summary>
     /// The types whose values themselves, rather than the values they hold, can be not known to equal themselves.
     /// </summary>
-    private static bool IsUnknownByItself(Type type) => false;
+    private static bool IsUnknownByItself(Type type) =>
+        type == typeof(CqlRatio)
+        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlInterval<>));
 
     private static TypeAnswer AnswerFor(Type type)
     {
