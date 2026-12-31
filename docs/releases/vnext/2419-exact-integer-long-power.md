@@ -6,6 +6,7 @@
   result that cannot be represented: `2^31`, `10^10` and `2L^64L` are `null`, where they were a large Decimal.
   Write the operands as Decimals, as in `10.0^10.0`, to keep such a result. A negative exponent still gives a
   Decimal, and the result type of `Power` does not change. This changes CQL evaluation results; the generated C#
-  is unchanged
+  is unchanged. Because CQL evaluation results change, this forces at least a MESO version bump
+  ([docs/versioning.md](../../versioning.md))
   ([#2419](https://github.com/FirelyTeam/firely-cql-sdk/pull/2419),
   [#2418](https://github.com/FirelyTeam/firely-cql-sdk/issues/2418)).
