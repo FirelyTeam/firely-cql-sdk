@@ -675,6 +675,23 @@ namespace CoreTests
         }
 
         [TestMethod]
+        [DataRow("2026-01-01T+12:00")]
+        [DataRow("2026-01-01TZ")]
+        public void ConvertCqlDateTime_DayPrecisionWithOffset_WritesTheDateOnly(string text)
+        {
+            Assert.IsTrue(CqlDateTime.TryParse(text, out var parsed));
+            var computed = new CqlDateTime(2025, 12, 31, null, null, null, null, 12, 0).Add(new CqlQuantity(1m, "day"));
+
+            foreach (var value in new[] { parsed!, computed! })
+            {
+                var converted = FhirTypeConverter.Convert<FhirDateTime>(value);
+
+                AssertIsValidFhirDateTime(converted!.Value);
+                Assert.AreEqual("2026-01-01", converted.Value);
+            }
+        }
+
+        [TestMethod]
         public void ConvertCqlTime_HourPrecision_PadsAndAddsTimePrecisionExtension()
         {
             var time = new CqlTime(10, null, null, null, null, null);

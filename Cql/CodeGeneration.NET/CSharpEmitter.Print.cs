@@ -450,7 +450,9 @@ internal partial class CSharpEmitter
         // underlying type instead — same runtime semantics (null never matches).
         var testedType = Nullable.GetUnderlyingType(typeIs.TestedType) ?? typeIs.TestedType;
 
-        return $"{PatternOperand(atom, testedType)} is {PatternTypeName(testedType)}";
+        // "is" binds tighter than "??".
+        var operand = typeIs.Operand is CodeBinary ? SwitchOperand(atom, testedType) : PatternOperand(atom, testedType);
+        return $"{operand} is {PatternTypeName(testedType)}";
     }
 
     /// <summary>

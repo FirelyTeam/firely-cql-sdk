@@ -35,6 +35,11 @@ This approach has a number of key advantages over engines which simultaneously i
 - Resolves overloads, generic type arguments, and implicit type conversions
 - Uses `TypeResolver` to map CQL type references to .NET types and `TypeConverter` for conversion expressions
 
+#### UncertaintyAnalyzer Class
+- Finds, before a library is translated, which of its Integers can be an uncertainty: a duration, a difference or an age between dates and times that are not fully specified, and whatever is calculated from one
+- The .NET type of such a value is `CqlUncertain<int>?`, where ELM only says Integer. `CodeBuilder` binds the operators over it to the overloads of `ICqlOperators` that take a range, and makes it null where one value is needed
+- A function with an Integer operand is also built a second time as a lifted variant, a method whose name ends in `__Uncertain`, which is called when an argument is an uncertainty
+
 #### LibraryCodeBuilder / LibrarySetCodeBuilder Classes
 - Orchestrate `CodeBuilder` across a single library or a full set of interdependent libraries
 - Handle inter-library definition references and dependency ordering

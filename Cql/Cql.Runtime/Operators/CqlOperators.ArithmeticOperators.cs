@@ -58,6 +58,14 @@ namespace Hl7.Cql.Operators
         private static decimal? NullWhenUnderflowed(decimal? result) =>
             result is { } value && value != 0m && Math.Abs(value) < MinDecimalPrecisionValue ? null : result;
 
+        /// <summary>
+        /// As <see cref="NullWhenUnderflowed(decimal?)"/>, for an operation whose computation gives zero for a result
+        /// too close to zero to hold. A zero is the result only when <paramref name="isZero"/> says that the exact
+        /// result is zero; any other zero underflowed and is <see langword="null"/>.
+        /// </summary>
+        private static decimal? NullWhenUnderflowed(decimal? result, bool isZero) =>
+            result == 0m && !isZero ? null : NullWhenUnderflowed(result);
+
         /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
         private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
             value is null ? null : new CqlQuantity(value, unit);
@@ -162,7 +170,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null) return null;
             if (right == 0m)
                 return null;
-            else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
+            else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value), isZero: left == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
         }
 
         public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right)
@@ -198,7 +206,7 @@ namespace Hl7.Cql.Operators
         public decimal? Exp(decimal? argument)
         {
             if (argument == null) return null;
-            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument))) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
+            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument)), isZero: false) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
         }
 
         #endregion
@@ -351,7 +359,7 @@ namespace Hl7.Cql.Operators
                 var result = Math.Log((double)argument, (double)@base);
                 if (double.IsNaN(result) || double.IsInfinity(result))
                     return null;
-                return NullWhenUnderflowed((decimal)result) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
+                return NullWhenUnderflowed((decimal)result, isZero: argument == 1m) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
             }
         }
 
@@ -426,7 +434,7 @@ namespace Hl7.Cql.Operators
             if (argument < 0)
                 return null;
             else
-                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
+                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819), isZero: argument == 1m) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
         }
 
         #endregion
@@ -566,7 +574,7 @@ namespace Hl7.Cql.Operators
         public decimal? Multiply(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
+            else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value), isZero: left == 0m || right == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
         }
 
         public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right)
@@ -748,58 +756,74 @@ namespace Hl7.Cql.Operators
 
         #region Power
 
-        public decimal? Power(int? argument, int? exponent)
+        public int? Power(int? argument, int? exponent)
         {
             if (argument == null || exponent == null) return null;
-            if (exponent >= 0)
-                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
-            var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
+            return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<int?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
         }
 
-        public decimal? Power(long? argument, long? exponent)
+        public long? Power(long? argument, long? exponent)
         {
             if (argument == null || exponent == null) return null;
-            if (exponent >= 0)
-                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+            return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<long?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+        }
+
+        public decimal? Power(decimal? argument, decimal? exponent)
+        {
+            if (argument == null || exponent == null) return null;
+
+            // A whole number raised to a whole number of zero or more is multiplied out, so that a result of more
+            // than 15 digits keeps them. Math.Pow computes in double.
+            if (exponent >= 0 && decimal.IsInteger(argument.Value) && decimal.IsInteger(exponent.Value))
+                return RaiseToWholeNumber(decimal.Truncate(argument.Value), new BigInteger(exponent.Value))
+                       ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
+
             var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result), isZero: argument == 0m) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         /// <summary>
-        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, which is zero or greater, computed in
-        /// <typeparamref name="T"/> without rounding. The result is <see langword="null"/> when it is outside the
-        /// range of <typeparamref name="T"/>. CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Power": "If
-        /// the result of the operation cannot be represented, the result is null."
+        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, computed in <typeparamref name="T"/>
+        /// without rounding. The result is <see langword="null"/> when <typeparamref name="T"/> cannot hold it: when
+        /// it is outside the range of <typeparamref name="T"/>, or when <paramref name="exponent"/> is negative and
+        /// the result is a fraction or a division by zero. CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section
+        /// "Power": "If the result of the operation cannot be represented, the result is null."
         /// </summary>
-        private static decimal? WholeNumberPower<T>(T argument, T exponent) where T : struct, IBinaryInteger<T>
+        private static T? WholeNumberPower<T>(T argument, T exponent) where T : struct, IBinaryInteger<T> =>
+            T.IsNegative(exponent)
+                // 1 / argument^n is a whole number only for 1 and -1.
+                ? argument == T.One ? T.One
+                    : argument == -T.One ? T.IsOddInteger(exponent) ? argument : T.One
+                    : null
+                : RaiseToWholeNumber(argument, exponent);
+
+        /// <summary>
+        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, which is zero or more, by repeated
+        /// squaring. The result is <see langword="null"/> when it is outside the range of <typeparamref name="T"/>.
+        /// </summary>
+        private static T? RaiseToWholeNumber<T, TExponent>(T argument, TExponent exponent)
+            where T : struct, INumber<T>
+            where TExponent : struct, IBinaryInteger<TExponent>
         {
             var result = T.One;
             var factor = argument;
             var remaining = exponent;
             while (true)
             {
-                if (T.IsOddInteger(remaining))
+                if (TExponent.IsOddInteger(remaining))
                 {
                     if (OverflowGuard.Multiply(result, factor) is not { } product) return null;
                     result = product;
                 }
 
                 remaining >>= 1;
-                if (T.IsZero(remaining)) return decimal.CreateChecked(result);
+                if (TExponent.IsZero(remaining)) return result;
 
                 // A higher bit of the exponent is set, so the result holds this square as a factor: when the
                 // square is out of range, the result is too.
                 if (OverflowGuard.Multiply(factor, factor) is not { } square) return null;
                 factor = square;
             }
-        }
-
-        public decimal? Power(decimal? argument, decimal? exponent)
-        {
-            if (argument == null || exponent == null) return null;
-            var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         #endregion
@@ -1055,6 +1079,74 @@ namespace Hl7.Cql.Operators
                 return new CqlQuantity(Math.Truncate(divided.value.Value), divided.unit);
             }
         }
+        #endregion
+
+        #region Uncertainty
+
+        public CqlUncertain<int>? Abs(CqlUncertain<int>? argument)
+        {
+            if (argument is not { } value || value.Low >= 0)
+                return argument;
+
+            if (CqlUncertain<int>.Negate(value) is not { } negated)
+                return Overflowed<CqlUncertain<int>?>(new { argument }, "CqlOperators.ArithmeticOperators.Abs", "type uncertain integer absolute value");
+
+            // A range across zero has zero for its least absolute value.
+            return value.High <= 0 ? negated : new CqlUncertain<int>(0, Math.Max(negated.High, value.High));
+        }
+
+        public CqlUncertain<int>? Add(CqlUncertain<int>? left, CqlUncertain<int>? right)
+        {
+            if (left == null || right == null) return null;
+            return CqlUncertain<int>.Add(left.Value, right.Value) ?? Overflowed<CqlUncertain<int>?>(new { left, right }, "CqlOperators.ArithmeticOperators.Add", "type uncertain integer addition");
+        }
+
+        /// <summary>
+        /// The remainder of the two values, or null when either is not certain. The remainders of a range are not a range
+        /// in general.
+        /// </summary>
+        public int? Modulo(CqlUncertain<int>? left, CqlUncertain<int>? right) =>
+            Modulo(left?.CertainValue, right?.CertainValue);
+
+        public CqlUncertain<int>? Multiply(CqlUncertain<int>? left, CqlUncertain<int>? right)
+        {
+            if (left == null || right == null) return null;
+            return CqlUncertain<int>.Multiply(left.Value, right.Value) ?? Overflowed<CqlUncertain<int>?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type uncertain integer multiplication");
+        }
+
+        public CqlUncertain<int>? Negate(CqlUncertain<int>? argument)
+        {
+            if (argument == null) return null;
+            return CqlUncertain<int>.Negate(argument.Value) ?? Overflowed<CqlUncertain<int>?>(new { argument }, "CqlOperators.ArithmeticOperators.Negate", "type uncertain integer negation");
+        }
+
+        public CqlUncertain<int>? Subtract(CqlUncertain<int>? left, CqlUncertain<int>? right)
+        {
+            if (left == null || right == null) return null;
+            return CqlUncertain<int>.Subtract(left.Value, right.Value) ?? Overflowed<CqlUncertain<int>?>(new { left, right }, "CqlOperators.ArithmeticOperators.Subtract", "type uncertain integer subtraction");
+        }
+
+        /// <summary>
+        /// The range from the least to the greatest quotient, or null when the divisor can be zero. For a divisor of one
+        /// sign, the quotient only rises or only falls with either operand, so the least and the greatest are quotients
+        /// of the ends.
+        /// </summary>
+        public CqlUncertain<int>? TruncatedDivide(CqlUncertain<int>? left, CqlUncertain<int>? right)
+        {
+            if (left is not { } l || right is not { } r || r is { Low: <= 0, High: >= 0 })
+                return null;
+
+            if (OverflowGuard.TruncatedDivide(l.Low, r.Low) is not { } lowLow
+                || OverflowGuard.TruncatedDivide(l.Low, r.High) is not { } lowHigh
+                || OverflowGuard.TruncatedDivide(l.High, r.Low) is not { } highLow
+                || OverflowGuard.TruncatedDivide(l.High, r.High) is not { } highHigh)
+                return Overflowed<CqlUncertain<int>?>(new { left, right }, "CqlOperators.ArithmeticOperators.TruncatedDivide", "type uncertain integer division");
+
+            return new CqlUncertain<int>(
+                Math.Min(Math.Min(lowLow, lowHigh), Math.Min(highLow, highHigh)),
+                Math.Max(Math.Max(lowLow, lowHigh), Math.Max(highLow, highHigh)));
+        }
+
         #endregion
     }
 }

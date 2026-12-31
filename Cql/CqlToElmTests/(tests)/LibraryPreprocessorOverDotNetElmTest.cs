@@ -27,6 +27,7 @@ namespace Hl7.Cql.CqlToElm.Test;
 public class LibraryPreprocessorOverDotNetElmTest
 {
     private const string Integer = "{urn:hl7-org:elm-types:r1}Integer";
+    private const string Long = "{urn:hl7-org:elm-types:r1}Long";
     private const string Decimal = "{urn:hl7-org:elm-types:r1}Decimal";
     private const string String = "{urn:hl7-org:elm-types:r1}String";
 
@@ -77,13 +78,11 @@ public class LibraryPreprocessorOverDotNetElmTest
     }
 
     /// <summary>
-    /// <see cref="PowerResultTypeCorrector"/> declares every <c>Power</c> as <c>Decimal</c>, which is what the runtime
-    /// computes. Whatever the translator declares, after preprocessing the declared type matches the runtime. Which type
-    /// the translator itself should declare for Integer and Long operands is not asserted here: the specification says
-    /// Integer and Long, the runtime returns Decimal, and #1757 tracks aligning them.
+    /// <see cref="PowerResultTypeCorrector"/> leaves every <c>Power</c> the translator writes: an Integer or Long
+    /// power with a constant exponent of zero or more, and a Decimal power, whose operands are Decimals.
     /// </summary>
     [TestMethod]
-    public void PowerResultTypeCorrector_Declares_Power_As_The_Runtime_Computes_It()
+    public void PowerResultTypeCorrector_Leaves_The_Powers_The_Translator_Writes()
     {
         var (before, after) = Preprocess("""
             library Pow version '1.0.0'
@@ -91,32 +90,19 @@ public class LibraryPreprocessorOverDotNetElmTest
             define I: 2 ^ 3
             define L: 2L ^ 3L
             define D: 2.0 ^ 3.0
+            define Fraction: 2 ^ -3
+            define Variable: 2 ^ I
             """);
 
-        Nodes(before).Where(n => (string?)n["type"] == "Power").Should().HaveCount(3);
-        var powers = Nodes(after).Where(n => (string?)n["type"] == "Power").ToList();
-        powers.Select(ResultType).Should().Equal(Decimal, Decimal, Decimal);
-        powers.Select(p => (string?)p["resultTypeName"]).Should().Equal(Decimal, Decimal, Decimal);
-
-        // Nothing but the result type of a Power may change.
-        ShouldBeUnchanged(WithoutPowerResultTypes(before), WithoutPowerResultTypes(after));
-    }
-
-    private static JsonNode WithoutPowerResultTypes(JsonNode library)
-    {
-        var copy = library.DeepClone();
-        foreach (var power in Nodes(copy).Where(n => (string?)n["type"] == "Power"))
-        {
-            power.Remove("resultTypeName");
-            power.Remove("resultTypeSpecifier");
-        }
-
-        return copy;
+        var powers = Nodes(before).Where(n => (string?)n["type"] == "Power").ToList();
+        powers.Select(ResultType).Should().Equal(Integer, Long, Decimal, Decimal, Decimal);
+        ShouldBeUnchanged(before, after);
     }
 
     /// <summary>
     /// The control for the tests above: the preprocessor does run over the ELM these tests give it, and changes what
-    /// a corrector targets.
+    /// a corrector targets. An Integer power with a negative constant exponent, as ELM that follows the signature of
+    /// the specification declares it, becomes a Decimal power.
     /// </summary>
     [TestMethod]
     public void The_Preprocessor_Changes_What_A_Corrector_Targets()
@@ -128,12 +114,13 @@ public class LibraryPreprocessorOverDotNetElmTest
             """, mutate: library =>
         {
             var power = Nodes(library).Single(n => (string?)n["type"] == "Power");
-            power["resultTypeName"] = Integer;
-            power["resultTypeSpecifier"] = new JsonObject { ["type"] = "NamedTypeSpecifier", ["name"] = Integer };
+            power["operand"]![1]!["value"] = "-3";
         });
 
         ResultType(Nodes(before).Single(n => (string?)n["type"] == "Power")).Should().Be(Integer);
-        ResultType(Nodes(after).Single(n => (string?)n["type"] == "Power")).Should().Be(Decimal);
+        var corrected = Nodes(after).Single(n => (string?)n["type"] == "Power");
+        ResultType(corrected).Should().Be(Decimal);
+        corrected["operand"]!.AsArray().Select(operand => (string?)operand!["type"]).Should().Equal("ToDecimal", "ToDecimal");
     }
 
     /// <summary>

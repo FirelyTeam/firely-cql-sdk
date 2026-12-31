@@ -299,6 +299,79 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        #region Uncertainties
+
+        public int? CertainValue(CqlUncertain<int>? argument) => argument?.CertainValue;
+
+        /// <summary>
+        /// The values of the list, or <see langword="null"/> when one of them is not certain. An aggregate that needs the
+        /// value of every element reads its list through this: an element without a value would otherwise count as a null,
+        /// which aggregates skip.
+        /// </summary>
+        public IEnumerable<int?>? CertainValues(IEnumerable<CqlUncertain<int>?>? argument)
+        {
+            if (argument == null)
+                return null;
+
+            var values = argument.TryGetNonEnumeratedCount(out var count) ? new List<int?>(count) : new List<int?>();
+            foreach (var element in argument)
+            {
+                if (element is { IsCertain: false })
+                    return null;
+
+                values.Add(element?.Low);
+            }
+
+            return values;
+        }
+
+        /// <summary>
+        /// The value, or <see langword="null"/> when it is, or is a list or tuple that holds, an uncertainty of more than
+        /// one value. An operator that needs one value reads a value of a structured or an open type through this.
+        /// </summary>
+        public T? CertainOrNull<T>(T? argument)
+        {
+            return holdsWideUncertainty(argument) ? default : argument;
+
+            static bool holdsWideUncertainty(object? value) =>
+                value switch
+                {
+                    CqlUncertain<int> uncertain                       => !uncertain.IsCertain,
+                    ITuple tuple                                      => Enumerable.Range(0, tuple.Length).Any(i => holdsWideUncertainty(tuple[i])),
+                    // A FHIR object enumerates its elements, which are no uncertainties.
+                    string or IEnumerable<KeyValuePair<string, object>> => false,
+                    IEnumerable list                                  => list.Cast<object?>().Any(holdsWideUncertainty),
+                    _                                                 => false,
+                };
+        }
+
+        /// <summary>
+        /// Whether an element of the list is null, which no list is never. An aggregate skips a null, so generated code
+        /// asks this first when an element can be null because it was calculated from an uncertainty of more than one value.
+        /// </summary>
+        public bool? ContainsNull<T>(IEnumerable<T>? argument) => argument?.Any(element => element is null) is true;
+
+        /// <summary>
+        /// The value that stands for an uncertainty where any type is expected: the Integer itself when it is certain, so
+        /// that it is the same value as one that never was an uncertainty, and the uncertainty when it is not.
+        /// </summary>
+        public object? UncertainToAny(CqlUncertain<int>? argument) =>
+            argument is { IsCertain: true, Low: var value } ? (object)value : argument;
+
+        /// <summary>
+        /// Reads what <see cref="UncertainToAny"/> gives: an Integer or an uncertainty as an uncertainty, and
+        /// <see langword="null"/> for a value of any other type, as <c>as Integer</c> gives.
+        /// </summary>
+        public CqlUncertain<int>? AnyToUncertain(object? argument) =>
+            argument switch
+            {
+                int value                   => value,
+                CqlUncertain<int> uncertain => uncertain,
+                _                           => null,
+            };
+
+        #endregion
+
         #region Descendents
 
         public IEnumerable<object?>? Descendents(object? argument) => argument == null ? null : throw new NotSupportedException();
@@ -533,6 +606,9 @@ namespace Hl7.Cql.Operators
         {
             subtype = Nullable.GetUnderlyingType(subtype) ?? subtype;
             supertype = Nullable.GetUnderlyingType(supertype) ?? supertype;
+            // An uncertainty is a run-time result of an expression of its point type.
+            if (subtype.IsGenericType && subtype.GetGenericTypeDefinition() == typeof(CqlUncertain<>))
+                subtype = subtype.GetGenericArguments()[0];
             if (supertype == typeof(object))
                 return true;
             if (GenericArgumentOf(supertype, typeof(CqlInterval<>)) is { } superPoint)

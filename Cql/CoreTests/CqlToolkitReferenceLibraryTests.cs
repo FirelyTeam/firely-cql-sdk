@@ -183,14 +183,14 @@ public class CqlToolkitReferenceLibraryTests
     }
 
     [TestMethod]
-    public void TranslateToElm_WithTwoFunctionsOfTheSameSignatureInTheReferenceLibrary_ReportsTheIncludeAsAnError()
+    public void TranslateToElm_WithTwoDifferentFunctionsOfTheSameSignatureInTheReferenceLibrary_ReportsTheIncludeAsAnError()
     {
         // Arrange
         var reference = CreateLibrary(
             "Helpers",
             "1.0.0",
             CreateIntegerFunction("Twice"),
-            CreateIntegerFunction("Twice"));
+            CreateIntegerFunction("Twice", new OperandRef { name = "a" }));
         var cqlToolkit = CreateCqlToolkit(
             """
             library UsesHelpers version '1.0.0'
@@ -204,6 +204,52 @@ public class CqlToolkitReferenceLibraryTests
         // Assert
         TranslateErrors(cqlToolkit).Should().ContainSingle()
             .Which.Should().Contain("Unable to resolve library: Helpers version '1.0.0'").And.Contain("'Twice'");
+    }
+
+    [TestMethod]
+    public void TranslateToElm_WithACopyOfAFunctionInTheReferenceLibrary_CallsTheFunction()
+    {
+        // Arrange - ELM that was not preprocessed can declare a function twice with the same operand types and body.
+        var reference = CreateLibrary(
+            "Helpers",
+            "1.0.0",
+            CreateIntegerFunction("Twice", new OperandRef { name = "a" }),
+            CreateIntegerFunction("Twice", new OperandRef { name = "a" }));
+        var cqlToolkit = CreateCqlToolkit(
+            """
+            library UsesHelpers version '1.0.0'
+            include Helpers version '1.0.0'
+            define "Value": Helpers.Twice(1)
+            """);
+
+        // Act
+        cqlToolkit.AddReferenceLibraries([reference]).TranslateToElm();
+
+        // Assert
+        TranslateErrors(cqlToolkit).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void TranslateToElm_WithProfileErasedOverloadsInTheReferenceLibrary_CallsTheFunctions()
+    {
+        // Arrange - the ELM declares isCommunity and isDischarge twice, once for each of two profiles of MedicationRequest.
+        var reference = Library.ParseFromJson(File.ReadAllText(Path.Combine("Input", "ELM", "Test", "ProfileErasedOverloadsTest-1.0.0.json")));
+        var cqlToolkit = CreateCqlToolkit(
+            """
+            library UsesOverloads version '1.0.0'
+            using FHIR version '4.0.1'
+            include FHIRHelpers version '4.0.1'
+            include ProfileErasedOverloadsTest version '1.0.0' called Overloads
+            context Patient
+            define "Community": [MedicationRequest] M where Overloads.isCommunity(M)
+            define "Discharge": [MedicationRequest] M where M.isDischarge()
+            """);
+
+        // Act
+        cqlToolkit.AddReferenceLibraries([ReadFhirHelpersElm(), reference]).TranslateToElm();
+
+        // Assert
+        TranslateErrors(cqlToolkit).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -306,7 +352,7 @@ public class CqlToolkitReferenceLibraryTests
     public void TranslateToElm_WithClashingDefinitionsInAQualifiedReferenceLibrary_NamesTheQualifiedLibrary()
     {
         // Arrange
-        var reference = CreateLibrary("Helpers", "1.0.0", CreateIntegerFunction("Twice"), CreateIntegerFunction("Twice"));
+        var reference = CreateLibrary("Helpers", "1.0.0", CreateIntegerFunction("Twice"), CreateIntegerFunction("Twice", new OperandRef { name = "a" }));
         reference.identifier.system = "Acme";
         var cqlToolkit = CreateCqlToolkit(
             """
@@ -446,7 +492,7 @@ public class CqlToolkitReferenceLibraryTests
             statements = statements,
         };
 
-    private static FunctionDef CreateIntegerFunction(string name) =>
+    private static FunctionDef CreateIntegerFunction(string name, Expression? body = null) =>
         new()
         {
             name = name,
@@ -454,6 +500,7 @@ public class CqlToolkitReferenceLibraryTests
             context = "Unfiltered",
             operand = [new OperandDef { name = "a", operandTypeSpecifier = SystemTypes.IntegerType }],
             resultTypeSpecifier = SystemTypes.IntegerType,
+            expression = body,
         };
 
     private static Library ReadFhirHelpersElm() =>

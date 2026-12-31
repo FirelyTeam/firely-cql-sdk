@@ -8,6 +8,7 @@
 
 #nullable enable
 
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 using Element = Hl7.Cql.Elm.Element;
 using Expression = Hl7.Cql.Elm.Expression;
@@ -88,7 +89,8 @@ partial class CodeBuilderContext
 
         if (reference.Source is not { } element)
             return new StaticValue(reference.Bound.Type,
-                                   ChoiceAlternativesOf(reference.DeclaredType, unwrapList: _typeResolver.IsListType(reference.Bound.Type)));
+                                   ChoiceAlternativesOf(reference.DeclaredType, unwrapList: _typeResolver.IsListType(reference.Bound.Type),
+                                                        _lifted ? UncertaintyShape.Lift(reference.DeclaredType) : null));
 
         if (!_scopesBeingResolved.Add(reference.Bound))
             return new StaticValue(reference.Bound.Type, null);
