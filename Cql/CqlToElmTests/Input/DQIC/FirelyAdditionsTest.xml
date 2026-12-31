@@ -786,4 +786,48 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="IntegerAndLongPowerAtTheLimits">
+		<!-- The Power cases of cqframework/cql-tests pull request 206. Up to CQL 1.5.3 a whole-number power
+		     outside the range of its operand type is null. -->
+		<test name="PowerIntegerOverflow">
+			<expression>2^31</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNegativeIntegerAtMinimum">
+			<expression>(-2)^31</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="PowerLongOverflow">
+			<expression>2L^64L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroToNegativeExponent">
+			<expression>0^-1</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroLToNegativeLongExponent">
+			<expression>0L^-4294967297L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNeg1ToMinInteger">
+			<expression>(-1)^(minimum Integer)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="PowerNeg1LToNegativeLongExponent">
+			<expression>(-1L)^-4294967297L</expression>
+			<output>-1.0</output>
+		</test>
+		<test name="Power1ToLargeExponent">
+			<expression>1^2000000000</expression>
+			<output>1</output>
+		</test>
+		<test name="Power2LTo62L">
+			<expression>2L^62L</expression>
+			<output>4611686018427387904L</output>
+		</test>
+		<test name="PowerLongExponentOutsideIntegerRange">
+			<expression>2L^4294967297L</expression>
+			<output>null</output>
+		</test>
+	</group>
 </tests>

@@ -12,6 +12,7 @@ using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
+using System.Numerics;
 
 namespace Hl7.Cql.Operators
 {
@@ -750,6 +751,8 @@ namespace Hl7.Cql.Operators
         public decimal? Power(int? argument, int? exponent)
         {
             if (argument == null || exponent == null) return null;
+            if (exponent >= 0)
+                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
             var result = Math.Pow((double)argument, (double)exponent);
             return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
         }
@@ -757,8 +760,39 @@ namespace Hl7.Cql.Operators
         public decimal? Power(long? argument, long? exponent)
         {
             if (argument == null || exponent == null) return null;
+            if (exponent >= 0)
+                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type long power");
             var result = Math.Pow((double)argument, (double)exponent);
             return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+        }
+
+        /// <summary>
+        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, which is zero or greater, computed in
+        /// <typeparamref name="T"/> without rounding. The result is <see langword="null"/> when it is outside the
+        /// range of <typeparamref name="T"/>. CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Power": "If
+        /// the result of the operation cannot be represented, the result is null."
+        /// </summary>
+        private static decimal? WholeNumberPower<T>(T argument, T exponent) where T : struct, IBinaryInteger<T>
+        {
+            var result = T.One;
+            var factor = argument;
+            var remaining = exponent;
+            while (true)
+            {
+                if (T.IsOddInteger(remaining))
+                {
+                    if (OverflowGuard.Multiply(result, factor) is not { } product) return null;
+                    result = product;
+                }
+
+                remaining >>= 1;
+                if (T.IsZero(remaining)) return decimal.CreateChecked(result);
+
+                // A higher bit of the exponent is set, so the result holds this square as a factor: when the
+                // square is out of range, the result is too.
+                if (OverflowGuard.Multiply(factor, factor) is not { } square) return null;
+                factor = square;
+            }
         }
 
         public decimal? Power(decimal? argument, decimal? exponent)
