@@ -444,7 +444,7 @@ public class UncertaintyCodeTests
 
     /// <summary>The same wide range twice is not known to be the same value, also as an element of a tuple or a list.</summary>
     [TestMethod]
-    [Ignore("<ISSUE_URL_TUPLE>")]
+    [Ignore("https://github.com/FirelyTeam/firely-cql-sdk/issues/2422")]
     [DataRow("Tuples")]
     [DataRow("Lists")]
     public void EqualWideElements_AreNotKnownToBeEqual(string definition)
