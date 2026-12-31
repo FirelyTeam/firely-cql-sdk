@@ -6,11 +6,6 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
-#nullable enable
-
-using System.Globalization;
-using System.Xml;
-
 namespace Hl7.Cql.Elm
 {
     /// <summary>
@@ -48,7 +43,7 @@ namespace Hl7.Cql.Elm
         {
             Literal literal when long.TryParse(literal.value?.TrimEnd('L'), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) =>
                 value < 0 ? -1 : 1,
-            Negate { operand: Literal } negate => ConstantSign(negate.operand) is { } sign && !IsZero((Literal)negate.operand) ? -sign : 1,
+            Negate { operand: Literal } negate => ConstantSign(negate.operand) is { } sign ? (IsZero((Literal)negate.operand) ? sign : -sign) : null,
             MaxValue => 1,
             MinValue => -1,
             ToLong toLong => ConstantSign(toLong.operand),

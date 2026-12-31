@@ -85,6 +85,18 @@ namespace CoreTests
         }
 
         [TestMethod]
+        public void PowerOfIntegers_WithNegatedZeroExponent_KeepsItsIntegerResult()
+        {
+            var negate = new Negate { operand = IntegerLiteral("0") }.WithResultType(SystemTypes.IntegerType);
+            var power = PowerOfIntegers(negate, SystemTypes.IntegerType);
+
+            Preprocess(power);
+
+            power.resultTypeName.Should().Be(SystemTypes.IntegerType.name);
+            power.operand.Should().NotContain(operand => operand is ToDecimal);
+        }
+
+        [TestMethod]
         public void PowerOfIntegers_DeclaredAsDecimal_BecomesADecimalPower()
         {
             var power = PowerOfIntegers(IntegerRef("N"), SystemTypes.DecimalType);
