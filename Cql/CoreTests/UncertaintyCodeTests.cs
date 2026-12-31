@@ -277,6 +277,39 @@ public class UncertaintyCodeTests
         ("Duration In Range", "True"),
         ("Duration In Interval", "[31, 40]"),
         ("Not Uncertain", "3"),
+        ("Avg Of Definition", "null"),
+        ("Avg Of Definition Exact", "5.5"),
+        ("Avg Of Filtered", "null"),
+        ("Avg Of Division", "null"),
+        ("Avg Of Division Exact", "3.0"),
+        ("Avg Of Let", "null"),
+        ("Avg Of Tuple Element", "null"),
+        ("Avg Of Two Sources", "null"),
+        ("Avg Of Function", "null"),
+        ("Avg Of Function Exact", "2.0"),
+        ("Sum Of Mixed", "null"),
+        ("Sum Of Mixed Exact", "7.5"),
+        ("Sum Of Modulo", "null"),
+        ("Sum Of Quotient", "uncertainty[102, 108]"),
+        ("Sum Of Undetermined", "null"),
+        ("Max Of Converted", "null"),
+        ("Median Of Mixed", "null"),
+        ("Count Of Converted", "null"),
+        ("Count Of Converted Exact", "2"),
+        ("Count Of Null", "0"),
+        ("Exists Converted", "null"),
+        ("Exists Converted Exact", "True"),
+        ("Mode Of Tuples Wide", "null"),
+        ("Mode Of Lists", "null"),
+        ("Mode Of Lists Exact", "{5}"),
+        ("Mode Of Choices", "null"),
+        ("Mode Of Choices Exact", "'x'"),
+        ("Combine", "null"),
+        ("Combine Exact", "'5x'"),
+        ("Avg Of Division With Null", "3.0"),
+        ("Avg Of If", "2.5"),
+        ("Max Of Last Of None", "1.0"),
+        ("Max Of Last", "null"),
     ];
 
     public static IEnumerable<object[]> Definitions() => Expected.Select(row => new object[] { row.Definition, row.Expected });
@@ -398,6 +431,46 @@ public class UncertaintyCodeTests
 
         compiled.Evaluate("Integer").Should().Be("True");
         compiled.Evaluate("String").Should().Be("False");
+    }
+
+    /// <summary>
+    /// An operator that needs one value has none in a list with an uncertainty, also when the type of the operand does
+    /// not tell that it is a list. No translator passes such an operand without a cast, but the ELM can have one.
+    /// </summary>
+    [TestMethod]
+    [DataRow("Wide List")]
+    [DataRow("Wide Tuple")]
+    [DataRow("Nested")]
+    [DataRow("Wide Number")]
+    public void OpenOperandWithUncertaintyInIt_IsNullForOneValue(string definition)
+    {
+        var libraries = Translate(
+            """
+            library OpenOperands version '1.0.0'
+            parameter "Wide" Choice<Integer, String>
+            parameter "Text" Choice<Integer, String>
+            define "Wide List": { "Wide" as Integer, 1 } as Any
+            define "Wide Tuple": Tuple { a: "Wide" as Integer } as Any
+            define "Nested": { Tuple { a: { "Wide" as Integer } } } as Any
+            define "Wide Number": ("Wide" as Integer) as Any
+            define "Abc": "Text" as Any
+            define "Wide Text": 'text'
+            define "Exact Text": 'text'
+            """);
+        setOperand("Wide Text", definition);
+        setOperand("Exact Text", "Abc");
+
+        using var compiled = Compile(libraries);
+
+        compiled.Evaluate("Wide Text").Should().Be("null");
+        compiled.Evaluate("Exact Text").Should().Be("'abc'");
+
+        void setOperand(string name, string operand) =>
+            libraries[0].statements.Single(statement => statement.name == name).expression = new Hl7.Cql.Elm.ToString
+            {
+                operand = new ExpressionRef { name = operand, resultTypeName = SystemTypes.AnyType.name },
+                resultTypeName = SystemTypes.StringType.name,
+            };
     }
 
     /// <summary>

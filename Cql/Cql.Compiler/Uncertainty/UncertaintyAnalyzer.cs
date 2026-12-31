@@ -101,10 +101,19 @@ internal sealed class UncertaintyAnalyzer
         return changed;
     }
 
-    private bool VisitDefinition(ExpressionDef definition) =>
-        Record(definition, UncertaintyShape.Conform(Visit(definition.expression, null), definition.GetTypeSpecifier()));
+    private bool VisitDefinition(ExpressionDef definition)
+    {
+        var changed = Record(definition, UncertaintyShape.Conform(Visit(definition.expression, null), definition.GetTypeSpecifier()));
+        return RecordUnknown(definition, CanBeUnknown(definition.expression)) || changed;
+    }
 
     private bool Record(Element element, UncertaintyShape? shape) => _shapes.Add(element, _lifted, shape);
+
+    private bool RecordUnknown(Element element, bool canBeUnknown) => canBeUnknown && _shapes.AddUnknown(element, _lifted);
+
+    private bool CanBeUnknown(Element? element) => element is not null && _shapes.CanBeUnknown(element, _lifted);
+
+    private bool AnyCanBeUnknown(IEnumerable<Element?>? elements) => elements?.Any(CanBeUnknown) is true;
 
     private UncertaintyShape? Visit(Expression? expression, Scope? scope)
     {
@@ -133,7 +142,65 @@ internal sealed class UncertaintyAnalyzer
 
         shape = UncertaintyShape.Conform(shape, TypeOf(expression));
         Record(expression, shape);
+        RecordUnknown(expression, CanBeUnknown(expression, rule, scope));
         return shape;
+    }
+
+    /// <summary>
+    /// Whether the value of <paramref name="expression"/>, whose operands have been visited, can be null because an
+    /// uncertainty in it is more than one value. A Boolean is not followed: a comparison has null as its own answer
+    /// for an uncertainty, and the operators of logic have a meaning for that.
+    /// </summary>
+    private bool CanBeUnknown(Expression expression, OperatorRule? rule, Scope? scope)
+    {
+        if (TypeOf(expression) == SystemTypes.BooleanType)
+            return false;
+
+        switch (expression)
+        {
+            case Query { aggregate: { } aggregate }:
+                return CanBeUnknown(aggregate);
+
+            case Query { @return: { } @return }:
+                return CanBeUnknown(@return.expression);
+
+            case Query query:
+                return AnyCanBeUnknown(query.source);
+
+            case FunctionRef call:
+                return AnyCanBeUnknown(call.operand)
+                       || (_shapes.CallOf(call, _lifted) is { } callee && callee.Library.CanBeUnknown(callee.Function, callee.Lifted))
+                       || (_shapes.CallOf(call, _lifted) is not { Lifted: true } && call.operand?.Any(operand => _shapes.ShapeOf(operand, _lifted) is not null) is true);
+
+            case ExpressionRef reference:
+                return ShapesFor(reference.libraryName) is { } shapes
+                       && shapes.ExpressionsNamed(reference.name).Any(definition => shapes.CanBeUnknown(definition));
+
+            case AliasRef { name: var name }:
+                return Scope.Find(scope, name)?.CanBeUnknown is true;
+
+            case QueryLetRef { name: var name }:
+                return Scope.Find(scope, name)?.CanBeUnknown is true;
+
+            case IdentifierRef { name: var name }:
+                return (Scope.Find(scope, name) ?? Scope.Find(scope, This))?.CanBeUnknown is true;
+
+            case Property { scope: { } name } when !string.IsNullOrWhiteSpace(name):
+                return Scope.Find(scope, name)?.CanBeUnknown is true;
+
+            case If @if:
+                return CanBeUnknown(@if.then) || CanBeUnknown(@if.@else);
+
+            case Case @case:
+                return AnyCanBeUnknown(@case.caseItem?.Select(item => item.then)) || CanBeUnknown(@case.@else);
+        }
+
+        return rule is not null
+               && rule.Operands.Any(operand => operand.Read(expression).Any(
+                   value => CanBeUnknown(value)
+                            || (value is not null
+                                && _shapes.ShapeOf(value, _lifted) is not null
+                                && (operand.Use is not OperandUse.Keeps || expression is Modulo or TruncatedDivide or Min or Max))));
     }
 
     private UncertaintyShape? VisitOperator(Expression expression, OperatorRule rule, Scope? scope)
@@ -272,29 +339,31 @@ internal sealed class UncertaintyAnalyzer
         var isList = false;
         var inner = scope;
         var aliases = new List<(string Name, UncertaintyShape? Shape)>();
+        var anyUnknown = false;
         foreach (var source in query.source ?? [])
         {
             var (shape, isListSource) = VisitSource(source, scope);
             isList |= isListSource;
             aliases.Add((source.alias ?? "", shape));
-            inner = new Scope(inner, source.alias, shape);
+            anyUnknown |= CanBeUnknown(source);
+            inner = new Scope(inner, source.alias, shape, CanBeUnknown(source));
         }
 
         // Without a return clause, a query over several sources returns a tuple with an element for each of them.
         var element = aliases is [var single] ? single.Shape : UncertaintyShape.TupleOf(aliases);
-        inner = new Scope(inner, This, element);
+        inner = new Scope(inner, This, element, anyUnknown);
 
         foreach (var let in query.let ?? [])
         {
             var shape = Visit(let.expression, inner);
             Record(let, shape);
-            inner = new Scope(inner, let.identifier, shape);
+            inner = new Scope(inner, let.identifier, shape, CanBeUnknown(let.expression));
         }
 
         foreach (var relationship in query.relationship ?? [])
         {
             var (shape, _) = VisitSource(relationship, inner);
-            Visit(relationship.suchThat, new Scope(inner, relationship.alias, shape));
+            Visit(relationship.suchThat, new Scope(inner, relationship.alias, shape, CanBeUnknown(relationship)));
         }
 
         Visit(query.@where, inner);
@@ -315,7 +384,7 @@ internal sealed class UncertaintyAnalyzer
         foreach (var by in query.sort?.by ?? [])
         {
             if (by is ByExpression byExpression)
-                Visit(byExpression.expression, new Scope(inner, This, element));
+                Visit(byExpression.expression, new Scope(inner, This, element, CanBeUnknown: false));
             else if (by is ByColumn byColumn)
                 Record(by, UncertaintyShape.ReadPath(element, byColumn.path ?? ""));
         }
@@ -330,6 +399,7 @@ internal sealed class UncertaintyAnalyzer
         if (isList)
             shape = UncertaintyShape.ElementOf(shape);
         Record(source, shape);
+        RecordUnknown(source, CanBeUnknown(source.expression));
         return (shape, isList);
     }
 
@@ -341,11 +411,12 @@ internal sealed class UncertaintyAnalyzer
     {
         var type = aggregate.GetTypeSpecifier() ?? TypeOf(aggregate.expression);
         var accumulator = UncertaintyShape.Conform(Visit(aggregate.starting, scope), type);
+        RecordUnknown(aggregate, CanBeUnknown(aggregate.starting));
         while (true)
         {
-            var next = Visit(aggregate.expression, new Scope(scope, aggregate.identifier, accumulator));
+            var next = Visit(aggregate.expression, new Scope(scope, aggregate.identifier, accumulator, CanBeUnknown(aggregate)));
             var joined = UncertaintyShape.Join(accumulator, UncertaintyShape.Conform(next, type));
-            if (Equals(joined, accumulator))
+            if (!RecordUnknown(aggregate, CanBeUnknown(aggregate.expression)) && Equals(joined, accumulator))
             {
                 Record(aggregate, accumulator);
                 return accumulator;
@@ -366,7 +437,7 @@ internal sealed class UncertaintyAnalyzer
         ?? (expression as As)?.asType?.ToNamedType();
 
     /// <summary>The names a query brings into scope, innermost first.</summary>
-    private sealed record Scope(Scope? Outer, string? Name, UncertaintyShape? Shape)
+    private sealed record Scope(Scope? Outer, string? Name, UncertaintyShape? Shape, bool CanBeUnknown)
     {
         public static Scope? Find(Scope? scope, string? name)
         {

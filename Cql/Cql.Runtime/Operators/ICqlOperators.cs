@@ -119,6 +119,7 @@ namespace Hl7.Cql.Operators
         int?                                     Ceiling(decimal? argument);
         int?                                     Ceiling(int? argument);
         long?                                    Ceiling(long? argument);
+        T?                                       CertainOrNull<T>(T? argument);
         int?                                     CertainValue(CqlUncertain<int>? argument);
         IEnumerable<int?>?                       CertainValues(IEnumerable<CqlUncertain<int>?>? argument);
         IEnumerable<object>                      Children(object o);
@@ -170,6 +171,7 @@ namespace Hl7.Cql.Operators
         string?                                  Concatenate(string? left, string? right);
         bool?                                    ConceptInValueSet(CqlConcept? concept, CqlValueSet? valueSet);
         bool?                                    ConceptsInValueSet(IEnumerable<CqlConcept?>? concept, CqlValueSet? valueSet);
+        bool?                                    ContainsNull<T>(IEnumerable<T>? argument);
         bool?                                    Contains(CqlInterval<CqlDate?>? left,CqlDate? right,string? precision);
         bool?                                    Contains(CqlInterval<CqlDateTime?>? left,CqlDateTime? right,string? precision);
         bool?                                    Contains(CqlInterval<CqlQuantity?>? left,CqlQuantity? right,string? precision);

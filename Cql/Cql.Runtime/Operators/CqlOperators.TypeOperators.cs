@@ -326,6 +326,32 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
+        /// The value, or <see langword="null"/> when it is, or is a list or tuple that holds, an uncertainty of more than
+        /// one value. An operator that needs one value reads a value of a structured or an open type through this.
+        /// </summary>
+        public T? CertainOrNull<T>(T? argument)
+        {
+            return holdsWideUncertainty(argument) ? default : argument;
+
+            static bool holdsWideUncertainty(object? value) =>
+                value switch
+                {
+                    CqlUncertain<int> uncertain                       => !uncertain.IsCertain,
+                    ITuple tuple                                      => Enumerable.Range(0, tuple.Length).Any(i => holdsWideUncertainty(tuple[i])),
+                    // A FHIR object enumerates its elements, which are no uncertainties.
+                    string or IEnumerable<KeyValuePair<string, object>> => false,
+                    IEnumerable list                                  => list.Cast<object?>().Any(holdsWideUncertainty),
+                    _                                                 => false,
+                };
+        }
+
+        /// <summary>
+        /// Whether an element of the list is null, which no list is never. An aggregate skips a null, so generated code
+        /// asks this first when an element can be null because it was calculated from an uncertainty of more than one value.
+        /// </summary>
+        public bool? ContainsNull<T>(IEnumerable<T>? argument) => argument?.Any(element => element is null) is true;
+
+        /// <summary>
         /// The value that stands for an uncertainty where any type is expected: the Integer itself when it is certain, so
         /// that it is the same value as one that never was an uncertainty, and the uncertainty when it is not.
         /// </summary>

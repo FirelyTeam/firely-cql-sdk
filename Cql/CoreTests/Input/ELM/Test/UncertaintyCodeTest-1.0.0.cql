@@ -276,3 +276,43 @@ define "Duration In Range": "Duration" in Interval[10, 40]
 define "Duration In Interval": Interval["Duration", 40]
 
 define "Not Uncertain": 1 + 2
+
+// Aggregates over values that are unknown because they were calculated from an uncertainty
+define "Converted": ({ "W", "E" }) X return all convert X to Decimal
+define "Converted Exact": ({ "E", 6 }) X return all convert X to Decimal
+define "Avg Of Definition": Avg("Converted")
+define "Avg Of Definition Exact": Avg("Converted Exact")
+define "Avg Of Filtered": Avg(({ "W", "E" }) X where X > 3 return all convert X to Decimal)
+define "Avg Of Division": Avg(({ "W", "E" }) X return all X / 2)
+define "Avg Of Division Exact": Avg(({ "E", 7 }) X return all X / 2)
+define "Avg Of Let": Avg(({ "W", "E" }) X let half: X / 2 return all half)
+define "Avg Of Tuple Element": Avg((({ "W", "E" }) X return all { half: X / 2 }) T return all T.half)
+define "Avg Of Two Sources": Avg(from ({ "W" }) X, ({ 1, 2 }) Y return all convert X to Decimal)
+define function "Half"(value Integer): value / 2
+define "Avg Of Function": Avg({ "Half"("W"), 1.0 })
+define "Avg Of Function Exact": Avg({ "Half"("E"), 1.5 })
+define "Sum Of Mixed": Sum({ "W", 2.5 })
+define "Sum Of Mixed Exact": Sum({ "E", 2.5 })
+define "Sum Of Modulo": Sum(({ "W", "E" }) X return all X mod 3)
+define "Sum Of Quotient": Sum(({ "W", "E" }) X return all 100 div (X - 5 + 1))
+define "Sum Of Undetermined": Sum({ Min({ "W", 20 }), 5 })
+define "Max Of Converted": Max("Converted")
+define "Median Of Mixed": Median({ "W", 2.5, 3.5 })
+define "Count Of Converted": Count("Converted")
+define "Count Of Converted Exact": Count("Converted Exact")
+define "Count Of Null": Count((null as List<Integer>) X return all X / "W")
+define "Exists Converted": exists "Converted"
+define "Exists Converted Exact": exists "Converted Exact"
+define "Mode Of Tuples Wide": Mode({ Tuple { a: "W" }, Tuple { a: 5 }, Tuple { a: 5 } })
+define "Mode Of Lists": Mode({ { "W" }, { 5 }, { 5 } })
+define "Mode Of Lists Exact": Mode({ { "E" }, { 5 }, { 1 } })
+define "Mode Of Choices": Mode(({ "Wide", 'x', 'x' }) X return all X)
+define "Mode Of Choices Exact": Mode(({ "Exact", 'x', 'x' }) X return all X)
+define "Combine": Combine({ ToString("W"), 'x' })
+define "Combine Exact": Combine({ ToString("E"), 'x' })
+
+// A value that is null for a reason of its own is skipped
+define "Avg Of Division With Null": Avg(({ "E", null, 7 }) X return all X / 2)
+define "Avg Of If": Avg(({ "E", 7 }) X return all if X > 6 then "E" / 2 else null)
+define "Max Of Last Of None": Max({ Last("Converted Exact" C where C > 100), 1.0 })
+define "Max Of Last": Max({ Last("Converted"), 1.0 })

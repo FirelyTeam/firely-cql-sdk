@@ -153,6 +153,7 @@ internal partial class CodeBuilderContext
                     // An operand that can be an uncertainty (see CodeBuilderContext.Uncertainty.cs)
                     As e when ShapeOf(e) is { } shape                          => AsUncertain(e, shape),
                     _ when UncertainPointInInterval(element) is { } membership => membership,
+                    UnknownTest e                                              => IsUnknown(e.Operand) ?? new CodeConstant(false, typeof(bool)),
 
                     Ratio e            => Ratio(e),
                     Flatten e          => BindCqlOperator(nameof(ICqlOperators.Flatten), e.operand),

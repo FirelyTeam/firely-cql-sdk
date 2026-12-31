@@ -324,13 +324,23 @@ partial class CodeBuilderContext
         if (plan.Use is OperandUse.Keeps)
             return expression;
 
-        if (expression.Type == typeof(object))
-            return new CodeConditional(IsWide(expression), new CodeConstant(null, typeof(object)), expression, typeof(object));
+        if (ShapeOf(element) is null || expression.Type == UncertainType)
+            return ChangeType(expression, PlainType(expression.Type), throwOnError: true);
 
         return plan.Use is OperandUse.EveryValue && ListElementTypeOf(expression.Type) == UncertainType
             ? BindCqlOperator(nameof(ICqlOperators.CertainValues), expression)
-            : ChangeType(expression, PlainType(expression.Type), throwOnError: true);
+            : ChangeType(CertainValueOf(expression), PlainType(expression.Type), throwOnError: true);
     }
+
+    /// <summary>
+    /// <paramref name="value"/>, or null when it is, or holds, an uncertainty of more than one value. An uncertainty
+    /// itself becomes an Integer; the type of any other value stays as it is.
+    /// </summary>
+    private CodeExpression CertainValueOf(CodeExpression value) =>
+        value.Type == UncertainType
+            ? BindCqlOperator(nameof(ICqlOperators.CertainValue), value)
+            : _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.CertainOrNull), [value], [value.Type]);
+
 
     /// <summary>Whether <paramref name="value"/>, an uncertainty or an object, is an uncertainty of more than one value.</summary>
     private CodeExpression IsWide(CodeExpression value) =>
@@ -339,7 +349,7 @@ partial class CodeBuilderContext
             : new CodeBinary(
                 CodeBinaryOp.AndAlso,
                 new CodeBinary(CodeBinaryOp.NotEqual, value, new CodeConstant(null, value.Type)),
-                new CodeBinary(CodeBinaryOp.Equal, BindCqlOperator(nameof(ICqlOperators.CertainValue), value), new CodeConstant(null, typeof(int?))));
+                new CodeBinary(CodeBinaryOp.Equal, CertainValueOf(value), new CodeConstant(null, value.Type == UncertainType ? typeof(int?) : value.Type)));
 
     #endregion
 
@@ -391,6 +401,9 @@ partial class CodeBuilderContext
             anyIsWide = anyIsWide is null ? isWide : new CodeBinary(CodeBinaryOp.OrElse, anyIsWide, isWide);
         }
 
+        if (ListWithSkippedNulls(parent) is { } list)
+            anyIsWide = HasUnknownElement(list, parent is Mode);
+
         if (anyIsWide is null)
             return expression;
 
@@ -406,6 +419,144 @@ partial class CodeBuilderContext
         _operandPlans = plans;
         return translated;
     }
+
+    #endregion
+
+    #region Unknown values
+
+    // A value calculated from an uncertainty of more than one value can be null, as ToDecimal of one is, and an operator
+    // that skips the nulls in a list would then give the result of the other elements, which is not the result. So it is
+    // tested first whether an element is unknown. The test looks at what the element was calculated from, because an
+    // element can also be null for a reason of its own, and is then skipped. Where only the value can be seen, as through
+    // a reference to a definition, a null counts as unknown.
+
+    /// <summary>The expression <see cref="Operand"/> with the test whether it is unknown as its value.</summary>
+    private sealed class UnknownTest(Expression operand) : Expression
+    {
+        public Expression Operand { get; } = operand;
+    }
+
+    /// <summary>The list that <paramref name="expression"/> skips the nulls of, when one of them can be unknown.</summary>
+    private Expression? ListWithSkippedNulls(Expression expression)
+    {
+        var list = expression switch
+        {
+            AggregateExpression e => e.source,
+            Exists e              => e.operand,
+            Elm.Combine e         => e.source,
+            _                     => null,
+        };
+
+        // The elements that this query converts are looked at as they are before the conversion.
+        return CanBeUnknown(list) && !(list is Query query && _everyValueQueries.Contains(query) && !CanBeUnknown(query.source[0].expression))
+            ? list
+            : null;
+    }
+
+    private bool CanBeUnknown(Element? element) => element is not null && _shapes?.CanBeUnknown(element, _lifted) is true;
+
+    /// <summary>
+    /// The test whether an element of <paramref name="list"/> is unknown, or <see langword="null"/> when none can be.
+    /// </summary>
+    private CodeExpression? HasUnknownElement(Expression list, bool inTuples)
+    {
+        if (!CanBeUnknown(list))
+            return null;
+
+        // A tuple is not null when an element of it is.
+        if (!inTuples && TypeSpecifierOf(list) is ListTypeSpecifier { elementType: TupleTypeSpecifier })
+            return null;
+
+        switch (list)
+        {
+            case List { element: { } elements }:
+                return AnyOf(elements.Select(IsUnknown));
+
+            case Query { aggregate: null, @return.expression: { } returned } query when IsList(query):
+                var tests = new Query
+                {
+                    source = query.source,
+                    let = query.let,
+                    relationship = query.relationship,
+                    where = query.where,
+                    @return = new ReturnClause
+                    {
+                        distinct = false,
+                        expression = new UnknownTest(returned) { resultTypeName = SystemTypes.BooleanType.name },
+                    },
+                    resultTypeSpecifier = SystemTypes.BooleanType.ToListType(),
+                };
+                return IsTrue(BindCqlOperator(nameof(ICqlOperators.AnyTrue), TranslateUnplanned(tests)));
+
+            default:
+                return IsNullOrHasNull(TranslateUnplanned(list));
+        }
+    }
+
+    /// <summary>
+    /// The test whether the value of <paramref name="expression"/> is unknown, or <see langword="null"/> when it cannot be.
+    /// </summary>
+    private CodeExpression? IsUnknown(Expression? expression)
+    {
+        if (expression is null || !CanBeUnknown(expression))
+            return null;
+
+        switch (expression)
+        {
+            case If @if:
+                return new CodeConditional(
+                    TranslateUnplanned(@if.condition).Coalesce(),
+                    IsUnknown(@if.then) ?? new CodeConstant(false, typeof(bool)),
+                    IsUnknown(@if.@else) ?? new CodeConstant(false, typeof(bool)),
+                    typeof(bool));
+
+            case Elm.Tuple tuple:
+                return AnyOf(tuple.element.Select(element => IsUnknown(element.value)));
+
+            case First { source: { } list }:
+                return HasUnknownElement(list, inTuples: false);
+
+            case Last { source: { } list }:
+                return HasUnknownElement(list, inTuples: false);
+
+            case SingletonFrom { operand: { } list }:
+                return HasUnknownElement(list, inTuples: false);
+
+            // Whether these have a value depends on more than whether an operand is an uncertainty.
+            case TruncatedDivide or Min or Max when ShapeOf(expression) is not null:
+            case Elm.Case or Elm.Coalesce or Indexer or Elm.Property or Elm.Query or Elm.List or Elm.FunctionRef or Elm.ExpressionRef or Elm.AliasRef or Elm.QueryLetRef or Elm.IdentifierRef:
+                return IsNullOrHasNull(TranslateUnplanned(expression));
+        }
+
+        if (ListWithSkippedNulls(expression) is { } skipping)
+            return HasUnknownElement(skipping, expression is Mode);
+
+        return AnyOf(UncertaintyOperators.RuleFor(expression)!.Operands.SelectMany(rule => rule.Read(expression).Select(operand =>
+            operand is not null && ShapeOf(operand) is not null && (rule.Use is not OperandUse.Keeps || expression is Modulo)
+                ? AnyOf([IsWide(TranslateUnplanned(operand)), IsUnknown(operand)])
+                : IsUnknown(operand))));
+    }
+
+    /// <summary>Whether <paramref name="value"/> is null or, when it is a list, an element of it is.</summary>
+    private CodeExpression? IsNullOrHasNull(CodeExpression value)
+    {
+        if (ListElementTypeOf(value.Type) is { } elementType)
+        {
+            return !elementType.IsValueType || elementType.IsNullableValueType(out _)
+                ? IsTrue(_cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.ContainsNull), [value], [elementType]))
+                : null;
+        }
+
+        return !value.Type.IsValueType || value.Type.IsNullableValueType(out _)
+            ? new CodeBinary(CodeBinaryOp.Equal, value, new CodeConstant(null, value.Type))
+            : null;
+    }
+
+    private static CodeExpression? AnyOf(IEnumerable<CodeExpression?> tests) =>
+        tests.OfType<CodeExpression>().Aggregate((CodeExpression?)null, (any, test) => any is null ? test : new CodeBinary(CodeBinaryOp.OrElse, any, test));
+
+    private static CodeExpression IsTrue(CodeExpression test) =>
+        new CodeBinary(CodeBinaryOp.Equal, test, new CodeConstant(true, typeof(bool?)));
 
     #endregion
 

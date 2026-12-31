@@ -33,6 +33,7 @@ internal sealed class LibraryUncertaintyShapes(Library library)
 {
     private readonly Dictionary<(Element, bool lifted), UncertaintyShape> _shapes = new(ElementComparer.Instance);
     private readonly Dictionary<(Element, bool lifted), UncertaintyCall> _calls = new(ElementComparer.Instance);
+    private readonly HashSet<(Element, bool lifted)> _unknowns = new(ElementComparer.Instance);
     private readonly ILookup<string?, ExpressionDef> _expressions = (library.statements ?? [])
         .Where(statement => statement is not FunctionDef)
         .ToLookup(statement => (string?)statement.name);
@@ -51,6 +52,12 @@ internal sealed class LibraryUncertaintyShapes(Library library)
     /// The function that <paramref name="call"/> is to, or <see langword="null"/> when it does not resolve.
     /// </summary>
     public UncertaintyCall? CallOf(FunctionRef call, bool lifted) => _calls.GetValueOrDefault((call, lifted));
+
+    /// <summary>
+    /// Whether the value of <paramref name="element"/>, or a value in it, can be null because it was calculated from an
+    /// uncertainty of more than one value, as <c>ToDecimal</c> of one is.
+    /// </summary>
+    public bool CanBeUnknown(Element element, bool lifted = false) => _unknowns.Contains((element, lifted));
 
     /// <summary>Whether no value in the library holds an uncertainty.</summary>
     public bool IsEmpty => _shapes.Count == 0;
@@ -115,6 +122,9 @@ internal sealed class LibraryUncertaintyShapes(Library library)
         _shapes[(element, lifted)] = joined;
         return true;
     }
+
+    /// <summary>Adds that the value of <paramref name="element"/> can be unknown; true when that is new.</summary>
+    internal bool AddUnknown(Element element, bool lifted) => _unknowns.Add((element, lifted));
 
     internal void AddCall(FunctionRef call, bool lifted, UncertaintyCall target) => _calls[(call, lifted)] = target;
 
