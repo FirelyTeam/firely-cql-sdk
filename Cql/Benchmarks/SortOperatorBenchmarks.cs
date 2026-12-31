@@ -28,6 +28,7 @@ public class SortOperatorBenchmarks
     private ICqlOperators _operators = null!;
     private CqlInterval<CqlDate?>?[] _intervals = null!;
     private int?[] _ints = null!;
+    private CqlDate[] _dates = null!;
 
     /// <summary>
     /// How many elements the sorted list has. A member has a handful of coverage or service periods; the larger
@@ -58,6 +59,7 @@ public class SortOperatorBenchmarks
             })
             .ToArray();
         _ints = order.Select(position => (int?)position).ToArray();
+        _dates = _intervals.Select(interval => interval!.low!).ToArray();
     }
 
     private IEnumerable<CqlInterval<CqlDate?>?> SortByLow(IEnumerable<CqlInterval<CqlDate?>?> intervals) =>
@@ -92,6 +94,9 @@ public class SortOperatorBenchmarks
 
     [Benchmark]
     public int ListSort_ReadOnce() => Read(_operators.ListSort(_ints, ListSortDirection.Ascending)!);
+
+    [Benchmark]
+    public int ListSort_OfDates_ReadOnce() => Read(_operators.ListSort(_dates, ListSortDirection.Ascending)!);
 
     [Benchmark]
     public int ListSort_ReadTwice()

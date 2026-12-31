@@ -1001,6 +1001,33 @@ namespace Hl7.Cql.Operators
             if (t == null) return null;
             if (interval == null) return false;
 
+            return IsIn(Boundary<T>.Of(t), interval, precision);
+        }
+
+        /// <summary>
+        /// Whether the value that <paramref name="point"/> stands for is in <paramref name="interval"/>: true when every
+        /// value from the low to the high end is, false when none is, otherwise unknown.
+        /// </summary>
+        public bool? In(CqlUncertain<int>? point, CqlInterval<int?>? interval, string? precision)
+        {
+            if (point is not { } value) return null;
+            if (interval == null) return false;
+
+            // Most intervals of Integer have a value at both ends. Those are compared as IsIn compares them, without
+            // boxing the values.
+            if (interval is { low: { } low, high: { } high })
+                return AndAllowingUnknown(
+                    interval.lowClosed ?? false ? CqlUncertain<int>.LessOrEqual(low, value) : CqlUncertain<int>.Less(low, value),
+                    interval.highClosed ?? false ? CqlUncertain<int>.LessOrEqual(value, high) : CqlUncertain<int>.Less(value, high));
+
+            return IsIn(
+                value.IsCertain ? Boundary<int?>.Of(value.Low) : Boundary<int?>.UnknownBetween(value.Low, value.High),
+                interval,
+                precision);
+        }
+
+        private bool? IsIn<T>(Boundary<T> point, CqlInterval<T> interval, string? precision)
+        {
             // "For open interval boundaries, exclusive comparison operators are used. For closed interval boundaries,
             // if the interval boundary is null, the result of the boundary comparison is considered true." (CQL 1.5.3
             // Errata 2, Appendix B - CQL Reference, section "In"). A boundary with a value is compared as given, not
@@ -1011,7 +1038,6 @@ namespace Hl7.Cql.Operators
             // the unknown one turns out to be, and a point beyond it is not. A point that compares as unknown against
             // a boundary (such as one less precise than the boundary that matches it at the point's precision, or
             // quantities with incommensurable units) leaves that boundary's predicate unknown as well.
-            var point = Boundary<T>.Of(t);
             var effective = ToClosedForPointType(interval)!;
             var low = interval.low is { } lowValue
                 ? interval.lowClosed ?? false

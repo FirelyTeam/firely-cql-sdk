@@ -16,7 +16,7 @@
 
   A comparison with a requested precision is unchanged: `@2017-09-01T00:00:00 same millisecond as
   @2017-09-01T00:00:00.000` stays `null`. So is a comparison with a value that ends before the second. Duration and
-  difference calculations already read a missing millisecond as 0 and are unchanged. Because CQL evaluation results change, this forces at least a MESO version
+  difference calculations in seconds or a coarser unit already read a missing millisecond as 0 and are unchanged. Because CQL evaluation results change, this forces at least a MESO version
   bump ([versioning](../../versioning.md)).
   ([#2372](https://github.com/FirelyTeam/firely-cql-sdk/pull/2372),
   [#2356](https://github.com/FirelyTeam/firely-cql-sdk/issues/2356))

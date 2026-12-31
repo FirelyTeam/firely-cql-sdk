@@ -76,7 +76,8 @@ partial class CodeBuilderContext
                 ? ResolveElmType(@is.isType.Name, throwError: false)
                 : null;
 
-        return tested is null ? null : (@is.operand, tested);
+        // A value of a type with an Integer in it can also be held as the type with an uncertainty there.
+        return tested is null || (ShapeOf(@is.operand) is not null && LiftedType(tested) != tested) ? null : (@is.operand, tested);
     }
 
     /// <summary>Whether two references name the same operand, alias or <c>let</c>.</summary>

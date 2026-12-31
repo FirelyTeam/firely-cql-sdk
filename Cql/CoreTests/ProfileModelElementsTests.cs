@@ -226,7 +226,7 @@ public class ProfileModelElementsTests
         rewrite?.Invoke(library.statements.Single(statement => statement.name == define));
 
         var librarySetInvoker = new ElmToolkit()
-                                .AddElmLibraries(new LibrarySet("", ElmLibrary.LoadFromJson(FhirHelpersFile), library))
+                                .AddElmLibraries(new LibrarySet(ElmLibrary.LoadFromJson(FhirHelpersFile), library))
                                 .CreateLibrarySetInvoker();
         LibrarySetInvokers.Add(librarySetInvoker);
 

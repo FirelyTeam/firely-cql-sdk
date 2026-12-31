@@ -70,6 +70,12 @@ namespace Hl7.Cql.Comparers
                 return cqlComparer;
             });
 
+            ComparerFactories.TryAdd(typeof(CqlUncertain<>), (type, self) =>
+            {
+                var genericType = typeof(CqlUncertainCqlComparer<>).MakeGenericType(type.GetGenericArguments());
+                return (ICqlComparer)Activator.CreateInstance(genericType, self)!;
+            });
+
             _directComparers = DirectComparers.From(Comparers);
         }
 

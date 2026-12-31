@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Compiler.Preprocessing;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.Compiler;
@@ -41,7 +42,7 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
         LibraryVersionedIdentifier = Library.VersionedLibraryIdentifier;
         _preprocessor =
             LibrarySetContext?.Preprocessor
-            ?? libraryPreprocessorBuilder.Build(new LibrarySet(LibraryVersionedIdentifier, Library));
+            ?? libraryPreprocessorBuilder.Build(new LibrarySet(Library));
     }
 
     /// <summary>
@@ -54,6 +55,15 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
     /// </summary>
     /// <seealso cref="IGetVersionedIdentifierExtensions.GetVersionedLibraryIdentifierString"/>
     public string LibraryVersionedIdentifier { get; }
+
+    /// <summary>
+    /// Gets which values in the library can hold an uncertainty. They are found when this is first read, which must be
+    /// after the library has been preprocessed and the libraries that it includes have been processed.
+    /// </summary>
+    public LibraryUncertaintyShapes UncertaintyShapes =>
+        field ??= UncertaintyAnalyzer.Analyze(
+            Library,
+            libraryIdentifier => LibrarySetContext?.UncertaintyShapes.GetValueOrDefault(libraryIdentifier));
 
     public CqlDefinitionDictionary ProcessLibrary() =>
         this.CatchRethrowExpressionBuildingException(_ =>
@@ -72,6 +82,8 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 AddLibraryDefinitionsFromIncludes();
                 AddCodeSystemRefsFromIncludes();
             }
+
+            LibrarySetContext?.UncertaintyShapes[LibraryVersionedIdentifier] = UncertaintyShapes;
 
             if (Library.valueSets is { Length: > 0 } valueSetDefs)
             {
@@ -122,6 +134,9 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 foreach (var expressionDef in expressionDefs)
                 {
                     _codeBuilder.ProcessExpressionDef(this, expressionDef);
+
+                    if (expressionDef is FunctionDef functionDef && LibraryUncertaintyShapes.IsLiftable(functionDef))
+                        _codeBuilder.ProcessLiftedFunctionDef(this, functionDef);
                 }
             }
 

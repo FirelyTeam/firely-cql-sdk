@@ -8,6 +8,7 @@
 
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
 using static Hl7.Cql.Invocation.Toolkit.StringBuilderExtensions;
 
@@ -100,6 +101,10 @@ public abstract class DefinitionInvoker(
     /// <summary>
     /// Gets the return type of the definition.
     /// </summary>
+    /// <remarks>
+    /// The type of an Integer that can be an uncertainty, such as a duration, is <see cref="CqlUncertain{T}"/> of
+    /// <see cref="int"/>, which <see cref="Invoke"/> gives only when the Integer is not known.
+    /// </remarks>
     public Type ReturnType { get; } = returnType ?? throw new ArgumentNullException(nameof(returnType));
 
     /// <summary>
@@ -115,7 +120,12 @@ public abstract class DefinitionInvoker(
     /// </summary>
     /// <param name="cqlContext">The CQL context.</param>
     /// <param name="args">Any additional arguments for the invocation.</param>
-    /// <returns>The result of the invocation (typically when calling a function definition).</returns>
+    /// <returns>
+    /// The result of the invocation. An Integer is an <see cref="int"/>, unless it is an uncertainty that stands for
+    /// more than one value: then it is a <see cref="CqlUncertain{T}"/> of <see cref="int"/>, the range of those values.
+    /// Integers within a list or a tuple have the type that <see cref="ReturnType"/> gives them, whether or not they
+    /// are known; <see cref="CqlUncertain{T}.CertainValue"/> is the known value, or null.
+    /// </returns>
     public abstract object? Invoke(CqlContext cqlContext, params object?[] args);
 
     /// <summary>

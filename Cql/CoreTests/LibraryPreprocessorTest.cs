@@ -40,7 +40,7 @@ namespace CoreTests
             // there are nodes missing resultTypeSpecifiers.
             rtsChecker.Nodes.Should().NotBeEmpty();
 
-            var ls = new LibrarySet("", FHIRHelpers(), lib);
+            var ls = new LibrarySet(FHIRHelpers(), lib);
             var pp = new LibraryPreprocessor(ls, NullLoggerFactory.Instance);
             pp.PreprocessLibrary(lib);
             rtsChecker = new ResultTypeSpecifierChecker();
@@ -50,55 +50,93 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void LegacyPowerIntegerResultType_IsNormalizedToDecimal()
+        [DataRow("2", DisplayName = "A constant exponent of zero or more")]
+        [DataRow(null, DisplayName = "An exponent that is not a constant")]
+        public void PowerOfIntegers_DeclaredAsInteger_KeepsItsIntegerResult(string? exponent)
         {
-            var power = new Power
-            {
-                locator = "1:1-1:16",
-                operand =
-                [
-                    new Literal
-                    {
-                        value = "10",
-                        valueType = SystemTypes.IntegerType.name,
-                        resultTypeSpecifier = SystemTypes.IntegerType,
-                        resultTypeName = SystemTypes.IntegerType.name
-                    },
-                    new Literal
-                    {
-                        value = "2",
-                        valueType = SystemTypes.IntegerType.name,
-                        resultTypeSpecifier = SystemTypes.IntegerType,
-                        resultTypeName = SystemTypes.IntegerType.name
-                    }
-                ],
-                resultTypeSpecifier = SystemTypes.IntegerType,
-                resultTypeName = SystemTypes.IntegerType.name
-            };
+            var power = PowerOfIntegers(exponent is null ? IntegerRef("N") : IntegerLiteral(exponent), SystemTypes.IntegerType);
 
+            Preprocess(power);
+
+            power.resultTypeName.Should().Be(SystemTypes.IntegerType.name);
+            power.operand.Should().NotContain(operand => operand is ToDecimal);
+        }
+
+        [TestMethod]
+        public void PowerOfIntegers_WithNegativeLiteralExponent_BecomesADecimalPower()
+        {
+            var power = PowerOfIntegers(IntegerLiteral("-2"), SystemTypes.IntegerType);
+
+            Preprocess(power);
+
+            AssertDecimalPower(power);
+        }
+
+        [TestMethod]
+        public void PowerOfIntegers_WithNegatedLiteralExponent_BecomesADecimalPower()
+        {
+            // The reference translator writes -2 as a Negate over the literal 2.
+            var negate = new Negate { operand = IntegerLiteral("2") }.WithResultType(SystemTypes.IntegerType);
+            var power = PowerOfIntegers(negate, SystemTypes.IntegerType);
+
+            Preprocess(power);
+
+            AssertDecimalPower(power);
+        }
+
+        [TestMethod]
+        public void PowerOfIntegers_WithNegatedZeroExponent_KeepsItsIntegerResult()
+        {
+            var negate = new Negate { operand = IntegerLiteral("0") }.WithResultType(SystemTypes.IntegerType);
+            var power = PowerOfIntegers(negate, SystemTypes.IntegerType);
+
+            Preprocess(power);
+
+            power.resultTypeName.Should().Be(SystemTypes.IntegerType.name);
+            power.operand.Should().NotContain(operand => operand is ToDecimal);
+        }
+
+        [TestMethod]
+        public void PowerOfIntegers_DeclaredAsDecimal_BecomesADecimalPower()
+        {
+            var power = PowerOfIntegers(IntegerRef("N"), SystemTypes.DecimalType);
+
+            Preprocess(power);
+
+            AssertDecimalPower(power);
+        }
+
+        private static ExpressionRef IntegerRef(string name) =>
+            new ExpressionRef { name = name }.WithResultType(SystemTypes.IntegerType);
+
+        private static Power PowerOfIntegers(Expression exponent, NamedTypeSpecifier resultType) =>
+            new Power { locator = "1:1-1:16", operand = [IntegerLiteral("10"), exponent] }.WithResultType(resultType);
+
+        private static void Preprocess(Power power)
+        {
             var lib = new Library
             {
-                identifier = new VersionedIdentifier { id = "LegacyPowerTest", version = "1.0.0" },
+                identifier = new VersionedIdentifier { id = "PowerTest", version = "1.0.0" },
                 schemaIdentifier = new VersionedIdentifier { id = "urn:hl7-org:elm", version = "r1" },
                 statements =
                 [
-                    new ExpressionDef
-                    {
-                        name = "PowExpr",
-                        context = "Patient",
-                        expression = power,
-                        resultTypeSpecifier = SystemTypes.IntegerType,
-                        resultTypeName = SystemTypes.IntegerType.name
-                    }
+                    new ExpressionDef { name = "N", context = "Patient", expression = IntegerLiteral("3") }.WithResultType(SystemTypes.IntegerType),
+                    new ExpressionDef { name = "PowExpr", context = "Patient", expression = power }.WithResultType(power.resultTypeSpecifier),
                 ]
             };
 
-            var ls = new LibrarySet("", lib);
-            var pp = new LibraryPreprocessor(ls, NullLoggerFactory.Instance);
-            pp.PreprocessLibrary(lib);
+            new LibraryPreprocessor(new LibrarySet(lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+        }
 
+        private static void AssertDecimalPower(Power power)
+        {
             power.resultTypeSpecifier.Should().BeEquivalentTo(SystemTypes.DecimalType);
             power.resultTypeName.Should().Be(SystemTypes.DecimalType.name);
+            power.operand.Should().AllSatisfy(operand =>
+            {
+                operand.Should().BeOfType<ToDecimal>();
+                operand.resultTypeName.Should().Be(SystemTypes.DecimalType.name);
+            });
         }
 
         [TestMethod]
@@ -164,7 +202,7 @@ namespace CoreTests
             }).Start(lib);
             refs.Should().NotBeEmpty();
 
-            var ls = new LibrarySet("", fhirHelpers, lib);
+            var ls = new LibrarySet(fhirHelpers, lib);
             new ExpressionRefCorrector(NullLogger<ExpressionRefCorrector>.Instance, ls).Fix(lib);
 
             refs.Should().AllSatisfy(r => r.signature.Should().HaveSameCount(r.operand));
@@ -217,7 +255,7 @@ namespace CoreTests
                 ]
             };
 
-            new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+            new LibraryPreprocessor(new LibrarySet(lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
             lib.statements.Where(s => s.name == "Dup").Should().HaveCount(2);
 
             var build = () => BuildLibrary(lib);
@@ -233,7 +271,7 @@ namespace CoreTests
             var lib = DuplicateFunctionLibrary();
             var firstFInteger = lib.statements.OfType<FunctionDef>().ElementAt(1);
 
-            new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+            new LibraryPreprocessor(new LibrarySet(lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
 
             lib.statements.OfType<FunctionDef>().Should().HaveCount(2).And.Contain(firstFInteger);
             var build = () => BuildLibrary(DuplicateFunctionLibrary());
@@ -246,7 +284,7 @@ namespace CoreTests
             var lib = DuplicateFunctionLibrary(secondFIntegerBody: "1");
             var functions = lib.statements.OfType<FunctionDef>().ToArray();
 
-            var preprocess = () => new LibraryPreprocessor(new LibrarySet("", lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
+            var preprocess = () => new LibraryPreprocessor(new LibrarySet(lib), NullLoggerFactory.Instance).PreprocessLibrary(lib);
 
             var error = preprocess.Should().Throw<CqlException<LibraryHasConflictingOverloads>>().Which.Error;
             error.First.Should().BeSameAs(functions[1]);

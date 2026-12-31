@@ -7,6 +7,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.Operators
@@ -106,7 +107,7 @@ namespace Hl7.Cql.Operators
             var result = Comparer.Compare(left!, right!, null);
             return result switch
             {
-                null => null,
+                null => UncertainComparison.Greater(left, right),
                 > 0  => true,
                 _    => false
             };
@@ -125,7 +126,7 @@ namespace Hl7.Cql.Operators
             var result = Comparer.Compare(left!, right!, null);
             return result switch
             {
-                null => null,
+                null => UncertainComparison.GreaterOrEqual(left, right),
                 >= 0 => true,
                 _    => false
             };
@@ -143,7 +144,7 @@ namespace Hl7.Cql.Operators
             var result = Comparer.Compare(left!, right!, null);
             return result switch
             {
-                null => null,
+                null => UncertainComparison.Less(left, right),
                 < 0  => true,
                 _    => false
             };
@@ -160,7 +161,7 @@ namespace Hl7.Cql.Operators
 
             var result = Comparer.Compare(left!, right!, null);
             if (result == null)
-                return null;
+                return UncertainComparison.LessOrEqual(left, right);
             else if (result <= 0)
                 return true;
             else return false;
