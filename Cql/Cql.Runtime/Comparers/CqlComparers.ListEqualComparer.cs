@@ -24,7 +24,7 @@ partial class CqlComparers
         /// </summary>
         public override bool IsKnownToEqualItself(IEnumerable value)
         {
-            if (!SelfEquality.CanBeUnknown(value.GetType()))
+            if (!SelfEquality.Of(value).CanBeUnknown)
                 return true;
 
             var check = new SelfEqualityCheck(elementComparer);

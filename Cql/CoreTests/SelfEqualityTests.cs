@@ -198,6 +198,57 @@ public class SelfEqualityTests
         }
     }
 
+    /// <summary>An uncertainty is found wherever it is in a tuple, with and without a type that can be null.</summary>
+    [TestMethod]
+    public void Equal_WithUncertaintiesInALongTuple()
+    {
+        CqlUncertain<int> certain = 16, range = new(16, 44);
+        CqlUncertain<long>? certainLong = new CqlUncertain<long>(16, 16), rangeOfLongs = new CqlUncertain<long>(16, 44);
+
+        assertSelfEquality(true, certain, certainLong, certain, certainLong);
+        assertSelfEquality(true, certain, null, certain, null);
+        assertSelfEquality(null, range, null, certain, null);
+        assertSelfEquality(null, certain, rangeOfLongs, certain, null);
+        assertSelfEquality(null, certain, null, range, certainLong);
+        assertSelfEquality(null, certain, certainLong, certain, rangeOfLongs);
+
+        static void assertSelfEquality(bool? expected, CqlUncertain<int> second, CqlUncertain<long>? seventh, CqlUncertain<int> eighth, CqlUncertain<long>? sixteenth)
+        {
+            var known = Interval<int?>(1, 2, true, true);
+            var unknown = Interval<int?>(1, null, true, false);
+            assertEqual(expected, known);
+            assertEqual(null, unknown);
+
+            void assertEqual(bool? e, CqlInterval<int?> interval)
+            {
+                object tuple = (AnyMetadata, second, 3, 4, 5, 6, seventh, eighth, 9, interval, 11, 12, 13, 14, 15, sixteenth);
+                Assert.AreEqual(e, Operators.Equal(tuple, tuple), $"{tuple}");
+            }
+        }
+    }
+
+    /// <summary>The answers of more types than there are places for recent ones do not mix.</summary>
+    [TestMethod]
+    public void Of_ManyTypes_AnswersForTheTypeOfTheValue()
+    {
+        Type[] types =
+        [
+            typeof(int), typeof(int?), typeof(long), typeof(long?), typeof(decimal), typeof(bool), typeof(string), typeof(CqlDate), typeof(CqlDateTime),
+            typeof(CqlTime), typeof(CqlQuantity), typeof(CqlCode), typeof(CqlConcept), typeof(CqlRatio), typeof(CqlInterval<int?>), typeof(object),
+        ];
+
+        object[] tuples = [.. from a in types from b in types from c in types select Activator.CreateInstance(typeof(ValueTuple<,,>).MakeGenericType(a, b, c))!];
+        for (var round = 0; round < 2; round++)
+        {
+            foreach (var tuple in tuples)
+            {
+                int[] expected = [.. tuple.GetType().GetGenericArguments().Index().Where(t => Array.IndexOf(types, t.Item) >= 13).Select(t => t.Index)];
+                Assert.AreEqual(expected.Length > 0, SelfEquality.Of(tuple).CanBeUnknown, $"{tuple.GetType()}");
+                CollectionAssert.AreEqual(expected, SelfEquality.TupleElementsToCheck((System.Runtime.CompilerServices.ITuple)tuple), $"{tuple.GetType()}");
+            }
+        }
+    }
+
     /// <summary>A comparer gives two values with the same representation one answer, by its equality and by its order.</summary>
     [TestMethod]
     [DataRow(true)]

@@ -44,6 +44,10 @@ partial class CqlComparers : CqlComparer<object>
     /// that its own equality considers equal.
     /// </summary>
     public override bool IsKnownToEqualItself(object value) =>
+        SelfEquality.Of(value).Check?.IsKnownToEqualItself(value)
+        ?? IsKnownToItsComparerToEqualItself(value);
+
+    private bool IsKnownToItsComparerToEqualItself(object value) =>
         SelectComparer(value, GetKeyTypeForComparers(value)) is not ITypedCqlComparer comparer || comparer.IsKnownToEqualItself(value);
 
     protected override int? CompareValues(

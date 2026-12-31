@@ -29,13 +29,33 @@ partial class CqlComparers
         /// </summary>
         public override bool IsKnownToEqualItself(ITuple value)
         {
-            foreach (var index in SelfEquality.TupleElementsToCheck(value))
-            {
-                if (value[index] is { } element && !MemberComparer.IsKnownToEqualItself(element))
-                    return false;
-            }
+            var answer = SelfEquality.Of(value);
+            return !answer.CanBeUnknown || areElementsKnown();
 
-            return true;
+            bool areElementsKnown()
+            {
+                if (answer.OtherTupleElements is not { } elements)
+                {
+                    for (var i = 0; i < value.Length; i++)
+                    {
+                        if (value[i] is { } element && !MemberComparer.IsKnownToEqualItself(element))
+                            return false;
+                    }
+
+                    return true;
+                }
+
+                if (answer.AreUncertaintiesCertain is { } areCertain && !areCertain(value))
+                    return false;
+
+                foreach (var (index, check) in elements)
+                {
+                    if (value[index] is { } element && !(check?.IsKnownToEqualItself(element) ?? MemberComparer.IsKnownToEqualItself(element)))
+                        return false;
+                }
+
+                return true;
+            }
         }
 
         protected override int? CompareValues(

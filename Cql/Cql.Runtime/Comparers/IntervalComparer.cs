@@ -39,8 +39,27 @@ namespace Hl7.Cql.Comparers
         /// each is closed, or has a value with a successor or predecessor.
         /// </summary>
         public override bool IsKnownToEqualItself(CqlInterval<T> value) =>
-            (value.lowClosed == true || (value.low is { } low && (IsFarFromTheExtremes(low) || Successor(low) is not null)))
-            && (value.highClosed == true || (value.high is { } high && (IsFarFromTheExtremes(high) || Predecessor(high) is not null)));
+            HasKnownBoundaries(value)
+            ?? ((value.lowClosed == true || Successor(value.low) is not null)
+                && (value.highClosed == true || Predecessor(value.high) is not null));
+
+        /// <summary>
+        /// Whether both boundaries are known, or <see langword="null"/> when that depends on the successor or predecessor
+        /// of an open boundary.
+        /// </summary>
+        internal static bool? HasKnownBoundaries(CqlInterval<T> value)
+        {
+            if (value is { lowClosed: true, highClosed: true })
+                return true;
+
+            if ((value.lowClosed != true && value.low is null) || (value.highClosed != true && value.high is null))
+                return false;
+
+            return (value.lowClosed == true || IsFarFromTheExtremes(value.low))
+                && (value.highClosed == true || IsFarFromTheExtremes(value.high))
+                ? true
+                : null;
+        }
 
         /// <summary>
         /// Whether the value certainly has a successor and a predecessor. This is for the types whose successor and
