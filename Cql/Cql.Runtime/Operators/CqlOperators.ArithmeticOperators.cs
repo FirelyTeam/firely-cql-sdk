@@ -748,58 +748,74 @@ namespace Hl7.Cql.Operators
 
         #region Power
 
-        public decimal? Power(int? argument, int? exponent)
+        public int? Power(int? argument, int? exponent)
         {
             if (argument == null || exponent == null) return null;
-            if (exponent >= 0)
-                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
-            var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
+            return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<int?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type integer power");
         }
 
-        public decimal? Power(long? argument, long? exponent)
+        public long? Power(long? argument, long? exponent)
         {
             if (argument == null || exponent == null) return null;
-            if (exponent >= 0)
-                return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+            return WholeNumberPower(argument.Value, exponent.Value) ?? Overflowed<long?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+        }
+
+        public decimal? Power(decimal? argument, decimal? exponent)
+        {
+            if (argument == null || exponent == null) return null;
+
+            // A whole number raised to a whole number of zero or more is multiplied out, so that a result of more
+            // than 15 digits keeps them. Math.Pow computes in double.
+            if (exponent >= 0 && decimal.IsInteger(argument.Value) && decimal.IsInteger(exponent.Value))
+                return RaiseToWholeNumber(decimal.Truncate(argument.Value), new BigInteger(exponent.Value))
+                       ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
+
             var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type long power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         /// <summary>
-        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, which is zero or greater, computed in
-        /// <typeparamref name="T"/> without rounding. The result is <see langword="null"/> when it is outside the
-        /// range of <typeparamref name="T"/>. CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Power": "If
-        /// the result of the operation cannot be represented, the result is null."
+        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, computed in <typeparamref name="T"/>
+        /// without rounding. The result is <see langword="null"/> when <typeparamref name="T"/> cannot hold it: when
+        /// it is outside the range of <typeparamref name="T"/>, or when <paramref name="exponent"/> is negative and
+        /// the result is a fraction or a division by zero. CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section
+        /// "Power": "If the result of the operation cannot be represented, the result is null."
         /// </summary>
-        private static decimal? WholeNumberPower<T>(T argument, T exponent) where T : struct, IBinaryInteger<T>
+        private static T? WholeNumberPower<T>(T argument, T exponent) where T : struct, IBinaryInteger<T> =>
+            T.IsNegative(exponent)
+                // 1 / argument^n is a whole number only for 1 and -1.
+                ? argument == T.One ? T.One
+                    : argument == -T.One ? T.IsOddInteger(exponent) ? argument : T.One
+                    : null
+                : RaiseToWholeNumber(argument, exponent);
+
+        /// <summary>
+        /// <paramref name="argument"/> raised to <paramref name="exponent"/>, which is zero or more, by repeated
+        /// squaring. The result is <see langword="null"/> when it is outside the range of <typeparamref name="T"/>.
+        /// </summary>
+        private static T? RaiseToWholeNumber<T, TExponent>(T argument, TExponent exponent)
+            where T : struct, INumber<T>
+            where TExponent : struct, IBinaryInteger<TExponent>
         {
             var result = T.One;
             var factor = argument;
             var remaining = exponent;
             while (true)
             {
-                if (T.IsOddInteger(remaining))
+                if (TExponent.IsOddInteger(remaining))
                 {
                     if (OverflowGuard.Multiply(result, factor) is not { } product) return null;
                     result = product;
                 }
 
                 remaining >>= 1;
-                if (T.IsZero(remaining)) return decimal.CreateChecked(result);
+                if (TExponent.IsZero(remaining)) return result;
 
                 // A higher bit of the exponent is set, so the result holds this square as a factor: when the
                 // square is out of range, the result is too.
                 if (OverflowGuard.Multiply(factor, factor) is not { } square) return null;
                 factor = square;
             }
-        }
-
-        public decimal? Power(decimal? argument, decimal? exponent)
-        {
-            if (argument == null || exponent == null) return null;
-            var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         #endregion

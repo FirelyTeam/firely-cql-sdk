@@ -44,8 +44,6 @@ namespace Hl7.Cql.CqlToElm.Test
 
             // Declared with a narrower or different signature set.
             { "ToQuantity(Long) Quantity", "Long overload missing (#1738)." },
-            { "Power(Integer, Integer) Integer", "Declared to return Decimal (#1738)." },
-            { "Power(Long, Long) Long", "Declared to return Decimal (#1738)." },
             { "Between(Interval<T>, T, T) Boolean", "Interval form missing (#1738)." },
             { "AgeInHoursAt(DateTime) Integer", "Declared binary; the spec signature is unary (#1738)." },
             { "AgeInMinutesAt(DateTime) Integer", "Declared binary; the spec signature is unary (#1738)." },
