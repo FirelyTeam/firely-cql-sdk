@@ -617,13 +617,15 @@ namespace CoreTests
         [TestMethod]
         public void RoundTrip_CqlLongInterval_Range_OmitsAbsentBound()
         {
-            var interval = new CqlInterval<long?>(null, 5000000000L, lowClosed: true, highClosed: true);
+            var interval = new CqlInterval<long?>(null, 5000000000L, lowClosed: false, highClosed: true);
 
             var range = FhirTypeConverter.Convert<Hl7.Fhir.Model.Range>(interval);
             var roundTripped = FhirTypeConverter.Convert<CqlInterval<long?>>(range);
 
             Assert.IsNotNull(roundTripped);
+            Assert.IsNull(range!.Low);
             Assert.IsNull(roundTripped.low);
+            Assert.AreEqual(false, roundTripped.lowClosed);
             Assert.AreEqual(5000000000L, roundTripped.high);
         }
 
