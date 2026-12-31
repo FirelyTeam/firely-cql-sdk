@@ -10,6 +10,17 @@ using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.Compiler.Uncertainty;
 
+/// <summary>The function a call is to, as far as uncertainties are concerned.</summary>
+/// <param name="Function">The function, or the first of them when the call can be to more than one.</param>
+/// <param name="Library">The shapes of the library that has the function.</param>
+/// <param name="Lifted">Whether the call is to the lifted variant of the function.</param>
+/// <param name="IsAmbiguous">Whether the call can be to more than one function, and an uncertainty is involved.</param>
+internal sealed record UncertaintyCall(FunctionDef Function, LibraryUncertaintyShapes Library, bool Lifted, bool IsAmbiguous)
+{
+    /// <summary>The shape of what the function returns.</summary>
+    public UncertaintyShape? Result => Library.ShapeOf(Function, Lifted);
+}
+
 /// <summary>
 /// The <see cref="UncertaintyShape"/>s of the values in one library, as <see cref="UncertaintyAnalyzer"/> found them.
 /// </summary>
@@ -21,6 +32,7 @@ namespace Hl7.Cql.Compiler.Uncertainty;
 internal sealed class LibraryUncertaintyShapes(Library library)
 {
     private readonly Dictionary<(Element, bool lifted), UncertaintyShape> _shapes = new(ElementComparer.Instance);
+    private readonly Dictionary<(Element, bool lifted), UncertaintyCall> _calls = new(ElementComparer.Instance);
     private readonly ILookup<string?, ExpressionDef> _expressions = (library.statements ?? [])
         .Where(statement => statement is not FunctionDef)
         .ToLookup(statement => (string?)statement.name);
@@ -35,6 +47,11 @@ internal sealed class LibraryUncertaintyShapes(Library library)
     /// </summary>
     public UncertaintyShape? ShapeOf(Element element, bool lifted = false) => _shapes.GetValueOrDefault((element, lifted));
 
+    /// <summary>
+    /// The function that <paramref name="call"/> is to, or <see langword="null"/> when it does not resolve.
+    /// </summary>
+    public UncertaintyCall? CallOf(FunctionRef call, bool lifted) => _calls.GetValueOrDefault((call, lifted));
+
     /// <summary>Whether no value in the library holds an uncertainty.</summary>
     public bool IsEmpty => _shapes.Count == 0;
 
@@ -42,6 +59,29 @@ internal sealed class LibraryUncertaintyShapes(Library library)
     public static bool IsLiftable(FunctionDef function) =>
         function is { external: false, expression: not null }
         && function.Operands.Any(operand => UncertaintyShape.Lift(operand.GetTypeSpecifier()) is not null);
+
+    /// <summary>
+    /// The name of the method for the lifted variant of the function <paramref name="name"/>. The generated class has a
+    /// method for every definition, so the name is extended until no definition of the library has it.
+    /// </summary>
+    public string LiftedName(string name)
+    {
+        _memberNames ??= (library.statements ?? []).Cast<IDefinitionElement>()
+                         .Concat(library.parameters ?? [])
+                         .Concat(library.codes ?? [])
+                         .Concat(library.codeSystems ?? [])
+                         .Concat(library.concepts ?? [])
+                         .Concat(library.valueSets ?? [])
+                         .Select(definition => IdentifierNormalizer.Normalize(definition.Name))
+                         .ToHashSet(StringComparer.Ordinal);
+
+        var lifted = $"{name}__Uncertain";
+        while (_memberNames.Contains(IdentifierNormalizer.Normalize(lifted)))
+            lifted += "_";
+        return lifted;
+    }
+
+    private HashSet<string>? _memberNames;
 
     internal IEnumerable<ExpressionDef> ExpressionsNamed(string? name) => _expressions[name];
 
@@ -75,6 +115,8 @@ internal sealed class LibraryUncertaintyShapes(Library library)
         _shapes[(element, lifted)] = joined;
         return true;
     }
+
+    internal void AddCall(FunctionRef call, bool lifted, UncertaintyCall target) => _calls[(call, lifted)] = target;
 
     private sealed class ElementComparer : IEqualityComparer<(Element element, bool lifted)>
     {

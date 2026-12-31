@@ -82,7 +82,7 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
             UncertaintyShapes = UncertaintyAnalyzer.Analyze(
                 Library,
                 libraryIdentifier => LibrarySetContext?.UncertaintyShapes.GetValueOrDefault(libraryIdentifier),
-                _codeBuilder.Settings.UncertainIntegers);
+                _codeBuilder.Settings.UncertaintySources);
             LibrarySetContext?.UncertaintyShapes[LibraryVersionedIdentifier] = UncertaintyShapes;
 
             if (Library.valueSets is { Length: > 0 } valueSetDefs)
@@ -134,6 +134,11 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 foreach (var expressionDef in expressionDefs)
                 {
                     _codeBuilder.ProcessExpressionDef(this, expressionDef);
+
+                    if (_codeBuilder.Settings.UncertaintySources is not UncertaintySources.None
+                        && expressionDef is FunctionDef functionDef
+                        && LibraryUncertaintyShapes.IsLiftable(functionDef))
+                        _codeBuilder.ProcessLiftedFunctionDef(this, functionDef);
                 }
             }
 

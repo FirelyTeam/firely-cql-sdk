@@ -526,7 +526,7 @@ public class UncertaintyShapeTests
     }
 
     private static LibraryUncertaintyShapes AnalyzeAlone(Library library) =>
-        UncertaintyAnalyzer.Analyze(library, _ => null, sourcesEnabled: true);
+        UncertaintyAnalyzer.Analyze(library, _ => null, UncertaintySources.Calculations);
 
     private static Library LibraryOf(params ExpressionDef[] statements) =>
         new() { identifier = new VersionedIdentifier { id = "Shapes", version = "1.0.0" }, statements = statements };

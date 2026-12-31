@@ -48,8 +48,9 @@ internal class CodeBuilder(
 
     internal CodeBuilderContext NewCodeBuilderContext(
         LibraryCodeBuilderContext libCtx,
-        Dictionary<string, CodeLocal>? operands = null) =>
-        new(_logger, _codeBuilderSettings, _cqlOperatorsBinder, _tupleBuilderCache, _typeResolver, _typeConverter, _cqlContextBinder, libCtx, operands);
+        Dictionary<string, CodeLocal>? operands = null,
+        bool lifted = false) =>
+        new(_logger, _codeBuilderSettings, _cqlOperatorsBinder, _tupleBuilderCache, _typeResolver, _typeConverter, _cqlContextBinder, libCtx, operands, lifted);
 
     public void ProcessValueSetDef(LibraryCodeBuilderContext libCtx, ValueSetDef valueSetDef) =>
         NewCodeBuilderContext(libCtx)
@@ -77,4 +78,9 @@ internal class CodeBuilder(
     public void ProcessExpressionDef(LibraryCodeBuilderContext libCtx, ExpressionDef expressionDef) =>
         NewCodeBuilderContext(libCtx, new Dictionary<string, CodeLocal>())
             .ProcessExpressionDef(expressionDef);
+
+    /// <summary>Processes the lifted variant of <paramref name="functionDef"/>, which takes an uncertainty wherever a parameter can hold one.</summary>
+    public void ProcessLiftedFunctionDef(LibraryCodeBuilderContext libCtx, FunctionDef functionDef) =>
+        NewCodeBuilderContext(libCtx, new Dictionary<string, CodeLocal>(), lifted: true)
+            .ProcessExpressionDef(functionDef);
 }

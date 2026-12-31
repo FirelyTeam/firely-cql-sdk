@@ -55,7 +55,9 @@ partial class LibrarySetCSharpCodeGenerator
             var definitionAttributeTypeName = ld.GetType().Name;
 
             // [CqlExpressionDefinition("Patient")] or [CqlFunctionDefinition("Patient")]
-            ISB.AppendLine($"[{definitionAttributeTypeName}({quotedName})]");
+            // The lifted variant of a function has no attribute: it is no definition of the CQL library.
+            if (ld is not CqlUncertainFunctionDefinition)
+                ISB.AppendLine($"[{definitionAttributeTypeName}({quotedName})]");
 
             // [CqlTag("tagName1", "tagValue")]
             // [CqlTag("tagName1", "tagValue")]

@@ -39,7 +39,8 @@ internal partial class CodeBuilderContext
     TypeConverter typeConverter,
     CqlContextBinder cqlContextBinder,
     LibraryCodeBuilderContext libraryContext,
-    Dictionary<string, CodeLocal>? operands = null // Parameters for function definitions. Used during ProcessExpressionDef.
+    Dictionary<string, CodeLocal>? operands = null, // Parameters for function definitions. Used during ProcessExpressionDef.
+    bool lifted = false // Whether to build the lifted variant of a function. Used during ProcessExpressionDef.
 )
 {
     private readonly ILogger<CodeBuilder> _logger = logger;
@@ -143,9 +144,16 @@ internal partial class CodeBuilderContext
                 }
                 */
 
+                var plans = _operandPlans;
+                _operandPlans = _shapes is null ? null : PlanOperands(element);
+
                 CodeExpression? expression = element switch
                 {
                     //@formatter:off
+                    // An operand that can be an uncertainty (see CodeBuilderContext.Uncertainty.cs)
+                    As e when ShapeOf(e) is { } shape                          => AsUncertain(e, shape),
+                    _ when UncertainPointInInterval(element) is { } membership => membership,
+
                     Ratio e            => Ratio(e),
                     Flatten e          => BindCqlOperator(nameof(ICqlOperators.Flatten), e.operand),
                     Negate e           => Negate(e),
@@ -213,7 +221,16 @@ internal partial class CodeBuilderContext
                 };
 
                 if (expression is not null)
-                    expression = ConvertToResultType();
+                {
+                    if (_shapes is not null)
+                        expression = NullWhenWide(element, expression);
+
+                    expression = ConvertToShape(element, expression) ?? ConvertToResultType();
+                }
+
+                _operandPlans = plans;
+                if (expression is not null)
+                    expression = AsPlanned(element, expression);
 
                 expression = Mutate(element, expression);
                 return expression!;

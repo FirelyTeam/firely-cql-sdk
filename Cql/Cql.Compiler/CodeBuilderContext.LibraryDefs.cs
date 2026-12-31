@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
@@ -102,6 +103,9 @@ partial class CodeBuilderContext
                         null);
                 }
 
+                if (_lifted)
+                    expressionDefName = _shapes!.LiftedName(expressionDefName);
+
                 var expressionKey = $"{_libraryContext.LibraryVersionedIdentifier}.{expressionDefName}";
                 Type[] parameterTypes = [];
 
@@ -142,10 +146,16 @@ partial class CodeBuilderContext
 
                 if (expressionDef.expression is { } expressionDefExpression)
                 {
+                    // The definition returns what the shapes say of it, because that is what a reference to it expects.
+                    if (ShapeOf(expressionDef) is { } shape && expressionDef.GetTypeSpecifier() is { } typeSpecifier)
+                        _operandPlans = new(ReferenceEqualityComparer.Instance) { [expressionDefExpression] = new(OperandUse.Keeps, TypeFor(typeSpecifier, shape)) };
+
                     var bodyExpression = TranslateArg(expressionDefExpression);
                     var lambda = new CodeLambda(parameters, bodyExpression);
                     var tags = BuildTags();
-                    var def = expressionDef is FunctionDef
+                    var def = _lifted
+                                  ? new CqlUncertainFunctionDefinition(lambda, expressionDefName, originalParameterNames)
+                              : expressionDef is FunctionDef
                                   ? new CqlFunctionDefinition(lambda, expressionDefName, originalParameterNames, tags)
                                   : (CqlDefinition)new CqlExpressionDefinition(lambda, expressionDefName, tags);
                     _libraryContext.LibraryDefinitions.AddDefinition(_libraryContext.LibraryVersionedIdentifier, new(expressionDefName, parameterTypes), def);
@@ -221,7 +231,7 @@ partial class CodeBuilderContext
                         $"Operand for function {expressionDefName} is missing its {nameof(operandDef.operandTypeSpecifier)} property",
                         null);
 
-                var operandType = TypeFor(operandDef.operandTypeSpecifier)!;
+                var operandType = TypeFor(operandDef.operandTypeSpecifier, _lifted ? UncertaintyShape.Lift(operandDef.operandTypeSpecifier) : null)!;
                 var normalizedName = IdentifierNormalizer.Normalize(operandDef.name);
                 var parameter = new CodeLocal(operandType, normalizedName);
                 _operands.Add(operandDef.name, parameter);

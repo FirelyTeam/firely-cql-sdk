@@ -122,7 +122,7 @@ internal abstract record UncertaintyShape
     /// of it when the type is unknown.
     /// </summary>
     public static UncertaintyShape? Conform(UncertaintyShape? shape, TypeSpecifier? type) =>
-        (shape, type) switch
+        (shape, type = Simplified(type)) switch
         {
             (null, _)                                      => null,
             (_, null)                                      => shape,
@@ -138,7 +138,7 @@ internal abstract record UncertaintyShape
 
     /// <summary>The shape of a value of the ELM type <paramref name="type"/> that holds an uncertainty wherever it can.</summary>
     public static UncertaintyShape? Lift(TypeSpecifier? type) =>
-        type switch
+        (type = Simplified(type)) switch
         {
             _ when type == SystemTypes.IntegerType     => Uncertain,
             _ when IsAny(type)                         => Any,
@@ -147,6 +147,12 @@ internal abstract record UncertaintyShape
             ChoiceTypeSpecifier choice                 => AlternativesOf(choice).Any(t => Lift(t) is not null) ? Any : null,
             _                                          => null,
         };
+
+    /// <summary>A choice between a type and itself, which a translator can write, is that type.</summary>
+    public static TypeSpecifier? Simplified(TypeSpecifier? type) =>
+        type is ChoiceTypeSpecifier choice && AlternativesOf(choice) is [var first, .. var others] && others.All(other => other == first)
+            ? Simplified(first)
+            : type;
 
     private static bool IsAny(TypeSpecifier? type) => type == SystemTypes.AnyType;
 

@@ -59,7 +59,7 @@
 		<None Include="Input\ELM\Test\*.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-		<None Include="Input\ELM\Test\UncertaintyShapes*.cql">
+		<None Include="Input\ELM\Test\Uncertainty*.cql">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 		<None Include="Input\ELM\Test\*.xml">

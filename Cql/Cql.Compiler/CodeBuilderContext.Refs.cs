@@ -28,9 +28,14 @@ partial class CodeBuilderContext
 {
     protected CodeExpression FunctionRef(FunctionRef op)
     {
+        var callee = CalleeOf(op);
+        if (callee is { Lifted: true })
+            return LiftedFunctionRef(op, callee);
+
         CodeExpression[] operands = TranslateArgs(op.operand);
 
-        var invoke = InvokeDefinedFunctionThroughRuntimeContext(op.name!, op.libraryName!, op.signature, operands, op.resultTypeSpecifier);
+        var returnType = callee?.Result is { } shape ? TypeFor(op.GetTypeSpecifier(), shape) : TypeFor(op.resultTypeSpecifier);
+        var invoke = InvokeDefinedFunctionThroughRuntimeContext(op.name!, op.libraryName!, op.signature, operands, returnType);
         return invoke;
     }
 
@@ -40,7 +45,11 @@ partial class CodeBuilderContext
         try
         {
             Type? expressionType = null;
-            if (expressionRef.resultTypeSpecifier != null)
+            if (ShapeOf(expressionRef) is not null)
+            {
+                expressionType = TypeFor(expressionRef);
+            }
+            else if (expressionRef.resultTypeSpecifier != null)
             {
                 expressionType = TypeFor(expressionRef.resultTypeSpecifier)!;
             }
@@ -232,12 +241,12 @@ partial class CodeBuilderContext
         string? libraryAlias,
         TypeSpecifier[]? signature,
         CodeExpression[] arguments,
-        TypeSpecifier returnType)
+        Type? returnType)
     {
         string libraryName = _libraryContext.GetLibraryVersionedIdentifierFromAlias(libraryAlias, throwError: false)
                              ?? throw this.NewExpressionBuildingException($"Local library {libraryAlias} is not defined; are you missing a using statement?");
 
-        var rtt = TypeFor(returnType) ?? throw this.NewExpressionBuildingException($"Unable to resolve type for {returnType}");
+        var rtt = returnType ?? throw this.NewExpressionBuildingException($"Unable to resolve the return type of {name}");
         var convertedArguments = arguments
                                  .Select((a, i) => ConvertArgumentTargetType(a, signature?[i], i))
                                  .Prepend(CodeContextParameter.Instance)
