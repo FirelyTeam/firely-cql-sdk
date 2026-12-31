@@ -1059,6 +1059,95 @@
 			<output>true</output>
 		</test>
 	</group>
+	<!-- A comparison that asks for no precision is a comparison to the millisecond, so the offsets of two DateTime values
+	     are normalized even when both values stop at the day: "When comparing DateTime values with different timezone
+	     offsets, implementations should normalize to the timezone offset of the evaluation request timestamp, but only when
+	     the comparison precision is hours, minutes, seconds, or milliseconds" (CQL 1.5.3, Author's Guide, Comparing Dates
+	     and Times). The days of each pair either start at the same instant or lie whole days apart, so the results hold at
+	     every offset of the evaluation request. -->
+	<group name="DateTimeDayPrecisionWithDifferentOffsets">
+		<test name="DateTimeDayPrecisionOffsetsEqualSameStart">
+			<expression>@2026-01-01T+12:00 = @2025-12-31T-12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsEqualSameStartReversed">
+			<expression>@2025-12-31T-12:00 = @2026-01-01T+12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsEquivalentSameStart">
+			<expression>@2026-01-01T+12:00 ~ @2025-12-31T-12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsNotEqualSameStart">
+			<expression>@2026-01-01T+12:00 != @2025-12-31T-12:00</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsLessSameStartIsFalse">
+			<expression>@2025-12-31T-12:00 &lt; @2026-01-01T+12:00</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsLessOrEqualSameStart">
+			<expression>@2025-12-31T-12:00 &lt;= @2026-01-01T+12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsSameAsSameStart">
+			<expression>@2026-01-01T+12:00 same as @2025-12-31T-12:00</expression>
+			<output>true</output>
+		</test>
+		<!-- The same date written at two offsets a whole day apart names two different days. -->
+		<test name="DateTimeDayPrecisionOffsetsEqualSameDateIsFalse">
+			<expression>@2026-01-01T+12:00 = @2026-01-01T-12:00</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsLessSameDate">
+			<expression>@2026-01-01T+12:00 &lt; @2026-01-01T-12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsEquivalentSameDateIsFalse">
+			<expression>@2026-01-01T+12:00 ~ @2026-01-01T-12:00</expression>
+			<output>false</output>
+		</test>
+		<!-- A comparison that asks for the day is not normalized: it compares the dates as written. -->
+		<test name="DateTimeDayPrecisionOffsetsSameDayAsSameStartIsFalse">
+			<expression>@2026-01-01T+12:00 same day as @2025-12-31T-12:00</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsSameDayAsSameDate">
+			<expression>@2026-01-01T+12:00 same day as @2026-01-01T-12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsBeforeDayOfSameDateIsFalse">
+			<expression>@2026-01-01T+12:00 before day of @2026-01-01T-12:00</expression>
+			<output>false</output>
+		</test>
+		<!-- Arithmetic keeps the offset of the value. -->
+		<test name="DateTimeDayPrecisionOffsetsEqualAfterAddingADay">
+			<expression>@2025-12-31T+12:00 + 1 day = @2025-12-31T-12:00</expression>
+			<output>true</output>
+		</test>
+		<!-- The offset written on the value is the one extracted from it. -->
+		<test name="DateTimeDayPrecisionTimezoneOffsetFrom">
+			<expression>timezoneoffset from @2026-01-01T+05:30</expression>
+			<output>5.5</output>
+		</test>
+		<test name="DateTimeDayPrecisionNegativeTimezoneOffsetFrom">
+			<expression>timezoneoffset from @2026-01-01T-09:30</expression>
+			<output>-9.5</output>
+		</test>
+		<test name="DateTimeDayPrecisionOffsetsHalfHourEqualIsFalse">
+			<expression>@2026-01-01T+05:30 = @2026-01-02T+05:30</expression>
+			<output>false</output>
+		</test>
+		<!-- With one offset on both sides there is nothing to normalize. -->
+		<test name="DateTimeDayPrecisionSameOffsetEqual">
+			<expression>@2026-01-01T+12:00 = @2026-01-01T+12:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionSameOffsetEqualIsFalse">
+			<expression>@2026-01-01T+12:00 = @2025-12-31T+12:00</expression>
+			<output>false</output>
+		</test>
+	</group>
 	<group name="DecimalUnderflow">
 		<!-- A Decimal result that is not zero but closer to zero than the step size of 10^-8 underflows and is null.
 		     The three IsNotZero cases are those of cqframework/cql-tests pull request 227, which accept null or a
@@ -1089,6 +1178,22 @@
 		</test>
 		<test name="ExpDecimalUnderflowIsNull">
 			<expression>Exp(-20.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerDecimalUnderflowToExactZeroIsNull">
+			<expression>2.0 ^ -1100.0</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerLongWithMinimumExponentIsNull">
+			<expression>2 ^ ToLong(minimum Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerOfDecimalZeroIsZero">
+			<expression>0.0 ^ 2.5</expression>
+			<output>0.0</output>
+		</test>
+		<test name="ExpDecimalUnderflowToExactZeroIsNull">
+			<expression>Exp(-1000)</expression>
 			<output>null</output>
 		</test>
 		<test name="LogDecimalUnderflowIsNull">

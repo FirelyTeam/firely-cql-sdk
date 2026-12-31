@@ -182,7 +182,7 @@ namespace Hl7.Cql.Primitives
             if (shifted is not { } result)
                 return null;
 
-            var newIsoDate = new DateTimeIso8601(result, Value.Precision);
+            var newIsoDate = new DateTimeIso8601(result, Value.Precision, Value.DayOffset);
             return new CqlDateTime(newIsoDate);
         }
 
@@ -420,7 +420,21 @@ namespace Hl7.Cql.Primitives
         {
             DateTimePrecision dtp = DateTimePrecision.Unknown;
             if (precision == null)
+            {
                 dtp = (DateTimePrecision)Math.Max((byte)self.Precision, (byte)other.Precision);
+                // A comparison that asks for no precision is a comparison to the millisecond, so "implementations
+                // should normalize to the timezone offset of the evaluation request timestamp" (CQL 1.5.3,
+                // Author's Guide, Comparing Dates and Times) also holds for two values that both stop at the day.
+                // Each is read as the start of its day at its own offset and compared at UTC, as the arms for hours
+                // and finer do. A comparison that asks for the day or coarser compares the components as written.
+                if (self.DayOffset != other.DayOffset
+                    && self.StartOfDayAtUtc() is { } selfStart
+                    && other.StartOfDayAtUtc() is { } otherStart)
+                {
+                    self = selfStart;
+                    other = otherStart;
+                }
+            }
             else
             {
                 // weeks isn't part of the precision enumeration

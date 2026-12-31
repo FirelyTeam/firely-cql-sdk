@@ -60,6 +60,13 @@ namespace Hl7.Cql.Iso8601
         public decimal? RationalOffset { get; }
 
         /// <summary>
+        /// The timezone offset written on a date time that stops at the day, such as <c>2026-01-01T+12:00</c>;
+        /// <see langword="null"/> when none was written or when the value has an hour, whose offset is
+        /// <see cref="OffsetHour"/> and <see cref="OffsetMinute"/>.
+        /// </summary>
+        internal TimeSpan? DayOffset { get; }
+
+        /// <summary>
         /// Gets the precision of this date time.
         /// </summary>
         public DateTimePrecision Precision { get; }
@@ -82,7 +89,7 @@ namespace Hl7.Cql.Iso8601
         private string? _string;
 
         private string String => _string ??=
-            Format(Year, Month, Day, Hour, Minute, Second, Millisecond, OffsetHour, OffsetMinute);
+            Format(Year, Month, Day, Hour, Minute, Second, Millisecond, OffsetHour, OffsetMinute, DayOffset);
 
         /// <summary>
         /// The regular expression used to parse ISO 8601 date times.
@@ -113,7 +120,8 @@ namespace Hl7.Cql.Iso8601
         /// <param name="strict">If <see langword ="true"/>, validates the ranges of all parameters to ensure only real dates.</param>
         public DateTimeIso8601(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute, bool strict = false) :
             this(null,
-                year, month, day, hour, minute, second, ms, osHour, Iso8601Offset.NormalizeMinute(osHour, osMinute), strict)
+                year, month, day, hour, minute, second, ms, osHour, Iso8601Offset.NormalizeMinute(osHour, osMinute), strict,
+                dayOffset: DayOffsetOf(hour, osHour, osMinute))
         {
         }
 
@@ -142,8 +150,18 @@ namespace Hl7.Cql.Iso8601
         {
         }
 
+        /// <summary>
+        /// Creates a new instance as <see cref="DateTimeIso8601(DateTimeOffset, DateTimePrecision, bool)"/> does, and
+        /// gives a value that stops at the day the <paramref name="dayOffset"/>.
+        /// </summary>
+        internal DateTimeIso8601(DateTimeOffset dto, DateTimePrecision precision, TimeSpan? dayOffset) :
+            this(null,
+                dto.Year, dto.Month, dto.Day, dto.Hour, dto.Minute, dto.Second, dto.Millisecond, dto.Offset.Hours, Iso8601Offset.NormalizeMinute(dto.Offset.Hours, dto.Offset.Minutes), false, precision, dayOffset)
+        {
+        }
+
         internal DateTimeIso8601(string? @string, int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute,
-            bool strict = false, DateTimePrecision precision = DateTimePrecision.Unknown)
+            bool strict = false, DateTimePrecision precision = DateTimePrecision.Unknown, TimeSpan? dayOffset = null)
         {
             if (year == 0)
             {
@@ -304,6 +322,8 @@ namespace Hl7.Cql.Iso8601
             DateTimeOffsetUtc = DateTimeOffset.ToUniversalTime();
             if (OffsetHour != null)
                 RationalOffset = (decimal)offset.TotalHours;
+            if (Precision == DateTimePrecision.Day)
+                DayOffset = dayOffset;
             _string = @string;
         }
 
@@ -325,7 +345,8 @@ namespace Hl7.Cql.Iso8601
             && Second == other.Second
             && Millisecond == other.Millisecond
             && OffsetHour == other.OffsetHour
-            && OffsetMinuteOfValue == other.OffsetMinuteOfValue;
+            && OffsetMinuteOfValue == other.OffsetMinuteOfValue
+            && DayOffset == other.DayOffset;
 
         // The minutes of the offset count only together with its hours, and an offset without minutes has zero of them.
         private int OffsetMinuteOfValue => OffsetHour is null ? 0 : OffsetMinute ?? 0;
@@ -346,6 +367,7 @@ namespace Hl7.Cql.Iso8601
             hash.Add(Millisecond);
             hash.Add(OffsetHour);
             hash.Add(OffsetMinuteOfValue);
+            hash.Add(DayOffset);
             return hash.ToHashCode();
         }
 
@@ -371,7 +393,8 @@ namespace Hl7.Cql.Iso8601
                 return false;
             }
 
-            dateTimeValue = new DateTimeIso8601(stringValue, c.Year, c.Month, c.Day, c.Hour, c.Minute, c.Second, c.Millisecond, c.OffsetHour, c.OffsetMinute);
+            dateTimeValue = new DateTimeIso8601(stringValue, c.Year, c.Month, c.Day, c.Hour, c.Minute, c.Second, c.Millisecond, c.OffsetHour, c.OffsetMinute,
+                dayOffset: DayOffsetOf(c.Hour, c.OffsetHour, c.OffsetMinute));
             return true;
         }
 
@@ -489,6 +512,28 @@ namespace Hl7.Cql.Iso8601
             return new Components(year!.Value, month, day, hour, minute, second, ms, osHour, osMinute);
         }
 
+        // The offset of a value without an hour; the constructor keeps it only for a value that stops at the day.
+        private static TimeSpan? DayOffsetOf(int? hour, int? offsetHour, int? offsetMinute) =>
+            hour is null && offsetHour is { } hours
+                ? new TimeSpan(hours, Iso8601Offset.NormalizeMinute(hours, offsetMinute) ?? 0, 0)
+                : null;
+
+        /// <summary>
+        /// This value read as the start of its day at <see cref="DayOffset"/> and written at UTC, to the same
+        /// precision; <see langword="null"/> when the value has no <see cref="DayOffset"/> or that moment lies
+        /// outside the range of a date time.
+        /// </summary>
+        internal DateTimeIso8601? StartOfDayAtUtc()
+        {
+            if (DayOffset is not { } dayOffset)
+                return null;
+
+            var utcTicks = DateTimeOffset.Ticks - dayOffset.Ticks;
+            return utcTicks >= DateTime.MinValue.Ticks && utcTicks <= DateTime.MaxValue.Ticks
+                ? new DateTimeIso8601(new DateTimeOffset(utcTicks, TimeSpan.Zero), Precision)
+                : null;
+        }
+
         /// <summary>
         /// Whether the instant that in-range components name lies within the range of <see cref="DateTime"/> once
         /// its offset is applied. As in the constructor, the offset applies only when an hour is given.
@@ -503,7 +548,7 @@ namespace Hl7.Cql.Iso8601
             return utcTicks >= DateTime.MinValue.Ticks && utcTicks <= DateTime.MaxValue.Ticks;
         }
 
-        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute)
+        private static string Format(int year, int? month, int? day, int? hour, int? minute, int? second, int? ms, int? osHour, int? osMinute, TimeSpan? dayOffset)
         {
             var sb = new StringBuilder();
             sb.Append(year.ToString("D4", CultureInfo.InvariantCulture));
@@ -536,6 +581,12 @@ namespace Hl7.Cql.Iso8601
                         }
                         if (osHour.HasValue)
                             sb.Append(FormatKnownOffset(osHour.Value, osMinute ?? 0));
+                    }
+                    else if (dayOffset is { } offset)
+                    {
+                        // A value that stops at the day writes its offset after a bare T, the form the parser reads.
+                        sb.Append('T');
+                        sb.Append(FormatKnownOffset(offset.Hours, offset.Minutes));
                     }
                 }
             }
