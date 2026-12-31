@@ -42,7 +42,8 @@ internal static class SelfEquality
     /// </summary>
     private static bool IsUnknownByItself(Type type) =>
         type == typeof(CqlRatio)
-        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlInterval<>));
+        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlInterval<>))
+        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlUncertain<>));
 
     private static TypeAnswer AnswerFor(Type type)
     {

@@ -61,6 +61,10 @@ public class SelfEqualityTests
         Unknown("a ratio without a denominator", () => new CqlRatio(Mg(1), null)),
         Unknown("a ratio without a numerator", () => new CqlRatio(null, Mg(1))),
 
+        Unknown("a range of Integers", () => new CqlUncertain<int>(16, 44)),
+        Unknown("a range of Longs", () => new CqlUncertain<long>(16, 44)),
+
+        Known("an uncertainty of one value", () => new CqlUncertain<int>(16, 16)),
         Known("a half-open interval of Integers", () => Interval<int?>(1, 5, true, false)),
         Known("an open interval of Longs", () => Interval<long?>(1, 5, false, false)),
         Known("a half-open interval of Decimals", () => Interval<decimal?>(1, 5, true, false)),
@@ -129,6 +133,10 @@ public class SelfEqualityTests
         assertSelfEquality(Interval<int?>(1, 5, true, false), true);
         assertSelfEquality(new CqlRatio(Mg(1), null), null);
         assertSelfEquality(new CqlRatio(Mg(1), Mg(1)), true);
+        assertSelfEquality(new CqlUncertain<int>(16, 44), null);
+        assertSelfEquality<CqlUncertain<int>?>(new CqlUncertain<int>(16, 44), null);
+        assertSelfEquality<CqlUncertain<int>?>(new CqlUncertain<int>(16, 16), true);
+        assertSelfEquality<CqlUncertain<int>?>(null, true);
         assertSelfEquality(1, true);
         assertSelfEquality("a", true);
         assertSelfEquality(new FhirString("a"), true);
@@ -194,10 +202,12 @@ public class SelfEqualityTests
 
     /// <summary>Many identical elements that are not known to equal themselves, next to pairs that are equal.</summary>
     [TestMethod]
-    public void SetOperators_OverManyIdenticalElementsThatAreUnknown()
+    [DataRow(false, DisplayName = "an interval with an unknown end")]
+    [DataRow(true, DisplayName = "a range")]
+    public void SetOperators_OverManyIdenticalElementsThatAreUnknown(bool isRange)
     {
         const int count = 200;
-        object[] unknown = [.. Enumerable.Range(0, count).Select(_ => TupleOf(Interval<int?>(1, null, true, false)))];
+        object[] unknown = [.. Enumerable.Range(0, count).Select(_ => TupleOf(isRange ? new CqlUncertain<int>(16, 44) : Interval<int?>(1, null, true, false)))];
         object[] known = [.. Enumerable.Range(0, count).Select(i => TupleOf(Interval<int?>(i / 2, 1000, true, false)))];
         object[] distinctKnown = [.. known.Where((_, i) => i % 2 == 0)];
         object[] mixed = [.. unknown, .. known];
@@ -264,6 +274,8 @@ public class SelfEqualityTests
     [DataRow(typeof((CqlTupleMetadata, int?, string)), false)]
     [DataRow(typeof(CqlInterval<int?>), true)]
     [DataRow(typeof(CqlRatio), true)]
+    [DataRow(typeof(CqlUncertain<int>?), true)]
+    [DataRow(typeof((CqlTupleMetadata, CqlUncertain<int>?)), true)]
     [DataRow(typeof(object), true)]
     [DataRow(typeof(List<CqlRatio>), true)]
     [DataRow(typeof(IEnumerable<CqlInterval<int?>>), true)]
