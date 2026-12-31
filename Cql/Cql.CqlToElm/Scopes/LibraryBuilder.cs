@@ -6,6 +6,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Compiler;
 using Hl7.Cql.CqlToElm.Builtin;
 using Hl7.Cql.CqlToElm.Scopes;
 using Hl7.Cql.Elm;
@@ -30,7 +31,8 @@ namespace Hl7.Cql.CqlToElm
         /// function with an operand whose ELM declares no type, cannot be referenced with a type, so it is left out, and a
         /// reference to it does not resolve. The names of definitions that clash with a definition added before them, which
         /// a reference could not tell apart, are returned in <paramref name="conflictingNames"/>; a builder with conflicting
-        /// names must not be used. Otherwise, the errors in <paramref name="library"/> that name no library are named
+        /// names must not be used. A function with the same operand types and body as a function before it is a copy, and
+        /// is left out rather than reported. Otherwise, the errors in <paramref name="library"/> that name no library are named
         /// after it, as a library that references its definitions can reach them.
         /// </remarks>
         public static LibraryBuilder CreateReference(
@@ -90,10 +92,23 @@ namespace Hl7.Cql.CqlToElm
             foreach (var concept in library.concepts ?? [])
                 AddReferenceDefinition(new ConceptDef { name = concept.name, accessLevel = concept.accessLevel });
 
+            // ELM that was not preprocessed can declare a function twice with the same operand types and the same body:
+            // the copy is left out, as preprocessing drops it. A pair that differs in anything else is a conflict.
+            var firstBySignature = new Dictionary<IDefinitionElement, FunctionDef>(ExpressionSignatureComparer.Instance);
             foreach (var statement in library.statements ?? [])
             {
-                if (CreateReferenceDefinition(statement) is { } definition)
-                    AddReferenceDefinition(definition);
+                if (CreateReferenceDefinition(statement) is not { } definition)
+                    continue;
+
+                if (statement is FunctionDef function)
+                {
+                    if (firstBySignature.TryGetValue(function, out var first) && SameSignatureFunctions.FindDifference(first, function) is null)
+                        continue;
+
+                    firstBySignature.TryAdd(function, function);
+                }
+
+                AddReferenceDefinition(definition);
             }
 
             // The definitions share their types with the ELM, so a library that references them can reach its errors:
