@@ -30,3 +30,42 @@ static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator !=(Hl7.Cql.Oper
 static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator ==(Hl7.Cql.Operators.Errors.CqlInvalidIntervalError left, Hl7.Cql.Operators.Errors.CqlInvalidIntervalError right) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Equals(object obj) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.ToString() -> string
+Hl7.Cql.Operators.ICqlOperators.Abs(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Add(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.AnyToUncertain(object? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CertainOrNull<T>(T? argument) -> T?
+Hl7.Cql.Operators.ICqlOperators.CertainValue(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> int?
+Hl7.Cql.Operators.ICqlOperators.CertainValues(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlUncertain<int>?>? argument) -> System.Collections.Generic.IEnumerable<int?>?
+Hl7.Cql.Operators.ICqlOperators.ContainsNull<T>(System.Collections.Generic.IEnumerable<T>? argument) -> bool?
+Hl7.Cql.Operators.ICqlOperators.In(Hl7.Cql.Primitives.CqlUncertain<int>? point, Hl7.Cql.Primitives.CqlInterval<int?>? interval, string? precision) -> bool?
+Hl7.Cql.Operators.ICqlOperators.Modulo(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> int?
+Hl7.Cql.Operators.ICqlOperators.Multiply(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Negate(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Subtract(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.Sum(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlUncertain<int>?>? values) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.TruncatedDivide(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.UncertainToAny(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> object?
+Hl7.Cql.Operators.ICqlOperators.Age(string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.AgeAt(Hl7.Cql.Primitives.CqlDate? asOf, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CalculateAge(Hl7.Cql.Primitives.CqlDate? birthDate, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CalculateAge(Hl7.Cql.Primitives.CqlDateTime? birthDate, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CalculateAgeAt(Hl7.Cql.Primitives.CqlDate? birthDate, Hl7.Cql.Primitives.CqlDate? asOf, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.CalculateAgeAt(Hl7.Cql.Primitives.CqlDateTime? birthDate, Hl7.Cql.Primitives.CqlDateTime? asOf, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlDate? low, Hl7.Cql.Primitives.CqlDate? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlDateTime? low, Hl7.Cql.Primitives.CqlDateTime? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlTime? low, Hl7.Cql.Primitives.CqlTime? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlDate? low, Hl7.Cql.Primitives.CqlDate? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlDateTime? low, Hl7.Cql.Primitives.CqlDateTime? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlTime? low, Hl7.Cql.Primitives.CqlTime? high, string? precision) -> Hl7.Cql.Primitives.CqlUncertain<int>?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.Age(string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.AgeAt(Hl7.Cql.Primitives.CqlDate? asOf, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.CalculateAge(Hl7.Cql.Primitives.CqlDate? birthDate, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.CalculateAge(Hl7.Cql.Primitives.CqlDateTime? birthDate, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.CalculateAgeAt(Hl7.Cql.Primitives.CqlDate? birthDate, Hl7.Cql.Primitives.CqlDate? asOf, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.CalculateAgeAt(Hl7.Cql.Primitives.CqlDateTime? birthDate, Hl7.Cql.Primitives.CqlDateTime? asOf, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlDate? low, Hl7.Cql.Primitives.CqlDate? high, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlDateTime? low, Hl7.Cql.Primitives.CqlDateTime? high, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DifferenceBetween(Hl7.Cql.Primitives.CqlTime? low, Hl7.Cql.Primitives.CqlTime? high, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlDate? low, Hl7.Cql.Primitives.CqlDate? high, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlDateTime? low, Hl7.Cql.Primitives.CqlDateTime? high, string? precision) -> int?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlTime? low, Hl7.Cql.Primitives.CqlTime? high, string? precision) -> int?

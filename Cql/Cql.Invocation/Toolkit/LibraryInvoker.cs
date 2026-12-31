@@ -169,7 +169,7 @@ public abstract class LibraryInvoker
             return false;
         }
 
-        if (!LibraryInstanceInvoker_6_0.TryCreate(librarySetInvoker, libraryType, out libraryInvoker))
+        if (!LibraryInstanceInvoker_7_0.TryCreate(librarySetInvoker, libraryType, out libraryInvoker))
             return false;
 
         // The library set looks a library up by the identifier its ILibrary states, which has to be the one its

@@ -507,7 +507,11 @@ partial class CodeBuilderContext
         {
             var resultAlias = queryAggregate.identifier!;
             Type? resultType = null;
-            if (queryAggregate.resultTypeSpecifier is { } typeSpecifier)
+            if (ShapeOf(queryAggregate) is not null)
+            {
+                resultType = TypeFor(queryAggregate);
+            }
+            else if (queryAggregate.resultTypeSpecifier is { } typeSpecifier)
             {
                 resultType = TypeFor(typeSpecifier)!;
             }
@@ -561,6 +565,7 @@ partial class CodeBuilderContext
             path = ire.name,
             scope = ImpliedAlias!,
         };
+        _shapes.Add(pe, _lifted, ShapeOf(ire));
         var prop = Property(pe);
         return prop;
     }
@@ -934,7 +939,11 @@ partial class CodeBuilderContext
     protected CodeExpression Tuple(Tuple tuple)
     {
         Type tupleType;
-        if (tuple.resultTypeSpecifier is null)
+        if (ShapeOf(tuple) is not null)
+        {
+            tupleType = TypeFor(tuple)!;
+        }
+        else if (tuple.resultTypeSpecifier is null)
         {
             tupleType = TupleTypeFor(tuple);
         }

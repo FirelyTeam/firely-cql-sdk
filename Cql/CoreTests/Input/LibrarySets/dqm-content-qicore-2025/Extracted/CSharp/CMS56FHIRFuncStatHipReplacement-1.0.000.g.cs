@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.0.0")]
 [CqlLibrary("CMS56FHIRFuncStatHipReplacement", "1.0.000")]
 public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingleton<CMS56FHIRFuncStatHipReplacement_1_0_000>
 {
@@ -458,7 +458,7 @@ public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingle
         CqlInterval<CqlDateTime> i_ = this.Measurement_Period(context);
         CqlDateTime j_ = context.Operators.Start(i_);
         CqlDate k_ = context.Operators.DateFrom(j_);
-        int? l_ = context.Operators.CalculateAgeAt(h_, k_, "year");
+        CqlUncertain<int>? l_ = context.Operators.CalculateAgeAt(h_, k_, "year");
         bool? m_ = context.Operators.GreaterOrEqual(l_, 19);
         bool? n_ = context.Operators.And(d_, m_);
         return n_;

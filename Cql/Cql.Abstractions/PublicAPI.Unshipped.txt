@@ -1,1 +1,23 @@
 ﻿#nullable enable
+Hl7.Cql.Primitives.CqlUncertain<T>
+Hl7.Cql.Primitives.CqlUncertain<T>.CertainValue.get -> T?
+Hl7.Cql.Primitives.CqlUncertain<T>.CqlUncertain() -> void
+Hl7.Cql.Primitives.CqlUncertain<T>.Equals(Hl7.Cql.Primitives.CqlUncertain<T> other) -> bool
+Hl7.Cql.Primitives.CqlUncertain<T>.High.get -> T
+Hl7.Cql.Primitives.CqlUncertain<T>.IsCertain.get -> bool
+Hl7.Cql.Primitives.CqlUncertain<T>.Low.get -> T
+override Hl7.Cql.Primitives.CqlUncertain<T>.GetHashCode() -> int
+override Hl7.Cql.Primitives.CqlUncertain<T>.ToString() -> string!
+static Hl7.Cql.Primitives.CqlUncertain<T>.Add(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> Hl7.Cql.Primitives.CqlUncertain<T>?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Equal(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Greater(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool?
+static Hl7.Cql.Primitives.CqlUncertain<T>.GreaterOrEqual(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Less(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool?
+static Hl7.Cql.Primitives.CqlUncertain<T>.LessOrEqual(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Multiply(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> Hl7.Cql.Primitives.CqlUncertain<T>?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Negate(Hl7.Cql.Primitives.CqlUncertain<T> value) -> Hl7.Cql.Primitives.CqlUncertain<T>?
+static Hl7.Cql.Primitives.CqlUncertain<T>.Subtract(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> Hl7.Cql.Primitives.CqlUncertain<T>?
+static Hl7.Cql.Primitives.CqlUncertain<T>.implicit operator Hl7.Cql.Primitives.CqlUncertain<T>(T value) -> Hl7.Cql.Primitives.CqlUncertain<T>
+static Hl7.Cql.Primitives.CqlUncertain<T>.operator !=(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool
+static Hl7.Cql.Primitives.CqlUncertain<T>.operator ==(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool
+~override Hl7.Cql.Primitives.CqlUncertain<T>.Equals(object obj) -> bool

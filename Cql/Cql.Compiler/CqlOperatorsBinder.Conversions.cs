@@ -9,6 +9,7 @@
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators;
+using Hl7.Cql.Primitives;
 using Hl7.Cql.Runtime;
 
 namespace Hl7.Cql.Compiler;
@@ -36,6 +37,24 @@ partial class CqlOperatorsBinder
         out (CodeExpression arg, TypeConversion conversion) result)
     {
         Type from = expression.Type;
+
+        if (to == typeof(CqlUncertain<int>?) && !expression.IsNullConstant())
+        {
+            // An Integer stands for the uncertainty of width zero, by the implicit conversion of CqlUncertain<T>.
+            if (from == typeof(int?) || from == typeof(int))
+            {
+                result = (new CodeCast(expression, to, CodeCastKind.Cast), TypeConversion.ExpressionCast);
+                return true;
+            }
+
+            // An object can hold an Integer as well as an uncertainty, and a cast to the one fails for the other.
+            if (from == typeof(object))
+            {
+                result = default;
+                return false;
+            }
+        }
+
         result = expression.TryNewAssignToTypeExpression(to, throwError: false)!;
         if (result.conversion != TypeConversion.NoMatch)
             return true;

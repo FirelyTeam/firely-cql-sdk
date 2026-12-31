@@ -9,6 +9,7 @@
 #nullable enable
 
 using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Engines;
 using Hl7.Cql.Fhir;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -25,8 +26,13 @@ namespace Benchmarks;
 [MemoryDiagnoser]
 public class AgeOperatorBenchmarks
 {
+    private readonly Consumer _consumer = new();
     private ICqlOperators _operators = null!;
     private CqlDate _asOf = null!;
+    private (CqlDate BirthDate, CqlDate AsOf) _dates;
+    private (CqlDate BirthDate, CqlDate AsOf) _birthYear;
+    private (CqlDateTime BirthDate, CqlDateTime AsOf) _dateTimes;
+    private (CqlDateTime BirthDate, CqlDateTime AsOf) _birthDateAsDateTime;
 
     /// <summary>
     /// How many times the operator is evaluated, i.e. how many elements the surrounding query has.
@@ -39,37 +45,62 @@ public class AgeOperatorBenchmarks
     {
         _operators = CreateOperators();
         _asOf = new CqlDate(2024, 6, 1);
+
+        var asOfDateTime = new CqlDateTime(2024, 6, 1, 9, 30, 0, null, 0, 0);
+        _dates = (new CqlDate(1980, 5, 17), _asOf);
+        _birthYear = (new CqlDate(1980, null, null), _asOf);
+        _dateTimes = (new CqlDateTime(1980, 5, 17, 6, 0, 0, null, 0, 0), asOfDateTime);
+        _birthDateAsDateTime = (_operators.ConvertDateToDateTime(_dates.BirthDate)!, asOfDateTime);
     }
 
     [Benchmark(Description = "AgeAt, once per element of a query")]
-    public int AgeAt()
+    public void AgeAt()
     {
-        var total = 0;
         for (var i = 0; i < Calls; i++)
-            total += _operators.AgeAt(_asOf, "year") ?? 0;
-
-        return total;
+            _consumer.Consume(_operators.AgeAt(_asOf, "year"));
     }
 
     [Benchmark(Description = "Age, once per element of a query")]
-    public int Age()
+    public void Age()
     {
-        var total = 0;
         for (var i = 0; i < Calls; i++)
-            total += _operators.Age("year") ?? 0;
-
-        return total;
+            _consumer.Consume(_operators.Age("year"));
     }
 
     [Benchmark(Description = "AgeAt, context setup + query elements")]
-    public int AgeAtWithContextSetup()
+    public void AgeAtWithContextSetup()
     {
         var operators = CreateOperators();
-        var total = 0;
         for (var i = 0; i < Calls; i++)
-            total += operators.AgeAt(_asOf, "year") ?? 0;
+            _consumer.Consume(operators.AgeAt(_asOf, "year"));
+    }
 
-        return total;
+    [Benchmark(Description = "CalculateAgeAt, Dates")]
+    public void CalculateAgeAtOfDates()
+    {
+        for (var i = 0; i < Calls; i++)
+            _consumer.Consume(_operators.CalculateAgeAt(_dates.BirthDate, _dates.AsOf, "year"));
+    }
+
+    [Benchmark(Description = "CalculateAgeAt, a birth year and a Date")]
+    public void CalculateAgeAtOfBirthYear()
+    {
+        for (var i = 0; i < Calls; i++)
+            _consumer.Consume(_operators.CalculateAgeAt(_birthYear.BirthDate, _birthYear.AsOf, "year"));
+    }
+
+    [Benchmark(Description = "CalculateAgeAt, DateTimes to the second")]
+    public void CalculateAgeAtOfDateTimes()
+    {
+        for (var i = 0; i < Calls; i++)
+            _consumer.Consume(_operators.CalculateAgeAt(_dateTimes.BirthDate, _dateTimes.AsOf, "year"));
+    }
+
+    [Benchmark(Description = "CalculateAgeAt, ToDateTime(Date) and a DateTime")]
+    public void CalculateAgeAtOfBirthDateAsDateTime()
+    {
+        for (var i = 0; i < Calls; i++)
+            _consumer.Consume(_operators.CalculateAgeAt(_birthDateAsDateTime.BirthDate, _birthDateAsDateTime.AsOf, "year"));
     }
 
     private static ICqlOperators CreateOperators()
