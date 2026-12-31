@@ -10,7 +10,8 @@
     the results. `Coalesce`, `if`, `case`, lists, tuples and functions keep it. `is null` is `false` and `is Integer`
     is `true`. `mod`, `/`, a conversion to another type (also an implicit one, as in `> 20.5`), an index into a list,
     and aggregates such as `Avg` need one value, and are `null`. `Min` and `Max` are `null` when the ranges overlap so
-    that they do not decide it. An expression over an uncertainty does not signal an error.
+    that they do not decide it. A sort puts ranges that overlap in the order of their lowest and then their highest
+    value. An expression over an uncertainty does not signal an error.
   - **An age at a DateTime is uncertain on the birthday.** `AgeInYearsAt(start of E.period)` with a DateTime converts
     the birth date to a DateTime without a time of day, so on the 18th birthday the age is 17 or 18, and
     `AgeInYearsAt(start of E.period) >= 18` is `null` (it was `true`). It is `true` from the next day. Compare Dates to

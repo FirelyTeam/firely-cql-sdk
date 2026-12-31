@@ -19,14 +19,9 @@ namespace Hl7.Cql.Compiler;
 /// <summary>
 /// Contains a set of libraries ordered topologically.
 /// </summary>
-[DebuggerDisplay("LibrarySet {Name}")]
+[DebuggerDisplay("LibrarySet, Count = {Count}")]
 internal class LibrarySet : IReadOnlyCollection<Library> //, IReadOnlyDictionary<string, Library>
 {
-    /// <summary>
-    /// The name of this library set. An example could be the directory name containing the libraries.
-    /// </summary>
-    public string Name { get; }
-
     private readonly Dictionary<string, (Library library, LibraryByVersionedIdentifierHashSet dependencies)>
         _libraryInfosByVersionedIdentifier;
 
@@ -39,24 +34,18 @@ internal class LibrarySet : IReadOnlyCollection<Library> //, IReadOnlyDictionary
         TopologicallySortedLibraries)
         EmptyCached = (EmptySet<Library>.Instance, Array.Empty<Library>());
 
-    private readonly LibrarySetDefinitionCache _librarySetDefinitionCache;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="LibrarySet"/> class.
     /// </summary>
-    /// <param name="name">The name of the library set.</param>
     /// <param name="libraries">A set of libraries.</param>
-    public LibrarySet(string name = "", params Library[] libraries)
+    public LibrarySet(params Library[] libraries)
     {
-        Name = name;
         _librariesNotCalculatedYet = [];
         _calculatedState = EmptyCached;
         _libraryInfosByVersionedIdentifier =
             new Dictionary<string, (Library library, LibraryByVersionedIdentifierHashSet dependencies)>();
         AsReadOnlyDictionary = new ReadOnlyDictionaryAdapter(this);
         AddLibraries(libraries);
-
-        _librarySetDefinitionCache = new LibrarySetDefinitionCache(this);
     }
 
     /// <exception cref="KeyNotFoundError">If no library was found by the specified versioned identifier and if throwError is set to <c>true</c>.</exception>
@@ -289,53 +278,6 @@ internal class LibrarySet : IReadOnlyCollection<Library> //, IReadOnlyDictionary
     internal string MermaidDiagram => this.BuildMermaidFlowChart(
         getNextItems: lib => GetLibraryDependencies(lib.GetVersionedLibraryIdentifierString()),
         formatItem: lib => lib.GetVersionedLibraryIdentifierString() ?? "???");
-
-    /// <summary>
-    /// Given a reference that appears in a library, this method will attempt to resolve the definition.
-    /// </summary>
-    /// <param name="refContext">The library where <paramref name="reference"/> was found.</param>
-    /// <param name="reference">The reference to resolve</param>
-    /// <param name="def">The resolved definition, or null if resolution failed.</param>
-    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
-    internal bool TryResolveDefinition<TDefinition>(
-        Library refContext,
-        IReferenceElement reference,
-        [NotNullWhen(true)] out TDefinition? def)
-        where TDefinition : IDefinitionElement =>
-        _librarySetDefinitionCache.TryResolveDefinition(refContext, reference, out def);
-
-    /// <summary>
-    /// Given a reference that appears in a library, this method will attempt to resolve the definition,
-    /// also returning the library in which the definition was found.
-    /// </summary>
-    /// <param name="refContext">The library where <paramref name="reference"/> was found.</param>
-    /// <param name="reference">The reference to resolve.</param>
-    /// <param name="def">The resolved definition, or null if resolution failed.</param>
-    /// <param name="defLibrary">The library where the definition was found.</param>
-    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
-    internal bool TryResolveDefinition<TDefinition>(
-        Library refContext,
-        IReferenceElement reference,
-        [NotNullWhen(true)] out TDefinition? def,
-        out Library defLibrary)
-        where TDefinition : IDefinitionElement =>
-        _librarySetDefinitionCache.TryResolveDefinition(refContext, reference, out def, out defLibrary);
-
-    /// <summary>
-    /// Given a reference that appears in a library, this method will attempt to resolve the definition.
-    /// </summary>
-    /// <param name="refContext">The library where the reference was found.</param>
-    /// <param name="name">The name of the definition to resolve.</param>
-    /// <param name="libraryAlias">Qualifier alias for the name, or null if unqualified.</param>
-    /// <param name="def">The resolved definition, or null if resolution failed.</param>
-    /// <typeparam name="TDefinition">The type of definition to resolve.</typeparam>
-    internal bool TryResolveDefinition<TDefinition>(
-        Library refContext,
-        string name,
-        string? libraryAlias,
-        [NotNullWhen(true)] out TDefinition? def)
-        where TDefinition : IDefinitionElement =>
-        _librarySetDefinitionCache.TryResolveDefinition(refContext, name, libraryAlias, out def);
 
     /// <summary>
     /// Returns this LibrarySet as a <see cref="T:IReadOnlyDictionary{string,Library}"/>

@@ -502,7 +502,7 @@ public class UncertaintyShapeTests
         var context = new LibrarySetCodeBuilderContext(
             scope.ServiceProvider.GetRequiredService<LibraryCodeBuilder>(),
             scope.ServiceProvider.GetRequiredService<LibraryPreprocessorBuilder>(),
-            new LibrarySet("", libraries),
+            new LibrarySet(libraries),
             new CqlDefinitionDictionary());
         context.BuildEachLibraryDefinitions().Count().Should().Be(libraries.Length);
 

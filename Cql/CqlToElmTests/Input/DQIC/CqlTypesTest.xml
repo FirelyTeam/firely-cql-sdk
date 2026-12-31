@@ -183,6 +183,41 @@
 			"systems that support more than millisecond precision will need to quantize to the millisecond"
 			See https://cql.hl7.org/05-languagesemantics.html#definitions -->
 		</test>
+		<test name="DateTimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="system.datetime" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. "Values are quantized to the millisecond by truncating any additional digits, not by rounding": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. The tests use component extraction so that they also pass on implementations with finer precision. -->
+			<expression>millisecond from @2017-12-21T02:00:00.1239</expression>
+			<output>123</output>
+		</test>
+		<test name="DateTimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="system.datetime" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would give 0 and carry into the next second. -->
+			<expression>millisecond from @2020-12-31T23:59:59.9996Z</expression>
+			<output>999</output>
+		</test>
+		<test name="DateTimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="system.datetime" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. Rounding would carry ".9996" into the next second, and here into the next year. -->
+			<expression>second from @2020-12-31T23:59:59.9996Z</expression>
+			<output>59</output>
+		</test>
+		<test name="DateTimeFractionTruncatedKeepsYear" version="1.0">
+			<capability code="system.datetime" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the year. Rounding would give 2021-01-01T00:00:00.000. -->
+			<expression>year from @2020-12-31T23:59:59.9996Z</expression>
+			<output>2020</output>
+		</test>
+		<test name="DateTimeFractionTruncatedAtMaximum" version="1.0">
+			<capability code="system.datetime" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating cannot take a value out of the supported range. Rounding would give a value after the maximum DateTime, @9999-12-31T23:59:59.999. -->
+			<expression>millisecond from @9999-12-31T23:59:59.9996Z</expression>
+			<output>999</output>
+		</test>
 	</group>
 	<group name="Decimal" version="1.0">
 		<capability code="system.decimal" />
@@ -332,6 +367,34 @@
 			<capability code="system.time" />
 			<expression>@T00:00:00.000</expression>
 			<output>@T00:00:00.000</output>
+		</test>
+		<test name="TimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="system.time" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. "Values are quantized to the millisecond by truncating any additional digits, not by rounding": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>millisecond from @T10:30:00.1239</expression>
+			<output>123</output>
+		</test>
+		<test name="TimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="system.time" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would give 0 and carry into the next second, for which there is no Time value (24:00:00). -->
+			<expression>millisecond from @T23:59:59.9996</expression>
+			<output>999</output>
+		</test>
+		<test name="TimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="system.time" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. -->
+			<expression>second from @T23:59:59.9996</expression>
+			<output>59</output>
+		</test>
+		<test name="TimeFractionTruncatedKeepsHour" version="1.0">
+			<capability code="system.time" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never leaves the day. Rounding would have to wrap to hour 0 or fail. -->
+			<expression>hour from @T23:59:59.9996</expression>
+			<output>23</output>
 		</test>
 	</group>
 </tests>

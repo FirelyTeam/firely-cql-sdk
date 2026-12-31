@@ -27,23 +27,12 @@ internal interface ICacheKeyGenerator
 /// </summary>
 /// <remarks>
 /// Generates deterministic 64-bit cache keys using SHA256 hash of the combined input:
-/// libraryIdentifier + definitionName + salt + version.
-/// The salt is derived from the library set name (or a random value if null).
+/// libraryIdentifier + definitionName + an empty segment + version.
 /// The version parameter (0-255) handles hash collisions by generating alternative keys.
 /// </remarks>
 internal sealed class DeterministicIdGenerator : ICacheKeyGenerator
 {
-    private readonly string _salt;
     private readonly Dictionary<string, byte> _collisionVersions = new();
-
-    /// <summary>
-    /// Initializes a new instance of <see cref="DeterministicIdGenerator"/>.
-    /// </summary>
-    /// <param name="salt">Salt string for key generation. If null or empty, uses empty string.</param>
-    public DeterministicIdGenerator(string? salt = null)
-    {
-        _salt = salt ?? string.Empty;
-    }
 
     /// <inheritdoc />
     public long GenerateCacheKey(string libraryIdentifier, string definitionName)
@@ -77,8 +66,8 @@ internal sealed class DeterministicIdGenerator : ICacheKeyGenerator
     /// <returns>A deterministic 64-bit signed long.</returns>
     private long GenerateDeterministicId(string libraryIdentifier, string definitionName, byte version)
     {
-        // Combine all inputs: libraryIdentifier + definitionName + salt + version
-        var input = $"{libraryIdentifier}.{definitionName}.{_salt}.{version}";
+        // The empty segment is part of the key format: removing it changes every key in generated C#.
+        var input = $"{libraryIdentifier}.{definitionName}..{version}";
         var bytes = Encoding.UTF8.GetBytes(input);
 
         // Compute SHA256 hash

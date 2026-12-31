@@ -541,7 +541,7 @@ public class UncertaintyCodeTests
             .BuildServiceProvider(validateScopes: true);
         using var scope = serviceProvider.CreateScope();
 
-        var librarySet = new LibrarySet("", libraries);
+        var librarySet = new LibrarySet(libraries);
         var definitions = new CqlDefinitionDictionary();
         scope.ServiceProvider.GetRequiredService<LibrarySetCodeBuilder>().BuildEachLibraryDefinitions(librarySet, definitions).Count().Should().Be(libraries.Length);
 

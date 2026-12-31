@@ -7,6 +7,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 using System.Numerics;
@@ -277,23 +278,33 @@ namespace Hl7.Cql.Operators
 
         #region Max
         public T Max<T>(IEnumerable<T>? items) =>
-            Extreme(items, Greater, LessOrEqual);
+            Extreme(items, greatest: true);
 
         #endregion
 
         #region Min
 
         public T Min<T>(IEnumerable<T>? items) =>
-            Extreme(items, Less, GreaterOrEqual);
+            Extreme(items, greatest: false);
+
+        // Whether the left value is less than the right one, by the order of a sort. Uncertainties that overlap have none
+        // here, but ranges that touch at one end can still be known not to be less: 10 is not less than one from 5 to 10.
+        private bool? IsLess(object left, object right) =>
+            SortComparison(left, right) is { } comparison
+                ? comparison < 0
+                : UncertainComparison.Less(left, right);
 
         // The element that every other non-null element is known not to be beyond, or null when there is none. CQL 1.5.3,
         // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
-        // value being aggregated." A comparison can be unknown: two quantities of different dimensions, two dates of
-        // different precision that agree as far as both go, or two uncertainties that overlap. An element is only the
-        // maximum or the minimum when that is known for its comparison with every other element. Every element that
-        // qualifies compares as equal with every other one that does, so the value of the result does not depend on
-        // the order of the list; among those elements the first in the list is returned.
-        private T Extreme<T>(IEnumerable<T>? items, Func<object, object, bool?> isBeyond, Func<object, object, bool?> isNotBeyond)
+        // value being aggregated." Dates, DateTimes and Times take the order they have in a sort (SortComparison),
+        // which decides every pair: the minimum is the first and the maximum the last element of the ascending
+        // sort. Where that order runs in a circle, as it can for DateTimes of which only some have a timezone
+        // offset, there may be no such element. For other types a comparison can be unknown, as for two quantities of
+        // different dimensions or two uncertainties that overlap, and an element is only the maximum or the minimum
+        // when that is known for its comparison with every other element. Every element that qualifies compares as
+        // equal with every other one that does, so the value of the result does not depend on the order of the list;
+        // among those elements the first in the list is returned.
+        private T Extreme<T>(IEnumerable<T>? items, bool greatest)
         {
             if (items == null)
                 return default!;
@@ -323,11 +334,14 @@ namespace Hl7.Cql.Operators
 
             return default!;
 
+            bool? isBeyond(object item, object element) =>
+                greatest ? IsLess(element, item) : IsLess(item, element);
+
             bool isExtreme(object element)
             {
                 foreach (var item in notNull)
                 {
-                    if (!ReferenceEquals(item, element) && isNotBeyond(item, element) != true)
+                    if (!ReferenceEquals(item, element) && isBeyond(item, element) != false)
                         return false;
                 }
 

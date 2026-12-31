@@ -167,22 +167,6 @@ public class SortUnknownOrderTests
     }
 
     [TestMethod]
-    public void DateTimesAndTimesOfDifferentPrecision_SortTheCoarserValueFirst()
-    {
-        object[] dateTimes =
-        [
-            Operators.DateTime(2012, 1, 1, null, null, null, null, null)!,
-            Operators.DateTime(2012, 1, 1, 12, null, null, null, null)!,
-            Operators.DateTime(2012, 1, 1, 12, 0, null, null, null)!,
-            Operators.DateTime(2012, 1, 1, 12, 0, 0, null, null)!,
-        ];
-        object[] times = [Operators.Time(12, null, null, null)!, Operators.Time(12, 0, null, null)!, Operators.Time(12, 0, 0, null)!];
-
-        CollectionAssert.AreEqual(dateTimes, SortKeys(dateTimes.Reverse(), ListSortDirection.Ascending));
-        CollectionAssert.AreEqual(times, SortKeys(times.Reverse(), ListSortDirection.Ascending));
-    }
-
-    [TestMethod]
     public void ValuesThatHaveNoOrder_KeepTheOrderOfTheSource()
     {
         // A length and a mass, in either order.
