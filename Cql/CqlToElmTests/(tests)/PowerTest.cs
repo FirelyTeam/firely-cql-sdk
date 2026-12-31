@@ -598,6 +598,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("(-2) ^ 31", int.MinValue)]
         [DataRow("2 ^ 31", null)]
         [DataRow("10 ^ 10", null)]
+        [DataRow("(2 ^ 3) div 3", 2)]
         public void PowerOfIntegers_WithConstantExponent_IsAnIntegerOrNull(string expression, int? expected) =>
             Evaluate(expression).Should().Be(expected);
 
@@ -618,6 +619,9 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("2 ^ (1 + 2)", "8")]
         [DataRow("3L ^ ToLong(38 + 1)", "4052555153018976267")]
         [DataRow("2 ^ (38 + 1)", "549755813888")]
+        [DataRow("2 ^ (61 + 1)", "4611686018427387904")]
+        [DataRow("2 ^ 3 / 2", "4")]
+        [DataRow("Last({ 1.5, 2 ^ 3 })", "8")]
         public void PowerOfWholeNumbers_WithAnyOtherExponent_IsADecimal(string expression, string expected) =>
             Evaluate(expression).Should().BeOfType<decimal>().Which.Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
 
