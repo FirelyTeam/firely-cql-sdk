@@ -27,9 +27,10 @@ partial class CqlComparers
             if (!SelfEquality.CanBeUnknown(value.GetType()))
                 return true;
 
+            var check = new SelfEqualityCheck(elementComparer);
             foreach (var element in value)
             {
-                if (element is not null && !elementComparer.IsKnownToEqualItself(element))
+                if (element is not null && !check.IsKnownToEqualItself(element))
                     return false;
             }
 
