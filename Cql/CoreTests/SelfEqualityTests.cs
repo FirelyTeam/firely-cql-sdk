@@ -156,6 +156,90 @@ public class SelfEqualityTests
         }
     }
 
+    /// <summary>The elements of one list can be of different types, and so can those of the tuples in it.</summary>
+    [TestMethod]
+    public void Equal_OfAListWithItself_LooksAtEveryElement()
+    {
+        object unknown = Interval<int?>(1, null, true, false), known = Interval<int?>(1, 2, true, true), range = new CqlUncertain<int>(16, 44);
+        object?[][] knownLists =
+        [
+            [],
+            [null, known, 1, "a", known, new CqlRatio(Mg(1), Mg(1)), null],
+            [TupleOf(known), TupleOf(1), TupleOf(null), (AnyMetadata, known, "a"), TupleOf(TupleOf(known))],
+        ];
+
+        foreach (var list in knownLists)
+        {
+            Assert.AreEqual(true, Operators.Equal(list, list));
+            foreach (var element in new[] { unknown, range, new CqlRatio(Mg(1), null), new[] { unknown }, TupleOf(unknown), TupleOf(range), (AnyMetadata, known, unknown), TupleOf(TupleOf(unknown)) })
+            {
+                for (var i = 0; i <= list.Length; i++)
+                {
+                    object?[] withUnknown = [.. list[..i], element, .. list[i..]];
+                    Assert.IsNull(Operators.Equal(withUnknown, withUnknown), $"{element} at {i}");
+                }
+            }
+        }
+    }
+
+    /// <summary>A tuple that is a class, which a host can pass, is looked at as one that is a struct.</summary>
+    [TestMethod]
+    public void Equal_WithATupleThatIsAClass()
+    {
+        assertSelfEquality(Interval<int?>(1, null, true, false), null);
+        assertSelfEquality(Interval<int?>(1, 2, true, true), true);
+
+        static void assertSelfEquality(CqlInterval<int?> interval, bool? expected)
+        {
+            var tuple = Tuple.Create(1, interval);
+            var eightElements = Tuple.Create(1, 2, 3, 4, 5, 6, 7, interval);
+            foreach (var x in new object[] { tuple, new[] { tuple }, (AnyMetadata, tuple), eightElements, new[] { eightElements } })
+                Assert.AreEqual(expected, Operators.Equal(x, x), $"{x.GetType()}");
+        }
+    }
+
+    /// <summary>A comparer gives two values with the same representation one answer, by its equality and by its order.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void EqualsAndCompare_OfAComparer_FollowIsKnownToEqualItself(bool isKnown)
+    {
+        ICqlComparer comparer = new KnownComparer();
+
+        Assert.AreEqual(isKnown ? true : null, comparer.Equals(isKnown, isKnown, null));
+        Assert.AreEqual(isKnown ? true : null, comparer.EqualsValues(isKnown, isKnown, null));
+        Assert.AreEqual(isKnown ? 0 : null, comparer.Compare(isKnown, isKnown, null));
+    }
+
+    /// <summary>A comparer of values that say themselves whether they are known to equal themselves.</summary>
+    private sealed class KnownComparer : CqlComparer<bool>
+    {
+        public override bool IsKnownToEqualItself(bool value) => value;
+    }
+
+    /// <summary>
+    /// Tuples that equal nothing have many hash codes, or a hash set compares each with all others. Identical ranges share
+    /// a hash code, different ones do not.
+    /// </summary>
+    [TestMethod]
+    public void GetHashCode_OfTuplesWithAnUnknown_IsSpread()
+    {
+        assertSpread(_ => Interval<int?>(1, null, true, false));
+        assertSpread(_ => Interval<int?>(null, 5, false, true));
+        assertSpread(_ => new CqlRatio(Mg(1), null));
+        assertSpread(i => new CqlUncertain<int>(16, 44 + i));
+
+        static void assertSpread(Func<int, object> create)
+        {
+            const int count = 200;
+            object[] tuples = [.. Enumerable.Range(0, count).Select(i => TupleOf(create(i)))];
+            var hashCodes = tuples.Select(Operators.Comparer.GetHashCode).ToArray();
+
+            Assert.IsTrue(hashCodes.Distinct().Count() > count * 9 / 10, $"{create(0)}");
+            CollectionAssert.AreEqual(hashCodes, tuples.Select(Operators.Comparer.GetHashCode).ToArray(), $"{create(0)}, again");
+        }
+    }
+
     /// <summary>An element that is known to differ decides, also next to one that is unknown.</summary>
     [TestMethod]
     public void Equal_WithADifferentElementNextToAnUnknown_IsFalse()
@@ -282,8 +366,21 @@ public class SelfEqualityTests
     [DataRow(typeof((CqlTupleMetadata, IEnumerable<object>)), true)]
     [DataRow(typeof(KeyValuePair<string, CqlRatio>), true)]
     [DataRow(typeof(System.Collections.ArrayList), true)]
+    [DataRow(typeof((CqlTupleMetadata, CqlRatio)?), true)]
+    [DataRow(typeof((CqlTupleMetadata, int?)?), false)]
+    [DataRow(typeof(Tuple<int, CqlInterval<int?>>), true)]
+    [DataRow(typeof(System.Runtime.CompilerServices.ITuple), true)]
+    [DataRow(typeof(ListOfItself), true)]
+    [DataRow(typeof(ListA), true)]
+    [DataRow(typeof(ListB), true)]
     public void CanBeUnknown_ByType(Type type, bool expected) =>
         Assert.AreEqual(expected, SelfEquality.CanBeUnknown(type));
+
+    private abstract class ListOfItself : List<ListOfItself>;
+
+    private abstract class ListA : List<ListB>;
+
+    private abstract class ListB : List<ListA>;
 
     [TestMethod]
     public void TupleElementsToCheck_AreThoseWhoseTypeCanBeUnknown()

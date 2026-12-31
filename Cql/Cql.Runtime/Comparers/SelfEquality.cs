@@ -45,45 +45,62 @@ internal static class SelfEquality
         || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlInterval<>))
         || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CqlUncertain<>));
 
-    private static TypeAnswer AnswerFor(Type type)
+    /// <param name="type">The type to give the answer for.</param>
+    /// <param name="inProgress">
+    /// The types being analyzed that led to this one. A type can enumerate itself, directly or through another type; its
+    /// values get a look.
+    /// </param>
+    private static TypeAnswer AnswerFor(Type type, ImmutableStack<Type>? inProgress = null)
     {
         if (Answers.TryGetValue(type, out var answer))
             return answer;
+
+        inProgress ??= [];
+        if (inProgress.Contains(type))
+            return new(CanBeUnknown: true, TupleElements: null);
 
         // An entry for a collectible type would keep its AssemblyLoadContext loaded. Every value of such a type gets a
         // look instead, which gives the same result.
         if (type.IsCollectible)
             return new(CanBeUnknown: true, TupleElements: null);
 
-        return Answers.GetOrAdd(type, Analyze(type));
+        return Answers.GetOrAdd(type, Analyze(type, inProgress.Push(type)));
     }
 
-    private static TypeAnswer Analyze(Type type)
+    private static TypeAnswer Analyze(Type type, ImmutableStack<Type> inProgress)
     {
         if (Nullable.GetUnderlyingType(type) is { } underlyingType)
-            return AnswerFor(underlyingType);
+            return AnswerFor(underlyingType, inProgress);
 
         if (IsUnknownByItself(type))
             return new(true);
 
-        if (type.IsValueType && typeof(ITuple).IsAssignableFrom(type))
+        if (typeof(ITuple).IsAssignableFrom(type))
         {
-            int[] elements = [.. TupleElementTypes(type).Index().Where(e => CanBeUnknown(e.Item)).Select(e => e.Index)];
+            if (!IsValueTuple(type))
+                return new(CanBeUnknown: true, TupleElements: null);
+
+            int[] elements = [.. TupleElementTypes(type).Index().Where(e => canBeUnknown(e.Item)).Select(e => e.Index)];
             return new(elements.Length > 0, elements);
         }
 
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
-            return new(type.GetGenericArguments().Any(CanBeUnknown));
+            return new(type.GetGenericArguments().Any(canBeUnknown));
 
         if (type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type))
         {
             Type[] elementTypes = [.. type.GetInterfaces().Prepend(type).Where(IsGenericEnumerable).Select(i => i.GetGenericArguments()[0])];
-            return new(elementTypes.Length == 0 || elementTypes.Any(elementType => elementType == type || CanBeUnknown(elementType)));
+            return new(elementTypes.Length == 0 || elementTypes.Any(canBeUnknown));
         }
 
         // A value declared as Any or as a choice can be of every type.
         return new(type == typeof(object) || type.IsInterface);
+
+        bool canBeUnknown(Type partType) => AnswerFor(partType, inProgress).CanBeUnknown;
     }
+
+    private static bool IsValueTuple(Type type) =>
+        type.IsValueType && type.Assembly == typeof(ValueTuple).Assembly;
 
     private static bool IsGenericEnumerable(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>);
