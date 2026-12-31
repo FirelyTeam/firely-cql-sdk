@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="..\..\..\cql-sdk.props" />
+
+	<PropertyGroup>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<AssemblyName>Hl7.Cql</AssemblyName>
+		<RootNamespace>Hl7.Cql</RootNamespace>
+		<Product>HL7 CQL Engine</Product>
+		<Description>A platform for evaluating logic in the HL7 CQL language.</Description>
+		<Configurations>Debug;Release</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\HL7.Cql.Abstractions\HL7.Cql.Abstractions.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Invocation\Hl7.Cql.Invocation.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+		<ProjectReference Include="..\Hl7.Cql.Iso8601\Hl7.Cql.Iso8601.csproj" />
+	</ItemGroup>
+</Project>

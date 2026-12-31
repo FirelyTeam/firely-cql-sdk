@@ -70,8 +70,8 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 8.5. ELM from the Reference Translator
 
-8.5.1 The compiler and the code generator take any conformant ELM, not only what `Cql.CqlToElm` writes. The Java reference translator (cqframework `cql-to-elm`) writes the same CQL in another shape: for example, its `As` over a null operand carries only the type name (`asType`), where the SDK's translator also writes `asTypeSpecifier`. A change to `Cql.Compiler` or `CodeGeneration.NET` that is tested only through `CqlToElmTests` is tested with one of the two shapes.
+8.5.1 The compiler and the code generator take any conformant ELM, not only what `Hl7.Cql.CqlToElm` writes. The Java reference translator (cqframework `cql-to-elm`) writes the same CQL in another shape: for example, its `As` over a null operand carries only the type name (`asType`), where the SDK's translator also writes `asTypeSpecifier`. A change to `Hl7.Cql.Compiler` or `Hl7.Cql.CodeGeneration.NET` that is tested only through `CqlToElmTests` is tested with one of the two shapes.
 
-8.5.2 When you fix how an ELM node compiles or prints, test it with reference ELM too: check in the ELM as a fixture under `Cql/CoreTests/Input/ELM/` and compile it in a `CoreTests` test.
+8.5.2 When you fix how an ELM node compiles or prints, test it with reference ELM too: check in the ELM as a fixture under `sdk/tests/Hl7.Cql.CoreTests/Input/ELM/` and compile it in a `CoreTests` test.
 
 8.5.3 Produce reference ELM with result types (`-result-types true` on `cql-to-elm-cli`, as `tools/CqlTooling/CqlTooling.Targets.xml` passes it). Without them the compiler can stop with "Cannot resolve type for expression", or silently pick other types.

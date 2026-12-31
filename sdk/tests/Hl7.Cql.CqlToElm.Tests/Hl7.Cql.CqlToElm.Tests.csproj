@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="..\..\..\cql-base.props" />
+
+	<PropertyGroup>
+		<TargetFrameworks>net10.0</TargetFrameworks>
+		<AssemblyName>CqlToElmTests</AssemblyName>
+		<IsPackable>false</IsPackable>
+		<RootNamespace>Hl7.Cql.CqlToElm.Test</RootNamespace>
+		<Configurations>Debug;Release</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="FluentAssertions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Console" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="MSTest.TestAdapter" />
+		<PackageReference Include="MSTest.TestFramework" />
+		<PackageReference Include="coverlet.collector">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Remove="Microsoft.CodeAnalysis.PublicApiAnalyzers" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Hl7.Cql.CodeGeneration.NET\Hl7.Cql.CodeGeneration.NET.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Compiler\Hl7.Cql.Compiler.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Fhir\Hl7.Cql.Fhir.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Invocation\Hl7.Cql.Invocation.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Model\Hl7.Cql.Model.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Packaging\Hl7.Cql.Packaging.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Runtime\Hl7.Cql.Runtime.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.Elm\Hl7.Cql.Elm.csproj" />
+		<ProjectReference Include="..\..\src\Hl7.Cql.CqlToElm\Hl7.Cql.CqlToElm.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Input\FHIRHelpers-4.0.1.cql">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\Hl7.Cql.CoreTests\Input\ELM\HL7\RR23.json" Link="Input\RR23.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\..\spec\cql\condensed\09-b-cqlreference.md" Link="SpecMirror\09-b-cqlreference.md">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Input\DQIC\*.*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="Input\Census\*.txt">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+</Project>

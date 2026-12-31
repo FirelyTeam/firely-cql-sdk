@@ -59,7 +59,7 @@ release candidates.
 
 ## What never affects the version
 
-- Repository-maintenance scripts (for example `Cql/CoreTests/Input/LibrarySets/sync-dqm-2025.ps1`).
+- Repository-maintenance scripts (for example `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/sync-dqm-2025.ps1`).
 - Contributor-facing documentation, CI configuration, and build scripts that do not change
   shipped behavior.
 - The private `firely-cql-sdk-test-corpus` submodule.
@@ -85,7 +85,7 @@ fragment decide.
 | Scale | Scheme | Where |
 | --- | --- | --- |
 | SDK package version | EffVer | `VersionPrefix` in `cql-sdk.props` |
-| Code generator version | SemVer (`major.minor.patch.build`) | `GeneratorToolVersion` in [`_CODE GENERATOR VERSION_.cs`](../Cql/CodeGeneration.NET/_CODE%20GENERATOR%20VERSION_.cs) |
+| Code generator version | SemVer (`major.minor.patch.build`) | `GeneratorToolVersion` in [`_CODE GENERATOR VERSION_.cs`](../sdk/src/Hl7.Cql.CodeGeneration.NET/_CODE%20GENERATOR%20VERSION_.cs) |
 
 Both are stated in every release note. Do not conflate them: a SemVer-minor generator bump is a
 MESO-level SDK change, because consumers regenerate.

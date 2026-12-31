@@ -19,7 +19,7 @@ C# source files (+ FHIR resources, when an output directory is set)
 .NET assembly (also embedded in each FHIR Library, when those are written)
 ```
 
-Stage 3 is always active: the generated C# is committed to the repository (for `CoreTests`, in `Cql/CoreTests/CSharp/`), and the normal build compiles it. Stage 1 (CQL → ELM) requires Java and Maven. Stage 2 (ELM → C#) requires the PackagerCLI binary, and writes FHIR resources only when a project sets `ResourcesDirectory`, `LibrariesDirectory` or `MeasuresDirectory`.
+Stage 3 is always active: the generated C# is committed to the repository (for `CoreTests`, in `sdk/tests/Hl7.Cql.CoreTests/CSharp/`), and the normal build compiles it. Stage 1 (CQL → ELM) requires Java and Maven. Stage 2 (ELM → C#) requires the PackagerCLI binary, and writes FHIR resources only when a project sets `ResourcesDirectory`, `LibrariesDirectory` or `MeasuresDirectory`.
 
 ## Build Scripts
 
@@ -80,23 +80,23 @@ When `--enable-elm-tooling` (or `-EnableElmTooling`) is specified, the script pe
 
 ## MSBuild Props and Targets Files
 
-### `packaging-tooling.props`
+### `tools/CqlTooling/packaging-tooling.props`
 
-Located at the repository root. Imported by every project that regenerates ELM or C#, today `CoreTests`, **before** declaring project-specific properties. Defines:
+Located beside the tooling targets it points to. Imported by every project that regenerates ELM or C#, today `CoreTests`, **before** declaring project-specific properties. Defines:
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `CqlSolutionDir` | `$(MSBuildThisFileDirectory)` | Root of the repository |
-| `CqlToolingTargetsDir` | `$(CqlSolutionDir)/tools/CqlTooling/` | Directory containing the tooling targets |
+| `CqlSolutionDir` | `$(MSBuildThisFileDirectory)../../` | Root of the repository |
+| `CqlToolingTargetsDir` | `$(MSBuildThisFileDirectory)` | Directory containing the tooling targets |
 | `CqlToolingEnabled` | `false` | Set to `true` to run the Java CQL-to-ELM step |
 | `ElmToolingEnabled` | `false` | Set to `true` to run the PackagerCLI ELM-to-C# step |
 | `JsonPretty` | `true` | Emit pretty-printed JSON for FHIR resources |
 | `PackagerLogFile` | `packager.log` | Packager CLI log output file name |
 | `EmbedDebugSymbolsEnable` | `true` (non-Release) | Embed PDB symbols in generated assemblies |
 
-### `packaging-tooling.Targets.xml`
+### `tools/CqlTooling/packaging-tooling.Targets.xml`
 
-Also at the repository root. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
+Also in `tools/CqlTooling/`. Imported by the same projects **after** all other properties are set. It simply forwards to the two tooling targets files:
 
 ```xml
 <Import Project="$(CqlToolingTargetsDir)CqlTooling.Targets.xml" />
@@ -155,7 +155,7 @@ Handles the **ELM → C# + FHIR resources** step using the `PackagerCLI` .NET to
 
 A `BeforeTargets="PreBuildEvent"` target named `GenerateCSharp` is gated by:
 - `ElmToolingEnabled == true`
-- The `PackagerCLI` binary exists at `Cql/PackagerCLI/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager[.exe]`
+- The `PackagerCLI` binary exists at `packager-cli/Hl7.Cql.Packager/bin/$(Configuration)/$(ToolTargetFramework)/Hl7.Cql.Packager[.exe]`
 - Target framework matches `$(ToolTargetFramework)` (defaults to `net10.0`) or is unspecified
 
 The target:
@@ -190,7 +190,7 @@ Cleanup targets (`Delete CSharp`, `Delete Resources`, `Delete Results`) run on `
 | `DllDirectory` | (Optional) Output directory for compiled `.dll` assemblies |
 | `ResourcesDirectory` | (Optional) Output directory for generated FHIR `Library` and `Measure` JSON resources |
 | `OverrideUtcDateTime` | (Optional) Timestamp written into the FHIR resources; `1970-01-01T00:00:00Z` when empty |
-| `JsonPretty` | Pretty-print the FHIR resource JSON; `true` from `packaging-tooling.props` |
+| `JsonPretty` | Pretty-print the FHIR resource JSON; `true` from `tools/CqlTooling/packaging-tooling.props` |
 | `PackagerLogFile` | Path for PackagerCLI log output |
 | `LibrariesDirectory` | (Optional) FHIR Library output directory, used with `MeasuresDirectory` instead of `ResourcesDirectory` |
 | `MeasuresDirectory` | (Optional) FHIR Measure output directory, used with `LibrariesDirectory` |
@@ -222,7 +222,7 @@ A project that regenerates its ELM or C# follows the pattern `CoreTests` uses:
 
 ```xml
 <!-- 1. Import shared properties FIRST -->
-<Import Project="..\..\packaging-tooling.props" />
+<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.props" />
 
 <!-- 2. Declare library-set-specific paths -->
 <PropertyGroup>
@@ -233,13 +233,13 @@ A project that regenerates its ELM or C# follows the pattern `CoreTests` uses:
 </PropertyGroup>
 
 <!-- 3. Import tooling targets LAST -->
-<Import Project="..\..\packaging-tooling.Targets.xml" />
+<Import Project="..\..\..\tools\CqlTooling\packaging-tooling.Targets.xml" />
 ```
 
 The `PackagerCLI` project reference ensures the packager binary is built before any `GenerateCSharp` target fires:
 
 ```xml
-<ProjectReference Include="..\PackagerCLI\PackagerCLI.csproj" />
+<ProjectReference Include="..\..\..\packager-cli\Hl7.Cql.Packager\Hl7.Cql.Packager.csproj" />
 ```
 
 The demo projects in [FirelyTeam/firely-cql-sdk-demos](https://github.com/FirelyTeam/firely-cql-sdk-demos) run the same pipeline on the SDK's NuGet packages.

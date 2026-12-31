@@ -34,7 +34,7 @@ so an instance of the declared concrete type is written without a discriminator;
 descendants still gets one. `LibraryJsonSerializer.CorrectLegacyConstructs` corrects legacy JSON before it is
 deserialized.
 
-See [Cql/Elm/Serialization/README.md](../Cql/Elm/Serialization/README.md) for the architecture.
+See [sdk/src/Hl7.Cql.Elm/Serialization/README.md](../sdk/src/Hl7.Cql.Elm/Serialization/README.md) for the architecture.
 
 #### Framework-Agnostic Behavior
 The serialization layer carries no framework-conditional code: one "type" discriminator for
@@ -74,7 +74,7 @@ This prevents generating the same artifacts once per framework, and ensures tool
 `GeneratorToolVersion` is a separate scale from the SDK package version, which uses EffVer — see [versioning.md](versioning.md). The generator version *does* follow SemVer.
 
 When modifying C# code generation logic in `CodeGeneration.NET`, always update `LibrarySetCSharpCodeGenerator.GeneratorToolVersion`:
-- The version is in `CodeGeneration.NET/_CODE GENERATOR VERSION_.cs`
+- The version is in `sdk/src/Hl7.Cql.CodeGeneration.NET/_CODE GENERATOR VERSION_.cs`
 - Follow semantic versioning (major.minor.patch.build) — this applies to the **generator** version only, not to the SDK package version
 - Ensure `LibraryInstanceInvoker` supports the new version range
 - Regenerate libraries after version changes
@@ -93,8 +93,8 @@ dotnet build Cql-Sdk.slnf -c Debug
 
 #### Local Testing
 ```bash
-dotnet test Cql/CoreTests/CoreTests.csproj -c Debug
-dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj -c Debug
+dotnet test sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj -c Debug
+dotnet test sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj -c Debug
 ```
 
 #### CI/CD Testing
@@ -105,8 +105,8 @@ Testing is **fully integrated** and runs automatically on every build, in a dedi
 
 **Test Categories:**
 1. **Unit Tests** (`unitTestProjects`):
-   - `Cql/CoreTests/CoreTests.csproj` - Core SDK tests
-   - `Cql/CqlToElmTests/CqlToElmTests.csproj` - CQL to ELM conversion tests
+   - `sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj` - Core SDK tests
+   - `sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj` - CQL to ELM conversion tests
 
 2. **Integration Tests**:
    - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj`
@@ -161,4 +161,4 @@ test is at fault.
 
 - [.NET 10 Breaking Changes](https://learn.microsoft.com/en-us/dotnet/core/compatibility/10.0)
 - [System.Text.Json Polymorphism](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/polymorphism)
-- [ELM JSON Serialization Architecture](../Cql/Elm/Serialization/README.md) - Complete technical documentation of the serialization system
+- [ELM JSON Serialization Architecture](../sdk/src/Hl7.Cql.Elm/Serialization/README.md) - Complete technical documentation of the serialization system

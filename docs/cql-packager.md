@@ -200,7 +200,7 @@ cql-package replace-library-attachments \
 
 A FHIR `Measure-*.json` resource is generated for a library when its CQL carries measure
 annotations — `@name: value` tags in comment blocks that the CQL-to-ELM translator copies into the
-ELM `annotation` element. See `Cql/CoreTests/Input/LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
+ELM `annotation` element. See `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/Cql/MeasureExample.cql` for a complete example.
 
 | Tag | On | Effect |
 |-----|----|--------|
@@ -366,7 +366,7 @@ The Java tooling version used to generate ELM files must match the version confi
 
 ## Further Reading
 
-- [PackagerCLI source and full reference](../Cql/PackagerCLI/README.md)
+- [PackagerCLI source and full reference](../packager-cli/Hl7.Cql.Packager/README.md)
 - [CQL Build Pipeline](build-pipeline.md) — how PackagerCLI integrates into the MSBuild pipeline
 - [Getting started](getting-started.md) — prerequisites and first steps
 - [cqframework/clinical_quality_language](https://github.com/cqframework/clinical_quality_language) — Java CQL-to-ELM tool

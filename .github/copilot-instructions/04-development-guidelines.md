@@ -93,7 +93,7 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 4.4. Reflection
 
-4.4.1 Use [`ReflectionUtility`](../../Cql/Cql.Abstractions/Abstractions/Infrastructure/ReflectionUtility.cs) (`MethodOf`, `PropertyOf`, `ConstructorOf`, `GenericMethodDefinitionOf`) instead of `typeof(X).GetMethod("Name")` / `GetProperty("Name")`.
+4.4.1 Use [`ReflectionUtility`](../../sdk/src/HL7.Cql.Abstractions/Abstractions/Infrastructure/ReflectionUtility.cs) (`MethodOf`, `PropertyOf`, `ConstructorOf`, `GenericMethodDefinitionOf`) instead of `typeof(X).GetMethod("Name")` / `GetProperty("Name")`.
 
 4.4.2 The expression form is compiler-verified, rename-safe, and returns a non-null result or throws with the offending expression, so `!` and string-lookup null-guards disappear.
 
@@ -203,6 +203,6 @@ Parent document: [../copilot-instructions.md](../copilot-instructions.md)
 
 ## 4.7. Performance Changes
 
-4.7.1 A change made for speed or memory comes with a BenchmarkDotNet benchmark in [`Cql/Benchmarks`](../../Cql/Benchmarks) that shows it. Put the table for the base branch and for the change in the PR description, and say when the gain does not apply.
+4.7.1 A change made for speed or memory comes with a BenchmarkDotNet benchmark in [`sdk/tests/Hl7.Cql.Benchmarks`](../../sdk/tests/Hl7.Cql.Benchmarks) that shows it. Put the table for the base branch and for the change in the PR description, and say when the gain does not apply.
 
 4.7.2 A host creates a `CqlContext` for every evaluation, often one per subject. Whatever a context or its `CqlOperators` builds in its constructor or keeps in an instance field is paid again for each of them. Keep a cache that does not depend on the evaluation in a static, keyed by what it does depend on, as `CqlSubtypesOf<T>` in `CqlOperators.TypeOperators.cs` does with the `TypeResolver`. Add a benchmark that creates the context when you add state to it.

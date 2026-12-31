@@ -38,7 +38,7 @@ Reusable Azure Pipelines template that implements an optimized build-once, test-
 **Test Stage** (parallel jobs):
 - **TestNet10**: Downloads artifacts, tests CoreTests/CqlToElmTests on .NET 10
 - **TestHedisNet10**: Downloads artifacts, tests Hedis.GoldenTests and runs the translator census over HEDIS on .NET 10
-- **RunExamples**: Builds and runs every example in `Examples/CqlSdkExamples`, on Windows and on Linux
+- **RunExamples**: Builds and runs every example in `examples/CqlSdkExamples`, on Windows and on Linux
 - **CompareTestResults**: Reports the results of `TestNet10` and `TestHedisNet10` in one place
 
 Each test job only installs the .NET SDK version it needs, maximizing efficiency.
@@ -97,8 +97,8 @@ The SDK targets .NET 10 (LTS). The `build-test-sign.yml` template implements a b
 All test project specifications are centralized in `variables.yml`:
 
 **Unit Tests** (`unitTestProjects`):
-- `Cql/CoreTests/CoreTests.csproj` - Core SDK unit tests
-- `Cql/CqlToElmTests/CqlToElmTests.csproj` - CQL to ELM conversion tests
+- `sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj` - Core SDK unit tests
+- `sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj` - CQL to ELM conversion tests
 
 **HEDIS Golden Tests** (own parallel job):
 - `submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj` - compiles the Java ELM of the HEDIS corpus to C# and assemblies
@@ -128,8 +128,8 @@ To add, remove, or change test projects, edit `variables.yml`:
 ```yaml
 variables:
   unitTestProjects: |
-    Cql/CoreTests/CoreTests.csproj
-    Cql/CqlToElmTests/CqlToElmTests.csproj
+    sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj
+    sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj
     # Add new unit test projects here
   
   hedisIntegrationTestProjects: |
@@ -145,8 +145,8 @@ Testing is fully integrated into `azure-pipelines.yml` and runs automatically on
 
 **Test specific projects**:
 ```bash
-dotnet test Cql/CoreTests/CoreTests.csproj
-dotnet test Cql/CqlToElmTests/CqlToElmTests.csproj
+dotnet test sdk/tests/Hl7.Cql.CoreTests/Hl7.Cql.CoreTests.csproj
+dotnet test sdk/tests/Hl7.Cql.CqlToElm.Tests/Hl7.Cql.CqlToElm.Tests.csproj
 dotnet test submodules/firely-cql-sdk-test-corpus/tests/Hedis.GoldenTests/Hedis.GoldenTests.csproj
 ```
 
@@ -184,15 +184,15 @@ The build stage produces two separate artifacts for the test stage:
 
 Several test projects locate test data by walking up the directory tree from the working directory to find the solution root:
 
-- **CoreTests**: `LibrarySetsDirs` walks up to the solution directory, then accesses `Cql/CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm/` and `Cql/CoreTests/Input/LibrarySets/Demo/` for ELM test data.
+- **CoreTests**: `LibrarySetsDirs` walks up to the solution directory, then accesses `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/dqm-content-qicore-2025/Elm/` and `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/Demo/` for ELM test data.
 - **Hedis.GoldenTests** and the HEDIS census walk up to the repository root to find `submodules/firely-cql-sdk-test-corpus/HEDIS/`.
 
-Because of this, all test jobs use `checkout: self` to ensure the source tree (including `Cql/CoreTests/Input/LibrarySets/` and submodule directories) is present at runtime, even though the actual test binaries come from pre-built artifacts.
+Because of this, all test jobs use `checkout: self` to ensure the source tree (including `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/` and submodule directories) is present at runtime, even though the actual test binaries come from pre-built artifacts.
 
 **Test Stage** (parallel jobs):
 
 **Job 1: TestNet10**
-- Checks out source tree (for `Cql/CoreTests/Input/LibrarySets/` directory access)
+- Checks out source tree (for `sdk/tests/Hl7.Cql.CoreTests/Input/LibrarySets/` directory access)
 - Installs only .NET 10 SDK
 - Downloads `TestPublishOutput` artifact (published DLLs)
 - Runs `dotnet test` on `*Tests.dll` for .NET 10
@@ -208,7 +208,7 @@ Because of this, all test jobs use `checkout: self` to ensure the source tree (i
 **Job 3: RunExamples**
 - Runs once on Windows and once on Linux
 - Checks out the source tree and installs only .NET 10 SDK; it builds the examples from source, so it needs neither build artifact
-- Runs `Examples/run-examples.ps1` (Windows) or `Examples/run-examples.sh` (Linux), which fail when an example exits with a non-zero code
+- Runs `examples/run-examples.ps1` (Windows) or `examples/run-examples.sh` (Linux), which fail when an example exits with a non-zero code
 
 **Job 4: CompareTestResults**
 - Runs after `TestNet10` and `TestHedisNet10`, whatever their results

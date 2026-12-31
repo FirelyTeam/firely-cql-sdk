@@ -47,7 +47,7 @@ Entries are keyed on the **content** of the assembly binaries together with the 
 
 `Capacity` is a target rather than a hard ceiling — a library set still being loaded is never evicted, and reclamation lags eviction because unloading is gated on the garbage collector.
 
-Runnable example: **350 Pooling Library Set Invokers** in the [Examples project](../Examples/CqlSdkExamples/).
+Runnable example: **350 Pooling Library Set Invokers** in the [Examples project](../examples/CqlSdkExamples/).
 
 ## 3. Evaluation caching (within one context)
 
@@ -113,7 +113,7 @@ A host that supplies its own converter through `FhirCqlContextOptions.OverrideTy
 | `Date` to `CqlDate` | 472 B |
 | `Date` to both `CqlDate` and `CqlDateTime` | 1,264 B |
 
-The first conversion of an element allocates about 500 B per held value more than a conversion that holds nothing, and every later one allocates nothing. An element that is converted once therefore costs more than it saves; from the second conversion on it saves. `EncounterPeriodQueryBenchmarks` and `TypeConversionBenchmarks` in [`Cql/Benchmarks`](../Cql/Benchmarks) measure both sides.
+The first conversion of an element allocates about 500 B per held value more than a conversion that holds nothing, and every later one allocates nothing. An element that is converted once therefore costs more than it saves; from the second conversion on it saves. `EncounterPeriodQueryBenchmarks` and `TypeConversionBenchmarks` in [`sdk/tests/Hl7.Cql.Benchmarks`](../sdk/tests/Hl7.Cql.Benchmarks) measure both sides.
 
 `DeepCopy` and `CopyTo` copy annotations, so a copy starts with the holder of the original. The copy has its own parsed value, so its first conversion converts again and replaces the holder. Serialization and `IsExactly` do not read annotations.
 
@@ -136,6 +136,6 @@ The simpler alternative, and the one to prefer unless you have measured a reason
 ## 6. Further reading
 
 - [Getting started](getting-started.md) — setup and the example index
-- [`Hl7.Cql.Invocation` README](../Cql/Cql.Invocation/README.md) — pooling API detail
-- [`Hl7.Cql.Runtime` README](../Cql/Cql.Runtime/README.md) — context and thread-safety detail
+- [`Hl7.Cql.Invocation` README](../sdk/src/Hl7.Cql.Invocation/README.md) — pooling API detail
+- [`Hl7.Cql.Runtime` README](../sdk/src/Hl7.Cql.Runtime/README.md) — context and thread-safety detail
 - [CQL engine architecture](cql-engine-architecture.md) — where each stage sits in the pipeline

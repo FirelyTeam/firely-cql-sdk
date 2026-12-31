@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Compare the vendored CQL conformance test suite (Cql/CqlToElmTests/Input/DQIC/*.xml) against the
+Compare the vendored CQL conformance test suite (sdk/tests/Hl7.Cql.CqlToElm.Tests/Input/DQIC/*.xml) against the
 current official suite published at https://cql.hl7.org/tests.zip.
 
 For every <test> element (matched by name, within its file), classifies it as:
@@ -265,7 +265,7 @@ def main():
     args = parser.parse_args()
 
     repo_root = Path(__file__).parent.parent.parent
-    local_dir = repo_root / "Cql" / "CqlToElmTests" / "Input" / "DQIC"
+    local_dir = repo_root / "sdk" / "tests" / "Hl7.Cql.CqlToElm.Tests" / "Input" / "DQIC"
 
     if args.zip_path:
         zip_bytes = args.zip_path.read_bytes()
