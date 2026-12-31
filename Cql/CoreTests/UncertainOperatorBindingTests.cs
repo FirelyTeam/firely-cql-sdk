@@ -41,6 +41,14 @@ public class UncertainOperatorBindingTests
         type.IsGenericType
         && (type.GetGenericTypeDefinition() == typeof(CqlUncertain<>) || type.GetGenericArguments().Any(ContainsUncertain));
 
+    /// <summary>The operators that make an uncertainty of other operands.</summary>
+    private static readonly HashSet<string> SourcesOfUncertainty =
+    [
+        nameof(ICqlOperators.DurationBetween), nameof(ICqlOperators.DifferenceBetween),
+        nameof(ICqlOperators.Age), nameof(ICqlOperators.AgeAt), nameof(ICqlOperators.CalculateAge), nameof(ICqlOperators.CalculateAgeAt),
+        nameof(ICqlOperators.AnyToUncertain),
+    ];
+
     private static readonly Type[] PlainTypes =
     [
         typeof(object), typeof(int?), typeof(long?), typeof(decimal?), typeof(string), typeof(CqlQuantity), typeof(CqlDate),
@@ -78,7 +86,7 @@ public class UncertainOperatorBindingTests
                     continue;
 
                 bound++;
-                if (TakesAnUncertainty(method) || (ContainsUncertain(method.ReturnType) && name != nameof(ICqlOperators.AnyToUncertain)))
+                if (TakesAnUncertainty(method) || (ContainsUncertain(method.ReturnType) && !SourcesOfUncertainty.Contains(name)))
                     violations.Add($"{Describe(name, arguments)} binds to {method}");
             }
 

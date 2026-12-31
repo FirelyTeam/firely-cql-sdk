@@ -2,9 +2,9 @@ library UncertaintyCodeTest version '1.0.0'
 
 include UncertaintyCodeSharedTest version '1.0.0' called Shared
 
-parameter "Wide" Choice<Integer, String>
-parameter "Exact" Choice<Integer, String>
-parameter "Text" Choice<Integer, String>
+define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
+define "Exact": if 1 = 1 then days between @2014-01-01 and @2014-01-06 else 'none'
+define "Text": if 1 = 2 then days between @2014-01-01 and @2014-01-06 else 'abc'
 
 // Uses a definition that comes later in the library
 define "Forward": "W" + 1
@@ -270,10 +270,31 @@ define "Call Shared List": Shared."First Of"("L")
 define "Call Shared Tuple": Shared."Pair"("W").value
 define "Call Shared Own": Shared."Own Wide"(2)
 
-// Durations are single values until the calculations give a range
+// Durations, differences and ages
 define "Duration": days between @2014-01-15 and @2014-02-15
 define "Duration In Range": "Duration" in Interval[10, 40]
 define "Duration In Interval": Interval["Duration", 40]
+define "Duration Of Dates": months between @2012-01-02 and @2012
+define "Duration Of DateTimes": days between DateTime(2024, 1, 1) and DateTime(2024, 1, 10)
+define "Duration Of Date And DateTime": days between @2024-01-01 and @2024-01-18T12:00:00.000
+define "Duration Of Times": hours between @T06 and @T07:00:00
+define "Duration In Weeks": weeks between @2014-01-15 and @2014-02
+define "Difference Of Dates": difference in months between @2005 and @2006-07
+define "Difference Of DateTimes": difference in hours between DateTime(2012, 3, 10) and @2012-03-11T02:30:00.000
+define "Difference Of Times": difference in minutes between @T20 and @T23:25:15.555
+define "Difference Exact": difference in days between @2024-01-01 and @2024-01-10
+define "Seconds": seconds between @2012-03-10T22:05:09 and @2012-03-10T22:05:10.500
+define "Milliseconds": milliseconds between @2012-03-10T22:05:09 and @2012-03-10T22:05:10.500
+define "Duration Of Null": days between (null as Date) and @2024-01-10
+define "Age At Of Dates": CalculateAgeInYearsAt(@2009, @2027-03-01)
+define "Age At Of Dates Exact": CalculateAgeInYearsAt(@2009-03-01, @2027-03-01)
+define "Age At On Birthday": CalculateAgeInYearsAt(@2009-03-01, @2027-03-01T00:00:00.000)
+define "Age At On Birthday Is Adult": CalculateAgeInYearsAt(@2009-03-01, @2027-03-01T00:00:00.000) >= 18
+define "Age At On Birthday Is Adult By Date": CalculateAgeInYearsAt(@2009-03-01, date from @2027-03-01T00:00:00.000) >= 18
+define "Age At After Birthday": CalculateAgeInYearsAt(@2009-03-01, @2027-03-02T00:00:00.000)
+define "Age Of Date": CalculateAgeInYears(@2009)
+define "Age Of DateTime": CalculateAgeInMonths(@2027-02-01T00:00:00.000)
+define "Age On Birthday": CalculateAgeInYears(ToDateTime(@2009-03-01))
 
 define "Not Uncertain": 1 + 2
 

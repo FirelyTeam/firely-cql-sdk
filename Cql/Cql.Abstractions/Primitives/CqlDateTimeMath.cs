@@ -119,10 +119,9 @@ namespace Hl7.Cql.Primitives
         /// <para>
         /// For years and months, when one argument specifies the time of day further than the other, the result is
         /// therefore the count at the coarser precision: times of day that agree as far as both go count as the same.
-        /// The specification defines such a duration as an uncertainty interval wherever the components only one
-        /// argument specifies can change the count (CQL Language Semantics, "Determining Difference and Duration").
-        /// This count is one end of that interval, and the result cannot represent the interval. Uncertainty is tracked in
-        /// <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/132">issue #132</see>.
+        /// The specification defines such a duration as an uncertainty wherever the components only one argument
+        /// specifies can change the count (CQL Language Semantics, "Determining Difference and Duration"). The callers
+        /// that give one count at the first and one at the last instant an argument can stand for as its two ends.
         /// </para>
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#duration"/>
@@ -361,6 +360,11 @@ namespace Hl7.Cql.Primitives
         /// </summary>
         internal static (int Low, int High)? RangeOf(int? low, int? high) =>
             low is { } l && high is { } h ? (l, h) : null;
+
+        /// <summary>
+        /// The range of a count that is certain, or <see langword="null"/> when the count cannot be represented.
+        /// </summary>
+        internal static (int Low, int High)? RangeOf(int? count) => RangeOf(count, count);
 
         internal static readonly IDictionary<DateTimePrecision, CqlQuantity> UnitDateTimeQuantity = new Dictionary<DateTimePrecision, CqlQuantity>
         {

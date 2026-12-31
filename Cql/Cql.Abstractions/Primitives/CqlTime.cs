@@ -195,7 +195,9 @@ namespace Hl7.Cql.Primitives
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlTime high, string precision) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
                 CqlDateTimeMath.WholeCalendarPeriodsBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
                 CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
 
@@ -214,9 +216,14 @@ namespace Hl7.Cql.Primitives
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? BoundariesRangeBetween(CqlTime high, string precision) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
                 CqlDateTimeMath.BoundariesBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
                 CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
+
+        private bool IsOneInstant(string precision) =>
+            Precision == DateTimePrecision.Millisecond || (Precision == DateTimePrecision.Second && precision is not "millisecond");
 
         private DateTimeOffset LatestInstant(string precision) =>
             CqlDateTimeMath.LatestInstant(

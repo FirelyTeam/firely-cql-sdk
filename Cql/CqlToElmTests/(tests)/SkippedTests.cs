@@ -33,15 +33,10 @@ namespace Hl7.Cql.CqlToElm.Test
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
         {
-            { "DateTimeDurationBetweenMonthUncertain2", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainAdd", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainInterval", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainInterval2", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainMultiply", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenUncertainSubtract", "We don't support uncertainty" },
-            { "DateTimeDurationBetweenYear", "We don't support uncertainty" },
-            { "TimeDurationBetweenHourDiffPrecision2", "We don't support uncertainty" },
-            { "DateTimeUncertain", "We don't support uncertainty" },
+            { "DateTimeDurationBetweenUncertainDiv", "Expects an error, but dividing one uncertain Integer by another gives the range of the quotients, Interval[ 1, 11 ] here: see UncertainDiv in FirelyAdditionsTest.xml and https://github.com/cqframework/cql-tests/issues/218." },
+            { "CalculateAgeInHoursAt", "The Dates convert to DateTimes without a time of day, so the age in hours is uncertain: see UncertainAgeInHoursOfDates in FirelyAdditionsTest.xml." },
+            { "CalculateAgeInMinutesAt", "The Dates convert to DateTimes without a time of day, so the age in minutes is uncertain: see UncertainAgeInMinutesOfDates in FirelyAdditionsTest.xml." },
+            { "CalculateAgeInSecondsAt", "The Dates convert to DateTimes without a time of day, so the age in seconds is uncertain: see UncertainAgeInSecondsOfDates in FirelyAdditionsTest.xml." },
             { "DecimalMaxValue", "Returns System.Decimal.MaxValue (79228162514264337593543950335) where the suite expects the minimum required maximum 99999999999999999999.99999999; Appendix B, Maximum: implementations that support larger values \"will return the maximum representable decimal for the implementation\"." },
             { "DecimalMinValue", "Returns System.Decimal.MinValue (-79228162514264337593543950335) where the suite expects the minimum required minimum -99999999999999999999.99999999; Appendix B, Minimum: implementations that support larger values \"will return the minimum representable decimal for the implementation\"." },
             { "ReplaceMatchesSpaces", "Returns 'All\\$that...': .NET keeps backslash escapes in the Regex.Replace substitution literally, unlike Java's Matcher." },

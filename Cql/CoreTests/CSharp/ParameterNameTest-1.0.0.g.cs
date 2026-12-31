@@ -12,16 +12,23 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode(".NET Code Generation", "6.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.0.0")]
 [CqlLibrary("ParameterNameTest", "1.0.0")]
 public partial class ParameterNameTest_1_0_0 : ILibrary, ISingleton<ParameterNameTest_1_0_0>
 {
-    #region Functions and Expressions (3)
+    #region Functions and Expressions (5)
 
     [CqlFunctionDefinition("Test Function")]
     public int? Test_Function(CqlContext context, [CqlFunctionParameter("param with spaces")] int? param_with_spaces, string normalParam)
     {
         int? a_ = context.Operators.Add(param_with_spaces, 10);
+        return a_;
+    }
+
+
+    public CqlUncertain<int>? Test_Function__Uncertain(CqlContext context, [CqlFunctionParameter("param with spaces")] CqlUncertain<int>? param_with_spaces, string normalParam)
+    {
+        CqlUncertain<int>? a_ = context.Operators.Add(param_with_spaces, (CqlUncertain<int>?)10);
         return a_;
     }
 
@@ -38,6 +45,13 @@ public partial class ParameterNameTest_1_0_0 : ILibrary, ISingleton<ParameterNam
     public int? Keyword_Test(CqlContext context, int? @int, string @ref, bool? @class)
     {
         int? a_ = context.Operators.Add(@int, 5);
+        return a_;
+    }
+
+
+    public CqlUncertain<int>? Keyword_Test__Uncertain(CqlContext context, CqlUncertain<int>? @int, string @ref, bool? @class)
+    {
+        CqlUncertain<int>? a_ = context.Operators.Add(@int, (CqlUncertain<int>?)5);
         return a_;
     }
 

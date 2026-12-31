@@ -24,7 +24,7 @@ namespace Hl7.Cql.Compiler;
 /// The translation of an element has the .NET type that follows from its ELM type and its shape
 /// (<see cref="ConvertToShape"/>). What its parent then needs from it is planned before the parent is translated
 /// (<see cref="PlanOperands"/>) and applied to the translation of the operand (<see cref="AsPlanned"/>), so the
-/// translation of an operator sees operands it can work with. None of this runs when no value is an uncertainty to begin with.
+/// translation of an operator sees operands it can work with.
 /// <para>
 /// A value typed as a choice or Any is an object. An uncertainty that is one value is held in it as an Integer, and a
 /// list or tuple with uncertainties in it as the type that has one wherever it can (<see cref="LiftedType"/>).
@@ -39,9 +39,8 @@ partial class CodeBuilderContext
 
     private static readonly Type UncertainType = typeof(CqlUncertain<int>?);
 
-    /// <summary>The shapes in the library, or <see langword="null"/> when no value is an uncertainty to begin with.</summary>
-    private readonly LibraryUncertaintyShapes? _shapes =
-        codeBuilderSettings.UncertaintySources is UncertaintySources.None ? null : libraryContext.UncertaintyShapes;
+    /// <summary>The shapes in the library.</summary>
+    private readonly LibraryUncertaintyShapes _shapes = libraryContext.UncertaintyShapes;
 
     /// <summary>Whether the definition being built is the lifted variant of a function.</summary>
     private readonly bool _lifted = lifted;
@@ -53,7 +52,7 @@ partial class CodeBuilderContext
     private readonly HashSet<Query> _everyValueQueries = new(ReferenceEqualityComparer.Instance);
 
     private UncertaintyShape? ShapeOf(Element? element) =>
-        element is null ? null : _shapes?.ShapeOf(element, _lifted);
+        element is null ? null : _shapes.ShapeOf(element, _lifted);
 
     #region Types
 
@@ -453,7 +452,7 @@ partial class CodeBuilderContext
             : null;
     }
 
-    private bool CanBeUnknown(Element? element) => element is not null && _shapes?.CanBeUnknown(element, _lifted) is true;
+    private bool CanBeUnknown(Element? element) => element is not null && _shapes.CanBeUnknown(element, _lifted);
 
     /// <summary>
     /// The test whether an element of <paramref name="list"/> is unknown, or <see langword="null"/> when none can be.
@@ -568,7 +567,7 @@ partial class CodeBuilderContext
     /// </summary>
     private CodeExpression? UncertainPointInInterval(Element element)
     {
-        if (_shapes is null || element is not (Contains or Elm.Includes or Elm.IncludedIn) || ((Elm.BinaryExpression)element).operand is not [{ } interval, { } point])
+        if (element is not (Contains or Elm.Includes or Elm.IncludedIn) || ((Elm.BinaryExpression)element).operand is not [{ } interval, { } point])
             return null;
 
         if (element is Elm.IncludedIn)
@@ -648,7 +647,7 @@ partial class CodeBuilderContext
     /// </summary>
     private CodeExpression? ChangeUncertainty(CodeExpression input, Type outputType)
     {
-        if (_shapes is null || input.Type == outputType || input.IsNullConstant())
+        if (input.Type == outputType || input.IsNullConstant())
             return null;
 
         if (input.Type == UncertainType)
@@ -684,7 +683,7 @@ partial class CodeBuilderContext
     /// <summary>The function <paramref name="call"/> is to, when that is known.</summary>
     private UncertaintyCall? CalleeOf(FunctionRef call)
     {
-        var callee = _shapes?.CallOf(call, _lifted);
+        var callee = _shapes.CallOf(call, _lifted);
         return callee is { IsAmbiguous: true }
             ? throw this.NewExpressionBuildingException(
                 $"The call of {call.name} can be to more than one function, and an uncertainty is passed to or returned by one of them. Give the call a signature.")

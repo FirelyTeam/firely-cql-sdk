@@ -104,7 +104,7 @@ partial class CodeBuilderContext
                 }
 
                 if (_lifted)
-                    expressionDefName = _shapes!.LiftedName(expressionDefName);
+                    expressionDefName = _shapes.LiftedName(expressionDefName);
 
                 var expressionKey = $"{_libraryContext.LibraryVersionedIdentifier}.{expressionDefName}";
                 Type[] parameterTypes = [];

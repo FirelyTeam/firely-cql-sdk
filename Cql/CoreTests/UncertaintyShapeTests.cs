@@ -24,8 +24,7 @@ using Tuple = Hl7.Cql.Elm.Tuple;
 namespace CoreTests;
 
 /// <summary>
-/// Which values the compiler finds can hold an uncertainty. The analysis is off by default, so these tests turn on
-/// <see cref="CodeBuilderSettings.UncertainIntegers"/>.
+/// Which values the compiler finds can hold an uncertainty.
 /// </summary>
 [TestClass]
 public class UncertaintyShapeTests
@@ -249,17 +248,6 @@ public class UncertaintyShapeTests
         var shapes = AnalyzeAlone(library);
 
         library.statements.Select(statement => shapes.ShapeOf(statement)).Should().AllSatisfy(shape => shape.Should().BeNull());
-    }
-
-    #endregion
-
-    #region Switch
-
-    [TestMethod]
-    public void ByDefault_NoValueIsUncertain()
-    {
-        foreach (var libraries in new[] { ReferenceElm(), SdkElm() })
-            Analyze(libraries, CodeBuilderSettings.Default).Should().AllSatisfy(result => result.shapes.IsEmpty.Should().BeTrue());
     }
 
     #endregion
@@ -504,12 +492,10 @@ public class UncertaintyShapeTests
     }
 
     /// <summary>Compiles the libraries, and gives the shapes that the compiler found, in the order of the libraries.</summary>
-    private static (Library library, LibraryUncertaintyShapes shapes)[] Analyze(Library[] libraries, CodeBuilderSettings? settings = null)
+    private static (Library library, LibraryUncertaintyShapes shapes)[] Analyze(Library[] libraries)
     {
         using var serviceProvider = ElmToolkitServices
-            .AddCqlCompilerServices(
-                new ServiceCollection().AddDebugLogging(),
-                settings ?? new CodeBuilderSettings { UncertainIntegers = true })
+            .AddCqlCompilerServices(new ServiceCollection().AddDebugLogging())
             .BuildServiceProvider(validateScopes: true);
         using var scope = serviceProvider.CreateScope();
 
@@ -526,7 +512,7 @@ public class UncertaintyShapeTests
     }
 
     private static LibraryUncertaintyShapes AnalyzeAlone(Library library) =>
-        UncertaintyAnalyzer.Analyze(library, _ => null, UncertaintySources.Calculations);
+        UncertaintyAnalyzer.Analyze(library, _ => null);
 
     private static Library LibraryOf(params ExpressionDef[] statements) =>
         new() { identifier = new VersionedIdentifier { id = "Shapes", version = "1.0.0" }, statements = statements };

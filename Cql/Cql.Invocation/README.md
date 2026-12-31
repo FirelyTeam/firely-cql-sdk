@@ -26,6 +26,29 @@ The SDK can compile CQL into .NET assemblies containing generated C# classes. It
 | `DefinitionInvoker` | Invoker for a single CQL definition or function. |
 | `LibrarySetInvokerPool` | Optional pool that reuses `LibrarySetInvoker` instances across evaluations of the same library set, so its assemblies are loaded and JIT-compiled once instead of once per evaluation. |
 
+## Results that are an uncertainty
+
+A duration, a difference or an age between dates that do not say enough to give one number is an uncertainty: a range of Integers. `days between DateTime(2014, 1, 15) and DateTime(2014, 2)` is one from 16 to 44. A definition that can be one has the .NET type `CqlUncertain<int>?`, which `DefinitionInvoker.ReturnType` reports. What `DefinitionInvoker.Invoke` gives depends on the data:
+
+| The definition's value | What a host gets |
+|---|---|
+| One Integer | an `int` |
+| More than one possible value | a `CqlUncertain<int>`, with the bounds `Low` and `High` |
+| Null | `null` |
+
+Within a list or a tuple, every such value is a `CqlUncertain<int>?`. Its `CertainValue` is the Integer when there is one, and `null` otherwise:
+
+```csharp
+using Hl7.Cql.Primitives;
+
+int? days = result switch
+{
+    int known                       => known,
+    CqlUncertain<int> { } uncertain => uncertain.CertainValue, // null: more than one value is possible
+    _                               => null,
+};
+```
+
 ## Reusing a library set across evaluations
 
 `CreateLibrarySetInvoker` creates a fresh collectible `AssemblyLoadContext` and reloads every assembly on every call. A host that evaluates the same library set repeatedly — a measure evaluated once per subject, say — therefore reloads and re-JIT-compiles the whole assembly closure each time. Collectible contexts never use ReadyToRun, so every method is JIT-compiled per context, and unloading them is asynchronous, so contexts accumulate faster than they are reclaimed. On Linux each JIT-compiled region costs two memory mappings, and exhausting the kernel's `vm.max_map_count` aborts the process.

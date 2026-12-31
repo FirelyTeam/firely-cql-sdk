@@ -31,15 +31,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace CoreTests;
 
 /// <summary>
-/// The generated code for values that can be an uncertainty, compiled and run. Tracking uncertainties is off by default,
-/// so these tests turn it on. The calculations of a duration, a difference or an age give a single value, so the
-/// uncertainty comes from a parameter of a choice type (<see cref="CodeBuilderSettings.UncertainParameters"/>).
+/// The generated code for values that can be an uncertainty, compiled and run. In the fixture, <c>"Wide"</c> is the
+/// uncertainty from 16 to 44 in a value of a choice type, <c>"Exact"</c> is 5 and <c>"Text"</c> is a String.
 /// </summary>
 [TestClass]
 public class UncertaintyCodeTests
 {
-    private static readonly CodeBuilderSettings Tracking = new() { UncertainIntegers = true, UncertainParameters = true };
-
     private static readonly string[] FixtureLibraries = ["UncertaintyCodeSharedTest-1.0.0", "UncertaintyCodeTest-1.0.0"];
 
     /// <summary>
@@ -276,6 +273,27 @@ public class UncertaintyCodeTests
         ("Duration", "31"),
         ("Duration In Range", "True"),
         ("Duration In Interval", "[31, 40]"),
+        ("Duration Of Dates", "uncertainty[0, 11]"),
+        ("Duration Of DateTimes", "uncertainty[8, 9]"),
+        ("Duration Of Date And DateTime", "uncertainty[16, 17]"),
+        ("Duration Of Times", "uncertainty[0, 1]"),
+        ("Duration In Weeks", "uncertainty[2, 6]"),
+        ("Difference Of Dates", "uncertainty[7, 18]"),
+        ("Difference Of DateTimes", "uncertainty[3, 26]"),
+        ("Difference Of Times", "uncertainty[146, 205]"),
+        ("Difference Exact", "9"),
+        ("Seconds", "1"),
+        ("Milliseconds", "uncertainty[501, 1500]"),
+        ("Duration Of Null", "null"),
+        ("Age At Of Dates", "uncertainty[17, 18]"),
+        ("Age At Of Dates Exact", "18"),
+        ("Age At On Birthday", "uncertainty[17, 18]"),
+        ("Age At On Birthday Is Adult", "null"),
+        ("Age At On Birthday Is Adult By Date", "True"),
+        ("Age At After Birthday", "18"),
+        ("Age Of Date", "uncertainty[17, 18]"),
+        ("Age Of DateTime", "1"),
+        ("Age On Birthday", "uncertainty[17, 18]"),
         ("Not Uncertain", "3"),
         ("Avg Of Definition", "null"),
         ("Avg Of Definition Exact", "5.5"),
@@ -335,15 +353,6 @@ public class UncertaintyCodeTests
     public void ReferenceTranslator(string definition, string expected) => Reference.Value.Evaluate(definition).Should().Be(expected);
 
     [TestMethod]
-    public void TrackingOff_GeneratesNoUncertainties()
-    {
-        using var compiled = Compile(Translate(FixtureLibraries.Select(name => File.ReadAllText(FixturePath(name, "cql"))).ToArray()), CodeBuilderSettings.Default);
-
-        foreach (var (_, cSharp) in compiled.CSharp)
-            cSharp.Should().NotContain("Uncertain<").And.NotContain("__Uncertain").And.NotContain("CertainValue");
-    }
-
-    [TestMethod]
     public void LiftedFunction_IsNoDefinitionOfTheLibrary()
     {
         Sdk.Value.CSharp["UncertaintyCodeTest"].Should().Contain("public CqlUncertain<int>? Own_Add__Uncertain(CqlContext context, CqlUncertain<int>? a, CqlUncertain<int>? b)");
@@ -360,7 +369,7 @@ public class UncertaintyCodeTests
         using var compiled = Compile(Translate(
             """
             library LiftedNames version '1.0.0'
-            parameter "Wide" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
             define "Add One__Uncertain": 1
             define "Add_One__Uncertain_": 2
             define function "Add One"(value Integer): value + 1
@@ -368,7 +377,7 @@ public class UncertaintyCodeTests
             """
             library LiftedNamesCaller version '1.0.0'
             include LiftedNames version '1.0.0' called Names
-            parameter "Wide" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
             define "Call": Names."Add One"("Wide" as Integer)
             """));
 
@@ -383,7 +392,7 @@ public class UncertaintyCodeTests
         var libraries = Translate(
             """
             library Recursive version '1.0.0'
-            parameter "Wide" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
             define function "Other"(n Integer): n
             define function "Down"(n Integer): if n <= 0 then n else "Other"(n - 50)
             define "Call Wide": "Down"("Wide" as Integer)
@@ -410,7 +419,7 @@ public class UncertaintyCodeTests
             """
             library ConstantCaller version '1.0.0'
             include Constant version '1.0.0' called Constant
-            parameter "Wide" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
             define "Call": Constant."Always"("Wide" as Integer)
             """));
 
@@ -423,8 +432,8 @@ public class UncertaintyCodeTests
         using var compiled = Compile(Translate(
             """
             library TypeTests version '1.0.0'
-            parameter "Wide" Choice<Integer, String>
-            parameter "Text" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
+            define "Text": if 1 = 2 then days between @2014-01-01 and @2014-01-06 else 'abc'
             define "Integer": Coalesce("Wide", "Text") is Integer
             define "String": Coalesce("Wide", "Text") is String
             """));
@@ -447,8 +456,8 @@ public class UncertaintyCodeTests
         var libraries = Translate(
             """
             library OpenOperands version '1.0.0'
-            parameter "Wide" Choice<Integer, String>
-            parameter "Text" Choice<Integer, String>
+            define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
+            define "Text": if 1 = 2 then days between @2014-01-01 and @2014-01-06 else 'abc'
             define "Wide List": { "Wide" as Integer, 1 } as Any
             define "Wide Tuple": Tuple { a: "Wide" as Integer } as Any
             define "Nested": { Tuple { a: { "Wide" as Integer } } } as Any
@@ -480,7 +489,7 @@ public class UncertaintyCodeTests
     public void UncertaintyWithoutShape_IsABuildError()
     {
         using var serviceProvider = ElmToolkitServices
-            .AddCqlCompilerServices(new ServiceCollection().AddDebugLogging(), CodeBuilderSettings.Default)
+            .AddCqlCompilerServices(new ServiceCollection().AddDebugLogging())
             .BuildServiceProvider(validateScopes: true);
         using var scope = serviceProvider.CreateScope();
         var library = new Library { identifier = new VersionedIdentifier { id = "Shapes", version = "1.0.0" } };
@@ -525,10 +534,10 @@ public class UncertaintyCodeTests
         return libraries;
     }
 
-    private static Compiled Compile(Library[] libraries, CodeBuilderSettings? settings = null)
+    private static Compiled Compile(Library[] libraries)
     {
         using var serviceProvider = ElmToolkitServices
-            .AddCqlCompilerServices(new ServiceCollection().AddDebugLogging(), settings ?? Tracking)
+            .AddCqlCompilerServices(new ServiceCollection().AddDebugLogging())
             .BuildServiceProvider(validateScopes: true);
         using var scope = serviceProvider.CreateScope();
 
@@ -567,12 +576,7 @@ public class UncertaintyCodeTests
         }
 
         private static CqlContext Context() =>
-            FhirCqlContext.ForBundle(parameters: new Dictionary<string, object>
-            {
-                ["Wide"] = new CqlUncertain<int>(16, 44),
-                ["Exact"] = 5,
-                ["Text"] = "abc",
-            });
+            FhirCqlContext.ForBundle(now: new DateTimeOffset(2027, 3, 1, 0, 0, 0, TimeSpan.Zero));
 
         public void Dispose() => _invoker.Dispose();
     }

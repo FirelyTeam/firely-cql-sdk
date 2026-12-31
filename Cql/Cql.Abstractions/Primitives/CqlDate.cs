@@ -181,7 +181,9 @@ namespace Hl7.Cql.Primitives
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlDate high, string precision) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneDay && high.IsOneDay
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
                 CqlDateTimeMath.WholeCalendarPeriodsBetween(LatestDay, high.Value.DateTimeOffset, precision),
                 CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.LatestDay, precision));
 
@@ -199,9 +201,13 @@ namespace Hl7.Cql.Primitives
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? BoundariesRangeBetween(CqlDate high, string precision) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneDay && high.IsOneDay
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
                 CqlDateTimeMath.BoundariesBetween(LatestDay, high.Value.DateTimeOffset, precision),
                 CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.LatestDay, precision));
+
+        private bool IsOneDay => Precision == DateTimePrecision.Day;
 
         private DateTimeOffset LatestDay =>
             CqlDateTimeMath.LatestInstant(Value.DateTimeOffset, Precision, DateTimePrecision.Day, secondsAreExact: false);

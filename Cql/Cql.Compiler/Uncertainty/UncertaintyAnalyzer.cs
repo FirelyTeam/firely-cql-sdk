@@ -10,19 +10,6 @@ namespace Hl7.Cql.Compiler.Uncertainty;
 
 using Hl7.Cql.Elm;
 
-/// <summary>The values that are an uncertainty to begin with; every other one follows from them.</summary>
-[Flags]
-internal enum UncertaintySources
-{
-    None = 0,
-
-    /// <summary>The result of a duration, difference or age calculation.</summary>
-    Calculations = 1,
-
-    /// <summary>A parameter with a type that leaves open what it holds, which a host can give an uncertainty.</summary>
-    Parameters = 2,
-}
-
 /// <summary>
 /// Finds which values in a library can hold an uncertainty (<see cref="UncertaintyShape"/>), following them through
 /// operators, definitions, functions and queries, also across libraries. <see cref="UncertaintyOperators"/> has the
@@ -40,7 +27,6 @@ internal sealed class UncertaintyAnalyzer
 
     private readonly Library _library;
     private readonly Func<string, LibraryUncertaintyShapes?> _shapesOfLibrary;
-    private readonly UncertaintySources _sources;
     private readonly LibraryUncertaintyShapes _shapes;
 
     private ImmutableDictionary<string, UncertaintyShape?> _operands = NoOperands;
@@ -49,24 +35,21 @@ internal sealed class UncertaintyAnalyzer
     private static readonly ImmutableDictionary<string, UncertaintyShape?> NoOperands =
         ImmutableDictionary.Create<string, UncertaintyShape?>(StringComparer.Ordinal);
 
-    private UncertaintyAnalyzer(Library library, Func<string, LibraryUncertaintyShapes?> shapesOfLibrary, UncertaintySources sources)
+    private UncertaintyAnalyzer(Library library, Func<string, LibraryUncertaintyShapes?> shapesOfLibrary)
     {
         _library = library;
         _shapesOfLibrary = shapesOfLibrary;
-        _sources = sources;
         _shapes = new LibraryUncertaintyShapes(library);
     }
 
     /// <summary>Finds the shapes in <paramref name="library"/>.</summary>
     /// <param name="library">The library.</param>
     /// <param name="shapesOfLibrary">Gives the shapes of an included library by its versioned identifier.</param>
-    /// <param name="sources">The values that are an uncertainty to begin with.</param>
     public static LibraryUncertaintyShapes Analyze(
         Library library,
-        Func<string, LibraryUncertaintyShapes?> shapesOfLibrary,
-        UncertaintySources sources)
+        Func<string, LibraryUncertaintyShapes?> shapesOfLibrary)
     {
-        var analyzer = new UncertaintyAnalyzer(library, shapesOfLibrary, sources);
+        var analyzer = new UncertaintyAnalyzer(library, shapesOfLibrary);
         while (analyzer.VisitDefinitions())
         {
         }
@@ -86,8 +69,7 @@ internal sealed class UncertaintyAnalyzer
         {
             changed |= VisitDefinition(definition);
 
-            // Without a source, no call passes an uncertainty.
-            if (_sources is UncertaintySources.None || definition is not FunctionDef function || !LibraryUncertaintyShapes.IsLiftable(function))
+            if (definition is not FunctionDef function || !LibraryUncertaintyShapes.IsLiftable(function))
                 continue;
 
             _lifted = true;
@@ -135,7 +117,6 @@ internal sealed class UncertaintyAnalyzer
                 (tuple.element ?? []).Select(element => (element.name ?? "", Visit(element.value, scope)))),
             Case @case             => VisitCase(@case, scope),
             Coalesce coalesce      => VisitCoalesce(coalesce, scope),
-            ParameterRef           => VisitParameterRef(expression),
             _ when rule is null    => null,
             _                      => VisitOperator(expression, rule, scope),
         };
@@ -218,7 +199,7 @@ internal sealed class UncertaintyAnalyzer
 
         return rule.Result switch
         {
-            ResultRule.Source   => _sources.HasFlag(UncertaintySources.Calculations) ? UncertaintyShape.Uncertain : null,
+            ResultRule.Source   => UncertaintyShape.Uncertain,
             ResultRule.Integer  => kept is null ? null : UncertaintyShape.Uncertain,
             ResultRule.Operands => kept,
             ResultRule.Element  => UncertaintyShape.ElementOf(kept),
@@ -297,15 +278,6 @@ internal sealed class UncertaintyAnalyzer
 
         return shape;
     }
-
-    /// <summary>
-    /// A parameter is one value, except that one whose type leaves open what it holds is a source when
-    /// <see cref="CodeBuilderSettings.UncertainParameters"/> is on.
-    /// </summary>
-    private UncertaintyShape? VisitParameterRef(Expression reference) =>
-        _sources.HasFlag(UncertaintySources.Parameters) && Equals(UncertaintyShape.Lift(TypeOf(reference)), UncertaintyShape.Any)
-            ? UncertaintyShape.Any
-            : null;
 
     private LibraryUncertaintyShapes? ShapesFor(string? libraryAlias)
     {

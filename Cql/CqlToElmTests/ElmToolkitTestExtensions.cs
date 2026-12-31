@@ -40,8 +40,6 @@ internal static class ElmToolkitTestExtensions
         public IServiceProvider ServiceProvider => serviceScope.ServiceProvider;
     }
 
-    private static Library Library { get; } = new(identifier: new VersionedIdentifier { id = "Lambdas", version = "1.0.0" });
-
     internal static void UseLibrarySetInvoker(
         this ElmToolkit elmToolkit,
         Library library,
@@ -76,7 +74,11 @@ internal static class ElmToolkitTestExtensions
         var libraryCodeBuilder = scope.GetLibraryCodeBuilder();
 
         CqlDefinitionDictionary definitions = new();
-        var ctx = libraryCodeBuilder.NewCodeBuilderContext(Library, definitions);
+        Library library = new(identifier: new VersionedIdentifier { id = "Lambdas", version = "1.0.0" })
+        {
+            statements = [new ExpressionDef { name = "Lambda", expression = expression }],
+        };
+        var ctx = libraryCodeBuilder.NewCodeBuilderContext(library, definitions);
         CodeExpression translated = ctx.TranslateArg(expression);
         return new CodeLambda([], translated);
     }

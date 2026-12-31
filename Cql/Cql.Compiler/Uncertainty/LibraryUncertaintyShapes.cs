@@ -59,9 +59,6 @@ internal sealed class LibraryUncertaintyShapes(Library library)
     /// </summary>
     public bool CanBeUnknown(Element element, bool lifted = false) => _unknowns.Contains((element, lifted));
 
-    /// <summary>Whether no value in the library holds an uncertainty.</summary>
-    public bool IsEmpty => _shapes.Count == 0;
-
     /// <summary>Whether <paramref name="function"/> has an operand that can hold an uncertainty, and a body to compute with it.</summary>
     public static bool IsLiftable(FunctionDef function) =>
         function is { external: false, expression: not null }

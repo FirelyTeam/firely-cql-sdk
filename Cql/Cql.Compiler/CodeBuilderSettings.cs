@@ -50,24 +50,6 @@ namespace Hl7.Cql.Compiler
         /// </summary>
         public bool AllowUnresolvedExternals { get; init; } = true;
 
-        /// <summary>
-        /// When <see langword="true"/>, the result of a duration, difference or age calculation is a value that can be an
-        /// uncertainty, and the generated code follows it wherever it goes
-        /// (<see cref="Uncertainty.UncertaintyAnalyzer"/>). The default value is <see langword="false"/>.
-        /// </summary>
-        public bool UncertainIntegers { get; init; }
-
-        /// <summary>
-        /// When <see langword="true"/>, a parameter with a type that leaves open what it holds, such as
-        /// <c>Choice&lt;Integer, String&gt;</c>, can be given an uncertainty. It lets a test pass one in.
-        /// The default value is <see langword="false"/>.
-        /// </summary>
-        public bool UncertainParameters { get; init; }
-
-        internal Uncertainty.UncertaintySources UncertaintySources =>
-            (UncertainIntegers ? Uncertainty.UncertaintySources.Calculations : Uncertainty.UncertaintySources.None)
-            | (UncertainParameters ? Uncertainty.UncertaintySources.Parameters : Uncertainty.UncertaintySources.None);
-
         public static readonly CodeBuilderSettings Default = new CodeBuilderSettings();
     }
 }

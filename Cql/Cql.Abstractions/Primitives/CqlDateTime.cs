@@ -221,8 +221,8 @@ namespace Hl7.Cql.Primitives
         public int? BoundariesBetween(CqlDateTime? high, string? precision) => CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffsetUtc, high?.Value?.DateTimeOffsetUtc, precision);
 
         /// <summary>
-        /// Gets the number of <paramref name="precision"/> boundaries crossed between this date time and
-        /// <paramref name="high"/>, as the CQL <c>difference between</c> operator counts them.
+        /// The number of <paramref name="precision"/> boundaries between two readings, as the CQL <c>difference between</c>
+        /// operator counts them.
         /// </summary>
         /// <remarks>
         /// "When difference is calculated for hours or finer units, timezone offsets should be normalized prior to
@@ -237,9 +237,6 @@ namespace Hl7.Cql.Primitives
         /// an offset is at <paramref name="requestOffset"/>. When the two values span nearly the whole range of
         /// <see cref="DateTime"/>, so that they cannot both be read at the request's offset, they are counted at UTC.
         /// </remarks>
-        internal int? BoundariesBetween(CqlDateTime high, string precision, TimeSpan requestOffset) =>
-            Boundaries(Earliest, high.Earliest, precision, requestOffset);
-
         private static int? Boundaries(Reading low, Reading high, string precision, TimeSpan requestOffset)
         {
             if (precision is "year" or "month" or "week" or "day" || offsetOf(low) == offsetOf(high))
@@ -267,17 +264,24 @@ namespace Hl7.Cql.Primitives
         /// <remarks>
         /// For years and months, the times of day on the anniversary date are compared only as far as both values
         /// specify them, so when one value specifies the time of day further than the other, the result is the count at
-        /// the coarser precision. The specification defines such a duration as an uncertainty interval wherever the
-        /// components only one value specifies can change the count (CQL Language Semantics, "Determining Difference and
-        /// Duration"). This count is one end of that interval, and the result cannot represent the interval. Uncertainty
-        /// is tracked in <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/132">issue #132</see>.
+        /// the coarser precision. The specification defines such a duration as an uncertainty wherever the components only
+        /// one value specifies can change the count (CQL Language Semantics, "Determining Difference and Duration"), and
+        /// that is what the CQL <c>duration</c> and age operators give. This count is one end of it.
         /// </remarks>
         public int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision) =>
-            high is null ? null : WholeCalendarPeriodsBetween(high, precision, TimeSpan.Zero);
+            high is null
+                ? null
+                : WholeCalendarPeriods(
+                    Earliest,
+                    high.Earliest,
+                    precision,
+                    TimeSpan.Zero,
+                    (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision));
 
         /// <summary>
-        /// Gets the number of whole calendar periods in <paramref name="precision"/> between this date time and
-        /// <paramref name="high"/>, reading a value without an offset at <paramref name="absentOffset"/>.
+        /// The number of whole calendar periods in <paramref name="precision"/> between two readings, reading a value
+        /// without an offset at <paramref name="absentOffset"/>, with the times of day on an anniversary date compared to
+        /// <paramref name="timeOfDayPrecision"/>.
         /// </summary>
         /// <remarks>
         /// "When computing the duration between DateTime values with different timezone offsets, implementations should
@@ -288,14 +292,6 @@ namespace Hl7.Cql.Primitives
         /// span nearly the whole range of <see cref="DateTime"/>, so that they cannot both be read with
         /// <paramref name="absentOffset"/>, a value without an offset is read at UTC.
         /// </remarks>
-        internal int? WholeCalendarPeriodsBetween(CqlDateTime high, string precision, TimeSpan absentOffset) =>
-            WholeCalendarPeriods(
-                Earliest,
-                high.Earliest,
-                precision,
-                absentOffset,
-                (DateTimePrecision)Math.Min((byte)Precision, (byte)high.Precision));
-
         private static int? WholeCalendarPeriods(
             Reading low,
             Reading high,
@@ -328,12 +324,14 @@ namespace Hl7.Cql.Primitives
         /// second" (CQL Language Semantics, "Determining Difference and Duration"). A DateTime stands
         /// for every instant of the year, month, day, hour or minute it names. A DateTime that names the second is
         /// exact, except when milliseconds are counted. Offsets are read as
-        /// <see cref="WholeCalendarPeriodsBetween(CqlDateTime, string, TimeSpan)"/> reads them.
+        /// <see cref="WholeCalendarPeriods"/> reads them.
         /// </remarks>
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlDateTime high, string precision, TimeSpan absentOffset) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(WholeCalendarPeriods(Earliest, high.Earliest, precision, absentOffset, DateTimePrecision.Millisecond))
+            : CqlDateTimeMath.RangeOf(
                 WholeCalendarPeriods(Latest(precision), high.Earliest, precision, absentOffset, DateTimePrecision.Millisecond),
                 WholeCalendarPeriods(Earliest, high.Latest(precision), precision, absentOffset, DateTimePrecision.Millisecond));
 
@@ -348,12 +346,14 @@ namespace Hl7.Cql.Primitives
         /// second" (CQL Language Semantics, "Determining Difference and Duration"). A DateTime stands
         /// for every instant of the year, month, day, hour or minute it names. A DateTime that names the second is
         /// exact, except when milliseconds are counted. Offsets are read as
-        /// <see cref="BoundariesBetween(CqlDateTime, string, TimeSpan)"/> reads them.
+        /// <see cref="Boundaries"/> reads them.
         /// </remarks>
         /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
         /// cannot be represented.</returns>
         internal (int Low, int High)? BoundariesRangeBetween(CqlDateTime high, string precision, TimeSpan requestOffset) =>
-            CqlDateTimeMath.RangeOf(
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(Boundaries(Earliest, high.Earliest, precision, requestOffset))
+            : CqlDateTimeMath.RangeOf(
                 Boundaries(Latest(precision), high.Earliest, precision, requestOffset),
                 Boundaries(Earliest, high.Latest(precision), precision, requestOffset));
 
@@ -361,6 +361,9 @@ namespace Hl7.Cql.Primitives
         private readonly record struct Reading(DateTimeOffset Clock, bool HasOffset);
 
         private Reading Earliest => new(Value.DateTimeOffset, Value.OffsetHour.HasValue);
+
+        private bool IsOneInstant(string precision) =>
+            Precision == DateTimePrecision.Millisecond || (Precision == DateTimePrecision.Second && precision is not "millisecond");
 
         private Reading Latest(string precision) =>
             new(CqlDateTimeMath.LatestInstant(

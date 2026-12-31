@@ -57,9 +57,13 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
     public string LibraryVersionedIdentifier { get; }
 
     /// <summary>
-    /// Gets which values in the library can hold an uncertainty. It is set before the library's definitions are built.
+    /// Gets which values in the library can hold an uncertainty. They are found when this is first read, which must be
+    /// after the library has been preprocessed and the libraries that it includes have been processed.
     /// </summary>
-    public LibraryUncertaintyShapes? UncertaintyShapes { get; private set; }
+    public LibraryUncertaintyShapes UncertaintyShapes =>
+        field ??= UncertaintyAnalyzer.Analyze(
+            Library,
+            libraryIdentifier => LibrarySetContext?.UncertaintyShapes.GetValueOrDefault(libraryIdentifier));
 
     public CqlDefinitionDictionary ProcessLibrary() =>
         this.CatchRethrowExpressionBuildingException(_ =>
@@ -79,10 +83,6 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 AddCodeSystemRefsFromIncludes();
             }
 
-            UncertaintyShapes = UncertaintyAnalyzer.Analyze(
-                Library,
-                libraryIdentifier => LibrarySetContext?.UncertaintyShapes.GetValueOrDefault(libraryIdentifier),
-                _codeBuilder.Settings.UncertaintySources);
             LibrarySetContext?.UncertaintyShapes[LibraryVersionedIdentifier] = UncertaintyShapes;
 
             if (Library.valueSets is { Length: > 0 } valueSetDefs)
@@ -135,9 +135,7 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 {
                     _codeBuilder.ProcessExpressionDef(this, expressionDef);
 
-                    if (_codeBuilder.Settings.UncertaintySources is not UncertaintySources.None
-                        && expressionDef is FunctionDef functionDef
-                        && LibraryUncertaintyShapes.IsLiftable(functionDef))
+                    if (expressionDef is FunctionDef functionDef && LibraryUncertaintyShapes.IsLiftable(functionDef))
                         _codeBuilder.ProcessLiftedFunctionDef(this, functionDef);
                 }
             }

@@ -145,7 +145,7 @@ internal partial class CodeBuilderContext
                 */
 
                 var plans = _operandPlans;
-                _operandPlans = _shapes is null ? null : PlanOperands(element);
+                _operandPlans = PlanOperands(element);
 
                 CodeExpression? expression = element switch
                 {
@@ -223,9 +223,7 @@ internal partial class CodeBuilderContext
 
                 if (expression is not null)
                 {
-                    if (_shapes is not null)
-                        expression = NullWhenWide(element, expression);
-
+                    expression = NullWhenWide(element, expression);
                     expression = ConvertToShape(element, expression) ?? ConvertToResultType();
                 }
 

@@ -38,12 +38,6 @@ public class CqlAssemblyInfoReaderTests
     private const string CurrentGeneratorVersion = LibrarySetCSharpCodeGenerator.GeneratorToolVersion;
 
     /// <summary>
-    /// The last version that wrote <see cref="LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName"/>: a fixed fact,
-    /// which no later version bump changes.
-    /// </summary>
-    private const string LastGeneratorVersionWithLegacyToolName = "6.0.3.0";
-
-    /// <summary>
     /// A version older than any the toolkit runs, whatever its supported range.
     /// </summary>
     private static readonly string OlderUnsupportedGeneratorVersion =
@@ -1009,37 +1003,11 @@ public class CqlAssemblyInfoReaderTests
     }
 
     [TestMethod]
-    [DynamicData(nameof(GeneratorVersionsWithTheLegacyToolName))]
-    public void ReadCqlAssemblyInfo_OfALibraryWithTheLegacyGeneratorToolName_RecognizesIt(string generatorVersion, bool expectedLoaded)
-    {
-        var assembly = RecompileWithGeneratorVersion(
-            generatorVersion,
-            $"CqlLibraryInfoTest_Legacy_{generatorVersion.Replace('.', '_')}",
-            LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName);
-        var cqlAssemblyInfo = InvocationToolkit.ReadCqlAssemblyInfo(assembly);
-        var cqlLibraryInfo = cqlAssemblyInfo.Libraries.Should().HaveCount(1)
-                                      .And.ContainKey(LibraryIdentifier)
-                                      .WhoseValue;
-
-        using var invoker = new InvocationToolkit()
-                            .AddAssemblyBinaries([cqlAssemblyInfo.AssemblyBinary])
-                            .CreateLibrarySetInvoker();
-
-        cqlLibraryInfo.GeneratorToolVersion.Should().Be(Version.Parse(generatorVersion));
-        cqlLibraryInfo.IsSupported.Should().Be(expectedLoaded);
-        cqlAssemblyInfo.IsSupported.Should().Be(expectedLoaded);
-        invoker.LibraryInvokers.ContainsKey(LibraryIdentifier).Should().Be(expectedLoaded);
-    }
-
-    [TestMethod]
-    [DataRow(GeneratorToolName)]
-    [DataRow(LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName)]
-    public void CreateLibrarySetInvoker_KeepsTheSameLibraryInfoAsReadFromMetadata(string tool)
+    public void CreateLibrarySetInvoker_KeepsTheSameLibraryInfoAsReadFromMetadata()
     {
         var assembly = RecompileWithGeneratorVersion(
             CurrentGeneratorVersion,
-            $"CqlLibraryInfoTest_SameInfo_{(tool == GeneratorToolName ? "Current" : "Legacy")}",
-            tool);
+            "CqlLibraryInfoTest_SameInfo");
         var readFromMetadata = InvocationToolkit.ReadCqlAssemblyInfo(assembly).Libraries[LibraryIdentifier];
 
         using var invoker = new InvocationToolkit()
@@ -1069,27 +1037,12 @@ public class CqlAssemblyInfoReaderTests
     }
 
     [TestMethod]
-    public void GeneratedCSharp_NamesTheGeneratorByItsCurrentName()
+    public void GeneratedCSharp_NamesTheGenerator()
     {
         var cSharp = GeneratedLibrary.Value.cSharp;
 
         cSharp.Should().Contain(
             $"[System.CodeDom.Compiler.GeneratedCode(\"{GeneratorToolName}\", \"{LibrarySetCSharpCodeGenerator.GeneratorToolVersion}\")]");
-        cSharp.Should().NotContain(LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName);
-    }
-
-    /// <summary>
-    /// Generator versions up to 6.0.3.0 wrote <see cref="LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName"/>.
-    /// Once the toolkit no longer supports any of them, this fails, as the reminder to remove that name and its
-    /// acceptance by the invocation toolkit.
-    /// </summary>
-    [TestMethod]
-    public void LegacyGeneratorToolName_IsStillWrittenByASupportedGeneratorVersion()
-    {
-        InvocationToolkit.MinSupportedGeneratorToolVersion.Should().BeLessThanOrEqualTo(
-            Version.Parse(LastGeneratorVersionWithLegacyToolName),
-            "no supported generator version writes the legacy tool name any more, so remove "
-            + "LibrarySetCSharpCodeGenerator.LegacyGeneratorToolName and its acceptance in CqlLibraryTypeRule");
     }
 
     [TestMethod]
@@ -1112,18 +1065,6 @@ public class CqlAssemblyInfoReaderTests
         [InvocationToolkit.MinSupportedGeneratorToolVersion.ToString(), true],
         [CurrentGeneratorVersion, true],
         [NewerUnsupportedGeneratorVersion, false],
-    ];
-
-    /// <summary>
-    /// Versions a library with the legacy tool name can carry, each with whether the toolkit runs it. The supported ones
-    /// stay supported for as long as the legacy name is, which
-    /// <see cref="LegacyGeneratorToolName_IsStillWrittenByASupportedGeneratorVersion"/> guards.
-    /// </summary>
-    public static IEnumerable<object[]> GeneratorVersionsWithTheLegacyToolName =>
-    [
-        [OlderUnsupportedGeneratorVersion, false],
-        [InvocationToolkit.MinSupportedGeneratorToolVersion.ToString(), true],
-        [LastGeneratorVersionWithLegacyToolName, true],
     ];
 
     public static IEnumerable<object[]> BytesThatAreNotAnAssembly =>

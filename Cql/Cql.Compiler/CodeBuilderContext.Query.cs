@@ -565,7 +565,7 @@ partial class CodeBuilderContext
             path = ire.name,
             scope = ImpliedAlias!,
         };
-        _shapes?.Add(pe, _lifted, ShapeOf(ire));
+        _shapes.Add(pe, _lifted, ShapeOf(ire));
         var prop = Property(pe);
         return prop;
     }

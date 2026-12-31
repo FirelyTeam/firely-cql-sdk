@@ -1,6 +1,6 @@
 library UncertaintyCodeSharedTest version '1.0.0'
 
-parameter "Wide" Choice<Integer, String>
+define "Wide": if 1 = 1 then days between DateTime(2014, 1, 15) and DateTime(2014, 2) else 'none'
 
 define "Shared Wide": "Wide" as Integer
 

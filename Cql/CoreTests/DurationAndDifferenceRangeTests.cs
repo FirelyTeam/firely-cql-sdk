@@ -97,8 +97,9 @@ public class DurationAndDifferenceRangeTests
         var offset = Context.Operators.Now()!.Value.DateTimeOffset.Offset;
 
         Assert.IsNotNull(count);
+        Assert.IsTrue(count.Value.IsCertain);
         Assert.AreEqual(
-            (count.Value, count.Value),
+            (count.Value.Low, count.Value.High),
             DateTime(low).WholeCalendarPeriodsRangeBetween(DateTime(high), precision, offset));
     }
 
