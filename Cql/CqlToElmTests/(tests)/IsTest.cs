@@ -447,7 +447,7 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var elmToolkit = CreateElmToolkit();
             var definitions = elmToolkit.ProcessLibrary(library);
-            LibrarySet librarySet = new("IsTest", library);
+            LibrarySet librarySet = new(library);
 
             var generated = elmToolkit
                 .GetLibrarySetCSharpCodeGenerator()

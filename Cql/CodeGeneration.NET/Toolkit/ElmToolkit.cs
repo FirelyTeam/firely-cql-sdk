@@ -154,7 +154,7 @@ public sealed class ElmToolkit : IToolkit<ElmToolkit>
         var debugInformationFormat = Config.DebugSymbolsFormat;
         AssemblyCompiler assemblyCompiler = _services.AssemblyCompiler;
         ElmLibrary[] libraries = _artifactsById.Values.Select(selector: v => v.InputElmLibrary).ToArray();
-        LibrarySet librarySet = new LibrarySet(name: "", libraries: libraries);
+        LibrarySet librarySet = new LibrarySet(libraries);
 
         var removedLibraries = librarySet.RemoveLibrariesWithMissingDependencies();
         foreach (var (id, _) in removedLibraries)

@@ -31,7 +31,7 @@ internal class LibrarySetCodeBuilderContext : IBuilderContext
         LibrarySetDefinitions = librarySetDefinitions;
         LibrarySet = librarySet;
         Preprocessor = libraryPreprocessorBuilder.Build(librarySet);
-        DebuggerInfo = new BuilderContextDebuggerInfo("LibrarySet", Name: LibrarySet!.Name!);
+        DebuggerInfo = new BuilderContextDebuggerInfo("LibrarySet");
     }
 
     /// <summary>

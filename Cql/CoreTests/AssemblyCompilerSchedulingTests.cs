@@ -124,7 +124,7 @@ public class AssemblyCompilerSchedulingTests
         ConcurrentDictionary<string, Exception>? failures,
         bool allowInvalidCSharp = false)
     {
-        var librarySet = new LibrarySet("", sources.Select(s => s.library).ToArray());
+        var librarySet = new LibrarySet(sources.Select(s => s.library).ToArray());
         var compiler = new AssemblyCompiler(FhirTypeResolver.Default);
         return compiler
             .CompileEachLibraryToAssemblies(
