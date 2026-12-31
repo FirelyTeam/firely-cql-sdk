@@ -170,7 +170,9 @@ namespace Hl7.Cql.Operators
         {
             if (argument == null)
                 return null;
-            return argument.Value.RationalOffset ?? (decimal)EvaluationRequestOffset.TotalHours;
+            return argument.Value.RationalOffset
+                ?? (decimal?)argument.Value.DayOffset?.TotalHours
+                ?? (decimal)EvaluationRequestOffset.TotalHours;
         }
 
         public CqlDate? DateFrom(CqlDateTime? argument)

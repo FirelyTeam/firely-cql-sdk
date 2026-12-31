@@ -30,6 +30,10 @@ static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator !=(Hl7.Cql.Oper
 static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator ==(Hl7.Cql.Operators.Errors.CqlInvalidIntervalError left, Hl7.Cql.Operators.Errors.CqlInvalidIntervalError right) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Equals(object obj) -> bool
 ~override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.ToString() -> string
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.Power(int? argument, int? exponent) -> decimal?
+*REMOVED*Hl7.Cql.Operators.ICqlOperators.Power(long? argument, long? exponent) -> decimal?
+Hl7.Cql.Operators.ICqlOperators.Power(int? argument, int? exponent) -> int?
+Hl7.Cql.Operators.ICqlOperators.Power(long? argument, long? exponent) -> long?
 Hl7.Cql.Operators.ICqlOperators.Abs(Hl7.Cql.Primitives.CqlUncertain<int>? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?
 Hl7.Cql.Operators.ICqlOperators.Add(Hl7.Cql.Primitives.CqlUncertain<int>? left, Hl7.Cql.Primitives.CqlUncertain<int>? right) -> Hl7.Cql.Primitives.CqlUncertain<int>?
 Hl7.Cql.Operators.ICqlOperators.AnyToUncertain(object? argument) -> Hl7.Cql.Primitives.CqlUncertain<int>?

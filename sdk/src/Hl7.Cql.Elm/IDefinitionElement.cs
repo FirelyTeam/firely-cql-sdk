@@ -405,8 +405,7 @@ namespace Hl7.Cql.Elm
 
         public OverloadedFunctionDef Add(FunctionDef function)
         {
-            // TODO: This does not guard against duplicate signatures, like the Create method does.
-            // See https://github.com/FirelyTeam/firely-cql-sdk/issues/439
+            // The signature is not checked: the caller drops or rejects a function with the signature of one in the group.
             if (function.name != Name)
                 throw new InvalidOperationException($"All functions should have the same name.");
             _functions.Add(function);
