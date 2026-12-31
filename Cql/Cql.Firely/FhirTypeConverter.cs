@@ -241,12 +241,13 @@ namespace Hl7.Cql.Fhir
             add((M.Ratio f) => f is { Numerator.Value: not null, Denominator.Value: not null }
                 ? new CqlRatio(converter.Convert<CqlQuantity>(f.Numerator), converter.Convert<CqlQuantity>(f.Denominator))
                 : null);
-            add((M.Period f) => new CqlInterval<CqlDateTime>(converter.Convert<CqlDateTime>(f.StartElement), converter.Convert<CqlDateTime>(f.EndElement), lowClosed: true, highClosed: true));
-            add((M.Period f) => new CqlInterval<CqlDate>(converter.Convert<CqlDate>(f.StartElement), converter.Convert<CqlDate>(f.EndElement), lowClosed: true, highClosed: true));
-            add((M.Range f) => new CqlInterval<CqlQuantity>(converter.Convert<CqlQuantity>(f.Low), converter.Convert<CqlQuantity>(f.High), lowClosed: true, highClosed: true));
-            add((M.Range f) => new CqlInterval<decimal?>(converter.Convert<decimal?>(f.Low), converter.Convert<decimal?>(f.High), lowClosed: true, highClosed: true));
-            add((M.Range f) => new CqlInterval<int?>(converter.Convert<int?>(f.Low), converter.Convert<int?>(f.High), lowClosed: true, highClosed: true));
-            add((M.Range f) => new CqlInterval<long?>(converter.Convert<long?>(f.Low), converter.Convert<long?>(f.High), lowClosed: true, highClosed: true));
+            add((M.Period f) => PeriodToInterval(f, converter.Convert<CqlDateTime>));
+            add((M.Period f) => PeriodToInterval(f, converter.Convert<CqlDate>));
+            add((M.Period f) => PeriodToInterval(f, boundary => TimeOfDay(converter.Convert<CqlDateTime>(boundary))));
+            add((M.Range f) => RangeToInterval(f, converter.Convert<CqlQuantity>));
+            add((M.Range f) => RangeToInterval(f, converter.Convert<decimal?>));
+            add((M.Range f) => RangeToInterval(f, converter.Convert<int?>));
+            add((M.Range f) => RangeToInterval(f, converter.Convert<long?>));
 
             add((M.Id id) => id.Value);
 
@@ -360,96 +361,29 @@ namespace Hl7.Cql.Fhir
             converter.AddConversion((CqlDate f) => new M.FhirDateTime(f.ToString()));
             converter.AddConversion((CqlTime f) => CqlTimeToFhirTime(f));
             converter.AddConversion((CqlQuantity f) => f.value is not null ? new M.Quantity(f.value.Value, f.unit ?? "1", Hl7.Fhir.ElementModel.Types.Quantity.UCUM) : null);
-            converter.AddConversion((CqlInterval<CqlQuantity>? interval) =>
-            {
-                if (interval is null)
-                    return null;
-                else
-                {
-                    var range = new M.Range();
-                    if (interval.low is { value: { } low, unit: var lowUnit })
-                    {
-                        range.Low = new M.Quantity(low, lowUnit ?? "1");
-                    }
-
-                    if (interval.high is { value: { } high, unit: var highUnit })
-                    {
-                        range.High = new M.Quantity(high, highUnit ?? "1");
-                    }
-                    return range;
-                }
-            });
+            converter.AddConversion((CqlInterval<CqlQuantity>? interval) => interval is null
+                ? null
+                : QuantityIntervalToRange(interval));
             converter.AddConversion((CqlInterval<decimal?> interval) => interval is null
                 ? null
-                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, CqlOperators.MinDecimalPrecisionValue));
+                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, CqlOperators.MinDecimalPrecisionValue, decimal.MinValue, decimal.MaxValue));
             converter.AddConversion((CqlInterval<int?> interval) => interval is null
                 ? null
-                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, 1m));
+                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, 1m, int.MinValue, int.MaxValue));
             converter.AddConversion((CqlInterval<long?> interval) => interval is null
                 ? null
-                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, 1m));
-            // A FHIR Period has inclusive boundaries, so an exclusive CQL boundary is stepped inward by one
-            // unit of its own precision, exactly like NumericIntervalToRange does for a Range. The CQL
-            // interval itself keeps its exclusivity (the Interval selector no longer normalizes it away),
-            // because operators comparing at a coarser precision need the original boundary. See
-            // PeriodBoundary for what happens when that step is not representable.
-            converter.AddConversion((CqlInterval<CqlDateTime> interval) =>
-            {
-                if (interval is null)
-                    return null;
-                else
-                {
-                    var period = new M.Period();
-                    if (interval.low is { } low)
-                    {
-                        period.StartElement = CqlDateTimeToFhirDateTime(PeriodBoundary(low, interval.lowClosed, isLow: true), dateTimeOffsetWhenAbsent);
-                    }
-
-                    if (interval.high is { } high)
-                    {
-                        period.EndElement = CqlDateTimeToFhirDateTime(PeriodBoundary(high, interval.highClosed, isLow: false), dateTimeOffsetWhenAbsent);
-                    }
-                    return period;
-                }
-            });
-            converter.AddConversion((CqlInterval<CqlDate> interval) =>
-            {
-                if (interval is null)
-                    return null;
-                else
-                {
-                    var period = new M.Period();
-                    if (interval.low is { } low)
-                    {
-                        period.Start = PeriodBoundary(low, interval.lowClosed, isLow: true).ToString();
-                    }
-
-                    if (interval.high is { } high)
-                    {
-                        period.End = PeriodBoundary(high, interval.highClosed, isLow: false).ToString();
-                    }
-                    return period;
-                }
-            });
-            converter.AddConversion((CqlInterval<CqlTime> interval) =>
-            {
-                if (interval is null)
-                    return null;
-                else
-                {
-                    var period = new M.Period();
-                    if (interval.low is { } low)
-                    {
-                        period.StartElement = CqlTimeToFhirDateTime(PeriodBoundary(low, interval.lowClosed, isLow: true));
-                    }
-
-                    if (interval.high is { } high)
-                    {
-                        period.EndElement = CqlTimeToFhirDateTime(PeriodBoundary(high, interval.highClosed, isLow: false));
-                    }
-                    return period;
-                }
-            });
+                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, 1m, long.MinValue, long.MaxValue));
+            // The CQL interval itself keeps an exclusive boundary (the Interval selector does not normalize it
+            // away), because operators comparing at a coarser precision need the original one.
+            converter.AddConversion((CqlInterval<CqlDateTime> interval) => interval is null
+                ? null
+                : IntervalToPeriod(interval, CqlDateTime.MinValue, PeriodBoundary, boundary => CqlDateTimeToFhirDateTime(boundary, dateTimeOffsetWhenAbsent)));
+            converter.AddConversion((CqlInterval<CqlDate> interval) => interval is null
+                ? null
+                : IntervalToPeriod(interval, CqlDate.MinValue, PeriodBoundary, boundary => new M.FhirDateTime(boundary.ToString())));
+            converter.AddConversion((CqlInterval<CqlTime> interval) => interval is null
+                ? null
+                : IntervalToPeriod(interval, CqlTime.MinValue, PeriodBoundary, CqlTimeToFhirDateTime));
             converter.AddConversion((CqlRatio f) => (f.denominator is not null && f.numerator is not null) ?
                 new M.Ratio(converter.Convert<M.Quantity>(f.numerator)!, converter.Convert<M.Quantity>(f.denominator)!) : null);
             converter.AddConversion((CqlCode f) => new M.Coding(f.system, f.code, f.display) { Version = f.version });
@@ -889,26 +823,36 @@ namespace Hl7.Cql.Fhir
 
         /// <summary>
         /// Converts a FHIR <see cref="M.Period"/> to a CQL interval, using the CQL type name
-        /// (typically the cqf-cqlType extension value from a Library parameter, e.g. "Interval&lt;Date&gt;" or
-        /// "Interval&lt;DateTime&gt;")
+        /// (typically the cqf-cqlType extension value from a Library parameter, e.g. "Interval&lt;System.Date&gt;" or
+        /// "Interval&lt;System.DateTime&gt;")
         /// to disambiguate the otherwise ambiguous Period mapping.
         /// </summary>
         /// <param name="converter">the type converter</param>
         /// <param name="period">the period to convert, or <see langword="null"/></param>
-        /// <param name="cqlPointTypeName">the CQL type name; "Interval&lt;Date&gt;" (and the bare "Date" for callers that
-        /// already strip the wrapper) yields an Interval&lt;Date&gt;, anything else an Interval&lt;DateTime&gt;</param>
-        /// <returns>a <see cref="CqlInterval{CqlDate}"/> or <see cref="CqlInterval{CqlDateTime}"/>, or <see langword="null"/> when <paramref name="period"/> is <see langword="null"/></returns>
+        /// <param name="cqlPointTypeName">the CQL type name; "Interval&lt;Date&gt;" and "Interval&lt;Time&gt;" (and
+        /// the bare point type names for callers that already strip the wrapper) yield an Interval&lt;Date&gt; and an
+        /// Interval&lt;Time&gt;, anything else an Interval&lt;DateTime&gt;. The point type name can carry the
+        /// "System." qualifier.</param>
+        /// <returns>a <see cref="CqlInterval{T}"/> of <see cref="CqlDate"/>, <see cref="CqlTime"/> or
+        /// <see cref="CqlDateTime"/>, or <see langword="null"/> when <paramref name="period"/> is <see langword="null"/></returns>
+        /// <remarks>
+        /// A boundary that is present is closed. An absent <c>start</c> is unknown, an open null boundary. An absent
+        /// <c>end</c> means that the period continues indefinitely, a closed null boundary; an <c>end</c> without a
+        /// value that has an extension, such as a data-absent-reason, is an open null boundary. An Interval&lt;Time&gt;
+        /// takes the time of day of each boundary as written, and ignores its date and timezone offset.
+        /// </remarks>
         public static object? ConvertPeriodToCqlInterval(this TypeConverter converter, M.Period? period, string? cqlPointTypeName) =>
             GetCqlIntervalPointTypeName(cqlPointTypeName) switch
             {
                 nameof(CqlPrimitiveType.Date) => converter.Convert<CqlInterval<CqlDate>>(period),
+                nameof(CqlPrimitiveType.Time) => converter.Convert<CqlInterval<CqlTime>>(period),
                 _ => converter.Convert<CqlInterval<CqlDateTime>>(period)
             };
 
         /// <summary>
         /// Converts a FHIR <see cref="M.Range"/> to a CQL interval, using the CQL type name
-        /// (typically the cqf-cqlType extension value from a Library parameter, e.g. "Interval&lt;Integer&gt;" or
-        /// "Interval&lt;Long&gt;")
+        /// (typically the cqf-cqlType extension value from a Library parameter, e.g. "Interval&lt;System.Integer&gt;" or
+        /// "Interval&lt;System.Long&gt;")
         /// to disambiguate the otherwise ambiguous Range mapping.
         /// </summary>
         /// <param name="converter">the type converter</param>
@@ -916,9 +860,14 @@ namespace Hl7.Cql.Fhir
         /// <param name="cqlPointTypeName">the CQL type name; "Interval&lt;Integer&gt;", "Interval&lt;Decimal&gt;" and
         /// "Interval&lt;Long&gt;" (and the corresponding bare point type names for callers that already strip the wrapper)
         /// yield an Interval&lt;Integer&gt;, Interval&lt;Decimal&gt; and Interval&lt;Long&gt; of the Range's unit-less Quantity
-        /// values, anything else - including an absent hint - the widest reading, an Interval&lt;Quantity&gt;</param>
+        /// values, anything else - including an absent hint - the widest reading, an Interval&lt;Quantity&gt;. The point
+        /// type name can carry the "System." qualifier.</param>
         /// <returns>a <see cref="CqlInterval{T}"/> of <see cref="int"/>, <see cref="decimal"/>, <see cref="long"/> or
         /// <see cref="CqlQuantity"/>, or <see langword="null"/> when <paramref name="range"/> is <see langword="null"/></returns>
+        /// <remarks>
+        /// A bound that is present is a closed boundary. A bound that is absent or has no value is unknown, an open
+        /// null boundary.
+        /// </remarks>
         public static object? ConvertRangeToCqlInterval(this TypeConverter converter, M.Range? range, string? cqlPointTypeName) =>
             GetCqlIntervalPointTypeName(cqlPointTypeName) switch
             {
@@ -935,12 +884,75 @@ namespace Hl7.Cql.Fhir
 
             var trimmed = cqlPointTypeName.Trim();
             const string intervalPrefix = "Interval<";
+            const string systemPrefix = "System.";
 
-            return trimmed.StartsWith(intervalPrefix, StringComparison.Ordinal)
+            var pointTypeName = trimmed.StartsWith(intervalPrefix, StringComparison.Ordinal)
                 && trimmed.EndsWith('>')
                 ? trimmed[intervalPrefix.Length..^1].Trim()
                 : trimmed;
+
+            return pointTypeName.StartsWith(systemPrefix, StringComparison.Ordinal)
+                ? pointTypeName[systemPrefix.Length..]
+                : pointTypeName;
         }
+
+        // The boundaries of a CQL interval in a FHIR Range or Period, by Using CQL with FHIR (continuous build),
+        // Conformance Requirement 4.3, "Interval Boundaries". A boundary that is present is closed, so an open one
+        // with a value is written as the closed boundary next to it. An absent boundary is an open null, except
+        // that an absent Period.end is a closed null. The two nulls those leave over are written out: a closed null
+        // as the minimum or maximum of the point type, and an open null Period.end as an end without a value that
+        // has a data-absent-reason of unknown.
+
+        /// <summary>
+        /// The extension saying why an element has no value.
+        /// </summary>
+        internal const string DataAbsentReasonExtensionUrl = "http://hl7.org/fhir/StructureDefinition/data-absent-reason";
+
+        private static M.Period IntervalToPeriod<T>(
+            CqlInterval<T> interval,
+            T minimum,
+            Func<T, bool?, bool, T> periodBoundary,
+            Func<T, M.FhirDateTime> toFhirDateTime)
+            where T : class
+        {
+            var period = new M.Period();
+            if (interval.low is { } low)
+                period.StartElement = toFhirDateTime(periodBoundary(low, interval.lowClosed, true));
+            else if (interval.lowClosed ?? false)
+                period.StartElement = toFhirDateTime(minimum);
+
+            if (interval.high is { } high)
+                period.EndElement = toFhirDateTime(periodBoundary(high, interval.highClosed, false));
+            else if (!(interval.highClosed ?? false))
+                period.EndElement = new M.FhirDateTime { Extension = [new M.Extension(DataAbsentReasonExtensionUrl, new M.Code("unknown"))] };
+
+            return period;
+        }
+
+        private static CqlInterval<T> PeriodToInterval<T>(M.Period period, Func<M.FhirDateTime?, T?> toPoint)
+            where T : class
+        {
+            var low = toPoint(period.StartElement);
+            var high = toPoint(period.EndElement);
+
+            // An end without a value and without an extension says no more than an absent one.
+            var endIsAbsent = period.EndElement is null or { JsonValue: null, Extension.Count: 0 };
+            return new CqlInterval<T>(low, high, lowClosed: low is not null, highClosed: high is not null || endIsAbsent);
+        }
+
+        private static CqlInterval<T> RangeToInterval<T>(M.Range range, Func<M.Quantity, T?> toPoint)
+        {
+            var low = range.Low is { Value: not null } lowBound ? toPoint(lowBound) : default;
+            var high = range.High is { Value: not null } highBound ? toPoint(highBound) : default;
+            return new CqlInterval<T>(low, high, lowClosed: low is not null, highClosed: high is not null);
+        }
+
+        // The inverse of CqlTimeToFhirDateTime. A CQL Time has no timezone, so the offset is left out rather than
+        // applied. A value that stops at the date has no time of day.
+        private static CqlTime? TimeOfDay(CqlDateTime? dateTime) =>
+            dateTime?.Value is { Hour: { } hour } value
+                ? new CqlTime(hour, value.Minute, value.Second, value.Millisecond, null, null)
+                : null;
 
         /// <summary>
         /// The extension conveying the number of digits after the decimal point of a Quantity's value, used by
@@ -960,7 +972,7 @@ namespace Hl7.Cql.Fhir
         /// "Predecessor" of CQL 1.5.3 Errata 2), and <see cref="CqlDate"/>/<see cref="CqlDateTime"/> return
         /// null there. When the step is not representable the boundary is emitted unstepped: it is off by a
         /// single unit of its own precision, but it stays a valid FHIR value, whereas omitting the boundary
-        /// would turn a bounded interval into an unbounded Period. Such an interval is degenerate to begin
+        /// would turn a boundary with a value into an unknown or unbounded one. Such an interval is degenerate to begin
         /// with - its own Start or End operator is null for the same reason - so no faithful Period exists.
         /// </remarks>
         private static CqlDateTime PeriodBoundary(CqlDateTime boundary, bool? closed, bool isLow)
@@ -1005,29 +1017,62 @@ namespace Hl7.Cql.Fhir
         /// Converts an interval of Integer, Decimal or Long to a FHIR Range of unit-less Quantities (FHIR-56226).
         /// FHIR Range bounds are always inclusive, so an open endpoint is emitted as its closed equivalent, i.e.
         /// the successor of an open low bound and the predecessor of an open high bound, stepping by <paramref name="step"/> -
-        /// the same minimum precision value the engine's ToClosed() applies for the interval's point type.
+        /// the same minimum precision value the engine's ToClosed() applies for the interval's point type. A closed
+        /// null endpoint is emitted as <paramref name="minimum"/> or <paramref name="maximum"/>, and an open null
+        /// endpoint is left out.
         /// </summary>
         /// <remarks>
         /// The step is applied in <c>decimal</c> arithmetic. This intentionally diverges from the engine's
-        /// <c>Successor</c>/<c>Predecessor</c> for Integer and Long, which use unchecked integer arithmetic and wrap
-        /// at <c>int.MaxValue</c>/<c>long.MaxValue</c>. FHIR <c>Quantity</c> values are <c>decimal</c>-based, so
-        /// representing <c>int.MaxValue + 1</c> as 2147483648 is more meaningful than wrapping to <c>int.MinValue</c>.
+        /// <c>Successor</c>/<c>Predecessor</c> for Integer and Long, which give <see langword="null"/> at
+        /// <c>int.MaxValue</c>/<c>long.MaxValue</c>. FHIR <c>Quantity</c> values are <c>decimal</c>-based, so
+        /// <c>int.MaxValue + 1</c> is representable as 2147483648, whereas a bound left out would be unknown.
         /// These boundary values are practically unreachable in real CQL expressions.
         /// </remarks>
-        private static M.Range NumericIntervalToRange(decimal? low, decimal? high, bool? lowClosed, bool? highClosed, decimal step)
+        private static M.Range NumericIntervalToRange(decimal? low, decimal? high, bool? lowClosed, bool? highClosed, decimal step, decimal minimum, decimal maximum)
         {
             var range = new M.Range();
-            if (low is { } l)
-            {
-                range.Low = UnitlessQuantity((lowClosed ?? false) ? l : l + step);
-            }
+            if (RangeBound(low, lowClosed, step, minimum) is { } l)
+                range.Low = UnitlessQuantity(l);
 
-            if (high is { } h)
-            {
-                range.High = UnitlessQuantity((highClosed ?? false) ? h : h - step);
-            }
+            if (RangeBound(high, highClosed, -step, maximum) is { } h)
+                range.High = UnitlessQuantity(h);
+
             return range;
         }
+
+        /// <summary>
+        /// Converts an interval of Quantity to a FHIR Range, by the rules of <see cref="NumericIntervalToRange"/> for
+        /// Decimal. An endpoint keeps its own unit; the minimum or maximum that a closed null endpoint is emitted as
+        /// takes the unit of the other endpoint, and <c>1</c> when there is none.
+        /// </summary>
+        private static M.Range QuantityIntervalToRange(CqlInterval<CqlQuantity> interval)
+        {
+            const decimal step = CqlOperators.MinDecimalPrecisionValue;
+            var range = new M.Range();
+            if (RangeBound(interval.low?.value, interval.lowClosed, step, decimal.MinValue) is { } low)
+                range.Low = new M.Quantity(low, unitOf(interval.low, interval.high));
+
+            if (RangeBound(interval.high?.value, interval.highClosed, -step, decimal.MaxValue) is { } high)
+                range.High = new M.Quantity(high, unitOf(interval.high, interval.low));
+
+            return range;
+
+            static string unitOf(CqlQuantity? endpoint, CqlQuantity? other) =>
+                endpoint?.unit ?? (endpoint?.value is null ? other?.unit : null) ?? "1";
+        }
+
+        /// <summary>
+        /// The value of the inclusive Range bound for an interval endpoint, or <see langword="null"/> when the Range
+        /// leaves it out.
+        /// </summary>
+        private static decimal? RangeBound(decimal? endpoint, bool? closed, decimal inwardStep, decimal limit) =>
+            (endpoint, closed ?? false) switch
+            {
+                ({ } value, true)  => value,
+                ({ } value, false) => value + inwardStep,
+                (null, true)       => limit,
+                (null, false)      => null
+            };
 
         /// <summary>
         /// Creates the unit-less (UCUM <c>1</c>) Quantity used for the bounds of a Range converted from an interval
