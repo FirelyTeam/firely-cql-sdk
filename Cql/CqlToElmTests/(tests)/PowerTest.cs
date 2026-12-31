@@ -32,13 +32,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -65,8 +65,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
 
                 var result = Run(power, library, FhirCqlContext.ForBundle());
-                Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(8m, result);
+                Assert.IsInstanceOfType(result, typeof(int?));
+                Assert.AreEqual(8, result);
             }
         }
 
@@ -86,13 +86,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -119,8 +119,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
 
                 var result = Run(power, library, FhirCqlContext.ForBundle());
-                Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(8m, result);
+                Assert.IsInstanceOfType(result, typeof(long?));
+                Assert.AreEqual(8L, result);
             }
         }
 
@@ -194,13 +194,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -246,13 +246,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Integer", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -302,13 +302,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -335,8 +335,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
 
                 var result = Run(power, library, FhirCqlContext.ForBundle());
-                Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(-8m, result);
+                Assert.IsInstanceOfType(result, typeof(long?));
+                Assert.AreEqual(-8L, result);
             }
         }
 
@@ -356,13 +356,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -389,8 +389,8 @@ namespace Hl7.Cql.CqlToElm.Test
                 }
 
                 var result = Run(power, library, FhirCqlContext.ForBundle());
-                Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(-8m, result);
+                Assert.IsInstanceOfType(result, typeof(long?));
+                Assert.AreEqual(-8L, result);
             }
         }
 
@@ -464,13 +464,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -516,13 +516,13 @@ namespace Hl7.Cql.CqlToElm.Test
             {
                 var power = (Power)library.statements[0].expression;
                 Assert.IsNotNull(power.resultTypeName);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", power.resultTypeName.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", power.resultTypeName.Name);
                 Assert.IsNotNull(power.resultTypeSpecifier);
                 Assert.IsInstanceOfType(power.resultTypeSpecifier, typeof(NamedTypeSpecifier));
                 var nts = (NamedTypeSpecifier)power.resultTypeSpecifier;
                 Assert.IsNotNull(nts.name);
                 Assert.IsNotNull(nts.name.Name);
-                Assert.AreEqual($"{{{SystemUri}}}Decimal", nts.name.Name);
+                Assert.AreEqual($"{{{SystemUri}}}Long", nts.name.Name);
                 Assert.IsNotNull(power.operand);
                 Assert.AreEqual(2, power.operand.Length);
                 {
@@ -550,6 +550,92 @@ namespace Hl7.Cql.CqlToElm.Test
                 var result = Run(power, library, FhirCqlContext.ForBundle());
                 Assert.AreEqual(null, result);
             }
+        }
+
+        #endregion
+
+        #region Result type by exponent
+
+        /// <summary>
+        /// A constant exponent of zero or more keeps the Integer or Long result of the signature. With any other
+        /// exponent the result can be a fraction, so the power is a Decimal one over converted operands.
+        /// </summary>
+        [TestMethod]
+        [DataRow("2 ^ 3", "Integer")]
+        [DataRow("2 ^ 0", "Integer")]
+        [DataRow("Power(2, 3)", "Integer")]
+        [DataRow("2 ^ maximum Integer", "Integer")]
+        [DataRow("2L ^ 3", "Long")]
+        [DataRow("2 ^ 3L", "Long")]
+        [DataRow("2L ^ maximum Long", "Long")]
+        [DataRow("2 ^ -3", "Decimal")]
+        [DataRow("Power(2, -3)", "Decimal")]
+        [DataRow("2 ^ (minimum Integer)", "Decimal")]
+        [DataRow("2L ^ -3L", "Decimal")]
+        [DataRow("2L ^ -3", "Decimal")]
+        [DataRow("2 ^ N", "Decimal")]
+        [DataRow("Power(2L, ToLong(N))", "Decimal")]
+        [DataRow("2 ^ (1 + 2)", "Decimal")]
+        public void PowerOfWholeNumbers_ResultTypeFollowsTheExponent(string expression, string expectedType)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library PowerResultType version '1.0.0'
+
+                define N: 3
+                define P: {expression}
+                """);
+
+            var power = library.statements.Single(statement => statement.name == "P").expression.Should().BeOfType<Power>().Subject;
+            power.resultTypeName.Name.Should().Be($"{{{SystemUri}}}{expectedType}");
+            if (expectedType == "Decimal")
+                power.operand.Should().AllBeOfType<ToDecimal>();
+            else
+                power.operand.Should().NotContain(operand => operand is ToDecimal);
+        }
+
+        [TestMethod]
+        [DataRow("2 ^ 3", 8)]
+        [DataRow("(-2) ^ 31", int.MinValue)]
+        [DataRow("2 ^ 31", null)]
+        [DataRow("10 ^ 10", null)]
+        public void PowerOfIntegers_WithConstantExponent_IsAnIntegerOrNull(string expression, int? expected) =>
+            Evaluate(expression).Should().Be(expected);
+
+        [TestMethod]
+        [DataRow("2L ^ 62L", 4611686018427387904L)]
+        [DataRow("2L ^ 64L", null)]
+        [DataRow("2L ^ 4294967297L", null)]
+        public void PowerOfLongs_WithConstantExponent_IsALongOrNull(string expression, long? expected) =>
+            Evaluate(expression).Should().Be(expected);
+
+        [TestMethod]
+        [DataRow("2 ^ -2", "0.25")]
+        [DataRow("Power(2, -2)", "0.25")]
+        [DataRow("2L ^ -2L", "0.25")]
+        [DataRow("(-1) ^ (minimum Integer)", "1")]
+        [DataRow("(-1L) ^ -4294967297L", "-1")]
+        [DataRow("2 ^ (1 - 3)", "0.25")]
+        [DataRow("2 ^ (1 + 2)", "8")]
+        [DataRow("3L ^ ToLong(38 + 1)", "4052555153018976267")]
+        [DataRow("2 ^ (38 + 1)", "549755813888")]
+        public void PowerOfWholeNumbers_WithAnyOtherExponent_IsADecimal(string expression, string expected) =>
+            Evaluate(expression).Should().BeOfType<decimal>().Which.Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+
+        [TestMethod]
+        [DataRow("0 ^ -1")]
+        [DataRow("0L ^ -4294967297L")]
+        [DataRow("0 ^ (1 - 3)")]
+        public void PowerOfZero_WithNegativeExponent_IsNull(string expression) =>
+            Evaluate(expression).Should().BeNull();
+
+        private object? Evaluate(string expression)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library PowerResult version '1.0.0'
+
+                define P: {expression}
+                """);
+            return Run(library.statements.Single(statement => statement.name == "P").expression, library, FhirCqlContext.ForBundle());
         }
 
         #endregion

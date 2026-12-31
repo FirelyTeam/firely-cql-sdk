@@ -70,7 +70,7 @@ public class PreprocessorDebugLoggingTests
     {
         var power = new Power
         {
-            operand = [new Literal { value = "2", resultTypeName = IntegerType }, new Literal { value = "3", resultTypeName = IntegerType }],
+            operand = [new Literal { value = "2", resultTypeName = IntegerType }, new Literal { value = "-3", resultTypeName = IntegerType }],
             resultTypeName = IntegerType,
         };
         var logger = new ExpressionKeyRecorder<PowerResultTypeCorrector>(debugEnabled);
