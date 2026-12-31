@@ -18,6 +18,8 @@ internal class ExpressionRefCorrector(
     ILogger<ExpressionRefCorrector> logger,
     LibrarySet librarySet)
 {
+    private readonly LibraryDefinitionCache _definitions = new LibrarySetWithDefinitions(librarySet).Definitions;
+
     public void Fix(Library library)
     {
         logger.LogDebug("Preprocessing library '{library}'", library.VersionedLibraryIdentifier);
@@ -28,11 +30,11 @@ internal class ExpressionRefCorrector(
             {
                 case FunctionRef functionRef:
                 {
-                    if (functionRef.signature is null && librarySet.TryResolveDefinition(library!, functionRef, out IFunctionElement? expressionDef) && expressionDef is IHasSignature hasSig)
+                    if (functionRef.signature is null && _definitions.TryResolveDefinition(library!, functionRef, out IFunctionElement? expressionDef) && expressionDef is IHasSignature hasSig)
                     {
                         // We can only correct signatures if we know the function & it has a single signature
                         // (it is not a function with overloads), since we don't want to re-implement overload resolution here.
-                        // We could do so by making overload resulution a public method on LibrarySet, but that's a bigger change
+                        // We could do so by making overload resolution a public method on LibraryDefinitionCache, but that's a bigger change
                         // and will require isolating the resolution logic. This will be picked up by
                         // issue https://github.com/FirelyTeam/firely-cql-sdk/issues/497. For now, this is good enough.
                         functionRef.signature = hasSig.BuildSignatureFromOperands();
@@ -59,7 +61,7 @@ internal class ExpressionRefCorrector(
     private void FixExpressionRef(Library library, ExpressionRef reference)
     {
         // If we cannot find the symbol at all, protest.
-        if (!librarySet.TryResolveDefinition(library, reference, out ExpressionDef? expressionDef))
+        if (!_definitions.TryResolveDefinition(library, reference, out ExpressionDef? expressionDef))
             throw new UnresolvedReferenceError(library, reference).ToException();
 
         reference.resultTypeSpecifier = expressionDef.GetTypeSpecifier();
@@ -68,7 +70,7 @@ internal class ExpressionRefCorrector(
     private void FixFunctionRef(Library library, FunctionRef reference)
     {
         // If we cannot find the symbol at all, protest.
-        if (!librarySet.TryResolveDefinition(library, reference, out IFunctionElement? expressionDef))
+        if (!_definitions.TryResolveDefinition(library, reference, out IFunctionElement? expressionDef))
             throw new UnresolvedReferenceError(library, reference).ToException();
 
         switch (expressionDef)

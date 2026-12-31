@@ -258,12 +258,12 @@ public class AggregateOperatorTests
         Assert.IsNull(operators.Median((IEnumerable<CqlQuantity?>?)null));
     }
 
-    /// <summary>Quantities in different units are not brought to a common unit, so their median is null.</summary>
+    /// <summary>Quantities of different dimensions have no common unit, so their median is null.</summary>
     [TestMethod]
-    public void Median_Quantity_DifferentUnits_IsNullWithOneWarning()
+    public void Median_Quantity_DifferentDimensions_IsNullWithOneWarning()
     {
         AssertNullWithOneWarning(
-            o => o.Median([new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "g")]),
+            o => o.Median([new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "cm")]),
             "CqlOperators.AggregateFunctions.Median");
     }
 
@@ -439,14 +439,14 @@ public class AggregateOperatorTests
     }
 
     /// <summary>
-    /// Quantities in different units are not brought to a common unit, and a total outside the Decimal range cannot
-    /// be represented; either way the average is null, with a warning.
+    /// Quantities of different dimensions have no common unit, and a total outside the Decimal range cannot be
+    /// represented; either way the average is null, with a warning.
     /// </summary>
     [TestMethod]
-    public void Avg_Quantity_DifferentUnitsOrTotalOutsideDecimalRange_IsNullWithOneWarning()
+    public void Avg_Quantity_DifferentDimensionsOrTotalOutsideDecimalRange_IsNullWithOneWarning()
     {
         AssertNullWithOneWarning(
-            o => o.Avg([new CqlQuantity(1m, "cm"), new CqlQuantity(1m, "m")]),
+            o => o.Avg([new CqlQuantity(1m, "cm"), new CqlQuantity(1m, "mg")]),
             "CqlOperators.AggregateFunctions.Avg");
         AssertNullWithOneWarning(
             o => o.Avg([new CqlQuantity(decimal.MaxValue, "cm"), new CqlQuantity(decimal.MaxValue, "cm")]),
@@ -606,9 +606,9 @@ public class AggregateOperatorTests
     }
 
     [TestMethod]
-    public void StdDevAndVariance_QuantitiesOfDifferentUnits_AreNullWithOneWarning()
+    public void StdDevAndVariance_QuantitiesOfDifferentDimensions_AreNullWithOneWarning()
     {
-        CqlQuantity?[] quantities = [new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "g")];
+        CqlQuantity?[] quantities = [new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "cm")];
 
         AssertNullWithOneWarning(o => o.StdDev(quantities), "CqlOperators.AggregateFunctions.StdDev");
         AssertNullWithOneWarning(o => o.Variance(quantities), "CqlOperators.AggregateFunctions.Variance");
@@ -712,6 +712,180 @@ public class AggregateOperatorTests
         Assert.AreEqual(1, source.EnumerationCount);
     }
 
+    #region Quantities in convertible units
+
+    private static void AssertQuantity(decimal value, string unit, CqlQuantity? actual)
+    {
+        Assert.IsNotNull(actual);
+        Assert.AreEqual(value, actual.value);
+        Assert.AreEqual(unit, actual.unit);
+    }
+
+    /// <summary>
+    /// "A CQL implementation must respect units and return null if it is not capable of normalizing the quantities
+    /// involved in a given expression to a common unit" (CQL 1.5.3 Errata 2, Chapter 2 - Author's Guide, section
+    /// "Quantity Operators"). Units of one dimension can be normalized, so the aggregates give a value, in the most
+    /// granular unit among the elements, as Add does (Appendix B, Add: "The unit of the result will be the most
+    /// granular unit of either input").
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_AggregateInTheMostGranularUnit()
+    {
+        var operators = Operators();
+
+        AssertQuantity(101m, "cm", operators.Sum([new CqlQuantity(1m, "cm"), new CqlQuantity(1m, "m")]));
+        AssertQuantity(50.5m, "cm", operators.Avg([new CqlQuantity(1m, "cm"), null, new CqlQuantity(1m, "m")]));
+        AssertQuantity(3m, "mg", operators.Median([new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "g"), new CqlQuantity(3m, "mg")]));
+        AssertQuantity(150m, "min", operators.Sum([new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min")]));
+        AssertQuantity(75m, "min", operators.Avg([new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min")]));
+        AssertQuantity(75m, "min", operators.Median([new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min")]));
+
+        CqlQuantity?[] spread = [new CqlQuantity(1m, "m"), new CqlQuantity(300m, "cm")];
+        AssertQuantity(100m, "cm", operators.PopulationStdDev(spread));
+        AssertQuantity(10000m, "cm", operators.PopulationVariance(spread));
+        Assert.AreEqual("cm", operators.Variance(spread)?.unit);
+        Assert.AreEqual(20000m, Math.Round(operators.Variance(spread)!.value!.Value, 6));
+        Assert.AreEqual("cm", operators.StdDev(spread)?.unit);
+        Assert.AreEqual(141.42135624m, Math.Round(operators.StdDev(spread)!.value!.Value, 8));
+    }
+
+    /// <summary>The result does not depend on the order of the elements.</summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_GiveTheSameResultInEveryOrder()
+    {
+        var operators = Operators();
+        CqlQuantity?[] forward = [new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min"), new CqlQuantity(90m, "s")];
+        var backward = forward.Reverse().ToArray();
+
+        AssertQuantity(9090m, "s", operators.Sum(forward));
+        AssertQuantity(9090m, "s", operators.Sum(backward));
+        AssertQuantity(3030m, "s", operators.Avg(forward));
+        AssertQuantity(3030m, "s", operators.Avg(backward));
+        AssertQuantity(1800m, "s", operators.Median(forward));
+        AssertQuantity(1800m, "s", operators.Median(backward));
+    }
+
+    /// <summary>Null elements, and elements without a value, are skipped before the units are converted.</summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_SkipNullElements()
+    {
+        var operators = Operators();
+        CqlQuantity?[] quantities = [new CqlQuantity(1m, "g"), null, new CqlQuantity(null, "kg"), new CqlQuantity(500m, "mg")];
+
+        AssertQuantity(1500m, "mg", operators.Sum(quantities));
+        AssertQuantity(750m, "mg", operators.Avg(quantities));
+        AssertQuantity(750m, "mg", operators.Median(quantities));
+        AssertQuantity(62500m, "mg", operators.PopulationVariance(quantities));
+    }
+
+    /// <summary>
+    /// Each distinct unit is converted once, by the converter behind ConvertQuantity, so a conversion that is a
+    /// whole number leaves no rounding noise in the result.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertibleUnits_ConvertExactly()
+    {
+        var operators = Operators();
+        CqlQuantity?[] yearAndMonths = [new CqlQuantity(1m, "a"), new CqlQuantity(12m, "mo")];
+
+        AssertQuantity(24m, "mo", operators.Sum(yearAndMonths));
+        AssertQuantity(12m, "mo", operators.Avg(yearAndMonths));
+        AssertQuantity(12m, "mo", operators.Median(yearAndMonths));
+        AssertQuantity(0m, "mo", operators.Variance(yearAndMonths));
+        AssertQuantity(0m, "mo", operators.PopulationVariance(yearAndMonths));
+        AssertQuantity(396.6875m, "d", operators.Sum([new CqlQuantity(1m, "month"), new CqlQuantity(1m, "a"), new CqlQuantity(1m, "d")]));
+    }
+
+    /// <summary>
+    /// A CQL calendar duration keyword counts as its UCUM unit, as it does when quantities are compared; of two
+    /// units of the same size the result takes the first.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_CalendarKeywordAndUcumUnit_AreBroughtToOneUnit()
+    {
+        var operators = Operators();
+
+        AssertQuantity(3m, "year", operators.Sum([new CqlQuantity(1m, "year"), new CqlQuantity(2m, "a")]));
+        AssertQuantity(3m, "a", operators.Sum([new CqlQuantity(2m, "a"), new CqlQuantity(1m, "years")]));
+        AssertQuantity(3m, "day", operators.Sum([new CqlQuantity(1m, "day"), new CqlQuantity(2m, "days")]));
+        AssertQuantity(150m, "min", operators.Sum([new CqlQuantity(2m, "hours"), new CqlQuantity(30m, "min")]));
+        AssertQuantity(150m, "minutes", operators.Sum([new CqlQuantity(2m, "h"), new CqlQuantity(30m, "minutes")]));
+    }
+
+    /// <summary>
+    /// The aggregates accept the units that ConvertQuantity converts and the comparer compares: dimensionless
+    /// units written differently have a common unit, an arbitrary unit and the default unit have none.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_DimensionlessUnits_AreBroughtToOneUnit()
+    {
+        var operators = Operators();
+
+        AssertQuantity(150m, "%", operators.Sum([new CqlQuantity(1m, "1"), new CqlQuantity(50m, "%")]));
+        AssertQuantity(150m, "%", operators.Sum([new CqlQuantity(50m, "%"), new CqlQuantity(1m, null)]));
+        AssertQuantity(2m, "mol/mol", operators.Sum([new CqlQuantity(1m, "mol/mol"), new CqlQuantity(1m, "1")]));
+        AssertQuantity(2m, "1", operators.Sum([new CqlQuantity(1m, "1"), new CqlQuantity(1m, "mol/mol")]));
+
+        AssertNullWithOneWarning(
+            o => o.Sum([new CqlQuantity(1m, "[IU]"), new CqlQuantity(1m, "1")]),
+            "CqlOperators.AggregateFunctions.Sum");
+        AssertNullWithOneWarning(
+            o => o.Sum([new CqlQuantity(1m, "g"), new CqlQuantity(1m, "m")]),
+            "CqlOperators.AggregateFunctions.Sum");
+    }
+
+    /// <summary>
+    /// A quantity without a unit has the unit '1', which is not a mass; a text that is no UCUM unit cannot be
+    /// converted. Quantities whose units are written the same way need no conversion.
+    /// </summary>
+    [TestMethod]
+    public void QuantityAggregates_UnitsThatCannotBeConverted_AreNullWithOneWarning()
+    {
+        CqlQuantity?[] missingUnit = [new CqlQuantity(1m, null), new CqlQuantity(2m, "mg")];
+        CqlQuantity?[] noUcumUnit = [new CqlQuantity(1m, "mg"), new CqlQuantity(2m, "tablets")];
+        foreach (var quantities in new[] { missingUnit, noUcumUnit })
+        {
+            AssertNullWithOneWarning(o => o.Sum(quantities), "CqlOperators.AggregateFunctions.Sum");
+            AssertNullWithOneWarning(o => o.Avg(quantities), "CqlOperators.AggregateFunctions.Avg");
+            AssertNullWithOneWarning(o => o.Median(quantities), "CqlOperators.AggregateFunctions.Median");
+            AssertNullWithOneWarning(o => o.StdDev(quantities), "CqlOperators.AggregateFunctions.StdDev");
+            AssertNullWithOneWarning(o => o.Variance(quantities), "CqlOperators.AggregateFunctions.Variance");
+            AssertNullWithOneWarning(o => o.PopulationStdDev(quantities), "CqlOperators.AggregateFunctions.PopulationStdDev");
+            AssertNullWithOneWarning(o => o.PopulationVariance(quantities), "CqlOperators.AggregateFunctions.PopulationVariance");
+        }
+
+        AssertQuantity(3m, "1", Operators().Sum([new CqlQuantity(1m, null), new CqlQuantity(2m, "1")]));
+        AssertQuantity(3m, "tablets", Operators().Sum([new CqlQuantity(1m, "tablets"), new CqlQuantity(2m, "tablets")]));
+    }
+
+    /// <summary>A value that leaves the Decimal range when it is converted cannot be aggregated.</summary>
+    [TestMethod]
+    public void QuantityAggregates_ConvertedValueOutsideDecimalRange_IsNullWithOneWarning()
+    {
+        var operators = Operators();
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) => warnings.Add(e.Message);
+
+        Assert.IsNull(operators.Sum([new CqlQuantity(decimal.MaxValue, "km"), new CqlQuantity(1m, "nm")]));
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains(warnings[0], "overflow", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Max and Min compare quantities across units through the quantity comparer and return the element as it was
+    /// written. They do not use the conversion of the other aggregates; this guards that they stay that way.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_ConvertibleUnits_ReturnTheElementInItsOwnUnit_Guard()
+    {
+        CqlQuantity?[] quantities = [new CqlQuantity(2m, "h"), new CqlQuantity(30m, "min")];
+
+        AssertQuantity(2m, "h", Operators().Max(quantities));
+        AssertQuantity(30m, "min", Operators().Min(quantities));
+    }
+
+    #endregion
+
     /// <summary>
     /// A sequence that counts how often it is walked and refuses a second walk, standing in for a source that is
     /// expensive rather than impossible to produce twice.
@@ -733,4 +907,204 @@ public class AggregateOperatorTests
     }
 
     #endregion
+
+    /// <summary>
+    /// CQL 1.5.3, Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the
+    /// type of value being aggregated." Two quantities of different dimensions have no order, so a list that
+    /// holds both has no maximum and no minimum, whatever the order of its elements.
+    /// </summary>
+    [TestMethod]
+    [DataRow("mm[Hg]", "g")]
+    [DataRow("cm", "s")]
+    public void MaxAndMin_QuantitiesOfDifferentDimensions_AreNullInEveryOrder(string firstUnit, string secondUnit)
+    {
+        var operators = Operators();
+        var first = new CqlQuantity(128m, firstUnit);
+        var second = new CqlQuantity(150m, secondUnit);
+        var third = new CqlQuantity(200m, firstUnit);
+
+        foreach (var list in Permutations([first, second, third]))
+        {
+            Assert.IsNull(operators.Max<CqlQuantity?>(list));
+            Assert.IsNull(operators.Min<CqlQuantity?>(list));
+        }
+    }
+
+    /// <summary>
+    /// Quantities of one dimension have an order across units, and null elements are left out.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_QuantitiesOfOneDimension_AreFoundInEveryOrder()
+    {
+        var operators = Operators();
+        var centimetres = new CqlQuantity(150m, "cm");
+        var metres = new CqlQuantity(2m, "m");
+        var millimetres = new CqlQuantity(900m, "mm");
+
+        foreach (var list in Permutations([centimetres, metres, millimetres, null]))
+        {
+            Assert.AreSame(metres, operators.Max<CqlQuantity?>(list));
+            Assert.AreSame(millimetres, operators.Min<CqlQuantity?>(list));
+        }
+    }
+
+    /// <summary>
+    /// Dates, DateTimes and Times take the order they have in a sort: by the earliest value they can stand for,
+    /// then by precision. The minimum is the first and the maximum the last element of the ascending sort, whatever
+    /// the order of the list.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_DatesOfDifferentPrecision_AreTheEndsOfTheSortedList()
+    {
+        var operators = Operators();
+        var year = new CqlDate(2012, null, null);
+        var month = new CqlDate(2012, 1, null);
+        var later = new CqlDate(2013, 5, 1);
+
+        foreach (var list in Permutations([year, month, null]))
+        {
+            Assert.AreSame(month, operators.Max<CqlDate?>(list));
+            Assert.AreSame(year, operators.Min<CqlDate?>(list));
+        }
+
+        foreach (var list in Permutations([year, month, later]))
+        {
+            Assert.AreSame(later, operators.Max<CqlDate?>(list));
+            Assert.AreSame(year, operators.Min<CqlDate?>(list));
+        }
+    }
+
+    /// <summary>
+    /// The maximum goes by the earliest value, not the latest: the year 2012 could be later than 15 June 2012 and
+    /// still sorts before it.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_DateTimesOfDifferentPrecision_AreTheEndsOfTheSortedList()
+    {
+        var operators = Operators();
+        var year = new CqlDateTime(2012, null, null, null, null, null, null, null, null);
+        var month = new CqlDateTime(2012, 1, null, null, null, null, null, null, null);
+        var day = new CqlDateTime(2012, 1, 1, null, null, null, null, null, null);
+        var midnight = new CqlDateTime(2012, 1, 1, 0, null, null, null, 0, 0);
+        var noon = new CqlDateTime(2012, 1, 1, 12, null, null, null, 0, 0);
+        var june = new CqlDateTime(2012, 6, 15, null, null, null, null, null, null);
+
+        foreach (var list in Permutations([day, noon]))
+        {
+            Assert.AreSame(noon, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(day, operators.Min<CqlDateTime?>(list));
+        }
+
+        foreach (var list in Permutations([year, month, day, midnight, june]))
+        {
+            Assert.AreSame(june, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(year, operators.Min<CqlDateTime?>(list));
+        }
+    }
+
+    /// <summary>
+    /// A value that ends at the second equals the same value with 0 milliseconds and sorts before it.
+    /// </summary>
+    [TestMethod]
+    public void MaxAndMin_TimesOfDifferentPrecision_AreTheEndsOfTheSortedList()
+    {
+        var operators = Operators();
+        var hour = new CqlTime(10, null, null, null, null, null);
+        var minute = new CqlTime(10, 0, null, null, null, null);
+        var second = new CqlTime(10, 0, 0, null, null, null);
+        var millisecond = new CqlTime(10, 0, 0, 0, null, null);
+
+        foreach (var list in Permutations([hour, minute, second, millisecond]))
+        {
+            Assert.AreSame(millisecond, operators.Max<CqlTime?>(list));
+            Assert.AreSame(hour, operators.Min<CqlTime?>(list));
+        }
+    }
+
+    [TestMethod]
+    public void MaxAndMin_EqualAndSingleElements_ReturnAnElement()
+    {
+        var operators = Operators();
+
+        Assert.AreEqual(3, operators.Max<int?>([3, 1, 3, null]));
+        Assert.AreEqual(1, operators.Min<int?>([3, 1, 1, null]));
+        var single = new CqlQuantity(5m, "mg");
+        Assert.AreSame(single, operators.Max<CqlQuantity?>([single]));
+        Assert.AreSame(single, operators.Min<CqlQuantity?>([single]));
+        Assert.IsNull(operators.Max<CqlQuantity?>([null]));
+        Assert.IsNull(operators.Min<CqlQuantity?>(null));
+    }
+
+    [TestMethod]
+    public void MaxAndMin_SameInstantInTwoOffsetsBesideADayWithoutOffset_AreFoundInEveryOrder()
+    {
+        // "early" and "sameInstant" are the same instant in different offsets. The day-precision value has no
+        // offset, so it is compared with each of them as written: "early" is before it, and "sameInstant", whose
+        // comparison with it is unknown, sorts after it because the day starts at midnight.
+        var operators = Operators();
+        var early = DateTimeOf("2012-01-01T23:00:00.000-02:00");
+        var sameInstant = DateTimeOf("2012-01-02T01:00:00.000Z");
+        var day = DateTimeOf("2012-01-02");
+        Assert.AreEqual(0, early.CompareToValue(sameInstant, null));
+        Assert.AreEqual(-1, early.CompareToValue(day, null));
+        Assert.IsNull(sameInstant.CompareToValue(day, null));
+
+        foreach (var list in Permutations([early, sameInstant, day]))
+        {
+            Assert.AreSame(early, operators.Min<CqlDateTime?>(list));
+            Assert.AreSame(sameInstant, operators.Max<CqlDateTime?>(list));
+        }
+    }
+
+    [TestMethod]
+    public void MaxAndMin_DateTimesOfDifferentPrecision_AreDecidedInEveryOrder()
+    {
+        var operators = Operators();
+        var seconds = DateTimeOf("2012-01-01T00:00:00Z");
+        var laterMilliseconds = DateTimeOf("2012-01-01T00:00:01.500Z");
+        var minutes = DateTimeOf("2012-01-01T00:00Z");
+
+        foreach (var list in Permutations([seconds, laterMilliseconds]))
+        {
+            Assert.AreSame(laterMilliseconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
+        }
+
+        // A missing millisecond compares as 0, so these two are equal; the one that ends at the second sorts first.
+        var sameWithMilliseconds = DateTimeOf("2012-01-01T00:00:00.000Z");
+        foreach (var list in Permutations([seconds, sameWithMilliseconds]))
+        {
+            Assert.AreSame(sameWithMilliseconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(seconds, operators.Min<CqlDateTime?>(list));
+        }
+
+        // The minute starts at the same moment as its first second and is less precise, so it sorts first.
+        foreach (var list in Permutations([minutes, seconds]))
+        {
+            Assert.AreSame(seconds, operators.Max<CqlDateTime?>(list));
+            Assert.AreSame(minutes, operators.Min<CqlDateTime?>(list));
+        }
+    }
+
+    private static CqlDateTime DateTimeOf(string text)
+    {
+        Assert.IsTrue(CqlDateTime.TryParse(text, out var value));
+        return value!;
+    }
+
+    private static IEnumerable<T[]> Permutations<T>(T[] items)
+    {
+        if (items.Length <= 1)
+        {
+            yield return items;
+            yield break;
+        }
+
+        for (var i = 0; i < items.Length; i++)
+        {
+            T[] rest = [.. items[..i], .. items[(i + 1)..]];
+            foreach (var tail in Permutations(rest))
+                yield return [items[i], .. tail];
+        }
+    }
 }

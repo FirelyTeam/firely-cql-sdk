@@ -36,6 +36,12 @@
 			<expression>Combine({'a', 'b', 'c'}, null)</expression>
 			<output>'abc'</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#combine -->
+		<test name="CombineWithSeparator" version="1.0">
+			<capability code="string-operators" />
+			<expression>Combine({ 'A', 'B', 'C' }, ' ')</expression>
+			<output>'A B C'</output>
+		</test>
 		<test name="CombineWithNullsAndSeparator" version="1.0">
 			<capability code="string-operators" />
 			<!-- null elements in the input list are ignored, so no separator is written for them: https://cql.hl7.org/09-b-cqlreference.html#combine -->
@@ -94,6 +100,22 @@
 			<expression>'John' &amp; null &amp; ' Doe'</expression>
 			<output>'John Doe'</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#concatenate -->
+		<test name="ConcatenatePlus" version="1.0">
+			<capability code="string-operators" />
+			<expression>'John' + ' Doe'</expression>
+			<output>'John Doe'</output>
+		</test>
+		<test name="ConcatenateFunction" version="1.0">
+			<capability code="string-operators" />
+			<expression>Concatenate('John', ' Doe')</expression>
+			<output>'John Doe'</output>
+		</test>
+		<test name="ConcatenateIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>'John' + null + 'Doe'</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="EndsWith" version="1.0">
 		<capability code="string-operators" />
@@ -117,6 +139,28 @@
 			<!-- if the suffix is the empty string, the result is true; per CQL spec "EndsWith" (https://cql.hl7.org/09-b-cqlreference.html#endswith) -->
 			<expression>EndsWith('ABC', '')</expression>
 			<output>true</output>
+		</test>
+		<test name="EndsWithSuffixLongerThanArgument" version="1.0">
+			<capability code="string-operators" />
+			<!-- a suffix longer than the argument can't be its ending, so the result is false, not an error; per CQL spec "EndsWith" (https://cql.hl7.org/09-b-cqlreference.html#endswith) -->
+			<expression>EndsWith('ABC', 'ABCDEFG')</expression>
+			<output>false</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#endswith -->
+		<test name="EndsWithIsTrue" version="1.0">
+			<capability code="string-operators" />
+			<expression>EndsWith('ABC', 'C')</expression>
+			<output>true</output>
+		</test>
+		<test name="EndsWithIsFalse" version="1.0">
+			<capability code="string-operators" />
+			<expression>EndsWith('ABC', 'Z')</expression>
+			<output>false</output>
+		</test>
+		<test name="EndsWithIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>EndsWith('ABC', null)</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="Indexer" version="1.0">
@@ -158,6 +202,22 @@
 			<expression>Indexer('ab', -1)</expression>
 			<output>null</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#indexer -->
+		<test name="Indexer2" version="1.0">
+			<capability code="string-operators" />
+			<expression>'ABCDE'[2]</expression>
+			<output>'C'</output>
+		</test>
+		<test name="IndexerIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>'ABCDE'[14]</expression>
+			<output>null</output>
+		</test>
+		<test name="IndexerIsAlsoNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>'ABCDE'[null]</expression>
+			<output>null</output>
+		</test>
 		<test name="IndexerNonAscii" version="1.0">
 			<capability code="string-operators" />
 			<!-- the index is counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#indexer -->
@@ -197,6 +257,22 @@
 			<expression>LastPositionOf('', 'Say hi to Ohio!')</expression>
 			<output>15</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#lastpositionof -->
+		<test name="LastPositionOfFound" version="1.0">
+			<capability code="string-operators" />
+			<expression>LastPositionOf('B', 'ABCDEDCBA')</expression>
+			<output>7</output>
+		</test>
+		<test name="LastPositionOfNotFound" version="1.0">
+			<capability code="string-operators" />
+			<expression>LastPositionOf('XYZ', 'ABCDE')</expression>
+			<output>-1</output>
+		</test>
+		<test name="LastPositionOfIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>LastPositionOf(null, 'ABCDE')</expression>
+			<output>null</output>
+		</test>
 		<test name="LastPositionOfNonAscii" version="1.0">
 			<capability code="string-operators" />
 			<!-- positions are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#lastpositionof -->
@@ -226,6 +302,12 @@
 			<capability code="string-operators" />
 			<expression>Length('ab')</expression>
 			<output>2</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#length -->
+		<test name="Length14" version="1.0">
+			<capability code="string-operators" />
+			<expression>Length('ABCDE')</expression>
+			<output>5</output>
 		</test>
 		<test name="LengthNonAscii" version="1.0">
 			<capability code="string-operators" />
@@ -266,6 +348,12 @@
 			<capability code="string-operators" />
 			<expression>Lower('Ab')</expression>
 			<output>'ab'</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#lower -->
+		<test name="LowerCQL" version="1.0">
+			<capability code="string-operators" />
+			<expression>Lower('ABCDE')</expression>
+			<output>'abcde'</output>
 		</test>
 	</group>
 	<group name="Matches" version="1.0">
@@ -308,6 +396,40 @@
 		<test name="MatchesWhiteSpace" version="1.0">
 			<capability code="string-operators" />
 			<expression>Matches(' \n\t', '\\s+')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesPartialTrue" version="1.5">
+			<capability code="string-operators" />
+			<!-- partial match: the pattern matches part of the string; per CQL spec "Matches" (https://cql.hl7.org/09-b-cqlreference.html#matches), regular expressions "use partial matching" (1.5+; MatchesFull, 2.0, matches the entire string) -->
+			<expression>Matches('abc', 'b')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesPartialAnchoredFalse" version="1.5">
+			<capability code="string-operators" />
+			<!-- the start/end of line markers ^ and $ "can be used to match the entire string"; per CQL spec "Matches" (https://cql.hl7.org/09-b-cqlreference.html#matches) -->
+			<expression>Matches('abc', '^b$')</expression>
+			<output>false</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#matches -->
+		<test name="MatchesTrue" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('1,2three', '\\d,\\d\\w+')</expression>
+			<output>true</output>
+		</test>
+		<test name="MatchesIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('12three', null)</expression>
+			<output>null</output>
+		</test>
+		<test name="MatchesFalse" version="1.0">
+			<capability code="string-operators" />
+			<expression>Matches('1,2three', '^\\w+$')</expression>
+			<output>false</output>
+		</test>
+		<!-- Partial matching (the pattern matches part of the string) was added in 1.5.3, together with this example -->
+		<test name="MatchesTrue2" version="1.5">
+			<capability code="string-operators" />
+			<expression>Matches('http://fhir.org/guides/cqf/common/Library/FHIR-ModelInfo|4.0.1', 'Library')</expression>
 			<output>true</output>
 		</test>
 	</group>
@@ -370,6 +492,22 @@
 			<expression>PositionOf('', 'Say hi to Ohio!')</expression>
 			<output>0</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#positionof -->
+		<test name="PositionOfFound" version="1.0">
+			<capability code="string-operators" />
+			<expression>PositionOf('B', 'ABCDEDCBA')</expression>
+			<output>1</output>
+		</test>
+		<test name="PositionOfNotFound" version="1.0">
+			<capability code="string-operators" />
+			<expression>PositionOf('Z', 'ABCDE')</expression>
+			<output>-1</output>
+		</test>
+		<test name="PositionOfIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>PositionOf(null, 'ABCDE')</expression>
+			<output>null</output>
+		</test>
 		<test name="PositionOfNonAscii" version="1.0">
 			<capability code="string-operators" />
 			<!-- positions are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#positionof -->
@@ -399,6 +537,17 @@
 			<expression>ReplaceMatches('All that glitters is not gold', '\\s', '\\$')</expression>
 			<output>'All$that$glitters$is$not$gold'</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#replacematches -->
+		<test name="ReplaceMatchesFound" version="1.0">
+			<capability code="string-operators" />
+			<expression>ReplaceMatches('ABCDE', 'C', 'XYZ')</expression>
+			<output>'ABXYZDE'</output>
+		</test>
+		<test name="ReplaceMatchesIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>ReplaceMatches('ABCDE', 'C', null)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Split" version="1.0">
 		<capability code="string-operators" />
@@ -426,6 +575,24 @@
 			<capability code="string-operators" />
 			<expression>Split('a,b', ',')</expression>
 			<output>{'a','b'}</output>
+		</test>
+		<test name="SplitMultiCharacterSeparator" version="1.0">
+			<capability code="string-operators" />
+			<!-- the separator is a String, not a set of characters, and the string is split at each appearance of it; per CQL spec "Split" (https://cql.hl7.org/09-b-cqlreference.html#split) -->
+			<expression>Split('A--B--C', '--')</expression>
+			<output>{'A','B','C'}</output>
+		</test>
+		<test name="SplitMultiCharacterSeparatorPartialMatch" version="1.0">
+			<capability code="string-operators" />
+			<!-- a single ':' is not an appearance of the separator '::', so it doesn't split; per CQL spec "Split" (https://cql.hl7.org/09-b-cqlreference.html#split) -->
+			<expression>Split('A::B:C', '::')</expression>
+			<output>{'A','B:C'}</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#split -->
+		<test name="SplitIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>Split(null, ' ')</expression>
+			<output>null</output>
 		</test>
 	</group>
 	<group name="SplitOnMatches" version="1.0" reference="https://cql.hl7.org/09-b-cqlreference.html#splitonmatches">
@@ -488,6 +655,22 @@
 			<expression>StartsWith('ABCDE', '')</expression>
 			<output>true</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#startswith -->
+		<test name="StartsWithIsTrue" version="1.0">
+			<capability code="string-operators" />
+			<expression>StartsWith('ABCDE', 'ABC')</expression>
+			<output>true</output>
+		</test>
+		<test name="StartsWithIsFalse" version="1.0">
+			<capability code="string-operators" />
+			<expression>StartsWith('ABCDE', 'XYZ')</expression>
+			<output>false</output>
+		</test>
+		<test name="StartsWithIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>StartsWith('ABCDE', null)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="Substring" version="1.0">
 		<capability code="string-operators" />
@@ -546,6 +729,27 @@
 			<expression>Substring('ab', 0, 3)</expression>
 			<output>'ab'</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#substring -->
+		<test name="SubstringWithoutLength" version="1.0">
+			<capability code="string-operators" />
+			<expression>Substring('ABCDE', 2)</expression>
+			<output>'CDE'</output>
+		</test>
+		<test name="SubstringWithLength" version="1.0">
+			<capability code="string-operators" />
+			<expression>Substring('ABCDE', 2, 1)</expression>
+			<output>'C'</output>
+		</test>
+		<test name="SubstringIsNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>Substring('ABCDE', null)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringIsAlsoNull" version="1.0">
+			<capability code="string-operators" />
+			<expression>Substring('ABCDE', 14)</expression>
+			<output>null</output>
+		</test>
 		<test name="SubstringNonAscii" version="1.0">
 			<capability code="string-operators" />
 			<!-- start index and length are counted in characters, not bytes: https://cql.hl7.org/09-b-cqlreference.html#substring -->
@@ -580,6 +784,12 @@
 			<expression>Upper('aB')</expression>
 			<output>'AB'</output>
 		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#upper -->
+		<test name="UpperCQL" version="1.0">
+			<capability code="string-operators" />
+			<expression>Upper('abcde')</expression>
+			<output>'ABCDE'</output>
+		</test>
 	</group>
 	<group name="toString tests" version="1.0">
 		<capability code="string-operators" />
@@ -595,13 +805,19 @@
 		</test>
 		<test name="DateTimeToString2" version="1.0">
 			<capability code="string-operators" />
-			<expression>ToString(DateTime(2000, 1, 1, 15, 25, 25, 300))</expression>
-			<output>'2000-01-01T15:25:25.300'</output>
+			<!-- With no offset given, the offset defaults to the evaluation request's (https://cql.hl7.org/02-authorsguide.html#constructing-datetime-values), and ToString always includes it (https://cql.hl7.org/09-b-cqlreference.html#tostring). The pattern accepts any offset, so the result doesn't depend on the evaluation timestamp. -->
+			<expression>Matches(ToString(DateTime(2000, 1, 1, 15, 25, 25, 300)), '^2000-01-01T15:25:25[.]300[+-][0-9][0-9]:[0-9][0-9]$')</expression>
+			<output>true</output>
 		</test>
 		<test name="DateTimeToString3" version="1.0">
 			<capability code="string-operators" />
 			<expression>ToString(DateTime(2000, 1, 1, 8, 25, 25, 300, -7))</expression>
 			<output>'2000-01-01T08:25:25.300-07:00'</output>
+		</test>
+		<test name="DateTimeToString4" version="1.0">
+			<capability code="string-operators" />
+			<expression>ToString(DateTime(2000, 1, 1, 15, 25, 25, 300, 0))</expression>
+			<output>'2000-01-01T15:25:25.300+00:00'</output>
 		</test>
 		<test name="TimeToString1" version="1.0">
 			<capability code="string-operators" />

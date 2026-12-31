@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Operators;
 using Hl7.Cql.Primitives;
@@ -344,6 +345,13 @@ partial class CodeBuilderContext
                 continue;
             }
 
+            // An uncertainty is null as an object when it is null itself.
+            if (operand is CodeInvoke { Method.Name: nameof(ICqlOperators.UncertainToAny), Arguments: [var uncertain] })
+            {
+                operand = uncertain;
+                continue;
+            }
+
             break;
         }
 
@@ -443,7 +451,7 @@ partial class CodeBuilderContext
             if (@as.operand is null)
                 throw this.NewExpressionBuildingException("Operand cannot be null");
 
-            var type = _typeResolver.ResolveType(@as.asType.Name!)
+            var type = ResolveElmType(@as.asType.Name!)
                        ?? throw this.NewExpressionBuildingException($"Cannot resolve type {@as.asType.Name}");
 
             var operand = TranslateArg(@as.operand);
@@ -485,6 +493,7 @@ partial class CodeBuilderContext
     protected CodeExpression Is(Is @is) // @TODO: Cast - Is
     {
         var op = TranslateArg(@is.operand!);
+        var isTracked = ShapeOf(@is.operand) is not null;
         Type? type = null;
         if (@is.isTypeSpecifier != null)
         {
@@ -493,13 +502,13 @@ partial class CodeBuilderContext
                 var firstChoiceType = TypeFor(choice.choice[0], false) ??
                                       throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                CodeExpression result = ChoiceTypeTest(op, choice.choice[0], firstChoiceType);
+                CodeExpression result = ChoiceTypeTest(op, choice.choice[0], firstChoiceType, isTracked);
                 for (int i = 1; i < choice.choice.Length; i++)
                 {
                     var cti = TypeFor(choice.choice[i], false) ??
                               throw this.NewExpressionBuildingException("Could not resolve type for Is expression");
 
-                    var ie = ChoiceTypeTest(op, choice.choice[i], cti);
+                    var ie = ChoiceTypeTest(op, choice.choice[i], cti, isTracked);
                     // NOTE(phase4): the old code used Expression.Or (a non-short-circuiting
                     // logical OR). The IR only models the short-circuiting form (OrElse); since
                     // both operands are type tests with no side effects, either a CodeTypeIs or a
@@ -516,7 +525,7 @@ partial class CodeBuilderContext
         }
         else if (!string.IsNullOrWhiteSpace(@is.isType?.Name))
         {
-            type = _typeResolver.ResolveType(@is.isType.Name) ??
+            type = ResolveElmType(@is.isType.Name) ??
                    throw this.NewExpressionBuildingException($"Could not resolve type {@is.isType.Name}");
         }
 
@@ -524,16 +533,19 @@ partial class CodeBuilderContext
             throw this.NewExpressionBuildingException(
                 $"Could not identify Is type specifer via {nameof(@is.isTypeSpecifier)} or {nameof(@is.isType)}.");
 
-        var isExpression = TypeTest(op, @is.isTypeSpecifier, type);
+        var isExpression = TypeTest(op, @is.isTypeSpecifier, type, isTracked);
         var nullable = isExpression.NewTypeAsExpression<bool?>();
         return nullable;
     }
 
     // A type test of operand for type, the .NET type that specifier resolves to (specifier is null for a type given
-    // by name). See NeedsCqlSubtypeTest for the types that ICqlOperators.Is tests.
-    private CodeExpression TypeTest(CodeExpression operand, TypeSpecifier? specifier, Type type) =>
+    // by name). See NeedsCqlSubtypeTest for the types that ICqlOperators.Is tests. An operand that can hold an
+    // uncertainty is tested for the type with and without one, because an uncertainty is an Integer.
+    private CodeExpression TypeTest(CodeExpression operand, TypeSpecifier? specifier, Type type, bool canHoldUncertainty) =>
         NeedsCqlSubtypeTest(specifier)
             ? _cqlOperatorsBinder.BindToMethod(nameof(ICqlOperators.Is), [operand], [type])
+            : canHoldUncertainty && UncertainTypeTest(operand, type) is { } test
+                ? test
             : operand.NewTypeIsExpression(type);
 
     // A list or interval type with Any in it, such as Interval<Any> or List<Interval<Any>>, is tested with
@@ -561,9 +573,9 @@ partial class CodeBuilderContext
 
     // A Boolean type test for one alternative of a choice, to combine with OrElse. ICqlOperators.Is returns a
     // nullable Boolean that is never null.
-    private CodeExpression ChoiceTypeTest(CodeExpression operand, TypeSpecifier specifier, Type type)
+    private CodeExpression ChoiceTypeTest(CodeExpression operand, TypeSpecifier specifier, Type type, bool canHoldUncertainty)
     {
-        var test = TypeTest(operand, specifier, type);
+        var test = TypeTest(operand, specifier, type, canHoldUncertainty);
         return test.Type == typeof(bool?)
             ? new CodeBinary(CodeBinaryOp.Equal, test, new CodeConstant(true, typeof(bool?)))
             : test;
@@ -671,7 +683,7 @@ partial class CodeBuilderContext
             throw this.NewExpressionBuildingException($"List is missing a result type specifier.");
         if (list.resultTypeSpecifier is ListTypeSpecifier listTypeSpecifier)
         {
-            var elementType = TypeFor(listTypeSpecifier.elementType)!;
+            var elementType = TypeFor(listTypeSpecifier.elementType, UncertaintyShape.ElementOf(ShapeOf(list)))!;
             var elements = TranslateArgs(list.element);
             if (!elementType.IsNullableValueType(out _) && elements.Any(exp => exp.Type.IsNullableValueType(out _)))
             {
@@ -710,7 +722,7 @@ partial class CodeBuilderContext
 
     protected CodeExpression Literal(Literal lit)
     {
-        var type = _typeResolver.ResolveType(lit.valueType.Name) ?? throw this.NewExpressionBuildingException($"Cannot resolve type for {lit.valueType}");
+        var type = ResolveElmType(lit.valueType.Name) ?? throw this.NewExpressionBuildingException($"Cannot resolve type for {lit.valueType}");
 
 
         var (value, convertedType) = ConvertLiteral(lit, type);
@@ -813,6 +825,12 @@ partial class CodeBuilderContext
         bool throwOnError = false,
         bool considerSafeUpcast = false) // @TODO: Cast - ChangeType
     {
+        if (ChangeUncertainty(input, outputType) is { } changed)
+        {
+            typeConversion = TypeConversion.OperatorConvert;
+            return changed;
+        }
+
         // A covariant list conversion (IEnumerable<Derived> as IEnumerable<Base>) is only an
         // option between reference element types: IEnumerable<T> covariance does not apply to
         // value types, so a whole-list 'as' cast is null at runtime when the input element type

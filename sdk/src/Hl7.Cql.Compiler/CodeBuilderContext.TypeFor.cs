@@ -22,11 +22,14 @@ partial class CodeBuilderContext
         Element element,
         bool throwIfNotFound = true)
     {
+        if (ShapeOf(element) is { } shape && element.GetTypeSpecifier() is { } typeSpecifier)
+            return TypeFor(typeSpecifier, shape);
+
         if (element?.resultTypeSpecifier != null)
             return TypeFor(element.resultTypeSpecifier, throwIfNotFound);
 
         if (!string.IsNullOrWhiteSpace(element?.resultTypeName?.Name))
-            return _typeResolver.ResolveType(element!.resultTypeName!.Name, throwIfNotFound);
+            return ResolveElmType(element!.resultTypeName!.Name, throwIfNotFound);
 
         switch (element)
         {
@@ -58,7 +61,7 @@ partial class CodeBuilderContext
                             {
                                 if (singleton.operand is Retrieve retrieve && retrieve.dataType != null)
                                 {
-                                    type = _typeResolver.ResolveType(retrieve.dataType.Name, throwIfNotFound);
+                                    type = ResolveElmType(retrieve.dataType.Name, throwIfNotFound);
                                     if (type != null)
                                         return type;
                                 }
@@ -114,7 +117,7 @@ partial class CodeBuilderContext
 
         if (resultTypeSpecifier is NamedTypeSpecifier named)
         {
-            var type = _typeResolver.ResolveType(named.name.Name!, false);
+            var type = ResolveElmType(named.name.Name!, false);
             if (type == null && throwIfNotFound)
                 throw new ArgumentException($"Cannot resolve type for typeSpecifier {named.name.Name}");
             return type!;
@@ -234,4 +237,35 @@ partial class CodeBuilderContext
 
         return _tupleBuilderCache.CreateOrGetTupleTypeFor(tupleFields);
     }
+
+    /// <summary>
+    /// The .NET type of an ELM type name. Every type name of the library is resolved here, so that a
+    /// name has one type wherever it occurs.
+    /// </summary>
+    private Type? ResolveElmType(string typeName, bool throwError = true) =>
+        ProfileModelTypeFor(typeName) ?? _typeResolver.ResolveType(typeName, throwError);
+
+    /// <summary>
+    /// The type of <paramref name="typeName"/> where the profile models (QICore, USCore) declare the name
+    /// with another meaning than the FHIR model, whose URL they share; otherwise <see langword="null"/>.
+    /// Both declare <c>Status</c>: the FHIR model as the code of <c>VerificationResult.status</c>, the
+    /// profile models as a String, the type of the <c>status</c> of their vital signs profiles. ELM
+    /// does not say which model a name is from, so the name is the profile models' only in a library
+    /// that uses a profile model and not the FHIR model.
+    /// </summary>
+    private Type? ProfileModelTypeFor(string typeName) =>
+        typeName == "{http://hl7.org/fhir}Status" && UsesProfileModelsOnly
+            ? typeof(string)
+            : null;
+
+    /// <summary>
+    /// Whether every model of the library at the FHIR model's URL is a profile model.
+    /// </summary>
+    private bool UsesProfileModelsOnly =>
+        _usesProfileModelsOnly ??=
+            _libraryContext.Library.usings?.Where(@using => @using.uri == "http://hl7.org/fhir").ToList()
+                is { Count: > 0 } fhirUsings
+            && fhirUsings.TrueForAll(@using => @using.localIdentifier != "FHIR");
+
+    private bool? _usesProfileModelsOnly;
 }

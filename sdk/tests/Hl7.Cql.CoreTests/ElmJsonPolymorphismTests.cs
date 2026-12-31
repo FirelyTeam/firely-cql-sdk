@@ -387,7 +387,6 @@ public class ElmJsonPolymorphismTests
     }
 
     private const int ExceedsOrdinaryStackDepth = 4000;
-    private const int OneMegabyteStackBytes = 1024 * 1024;
 
     private static string NestedNotsJson(int depth)
     {
@@ -412,15 +411,35 @@ public class ElmJsonPolymorphismTests
         return failure;
     }
 
+    // Where the stack runs out depends on how large each frame is, which differs between builds of the runtime and
+    // with a profiler attached. Parsing runs through several walks of the nesting one after the other, and each must
+    // check the stack, so the depth is parsed on stacks of many sizes: every size makes a different walk the one that
+    // runs out.
+    private const int SmallestStackBytes = 512 * 1024;
+    private const int LargestStackBytes = 2 * 1024 * 1024;
+    private const int StackStepBytes = 16 * 1024;
+
     [TestMethod]
     public void Depth_ParsingExpressionTooDeepForTheStack_ThrowsJsonException()
     {
         var json = NestedNotsJson(ExceedsOrdinaryStackDepth);
+        var utf8Json = Encoding.UTF8.GetBytes(json);
 
-        var failure = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), OneMegabyteStackBytes);
+        for (var stackBytes = SmallestStackBytes; stackBytes <= LargestStackBytes; stackBytes += StackStepBytes)
+        {
+            var fromString = CaptureOnThread(() => Library.ParseFromJson(json, validate: false), stackBytes);
+            var fromStream = CaptureOnThread(
+                () => Library.LoadFromJson(new MemoryStream(utf8Json), validate: false), stackBytes);
 
-        failure.Should().BeOfType<JsonException>();
+            fromString.Should().BeOfType<JsonException>($"parsing a string on a stack of {stackBytes / 1024} KB");
+            fromStream.Should().BeOfType<JsonException>($"loading a stream on a stack of {stackBytes / 1024} KB");
+        }
     }
+
+    // Writing one level of nesting takes far less stack where the runtime has inlined the converters' calls, and less
+    // on Linux than on Windows, whose calls reserve home space. On this stack, of which the guard leaves about 128 KB
+    // for nesting, the depth fits only if a level takes under 32 bytes, less than any frame of the recursion.
+    private const int SmallStackBytes = 256 * 1024;
 
     [TestMethod]
     public void Depth_SerializingExpressionTooDeepForTheStack_ThrowsJsonException()
@@ -430,9 +449,9 @@ public class ElmJsonPolymorphismTests
             expression = new Not { operand = expression };
         var library = LibraryWith(DefWith(expression));
 
-        var failure = CaptureOnThread(() => library.SerializeToJson(writeIndented: false), OneMegabyteStackBytes);
+        var failure = CaptureOnThread(() => library.SerializeToJson(writeIndented: false), SmallStackBytes);
 
-        failure.Should().BeOfType<JsonException>();
+        failure.Should().BeOfType<JsonException>().Which.Message.Should().Contain("nested too deeply");
     }
 
     private static void ParseSerializeAndValidateNestedNots(int depth)

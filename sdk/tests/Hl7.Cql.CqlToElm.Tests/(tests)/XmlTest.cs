@@ -94,6 +94,19 @@ namespace Hl7.Cql.CqlToElm.Test
                 return;
             }
 
+            // The suite writes an uncertain result as the Interval of its possible values. An uncertainty is not a CQL
+            // Interval, so its bounds are compared.
+            if (expression.resultTypeSpecifier == SystemTypes.IntegerType && expectation is Elm.Interval)
+            {
+                var uncertainty = Run(expression, CreateTempLibrary(), CqlContext);
+                var expectedRange = (CqlInterval<int?>)Run(expectation, CreateTempLibrary(), CqlContext)!;
+                Assert.AreEqual(
+                    new CqlUncertain<int>(expectedRange.low!.Value, expectedRange.high!.Value),
+                    uncertainty,
+                    $"Case {testFullName} assertion failed.");
+                return;
+            }
+
             Expression equal = Equals(expression, expectation);
             // Runs through the real ELM -> IR -> C# -> assembly pipeline (Base.Run), same as
             // every other test in this suite, so evaluation happens via the AssemblyCompiler.

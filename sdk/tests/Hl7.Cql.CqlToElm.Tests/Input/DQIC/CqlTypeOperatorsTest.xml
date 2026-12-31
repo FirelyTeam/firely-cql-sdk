@@ -20,6 +20,29 @@
 			<output>@2014-01-01T</output>
 		</test>
 	</group>
+	<group name="CanConvertQuantity" version="1.4" reference="https://cql.hl7.org/09-b-cqlreference.html#canconvertquantity">
+		<capability code="type-operators" />
+		<!-- "The CanConvertQuantity operator returns true if the Quantity is or can be converted to an equivalent Quantity with the given Unit. Otherwise, the result is false. Note that implementations are not required to support quantity conversion, and so may return false, even if the conversion is valid. ... If either argument is null, the result is null." -->
+		<test name="CanConvertQuantityTrue" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>CanConvertQuantity(5 'mg', 'g')</expression>
+			<output>true</output>
+		</test>
+		<test name="CanConvertQuantitySameUnitTrue" version="1.4">
+			<!-- "is or can be converted": a Quantity already in the unit -->
+			<expression>CanConvertQuantity(5 'mg', 'mg')</expression>
+			<output>true</output>
+		</test>
+		<test name="CanConvertQuantityFalse" version="1.4">
+			<!-- 'mg' and 'cm' have different dimensions, so no implementation can convert them -->
+			<expression>CanConvertQuantity(5 'mg', 'cm')</expression>
+			<output>false</output>
+		</test>
+		<test name="CanConvertQuantityNull" version="1.4">
+			<expression>CanConvertQuantity(null as Quantity, 'g')</expression>
+			<output>null</output>
+		</test>
+	</group>
 	<group name="Convert" version="1.0">
 		<capability code="type-operators" />
 		<test name="IntegerToDecimal" version="1.0">
@@ -50,6 +73,44 @@
 		<test name="StringToDateTimeMalformed" version="1.0">
 			<capability code="type-operators" />
 			<expression>convert '2014/01/01' to DateTime</expression>
+			<output>null</output>
+		</test>
+		<test name="StringToDateTimeFractionTruncated" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- A string with more than three fractional second digits converts as the literal does: the digits past milliseconds are truncated. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>millisecond from (convert '2020-12-31T23:59:59.9996Z' to DateTime)</expression>
+			<output>999</output>
+		</test>
+		<test name="StringToTimeFractionTruncated" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded, and the result is not null. -->
+			<expression>millisecond from (convert '10:30:00.1239' to Time)</expression>
+			<output>123</output>
+		</test>
+	</group>
+	<group name="ConvertQuantity" version="1.4" reference="https://cql.hl7.org/09-b-cqlreference.html#convertquantity">
+		<capability code="type-operators" />
+		<!-- "If the unit of the input quantity is or can be converted to the target unit, the result is an equivalent Quantity with the target unit. Otherwise, the result is null. Note that implementations are not required to support quantity conversion. ... If either argument is null, the result is null." -->
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#convertquantity -->
+		<test name="ConvertQuantity" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>ConvertQuantity(5 'mg', 'g')</expression>
+			<output>0.005 'g'</output>
+		</test>
+		<test name="ConvertSyntax" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>convert 5 'mg' to 'g'</expression>
+			<output>0.005 'g'</output>
+		</test>
+		<test name="ConvertQuantityNotConvertible" version="1.4">
+			<capability code="ucum-unit-conversion-support"/>
+			<expression>ConvertQuantity(5 'mg', 'cm')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertQuantityNull" version="1.4">
+			<expression>ConvertQuantity(null as Quantity, 'g')</expression>
 			<output>null</output>
 		</test>
 	</group>
@@ -125,6 +186,17 @@
 			<capability code="type-operators" />
 			<expression>{ 'a', 'b' } is List&lt;Any&gt;</expression>
 			<output>true</output>
+		</test>
+		<!-- Examples from the CQL Reference: https://cql.hl7.org/09-b-cqlreference.html#is -->
+		<test name="NullIsFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>null is Integer</expression>
+			<output>false</output>
+		</test>
+		<test name="NullAsIsFalse" version="1.0">
+			<capability code="type-operators" />
+			<expression>(null as Integer) is Integer</expression>
+			<output>false</output>
 		</test>
 	</group>
 	<group name="ToBoolean" version="1.0">
@@ -253,6 +325,72 @@
 			<expression>ToDate('2014/01/01')</expression>
 			<output>null</output>
 		</test>
+		<test name="ToDateIgnoresTimeExample" version="1.5">
+			<capability code="type-operators" />
+			<!-- The Reference's example: the time portion of a datetime formatted string is ignored: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-01-01T12:30:00')</expression>
+			<output>@2014-01-01</output>
+		</test>
+		<test name="ToDateIgnoresTimeAndOffset" version="1.5">
+			<capability code="type-operators" />
+			<!-- The time portion, including the offset, is ignored, so the date is not shifted to another offset -->
+			<expression>ToDate('2014-01-01T23:30:00-05:00')</expression>
+			<output>@2014-01-01</output>
+		</test>
+		<test name="ToDateInvalidTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- The string must be interpretable as a valid value, so an invalid time portion gives null: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-01-01T25:00:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateInvalidMonth" version="1.5">
+			<capability code="type-operators" />
+			<!-- A correctly formatted string that does not represent a valid date gives null: https://cql.hl7.org/09-b-cqlreference.html#todate -->
+			<expression>ToDate('2014-13-01')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateNoTimeAfterT" version="1.5">
+			<capability code="type-operators" />
+			<!-- A 'T' with no time after it is not a datetime formatted string -->
+			<expression>ToDate('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+	</group>
+	<group name="ConvertsToDate" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToDateString" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate('2014-01-01')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateIgnoresTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToDate supports the conversions ToDate does, including datetime formatted strings: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate('2014-01-01T12:30:00')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateInvalidTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- A string that does not represent a valid value gives false: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate('2014-01-01T25:00:00')</expression>
+			<output>false</output>
+		</test>
+		<test name="ConvertsToDateMalformed" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate('2014/01/01')</expression>
+			<output>false</output>
+		</test>
+		<test name="ConvertsToDateFromDateTime" version="1.5">
+			<capability code="type-operators" />
+			<!-- A DateTime can be converted to a Date, as ToDate converts one: https://cql.hl7.org/09-b-cqlreference.html#convertstodate -->
+			<expression>ConvertsToDate(DateTime(2014, 01, 01, 12, 30, 0, 0))</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateNull" version="1.5">
+			<capability code="type-operators" />
+			<expression>ConvertsToDate(null as String)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="ToDateTime" version="1.0">
 		<capability code="type-operators" />
@@ -291,6 +429,27 @@
 			<expression>ToDateTime('2014/01/01T12:05:05.955Z')</expression>
 			<output>null</output>
 		</test>
+		<test name="ToDateTimeHourOnly" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01T12')</expression>
+			<output>@2014-01-01T12</output>
+		</test>
+		<test name="ToDateTimeNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<!-- ToDateTime expects an ISO 8601 datetime string (https://cql.hl7.org/09-b-cqlreference.html#todatetime), where the "T" begins a time of at least an hour (RFC 3339 section 5.6). '2014-01-01T' is valid as the CQL literal @2014-01-01T, but not as an ISO 8601 string, so "the input string is not formatted correctly" and the result is null. -->
+			<expression>ToDateTime('2014-01-01T')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeOffsetNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01T-05:00')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDateTimeZNoTimeAfterT" version="1.0">
+			<capability code="type-operators" />
+			<expression>ToDateTime('2014-01-01TZ')</expression>
+			<output>null</output>
+		</test>
 		<test name="ToDateTimeDate" version="1.0">
 			<capability code="type-operators" />
 			<expression>ToDateTime(@2014-01-01)</expression>
@@ -299,6 +458,62 @@
 		<test name="ToDateTimeTimeUnspecified" version="1.0">
 			<capability code="type-operators" />
 			<expression>hour from ToDateTime(@2014-01-01) is null</expression>
+			<output>true</output>
+		</test>
+		<test name="ToDateTimeFractionNotNull" version="1.0">
+			<capability code="type-operators" />
+			<!-- More than three fractional second digits do not make the string incorrectly formatted. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ToDateTime('2020-12-31T23:59:59.9996Z') is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. -->
+			<expression>millisecond from ToDateTime('2017-12-21T02:00:00.1239')</expression>
+			<output>123</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would give 0 and carry into the next second. -->
+			<expression>millisecond from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>999</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. -->
+			<expression>second from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>59</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedKeepsYear" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the year. Rounding would give 2021-01-01T00:00:00.000. -->
+			<expression>year from ToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>2020</output>
+		</test>
+		<test name="ToDateTimeFractionTruncatedAtMaximum" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating cannot take a value out of the supported range, so the result is not null at the maximum DateTime either. -->
+			<expression>millisecond from ToDateTime('9999-12-31T23:59:59.9996Z')</expression>
+			<output>999</output>
+		</test>
+	</group>
+	<group name="ConvertsToDateTime" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToDateTimeFraction" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToDateTime is true where ToDateTime gives a value, and more than three fractional second digits do not make the string incorrectly formatted: clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ConvertsToDateTime('2020-12-31T23:59:59.9996Z')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToDateTimeFractionAtMaximum" version="1.5">
+			<capability code="type-operators" />
+			<!-- The digits are truncated, not rounded, so the value stays within the supported range. -->
+			<expression>ConvertsToDateTime('9999-12-31T23:59:59.9996Z')</expression>
 			<output>true</output>
 		</test>
 	</group>
@@ -437,22 +652,64 @@
 		<test name="ToTime2" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0+05:30')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTime3" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0-05:45')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTime4" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14:30:00.0Z')</expression>
-			<output>@T14:30:00.000</output>
+			<output>null</output>
 		</test>
 		<test name="ToTimeMalformed" version="1.4">
 			<capability code="type-operators" />
 			<expression>ToTime('T14-30-00.0')</expression>
 			<output>null</output>
+		</test>
+		<test name="ToTimeFractionNotNull" version="1.0">
+			<capability code="type-operators" />
+			<!-- More than three fractional second digits do not make the string incorrectly formatted. "Additional digits are treated in the same way as they are in a literal, and do not cause the result to be null": clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ToTime('10:30:00.1239') is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeFractionTruncatedNotRounded" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Digits past milliseconds are truncated, not rounded: ".1239" is 123 milliseconds, not 124. -->
+			<expression>millisecond from ToTime('10:30:00.1239')</expression>
+			<output>123</output>
+		</test>
+		<test name="ToTimeFractionTruncatedMillisecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating ".9996" gives 999 milliseconds. Rounding would carry into the next second, for which there is no Time value (24:00:00). -->
+			<expression>millisecond from ToTime('23:59:59.9996')</expression>
+			<output>999</output>
+		</test>
+		<test name="ToTimeFractionTruncatedKeepsSecond" version="1.0">
+			<capability code="type-operators" />
+			<capability code="date-and-time-operators.from" />
+			<!-- Truncating never changes the second. -->
+			<expression>second from ToTime('23:59:59.9996')</expression>
+			<output>59</output>
+		</test>
+	</group>
+	<group name="ConvertsToTime" version="1.5">
+		<capability code="type-operators" />
+		<test name="ConvertsToTimeFraction" version="1.5">
+			<capability code="type-operators" />
+			<!-- ConvertsToTime is true where ToTime gives a value, and more than three fractional second digits do not make the string incorrectly formatted: clarification in https://github.com/cqframework/cql-tests/issues/199 and https://jira.hl7.org/browse/FHIR-60573. -->
+			<expression>ConvertsToTime('10:30:00.1239')</expression>
+			<output>true</output>
+		</test>
+		<test name="ConvertsToTimeFractionAtEndOfDay" version="1.5">
+			<capability code="type-operators" />
+			<!-- The digits are truncated, not rounded, so the value stays within the day. -->
+			<expression>ConvertsToTime('23:59:59.9996')</expression>
+			<output>true</output>
 		</test>
 	</group>
 </tests>

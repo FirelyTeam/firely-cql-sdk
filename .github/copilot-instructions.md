@@ -31,7 +31,7 @@ This file is the decision-tree entry point. Route tasks here first, then open th
   - Read [03-project-structure.md](copilot-instructions/03-project-structure.md)
 
 - Code-change or documentation standards task?
-  - File headers, coding conventions, internal/public API boundaries, documentation numbering, TOC consistency, parent-document links, README and release-note policies
+  - File headers, coding conventions, internal/public API boundaries, documentation numbering, TOC consistency, parent-document links, README and release-note policies, performance changes (benchmarks, per-context state)
   - Read [04-development-guidelines.md](copilot-instructions/04-development-guidelines.md)
 
 - Build or cross-platform script task?
@@ -47,8 +47,16 @@ This file is the decision-tree entry point. Route tasks here first, then open th
   - Read [07-fhir-library-resource-handling.md](copilot-instructions/07-fhir-library-resource-handling.md)
 
 - CQL specification conformance task?
-  - Specification source of truth, when to consult spec, exact spec file locations
+  - Specification source of truth, when to consult spec, exact spec file locations, validating emitted output, testing with ELM from the reference translator
   - Read [08-cql-specification-conformance.md](copilot-instructions/08-cql-specification-conformance.md)
+
+- Compiler or code generator fix that depends on the shape of the ELM?
+  - Testing with ELM from the Java reference translator, result types
+  - Read [08-cql-specification-conformance.md](copilot-instructions/08-cql-specification-conformance.md), section 8.5
+
+- Performance change?
+  - Benchmarks and their figures in the PR, state kept per context
+  - Read [04-development-guidelines.md](copilot-instructions/04-development-guidelines.md), section 4.7
 
 - Nullological operator behavior task?
   - Interface vs implementation return type contract

@@ -46,12 +46,12 @@ namespace Hl7.Cql.Primitives
         private const long MillisecondsPerDay = HoursPerDay * MillisecondsPerHour;
 
         /// <summary>
-        /// Returns the number of boundaries crossed for the specified precision between this and the argument.
-        /// If this is after the second argument, the result is negative.
-        /// The result of this operation is always an integer; any fractional boundaries are dropped.
+        /// Returns the number of boundaries of the specified precision between the two values: the count of whole
+        /// units of the second value, truncated to the precision, minus that of the first.
+        /// If the first value is after the second, the result is negative.
         /// </summary>
         /// <remarks>
-        /// This method is primarily used by the "difference betweeen" operator, which counts boundaries crossed.
+        /// This method is primarily used by the "difference between" operator, which counts boundaries crossed.
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#difference"/>
         internal static int? BoundariesBetween(DateTimeOffset? low, DateTimeOffset? high, string? precision)
@@ -72,94 +72,38 @@ namespace Hl7.Cql.Primitives
                     var monthDiff = (12 * (secondDto.Year - firstDto.Year) + secondDto.Month - firstDto.Month);
                     return monthDiff;
 
+                // The count of boundaries is the number of whole units on the clock of each value, subtracted: integer
+                // arithmetic on the truncated values, the same in both directions.
+
                 case "week":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        var weeks = span.TotalDays / 7d;
-                        var asInt = (int)weeks;
-                        var decimalPortion = weeks - asInt;
-                        var dayOfWeekAsInt = (int)firstDto.DayOfWeek + (decimalPortion * 7d);
-                        if (dayOfWeekAsInt > 6) // if the partial week rolls over Sunday, add 1
-                            return asInt + 1;
-                        else return asInt;
-                    }
+                    // "Sunday is considered to be the first day of the week" (Appendix B, "Difference"). Day 0 of the
+                    // clock, 1 January of year 1, is a Monday.
+                    return boundaries(TimeSpan.TicksPerDay * DaysPerWeek, TimeSpan.TicksPerDay);
 
                 case "day":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalDays) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalDays - asInt;
-                        var possiblyNextDay = firstDto.AddDays(decimalPortion);
-                        if (possiblyNextDay.Day != firstDto.Day)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerDay);
 
                 case "hour":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalHours) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalHours - asInt;
-                        var possiblyNextHour = firstDto.AddHours(decimalPortion);
-                        if (possiblyNextHour.Hour != firstDto.Hour)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerHour);
 
                 case "minute":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalMinutes) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalMinutes - asInt;
-                        var possiblyNextMinute = firstDto.AddMinutes(decimalPortion);
-                        if (possiblyNextMinute.Minute != firstDto.Minute)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerMinute);
 
                 case "second":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalSeconds) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalSeconds - asInt;
-                        var possiblyNextSecond = firstDto.AddSeconds(decimalPortion);
-                        if (possiblyNextSecond.Second != firstDto.Second)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerSecond);
 
                 case "millisecond":
-                    {
-                        var span = secondDto.Subtract(firstDto);
-                        // A count outside the range of Integer cannot be represented.
-                        if (OverflowGuard.ToInt32(span.TotalMilliseconds) is not { } asInt)
-                            return null;
-                        var decimalPortion = span.TotalMilliseconds - asInt;
-                        var possiblyNextSecond = firstDto.AddMilliseconds(decimalPortion);
-                        if (possiblyNextSecond.Millisecond != firstDto.Millisecond)
-                        {
-                            return OverflowGuard.Add(asInt, 1);
-                        }
-                        else return asInt;
-                    }
+                    return boundaries(TimeSpan.TicksPerMillisecond);
 
                 default: throw new ArgumentException($"Unit '{precision}' is not supported.");
+            }
+
+            // A count outside the range of Integer cannot be represented.
+            int? boundaries(long ticksPerUnit, long ticksBeforeFirstBoundary = 0)
+            {
+                var count = (secondDto.Ticks + ticksBeforeFirstBoundary) / ticksPerUnit
+                            - (firstDto.Ticks + ticksBeforeFirstBoundary) / ticksPerUnit;
+                return count is >= int.MinValue and <= int.MaxValue ? (int)count : null;
             }
         }
 
@@ -175,10 +119,9 @@ namespace Hl7.Cql.Primitives
         /// <para>
         /// For years and months, when one argument specifies the time of day further than the other, the result is
         /// therefore the count at the coarser precision: times of day that agree as far as both go count as the same.
-        /// The specification defines such a duration as an uncertainty interval wherever the components only one
-        /// argument specifies can change the count (CQL Language Semantics, "Determining Difference and Duration").
-        /// This count is one end of that interval, and the result cannot represent the interval. Uncertainty is tracked in
-        /// <see href="https://github.com/FirelyTeam/firely-cql-sdk/issues/132">issue #132</see>.
+        /// The specification defines such a duration as an uncertainty wherever the components only one argument
+        /// specifies can change the count (CQL Language Semantics, "Determining Difference and Duration"). The callers
+        /// that give one count at the first and one at the last instant an argument can stand for as its two ends.
         /// </para>
         /// </remarks>
         /// <seealso href="https://cql.hl7.org/09-b-cqlreference.html#duration"/>
@@ -359,6 +302,69 @@ namespace Hl7.Cql.Primitives
             return (new DateTimeOffset(new DateTime(lowTicks + shift), TimeSpan.Zero),
                 new DateTimeOffset(new DateTime(highTicks + shift), TimeSpan.Zero));
         }
+
+        /// <summary>
+        /// The last instant a value of <paramref name="precision"/> can stand for, given its first instant.
+        /// </summary>
+        /// <remarks>
+        /// A value that leaves components out is "an uncertainty over the range at the first unspecified precision"
+        /// (CQL Author's Guide, "Comparing Dates and Times"): <c>@2014-02</c> is some day of February 2014, and
+        /// <c>DateTime(2014, 1, 15)</c> some instant of that day. The range reaches down to <paramref name="finest"/>,
+        /// the finest precision of the value's type: the day for a Date, the millisecond for a DateTime or a Time.
+        /// <para>
+        /// With <paramref name="secondsAreExact"/>, a value that ends at seconds is exact, because "seconds and
+        /// milliseconds are considered a single precision with decimal semantics" (CQL Appendix B, "Duration") and "if
+        /// milliseconds are not specified, the calculation should be performed as though milliseconds had been
+        /// specified as 0" (Author's Guide, "Comparing Dates and Times").
+        /// </para>
+        /// <para>
+        /// A range that would end after the last representable instant ends at that instant.
+        /// </para>
+        /// </remarks>
+        internal static DateTimeOffset LatestInstant(
+            DateTimeOffset earliest,
+            DateTimePrecision precision,
+            DateTimePrecision finest,
+            bool secondsAreExact)
+        {
+            if (precision == DateTimePrecision.Unknown
+                || precision >= finest
+                || (precision == DateTimePrecision.Second && secondsAreExact))
+                return earliest;
+
+            var step = finest == DateTimePrecision.Day ? TimeSpan.FromDays(1) : TimeSpan.FromMilliseconds(1);
+            try
+            {
+                var next = precision switch
+                {
+                    DateTimePrecision.Year   => earliest.AddYears(1),
+                    DateTimePrecision.Month  => earliest.AddMonths(1),
+                    DateTimePrecision.Day    => earliest.AddDays(1),
+                    DateTimePrecision.Hour   => earliest.AddHours(1),
+                    DateTimePrecision.Minute => earliest.AddMinutes(1),
+                    _                        => earliest.AddSeconds(1),
+                };
+                return next.Subtract(step);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // The clock reading must stay in range, and so must the moment it names at the value's offset.
+                var lastTicks = DateTime.MaxValue.Ticks + Math.Min(0L, earliest.Offset.Ticks);
+                return new DateTimeOffset(lastTicks - lastTicks % step.Ticks, earliest.Offset);
+            }
+        }
+
+        /// <summary>
+        /// The range from <paramref name="low"/> to <paramref name="high"/>, or <see langword="null"/> when either
+        /// count cannot be represented.
+        /// </summary>
+        internal static (int Low, int High)? RangeOf(int? low, int? high) =>
+            low is { } l && high is { } h ? (l, h) : null;
+
+        /// <summary>
+        /// The range of a count that is certain, or <see langword="null"/> when the count cannot be represented.
+        /// </summary>
+        internal static (int Low, int High)? RangeOf(int? count) => RangeOf(count, count);
 
         internal static readonly IDictionary<DateTimePrecision, CqlQuantity> UnitDateTimeQuantity = new Dictionary<DateTimePrecision, CqlQuantity>
         {

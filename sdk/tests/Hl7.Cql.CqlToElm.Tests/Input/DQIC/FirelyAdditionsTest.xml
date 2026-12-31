@@ -105,6 +105,100 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="ModuloQuantity">
+		<!-- The output is compared with CQL Equal, which converts between units, so the unit of each remainder has
+		     a case of its own. -->
+		<test name="Modulo1MBy30CM">
+			<expression>1.0 'm' mod 30.0 'cm'</expression>
+			<output>10.0 'cm'</output>
+		</test>
+		<test name="Modulo1MBy30CMUnit">
+			<expression>(1.0 'm' mod 30.0 'cm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo250CMBy1MUnit">
+			<expression>(250.0 'cm' mod 1.0 'm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="Modulo1KGBy300G">
+			<expression>1.0 'kg' mod 300.0 'g'</expression>
+			<output>100.0 'g'</output>
+		</test>
+		<test name="Modulo1KGBy300GUnit">
+			<expression>(1.0 'kg' mod 300.0 'g').unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="Modulo10GBy3">
+			<expression>10.0 'g' mod 3</expression>
+			<output>1.0 'g'</output>
+		</test>
+		<test name="Modulo10GBy3Unit">
+			<expression>(10.0 'g' mod 3).unit</expression>
+			<output>'g'</output>
+		</test>
+		<test name="ModuloNegativeLeftInFinerUnit">
+			<expression>-1.0 'm' mod 30.0 'cm'</expression>
+			<output>-10.0 'cm'</output>
+		</test>
+		<test name="ModuloByZeroInOtherUnit">
+			<expression>1.0 'm' mod 0.0 'cm'</expression>
+			<output>null</output>
+		</test>
+		<test name="ModuloLeftAlreadyFinerSmallerThanDivisor">
+			<expression>1.0 'mm' mod 1.0 'm'</expression>
+			<output>1.0 'mm'</output>
+		</test>
+		<test name="ModuloFractionalRemainderInFinerUnit">
+			<expression>1.0 'm' mod 0.3 'cm'</expression>
+			<output>0.1 'cm'</output>
+		</test>
+	</group>
+	<group name="DifferenceBoundaries">
+		<test name="DifferenceInDaysBackwards">
+			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
+			<output>-9</output>
+		</test>
+		<test name="DifferenceInHoursBackwards">
+			<expression>difference in hours between @2024-01-10T06:30:00.000 and @2024-01-10T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+		<test name="DifferenceInMinutesBackwards">
+			<expression>difference in minutes between @2024-01-10T06:30:20.000 and @2024-01-10T06:27:40.000</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInSecondsBackwards">
+			<expression>difference in seconds between @2024-01-10T06:27:43.100 and @2024-01-10T06:27:40.900</expression>
+			<output>-3</output>
+		</test>
+		<test name="DifferenceInDaysFromLastMillisecond">
+			<expression>difference in days between @2024-01-01T23:59:59.999 and @2024-01-10T00:00:00.000</expression>
+			<output>9</output>
+		</test>
+		<test name="DifferenceInDaysBackwardsToLastMillisecond">
+			<expression>difference in days between @2024-01-02T00:00:00.000 and @2024-01-01T23:59:59.999</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInWeeksWithinSaturday">
+			<expression>difference in weeks between @2024-01-06T01:00:00.000 and @2024-01-06T23:00:00.000</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSundayToSaturday">
+			<expression>difference in weeks between @2024-01-07T00:00:00.000 and @2024-01-13T23:59:59.999</expression>
+			<output>0</output>
+		</test>
+		<test name="DifferenceInWeeksSaturdayToSunday">
+			<expression>difference in weeks between @2024-01-06 and @2024-01-07</expression>
+			<output>1</output>
+		</test>
+		<test name="DifferenceInWeeksSundayBackToSaturday">
+			<expression>difference in weeks between @2024-01-07 and @2024-01-06</expression>
+			<output>-1</output>
+		</test>
+		<test name="DifferenceInHoursBetweenTimesBackwards">
+			<expression>difference in hours between @T06:30:00.000 and @T02:45:00.000</expression>
+			<output>-4</output>
+		</test>
+	</group>
 	<group name="FractionalSeconds">
 		<test name="DateTimeFourFractionDigits">
 			<expression>millisecond from @2017-12-21T02:00:00.1239</expression>
@@ -125,6 +219,124 @@
 		<test name="ToTimeFourFractionDigits">
 			<expression>ToTime('23:59:59.1234')</expression>
 			<output>@T23:59:59.123</output>
+		</test>
+	</group>
+	<group name="ToTimeWithTimezoneOffset">
+		<test name="ToTimePositiveOffset">
+			<expression>ToTime('T14:30:00.0+05:30')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeNegativeOffset">
+			<expression>ToTime('T14:30:00.0-05:45')</expression>
+			<output>null</output>
+		</test>
+		<test name="ToTimeUtc">
+			<expression>ToTime('T14:30:00.0Z')</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertsToTimeUtc">
+			<expression>ConvertsToTime('T14:30:00.0Z')</expression>
+			<output>false</output>
+		</test>
+		<test name="ToTimeWithoutOffset">
+			<expression>ToTime('T14:30:00.0')</expression>
+			<output>@T14:30:00.000</output>
+		</test>
+	</group>
+	<group name="DurationAcrossTimezoneOffsets">
+		<test name="DurationInWeeksOwnCalendar">
+			<expression>weeks between @2017-03-12T00:00:00-07:00 and @2017-03-19T00:00:00-06:00</expression>
+			<output>1</output>
+		</test>
+		<test name="DurationInHoursNormalized">
+			<expression>hours between @2017-03-12T00:00:00-07:00 and @2017-03-13T00:00:00-06:00</expression>
+			<output>23</output>
+		</test>
+	</group>
+	<group name="SecondsAndMillisecondsAreOnePrecision">
+		<test name="DateTimeEqualNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeLessNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 &lt; @2017-09-01T00:00:00.001</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeInNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 in Interval[@2017-09-01T00:00:00.000, @2017-12-30T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeSameMillisecondAsNoMilliseconds">
+			<expression>@2017-09-01T00:00:00 same millisecond as @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeEqualNoSeconds">
+			<expression>@2017-09-01T00:00 = @2017-09-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeEqualNoMilliseconds">
+			<expression>@T12:00:00 = @T12:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeGreaterNoMilliseconds">
+			<expression>@T12:00:00.001 &gt; @T12:00:00</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeMaxNoMilliseconds">
+			<expression>Max({ @2017-09-01T00:00:00, @2017-09-01T00:00:00.001 })</expression>
+			<output>@2017-09-01T00:00:00.001</output>
+		</test>
+		<test name="DateTimeMinNoMilliseconds">
+			<expression>Min({ @2017-09-01T00:00:00.001, @2017-09-01T00:00:00 })</expression>
+			<output>@2017-09-01T00:00:00</output>
+		</test>
+		<test name="DateTimeMeetsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:00.999] meets Interval[@2017-09-01T00:00:01, @2017-09-01T00:00:02]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000] overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeOverlapsOpenNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:05.000) overlaps Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeStartsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:00, @2017-09-01T00:00:05] starts Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeEndsNoMilliseconds">
+			<expression>Interval[@2017-09-01T00:00:05, @2017-09-01T00:00:09] ends Interval[@2017-09-01T00:00:00.000, @2017-09-01T00:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeStartsNoMilliseconds">
+			<expression>Interval[@T12:00:00, @T12:00:05] starts Interval[@T12:00:00.000, @T12:00:09.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @T12:00:00, @T12:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDistinctNoMilliseconds">
+			<expression>Count(distinct { @2017-09-01T00:00:00, @2017-09-01T00:00:00.000 })</expression>
+			<output>1</output>
+		</test>
+		<test name="DateTimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>Interval[ -499, 500 ]</output>
+		</test>
+		<test name="DateTimeDifferenceInMillisecondsNoMilliseconds">
+			<expression>difference in milliseconds between @2017-09-01T00:00:00 and @2017-09-01T00:00:00.500</expression>
+			<output>Interval[ -499, 500 ]</output>
+		</test>
+		<test name="TimeDurationInMillisecondsNoMilliseconds">
+			<expression>milliseconds between @T12:00:00 and @T12:00:00.500</expression>
+			<output>Interval[ -499, 500 ]</output>
+		</test>
+		<test name="TimeMaxNoMilliseconds">
+			<expression>Max({ @T12:00:00, @T12:00:00.001 })</expression>
+			<output>@T12:00:00.001</output>
 		</test>
 	</group>
 	<group name="DateFollowedByTWithoutHour">
@@ -163,6 +375,675 @@
 		<test name="ConvertsToDateTimeNoTimeAfterT">
 			<expression>ConvertsToDateTime('2014-01-01T')</expression>
 			<output>false</output>
+		</test>
+	</group>
+	<group name="CalendarYearsAndMonths">
+		<test name="CalendarYearEqualDaysIsNull">
+			<expression>1 year = 365 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEquivalentDays">
+			<expression>1 year ~ 365 days</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessDaysIsNull">
+			<expression>1 year &lt; 366 days</expression>
+			<output>null</output>
+		</test>
+		<test name="CalendarYearEqualTwelveMonths">
+			<expression>1 year = 12 months</expression>
+			<output>true</output>
+		</test>
+		<test name="CalendarYearLessUcumYearIsNull">
+			<expression>1 year &lt; 2 'a'</expression>
+			<output>null</output>
+		</test>
+		<test name="ConvertCalendarYearToDays">
+			<expression>convert 1 year to days</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToDaysKeywordAsString">
+			<expression>convert 1 year to 'days'</expression>
+			<output>365 days</output>
+		</test>
+		<test name="ConvertCalendarYearToUcumYear">
+			<expression>convert 1 year to 'a'</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearToYears">
+			<expression>convert 1 year to years</expression>
+			<output>1 'a'</output>
+		</test>
+		<test name="ConvertCalendarYearsToMonths">
+			<expression>convert 2 years to 'months'</expression>
+			<output>24 months</output>
+		</test>
+		<test name="DistinctCalendarYearAndTwelveMonths">
+			<expression>Count(distinct { 1 year, 12 months })</expression>
+			<output>1</output>
+		</test>
+	</group>
+	<group name="UncertainIntegerArithmetic">
+		<test name="UncertainDiv">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) div (months between DateTime(2005) and DateTime(2006, 5))</expression>
+			<output>Interval[ 1, 11 ]</output>
+		</test>
+		<test name="UncertainDivByARangeWithZero">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) div (months between @2012-01-02 and @2012)</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainMod">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) mod 7</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainModByUncertain">
+			<expression>100 mod (days between DateTime(2014, 1, 15) and DateTime(2014, 2))</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainDivide">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) / 2</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainToDecimal">
+			<expression>convert (days between DateTime(2014, 1, 15) and DateTime(2014, 2)) to Decimal</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainToLong">
+			<expression>ToLong((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainToQuantity">
+			<expression>ToQuantity((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainGreaterThanDecimal">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) &gt; 20.5</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainNegate">
+			<expression>-(days between DateTime(2014, 1, 15) and DateTime(2014, 2))</expression>
+			<output>Interval[ -44, -16 ]</output>
+		</test>
+		<test name="UncertainAbs">
+			<expression>Abs(months between @2012-03 and @2012)</expression>
+			<output>Interval[ 0, 9 ]</output>
+		</test>
+		<test name="UncertainAddInteger">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) + 1</expression>
+			<output>Interval[ 17, 45 ]</output>
+		</test>
+		<test name="UncertainSubtractFromInteger">
+			<expression>100 - (days between DateTime(2014, 1, 15) and DateTime(2014, 2))</expression>
+			<output>Interval[ 56, 84 ]</output>
+		</test>
+		<test name="UncertainMultiplyByNegativeInteger">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) * -2</expression>
+			<output>Interval[ -88, -32 ]</output>
+		</test>
+		<test name="UncertainDivInteger">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) div 7</expression>
+			<output>Interval[ 2, 6 ]</output>
+		</test>
+	</group>
+	<group name="UncertainIntegerAggregates">
+		<test name="UncertainSum">
+			<expression>Sum({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 10, (months between DateTime(2005) and DateTime(2006, 5)) })</expression>
+			<output>Interval[ 30, 70 ]</output>
+		</test>
+		<test name="UncertainMin">
+			<expression>Min({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 5 })</expression>
+			<output>5</output>
+		</test>
+		<test name="UncertainMinOfTheUncertain">
+			<expression>Min({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 50 })</expression>
+			<output>Interval[ 16, 44 ]</output>
+		</test>
+		<test name="UncertainMinOverlapping">
+			<expression>Min({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 20 })</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainMax">
+			<expression>Max({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 50 })</expression>
+			<output>50</output>
+		</test>
+		<test name="UncertainMaxOverlapping">
+			<expression>Max({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 20 })</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainAverage">
+			<expression>Avg({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 20 })</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainCount">
+			<expression>Count({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 20 })</expression>
+			<output>2</output>
+		</test>
+	</group>
+	<group name="UncertainIntegerComparison">
+		<test name="UncertainInIsTrue">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) in Interval[1, 50]</expression>
+			<output>true</output>
+		</test>
+		<test name="UncertainInIsFalse">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) in Interval[50, 60]</expression>
+			<output>false</output>
+		</test>
+		<test name="UncertainInIsNull">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) in Interval[20, 60]</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainBetweenIsTrue">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) between 1 and 50</expression>
+			<output>true</output>
+		</test>
+		<test name="UncertainBetweenIsNull">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) between 20 and 60</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainEqualIsNull">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) = 20</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainEqualIsFalse">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) = 15</expression>
+			<output>false</output>
+		</test>
+		<test name="UncertainEquivalentIsFalse">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) ~ 20</expression>
+			<output>false</output>
+		</test>
+	</group>
+	<group name="UncertainIntegerIsOneValue">
+		<test name="UncertainIsNull">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) is null</expression>
+			<output>false</output>
+		</test>
+		<test name="UncertainCoalesce">
+			<expression>Coalesce((days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 0)</expression>
+			<output>Interval[ 16, 44 ]</output>
+		</test>
+		<test name="UncertainIsInteger">
+			<expression>(days between DateTime(2014, 1, 15) and DateTime(2014, 2)) is Integer</expression>
+			<output>true</output>
+		</test>
+		<test name="UncertainToString">
+			<expression>ToString((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainIndexer">
+			<expression>{ 'a', 'b', 'c' }[(months between @2012-01-02 and @2012-03)]</expression>
+			<output>null</output>
+		</test>
+		<test name="UncertainInList">
+			<expression>First({ (days between DateTime(2014, 1, 15) and DateTime(2014, 2)), 1 })</expression>
+			<output>Interval[ 16, 44 ]</output>
+		</test>
+		<test name="UncertainInTuple">
+			<expression>(Tuple { count: (days between DateTime(2014, 1, 15) and DateTime(2014, 2)) }).count</expression>
+			<output>Interval[ 16, 44 ]</output>
+		</test>
+		<test name="UncertainInIf">
+			<expression>if 1 = 1 then (days between DateTime(2014, 1, 15) and DateTime(2014, 2)) else 0</expression>
+			<output>Interval[ 16, 44 ]</output>
+		</test>
+	</group>
+	<group name="UncertainDurations">
+		<test name="UncertainMonthsFromDayToYear">
+			<expression>months between @2012-01-02 and @2012</expression>
+			<output>Interval[ 0, 11 ]</output>
+		</test>
+		<test name="UncertainMonthsFromMonthToMonth">
+			<expression>months between @2012-01 and @2012-03</expression>
+			<output>Interval[ 1, 2 ]</output>
+		</test>
+		<test name="UncertainDaysBetweenDateTimesWithoutTime">
+			<expression>days between DateTime(2024, 1, 1) and DateTime(2024, 1, 10)</expression>
+			<output>Interval[ 8, 9 ]</output>
+		</test>
+		<test name="CertainDaysBetweenDates">
+			<expression>days between Date(2024, 1, 1) and Date(2024, 1, 10)</expression>
+			<output>9</output>
+		</test>
+		<test name="UncertainDaysFromDateToDateTime">
+			<expression>days between @2024-01-01 and @2024-01-18T10:00:00.000</expression>
+			<output>Interval[ 16, 17 ]</output>
+		</test>
+		<test name="UncertainYearsFromDateToDateTime">
+			<expression>years between @2009-03-01 and @2027-03-01T00:00:00.000</expression>
+			<output>Interval[ 17, 18 ]</output>
+		</test>
+		<test name="CertainYearsFromDateToDateFromDateTime">
+			<expression>years between @2009-03-01 and date from @2027-03-01T00:00:00.000</expression>
+			<output>18</output>
+		</test>
+		<test name="SecondsFromSecondToMillisecond">
+			<expression>seconds between @2012-03-10T10:20:00 and @2012-03-10T10:20:01.500</expression>
+			<output>1</output>
+		</test>
+		<test name="UncertainMillisecondsFromSecondToMillisecond">
+			<expression>milliseconds between @2012-03-10T10:20:00 and @2012-03-10T10:20:01.500</expression>
+			<output>Interval[ 501, 1500 ]</output>
+		</test>
+	</group>
+	<group name="UncertainAges">
+		<test name="UncertainAgeOnTheBirthday">
+			<expression>CalculateAgeInYearsAt(@2009-03-01, @2027-03-01T00:00:00.000) &gt;= 18</expression>
+			<output>null</output>
+		</test>
+		<test name="CertainAgeOnTheDateOfTheBirthday">
+			<expression>CalculateAgeInYearsAt(@2009-03-01, date from @2027-03-01T00:00:00.000) &gt;= 18</expression>
+			<output>true</output>
+		</test>
+		<test name="UncertainAgeOfABirthYear">
+			<expression>CalculateAgeInYearsAt(@2009, @2027-03-01)</expression>
+			<output>Interval[ 17, 18 ]</output>
+		</test>
+	</group>
+	<group name="SortDatesAndTimesOfDifferentPrecision">
+		<test name="SortDateTimesSameStartAsc">
+			<expression>(({ @2012-01-01T00:00, @2012-01-01T12, @2012-01T, @2012-06-15T, @2012-01-01T, @2012T, @2012-01-01T00 }) S sort asc) = { @2012T, @2012-01T, @2012-01-01T, @2012-01-01T00, @2012-01-01T00:00, @2012-01-01T12, @2012-06-15T }</expression>
+			<output>true</output>
+		</test>
+		<test name="SortDateTimesSameStartDesc">
+			<expression>(({ @2012-01-01T00:00, @2012-01-01T12, @2012-01T, @2012-06-15T, @2012-01-01T, @2012T, @2012-01-01T00 }) S sort desc) = { @2012-06-15T, @2012-01-01T12, @2012-01-01T00:00, @2012-01-01T00, @2012-01-01T, @2012-01T, @2012T }</expression>
+			<output>true</output>
+		</test>
+		<test name="SortDatesMixedPrecisionAsc">
+			<expression>({ @2012-01-02, @2012-01, @2012, @2012-01-01 }) S sort asc</expression>
+			<output>{ @2012, @2012-01, @2012-01-01, @2012-01-02 }</output>
+		</test>
+		<test name="SortDatesMixedPrecisionDesc">
+			<expression>({ @2012-01-02, @2012-01, @2012, @2012-01-01 }) S sort desc</expression>
+			<output>{ @2012-01-02, @2012-01-01, @2012-01, @2012 }</output>
+		</test>
+		<test name="SortTimesMixedPrecisionAsc">
+			<expression>({ @T10:30, @T10:00, @T10, @T10:15 }) S sort asc</expression>
+			<output>{ @T10, @T10:00, @T10:15, @T10:30 }</output>
+		</test>
+		<test name="SortTimesMixedPrecisionDesc">
+			<expression>({ @T10:30, @T10:00, @T10, @T10:15 }) S sort desc</expression>
+			<output>{ @T10:30, @T10:15, @T10:00, @T10 }</output>
+		</test>
+		<test name="SortNullsAsc">
+			<expression>({ 2, null, 1 }) S sort asc</expression>
+			<output>{ null, 1, 2 }</output>
+		</test>
+		<test name="SortNullsDesc">
+			<expression>({ 2, null, 1 }) S sort desc</expression>
+			<output>{ 2, 1, null }</output>
+		</test>
+		<test name="SortDateTimesNullAsc">
+			<expression>({ @2012-01-01T, null, @2012T }) S sort asc</expression>
+			<output>{ null, @2012T, @2012-01-01T }</output>
+		</test>
+		<test name="SortDateTimesNullDesc">
+			<expression>({ @2012-01-01T, null, @2012T }) S sort desc</expression>
+			<output>{ @2012-01-01T, @2012T, null }</output>
+		</test>
+		<test name="SortSecondsBeforeEqualMilliseconds">
+			<expression>Precision(First(({ @2012-01-01T10:00:00.0, @2012-01-01T10:00:00 }) S sort asc)) = 14 and Precision(First(({ @2012-01-01T10:00:00, @2012-01-01T10:00:00.0 }) S sort desc)) = 17</expression>
+			<output>true</output>
+		</test>
+		<test name="SortByTwoKeysDateThenInteger">
+			<expression>(({ { id: 2, onset: @2012-01 }, { id: 1, onset: @2012-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-01-01 } }) T sort by onset desc, id asc) T return T.id</expression>
+			<output>{ 4, 1, 2, 3 }</output>
+		</test>
+		<test name="MaxQuantitiesOfDifferentDimensionsStaysNull">
+			<expression>Max({ 128 'mm[Hg]', 150 'g' })</expression>
+			<output>null</output>
+		</test>
+		<test name="SortByDateElementDesc">
+			<expression>(({ { id: 1, onset: @2012-01 }, { id: 2, onset: @2012-01-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-02 } }) T sort by onset desc) T return T.id</expression>
+			<output>{ 4, 2, 1, 3 }</output>
+		</test>
+		<test name="SortByDateExpressionAsc">
+			<expression>(({ { id: 1, onset: @2012-01 }, { id: 2, onset: @2012-01-01 }, { id: 3, onset: @2012 }, { id: 4, onset: @2012-02 } }) T sort by (onset + 1 year)) T return T.id</expression>
+			<output>{ 3, 1, 2, 4 }</output>
+		</test>
+		<test name="MaxDateTimesMixedPrecision">
+			<expression>Max({ @2012-01-01T12, @2012-01-01T }) = @2012-01-01T12 and Max({ @2012-01-01T, @2012-01-01T12 }) = @2012-01-01T12</expression>
+			<output>true</output>
+		</test>
+		<test name="MinDateTimesMixedPrecision">
+			<expression>Precision(Min({ @2012-01-01T12, @2012-01-01T })) = 8 and Precision(Min({ @2012-01-01T, @2012-01-01T12 })) = 8</expression>
+			<output>true</output>
+		</test>
+		<test name="MaxDateTimesByEarliestValue">
+			<expression>Precision(Max({ @2012T, @2012-06-15T })) = 8 and Precision(Min({ @2012-06-15T, @2012T, null })) = 4</expression>
+			<output>true</output>
+		</test>
+		<test name="MaxDatesMixedPrecision">
+			<expression>Max({ @2012, @2012-01 })</expression>
+			<output>@2012-01</output>
+		</test>
+		<test name="MinDatesMixedPrecision">
+			<expression>Min({ @2012-01, @2012 })</expression>
+			<output>@2012</output>
+		</test>
+		<test name="MaxTimesSecondsAndMilliseconds">
+			<expression>Precision(Max({ @T10:00:00.0, @T10:00:00 })) = 9 and Precision(Min({ @T10:00:00.0, @T10:00:00 })) = 6</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="ComparisonStopsAtTheFirstPrecisionOnlyOneValueHas">
+		<!-- A comparison goes precision by precision and "if one input has a value for the precision and the other does not,
+		     the comparison stops and the result is null" (CQL 1.5.3, Appendix B - CQL Reference, Less Or Equal). A difference at a
+		     precision both values have decides it before that; what the more precise value holds beyond it plays no part. -->
+		<test name="DateTimeDayPrecisionGreaterOrEqualMidnightIsNull">
+			<expression>@2024-01-01T &gt;= @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessOrEqualMidnightIsNull">
+			<expression>@2024-01-01T &lt;= @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessThanMidnightIsNull">
+			<expression>@2024-01-01T &lt; @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionEqualMidnightIsNull">
+			<expression>@2024-01-01T = @2024-01-01T00:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionEquivalentMidnightIsFalse">
+			<expression>@2024-01-01T ~ @2024-01-01T00:00:00.000</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionGreaterOnALaterDay">
+			<expression>@2024-06-15T &gt; @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionLessOnAnEarlierDay">
+			<expression>@2023-12-31T &lt; @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionEqualSameValue">
+			<expression>@2024-01-01T = @2024-01-01T</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionSameDayOrAfterMidnight">
+			<expression>@2024-01-01T same day or after @2024-01-01T00:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<test name="DateAfterMonthOfYearIsNull">
+			<expression>@2012-01-01 after month of @2012</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionGreaterOrEqualIsNull">
+			<expression>@T10 &gt;= @T10:00:00.000</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionGreaterOnALaterHour">
+			<expression>@T11 &gt; @T10:00:00.000</expression>
+			<output>true</output>
+		</test>
+		<!-- A point given to the day against an interval given to the millisecond: unknown on the first and the last day, decided on every other day. -->
+		<test name="DateTimeDayPrecisionInAtMillisecondStartIsNull">
+			<expression>@2024-01-01T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionInAtMillisecondEndIsNull">
+			<expression>@2024-12-31T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionInInsideMillisecondInterval">
+			<expression>@2024-06-15T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionInAfterMillisecondInterval">
+			<expression>@2025-01-01T in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionDuringDayOfAtMillisecondStart">
+			<expression>@2024-01-01T during day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionDuringDayOfAtMillisecondEnd">
+			<expression>@2024-12-31T during day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateInDateTimeIntervalAtMillisecondStartIsNull">
+			<expression>@2024-01-01 in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionIncludedInAtMillisecondStartIsNull">
+			<expression>Interval[@2024-01-01T, @2024-03-01T] included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionIncludedInInsideMillisecondInterval">
+			<expression>Interval[@2024-02-01T, @2024-03-01T] included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<!-- Properly included in decides a point of another precision than the boundaries in the same way. -->
+		<test name="DateTimeDayPrecisionProperlyIncludedInInsideMillisecondInterval">
+			<expression>@2024-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAfterMillisecondInterval">
+			<expression>@2025-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInBeforeMillisecondInterval">
+			<expression>@2023-06-15T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAtMillisecondStartIsNull">
+			<expression>@2024-01-01T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInAtMillisecondEndIsNull">
+			<expression>@2024-12-31T properly included in Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeMillisecondIntervalProperlyIncludesDayPrecision">
+			<expression>Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999] properly includes @2024-06-15T</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInHourOfInside">
+			<expression>@2024-06-15T properly included in hour of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInHourOfAtStartIsNull">
+			<expression>@2024-01-01T properly included in hour of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeDayPrecisionProperlyIncludedInDayOfAtStart">
+			<expression>@2024-01-01T properly included in day of Interval[@2024-01-01T00:00:00.000, @2024-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInInsideDayInterval">
+			<expression>@2024-06 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInFirstMonthIsNull">
+			<expression>@2024-01 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateYearPrecisionProperlyIncludedInAfterDayInterval">
+			<expression>@2025 properly included in Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInDayOfInside">
+			<expression>@2024-06 properly included in day of Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateMonthPrecisionProperlyIncludedInDayOfFirstMonthIsNull">
+			<expression>@2024-01 properly included in day of Interval[@2024-01-01, @2024-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInInsideMillisecondInterval">
+			<expression>@T12 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInAtStartIsNull">
+			<expression>@T08 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeHourPrecisionProperlyIncludedInAfterMillisecondInterval">
+			<expression>@T18 properly included in Interval[@T08:00:00.000, @T17:00:00.000]</expression>
+			<output>false</output>
+		</test>
+		<!-- Same or after and same or before of two intervals, at a precision that a compared boundary does not have. -->
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInALaterYear">
+			<expression>Interval[@2024-06, @2024-07] same day or after Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInAnEarlierYear">
+			<expression>Interval[@2022-06, @2022-07] same day or after Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>false</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrAfterInTheSameMonthIsNull">
+			<expression>Interval[@2024-01, @2024-07] same day or after Interval[@2023-01-01, @2024-01-15]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrBeforeInAnEarlierYear">
+			<expression>Interval[@2022-06, @2022-07] same day or before Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateIntervalMonthPrecisionSameDayOrBeforeInTheSameMonthIsNull">
+			<expression>Interval[@2022-06, @2023-01] same day or before Interval[@2023-01-01, @2023-12-31]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrAfterInALaterYear">
+			<expression>Interval[@2024-06-01T, @2024-07-01T] same hour or after Interval[@2023-01-01T00:00:00.000, @2023-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrAfterOnTheSameDayIsNull">
+			<expression>Interval[@2024-01-01T, @2024-07-01T] same hour or after Interval[@2023-01-01T00:00:00.000, @2024-01-01T00:00:00.000]</expression>
+			<output>null</output>
+		</test>
+		<test name="DateTimeIntervalDayPrecisionSameHourOrBeforeInAnEarlierYear">
+			<expression>Interval[@2022-06-01T, @2022-07-01T] same hour or before Interval[@2023-01-01T00:00:00.000, @2023-12-31T23:59:59.999]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrBeforeInAnEarlierHour">
+			<expression>Interval[@T10, @T11] same minute or before Interval[@T12:00, @T13:00]</expression>
+			<output>true</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrBeforeInTheSameHourIsNull">
+			<expression>Interval[@T10, @T12] same minute or before Interval[@T12:00, @T13:00]</expression>
+			<output>null</output>
+		</test>
+		<test name="TimeIntervalHourPrecisionSameMinuteOrAfterInALaterHour">
+			<expression>Interval[@T14, @T15] same minute or after Interval[@T12:00, @T13:00]</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="DecimalUnderflow">
+		<!-- A Decimal result that is not zero but closer to zero than the step size of 10^-8 underflows and is null.
+		     The three IsNotZero cases are those of cqframework/cql-tests pull request 227, which accept null or a
+		     value greater than 0. -->
+		<test name="MultiplyDecimalUnderflowIsNull">
+			<expression>0.0001 * 0.00001</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyNegativeDecimalUnderflowIsNull">
+			<expression>-0.0001 * 0.00001</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyDecimalToTheStepSizeIsNotNull">
+			<expression>0.0001 * 0.0001</expression>
+			<output>0.00000001</output>
+		</test>
+		<test name="MultiplyDecimalByZeroIsZero">
+			<expression>0.0 * 0.00001</expression>
+			<output>0.0</output>
+		</test>
+		<test name="DivideDecimalUnderflowIsNull">
+			<expression>1.0 / 1000000000.0</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerDecimalUnderflowIsNull">
+			<expression>Power(0.001, 3.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="ExpDecimalUnderflowIsNull">
+			<expression>Exp(-20.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="LogDecimalUnderflowIsNull">
+			<expression>Log(1.00000001, 10.0)</expression>
+			<output>null</output>
+		</test>
+		<test name="MultiplyDecimalUnderflowIsNotZero">
+			<expression>Coalesce(0.0001 * 0.00001, 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+		<test name="DivideDecimalUnderflowIsNotZero">
+			<expression>Coalesce(1.0 / 1000000000.0, 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+		<test name="PowerDecimalUnderflowIsNotZero">
+			<expression>Coalesce(Power(0.001, 3.0), 1.0) &gt; 0.0</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="GeometricMeanIntermediateResults">
+		<!-- The cases of cqframework/cql-tests pull request 227. Where the product of the elements is outside the
+		     range of Decimal, the result is null or the mean, and the Coalesce accepts both. -->
+		<test name="GeometricMeanRounded">
+			<expression>Round(GeometricMean({ 1.0, 2.0, 4.0 }), 6)</expression>
+			<output>2.0</output>
+		</test>
+		<test name="GeometricMeanWithZero">
+			<expression>GeometricMean({ 0.0, 4.0 })</expression>
+			<output>0.0</output>
+		</test>
+		<test name="GeometricMeanProductOverflow">
+			<expression>Round(Coalesce(GeometricMean({ 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0 }), 100.0), 3)</expression>
+			<output>100.0</output>
+		</test>
+		<test name="GeometricMeanProductUnderflow">
+			<expression>Round(Coalesce(GeometricMean({ 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001 }), 0.001), 8)</expression>
+			<output>0.001</output>
+		</test>
+		<test name="GeometricMeanNegativeProduct">
+			<expression>GeometricMean({ -2.0, 8.0 })</expression>
+			<output>null</output>
+		</test>
+	</group>
+	<group name="IntegerAndLongPowerAtTheLimits">
+		<!-- The Power cases of cqframework/cql-tests pull request 206. Up to CQL 1.5.3 a whole-number power
+		     outside the range of its operand type is null. -->
+		<test name="PowerIntegerOverflow">
+			<expression>2^31</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNegativeIntegerAtMinimum">
+			<expression>(-2)^31</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="PowerLongOverflow">
+			<expression>2L^64L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroToNegativeExponent">
+			<expression>0^-1</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerZeroLToNegativeLongExponent">
+			<expression>0L^-4294967297L</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerNeg1ToMinInteger">
+			<expression>(-1)^(minimum Integer)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="PowerNeg1LToNegativeLongExponent">
+			<expression>(-1L)^-4294967297L</expression>
+			<output>-1.0</output>
+		</test>
+		<test name="Power1ToLargeExponent">
+			<expression>1^2000000000</expression>
+			<output>1</output>
+		</test>
+		<test name="Power2LTo62L">
+			<expression>2L^62L</expression>
+			<output>4611686018427387904L</output>
+		</test>
+		<test name="PowerLongExponentOutsideIntegerRange">
+			<expression>2L^4294967297L</expression>
+			<output>null</output>
 		</test>
 	</group>
 </tests>

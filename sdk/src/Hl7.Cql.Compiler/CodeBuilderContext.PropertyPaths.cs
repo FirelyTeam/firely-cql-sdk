@@ -9,6 +9,7 @@
 #nullable enable
 
 using Hl7.Cql.Abstractions.Infrastructure;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 using Hl7.Cql.Exceptions;
 using Hl7.Fhir.Model;
@@ -139,7 +140,8 @@ partial class CodeBuilderContext
     /// <summary>The alternatives an ELM type specifier declares, or <see langword="null"/> when it is not a choice.</summary>
     /// <param name="typeSpecifier">The ELM type specifier, if any.</param>
     /// <param name="unwrapList">Whether to look at the element type of a list; a query alias names one element of its list-typed source.</param>
-    private ChoiceAlternatives? ChoiceAlternativesOf(TypeSpecifier? typeSpecifier, bool unwrapList)
+    /// <param name="shape">The shape of the value. When it can hold an uncertainty, each alternative that can have one is there with and without it.</param>
+    private ChoiceAlternatives? ChoiceAlternativesOf(TypeSpecifier? typeSpecifier, bool unwrapList, UncertaintyShape? shape = null)
     {
         if (unwrapList && typeSpecifier is ListTypeSpecifier list)
             typeSpecifier = list.elementType;
@@ -153,7 +155,10 @@ partial class CodeBuilderContext
                                       ? Flattened(nested)
                                       : [specifier]);
 
-        return ChoiceAlternatives.From(Flattened(choices).Select(choice => TypeFor(choice, throwIfNotFound: false)));
+        var types = Flattened(choices).Select(choice => TypeFor(choice, throwIfNotFound: false));
+        if (shape is not null)
+            types = types.SelectMany(type => type is null ? (Type?[])[null] : [type, LiftedType(type)]);
+        return ChoiceAlternatives.From(types);
     }
 
     /// <summary>
@@ -219,7 +224,7 @@ partial class CodeBuilderContext
             if (valueElement.elementType is not { } elementType || !elementType.StartsWith(systemPrefix, StringComparison.Ordinal))
                 return null;
 
-            var systemType = _typeResolver.ResolveType($"{{urn:hl7-org:elm-types:r1}}{elementType[systemPrefix.Length..]}", throwError: false);
+            var systemType = ResolveElmType($"{{urn:hl7-org:elm-types:r1}}{elementType[systemPrefix.Length..]}", throwError: false);
             return systemType is not null
                    && systemType != memberType
                    && _cqlOperatorsBinder.TryConvert(new CodeLocal(memberType), systemType, out _)
@@ -238,7 +243,7 @@ partial class CodeBuilderContext
         // node was translated.
         if (_staticValues.TryGetValue(expression, out var known))
             return known.Alternatives is null
-                   && ChoiceAlternativesOf(expression.GetTypeSpecifier(), unwrapList: _typeResolver.IsListType(known.Type)) is { } declared
+                   && ChoiceAlternativesOf(expression.GetTypeSpecifier(), unwrapList: _typeResolver.IsListType(known.Type), ShapeOf(expression)) is { } declared
                 ? known with { Alternatives = declared }
                 : known;
 
@@ -259,7 +264,7 @@ partial class CodeBuilderContext
         var type = TypeFor(expression, throwIfNotFound);
         return type is null
             ? null
-            : new StaticValue(type, ChoiceAlternativesOf(expression.GetTypeSpecifier(), unwrapList: _typeResolver.IsListType(type)));
+            : new StaticValue(type, ChoiceAlternativesOf(expression.GetTypeSpecifier(), unwrapList: _typeResolver.IsListType(type), ShapeOf(expression)));
     }
 
     /// <summary>
@@ -280,7 +285,7 @@ partial class CodeBuilderContext
         };
 
         var alternatives = (sourceExpression is not null ? StaticValueFor(sourceExpression, throwIfNotFound: false)?.Alternatives : null)
-                           ?? ChoiceAlternativesOf(sourceExpression?.GetTypeSpecifier() ?? element.GetTypeSpecifier(), unwrapList: !_typeResolver.IsListType(expression.Type));
+                           ?? ChoiceAlternativesOf(sourceExpression?.GetTypeSpecifier() ?? element.GetTypeSpecifier(), unwrapList: !_typeResolver.IsListType(expression.Type), ShapeOf(sourceExpression ?? element));
 
         return new StaticValue(expression.Type, alternatives);
     }
@@ -471,9 +476,8 @@ partial class CodeBuilderContext
         var narrowed = new CodeLocal(narrowedType, isNotNull: true);
 
         // Read the element as its own type first, then convert to the target. When no
-        // conversion exists (the ELM types the element differently from the model, e.g. a
-        // profile that constrains a list element to a single value), the build fails.
-        var value = read(narrowed);
+        // conversion exists (the ELM types the element differently from the model), the build fails.
+        var value = AsSingleOccurrence(read(narrowed), target);
 
         // A value of a reference type the target is assignable from needs no conversion: it is
         // already a value of the switch's type.

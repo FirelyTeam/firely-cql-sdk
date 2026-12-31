@@ -37,6 +37,12 @@ public class DateToDateTimeOffsetTests
 
     private static ICqlOperators OperatorsAt(DateTimeOffset now) => FhirCqlContext.WithDataSource(now: now).Operators;
 
+    /// <summary>
+    /// The count for a value without a time of day, which may be at any time of its day: one bound is counted from
+    /// midnight at the request's offset, the other from the last instant of that day.
+    /// </summary>
+    private static CqlUncertain<int> Range(int low, int high) => new(low, high);
+
     private static CqlDateTime At(DateTimeOffset value) => new(value, Hl7.Cql.Iso8601.DateTimePrecision.Millisecond);
 
     // Half an hour past midnight on 2 June at +02:00 is 22:30 UTC on 1 June: one whole day after midnight on 1 June
@@ -52,7 +58,7 @@ public class DateToDateTimeOffsetTests
     {
         var operators = OperatorsAt(EastOfUtc);
 
-        Assert.AreEqual(1, operators.CalculateAge(operators.ConvertDateToDateTime(BirthDate), "day"));
+        Assert.AreEqual(Range(0, 1), operators.CalculateAge(operators.ConvertDateToDateTime(BirthDate), "day"));
     }
 
     [TestMethod]
@@ -69,22 +75,23 @@ public class DateToDateTimeOffsetTests
         var nextDay = OperatorsAt(new DateTimeOffset(2025, 6, 2, 0, 30, 0, TimeSpan.Zero));
         var sameDay = OperatorsAt(new DateTimeOffset(2025, 6, 1, 23, 30, 0, TimeSpan.Zero));
 
-        Assert.AreEqual(1, nextDay.CalculateAge(nextDay.ConvertDateToDateTime(BirthDate), "day"));
+        Assert.AreEqual(Range(0, 1), nextDay.CalculateAge(nextDay.ConvertDateToDateTime(BirthDate), "day"));
         Assert.AreEqual(0, sameDay.CalculateAge(sameDay.ConvertDateToDateTime(BirthDate), "day"));
     }
 
     [TestMethod]
-    [DataRow("hour", 24, 23)]
-    [DataRow("minute", 24 * 60 + 30, 23 * 60 + 30)]
-    [DataRow("second", (24 * 60 + 30) * 60, (23 * 60 + 30) * 60)]
-    [DataRow("millisecond", (24 * 60 + 30) * 60 * 1000, (23 * 60 + 30) * 60 * 1000)]
-    public void CalculateAge_InTimeUnits_CountsFromMidnightAtTheRequestOffset(string precision, int east, int west)
+    [DataRow("hour", 0, 24, 0, 23)]
+    [DataRow("minute", 30, 24 * 60 + 30, -29, 23 * 60 + 30)]
+    [DataRow("second", 30 * 60, (24 * 60 + 30) * 60, -(30 * 60 - 1), (23 * 60 + 30) * 60)]
+    [DataRow("millisecond", 30 * 60 * 1000 + 1, (24 * 60 + 30) * 60 * 1000, -(30 * 60 * 1000 - 1), (23 * 60 + 30) * 60 * 1000)]
+    public void CalculateAge_InTimeUnits_CountsFromMidnightAtTheRequestOffset(
+        string precision, int eastLow, int eastHigh, int westLow, int westHigh)
     {
         var eastOperators = OperatorsAt(EastOfUtc);
         var westOperators = OperatorsAt(WestOfUtc);
 
-        Assert.AreEqual(east, eastOperators.CalculateAge(eastOperators.ConvertDateToDateTime(BirthDate), precision));
-        Assert.AreEqual(west, westOperators.CalculateAge(westOperators.ConvertDateToDateTime(BirthDate), precision));
+        Assert.AreEqual(Range(eastLow, eastHigh), eastOperators.CalculateAge(eastOperators.ConvertDateToDateTime(BirthDate), precision));
+        Assert.AreEqual(Range(westLow, westHigh), westOperators.CalculateAge(westOperators.ConvertDateToDateTime(BirthDate), precision));
     }
 
     [TestMethod]
@@ -93,7 +100,7 @@ public class DateToDateTimeOffsetTests
         // Seven days and half an hour at +02:00; six days, 22 hours and a half at UTC.
         var operators = OperatorsAt(EastOfUtc);
 
-        Assert.AreEqual(1, operators.CalculateAge(operators.ConvertDateToDateTime(new CqlDate(2025, 5, 26)), "week"));
+        Assert.AreEqual(Range(0, 1), operators.CalculateAge(operators.ConvertDateToDateTime(new CqlDate(2025, 5, 26)), "week"));
     }
 
     [TestMethod]
@@ -101,7 +108,7 @@ public class DateToDateTimeOffsetTests
     {
         var operators = OperatorsAt(EastOfUtc);
 
-        Assert.AreEqual(1, operators.CalculateAgeAt(operators.ConvertDateToDateTime(BirthDate), At(EastOfUtc), "day"));
+        Assert.AreEqual(Range(0, 1), operators.CalculateAgeAt(operators.ConvertDateToDateTime(BirthDate), At(EastOfUtc), "day"));
     }
 
     [TestMethod]
@@ -111,25 +118,25 @@ public class DateToDateTimeOffsetTests
         var operators = OperatorsAt(EastOfUtc);
         var constructed = operators.DateTime(2025, 6, 1, null, null, null, null, null);
 
-        Assert.AreEqual(1, operators.DurationBetween(constructed, At(EastOfUtc), "day"));
+        Assert.AreEqual(Range(0, 1), operators.DurationBetween(constructed, At(EastOfUtc), "day"));
     }
 
     [TestMethod]
-    public void DurationBetween_YearsAndMonths_AreUnchanged()
+    public void DurationBetween_YearsAndMonths_CountFromMidnightAtTheRequestOffset()
     {
         var operators = OperatorsAt(EastOfUtc);
         var low = operators.ConvertDateToDateTime(new CqlDate(2024, 6, 2));
 
-        Assert.AreEqual(1, operators.DurationBetween(low, At(EastOfUtc), "year"));
-        Assert.AreEqual(12, operators.DurationBetween(low, At(EastOfUtc), "month"));
+        Assert.AreEqual(Range(0, 1), operators.DurationBetween(low, At(EastOfUtc), "year"));
+        Assert.AreEqual(Range(11, 12), operators.DurationBetween(low, At(EastOfUtc), "month"));
     }
 
     [TestMethod]
-    public void DurationBetween_TwoValuesWithoutOffset_IsUnchanged()
+    public void DurationBetween_TwoValuesWithoutOffset_IsTheSameAtEveryOffset()
     {
         var operators = OperatorsAt(EastOfUtc);
 
-        Assert.AreEqual(1, operators.DurationBetween(
+        Assert.AreEqual(Range(0, 1), operators.DurationBetween(
             operators.ConvertDateToDateTime(BirthDate), operators.ConvertDateToDateTime(new CqlDate(2025, 6, 2)), "day"));
     }
 
@@ -215,21 +222,21 @@ public class DateToDateTimeOffsetTests
         var east = OperatorsAt(EastOfUtc);
         var west = OperatorsAt(WestOfUtc);
 
-        Assert.AreEqual(24, east.DifferenceBetween(east.ConvertDateToDateTime(BirthDate), At(EastOfUtc), "hour"));
-        Assert.AreEqual(23, west.DifferenceBetween(west.ConvertDateToDateTime(BirthDate), At(WestOfUtc), "hour"));
+        Assert.AreEqual(Range(1, 24), east.DifferenceBetween(east.ConvertDateToDateTime(BirthDate), At(EastOfUtc), "hour"));
+        Assert.AreEqual(Range(0, 23), west.DifferenceBetween(west.ConvertDateToDateTime(BirthDate), At(WestOfUtc), "hour"));
     }
 
     [TestMethod]
     public void DifferenceBetween_YearsOnEachCalendar_HoursAtTheRequestOffset()
     {
         // 03:00 UTC on 1 January is 05:00 at the request's +02:00: no year boundary on either value's calendar, and
-        // five hours after midnight at +02:00.
+        // five hours after midnight at +02:00, which is the earliest that 1 January may be.
         var operators = OperatorsAt(EastOfUtc);
         var newYear = operators.ConvertDateToDateTime(new CqlDate(2025, 1, 1));
         var high = At(new DateTimeOffset(2025, 1, 1, 3, 0, 0, TimeSpan.Zero));
 
         Assert.AreEqual(0, operators.DifferenceBetween(newYear, high, "year"));
-        Assert.AreEqual(5, operators.DifferenceBetween(newYear, high, "hour"));
+        Assert.AreEqual(Range(-18, 5), operators.DifferenceBetween(newYear, high, "hour"));
     }
 
     [TestMethod]
@@ -240,19 +247,59 @@ public class DateToDateTimeOffsetTests
         var midnight = operators.ConvertDateToDateTime(BirthDate);
         var nineInTheEast = At(new DateTimeOffset(2025, 6, 1, 9, 0, 0, TimeSpan.FromHours(2)));
 
-        Assert.AreEqual(2, operators.DifferenceBetween(midnight, nineInTheEast, "hour"));
+        Assert.AreEqual(Range(-21, 2), operators.DifferenceBetween(midnight, nineInTheEast, "hour"));
     }
 
     [TestMethod]
-    public void DifferenceAndDuration_TwoValuesWithOffset_CountCalendarDaysAndElapsedDays()
+    public void DifferenceAndDuration_TwoValuesWithOffset_CountDaysOnEachValuesOwnCalendar()
     {
-        // Midnight UTC on 1 June and 00:30 on 2 June at +02:00: 1 June and 2 June on their own calendars, but only
-        // 22 hours and a half apart.
+        // Midnight UTC on 1 June and 00:30 on 2 June at +02:00: 1 June and 2 June on their own calendars, a day and
+        // half an hour apart as each states its date and time of day, although only 22 hours and a half elapse.
         var operators = OperatorsAt(EastOfUtc);
         var low = At(new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero));
 
         Assert.AreEqual(1, operators.DifferenceBetween(low, At(EastOfUtc), "day"));
-        Assert.AreEqual(0, operators.DurationBetween(low, At(EastOfUtc), "day"));
+        Assert.AreEqual(1, operators.DurationBetween(low, At(EastOfUtc), "day"));
+        Assert.AreEqual(22, operators.DurationBetween(low, At(EastOfUtc), "hour"));
+    }
+
+    /// <summary>
+    /// "When computing the duration between DateTime values with different timezone offsets, implementations should
+    /// normalize to the timezone offset of the evaluation request timestamp, but only when the comparison precision is
+    /// hours, minutes, seconds, or milliseconds." (CQL 1.5.3, Appendix B, "Duration").
+    /// </summary>
+    [TestMethod]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-13T00:00:00-06:00", "day", 1)]
+    [DataRow("2017-03-13T00:00:00-06:00", "2017-03-12T00:00:00-07:00", "day", -1)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-13T00:00:00-06:00", "hour", 23)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-12T23:59:59-06:00", "day", 0)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "week", 1)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-18T23:59:59-06:00", "week", 0)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "day", 7)]
+    [DataRow("2017-03-12T00:00:00-07:00", "2017-03-19T00:00:00-06:00", "hour", 167)]
+    // A day that is whole in elapsed time, but not between the dates and times of day the values state.
+    [DataRow("2017-03-12T12:00:00+00:00", "2017-03-13T10:00:00-06:00", "day", 0)]
+    [DataRow("2017-03-12T12:00:00+00:00", "2017-03-13T10:00:00-06:00", "hour", 28)]
+    public void DurationBetween_ValuesAtDifferentOffsets_NormalizesOnlyForHoursAndFiner(string low, string high, string precision, int expected)
+    {
+        var operators = OperatorsAt(EastOfUtc);
+
+        Assert.IsTrue(CqlDateTime.TryParse(low, out var lowValue));
+        Assert.IsTrue(CqlDateTime.TryParse(high, out var highValue));
+        Assert.AreEqual(expected, operators.DurationBetween(lowValue, highValue, precision));
+    }
+
+    [TestMethod]
+    public void DurationBetween_InDays_ValueWithoutOffset_IsReadAsWritten()
+    {
+        // 23:30 UTC on 1 June and 00:00 on 3 June without an offset: a day and half an hour apart as written. At the
+        // request's +02:00 the first is 01:30 on 2 June, less than a day before the second.
+        var operators = OperatorsAt(EastOfUtc);
+        var low = At(new DateTimeOffset(2025, 6, 1, 23, 30, 0, TimeSpan.Zero));
+        var high = new CqlDateTime(2025, 6, 3, 0, 0, 0, 0, null, null);
+
+        Assert.AreEqual(1, operators.DurationBetween(low, high, "day"));
+        Assert.AreEqual(22, operators.DurationBetween(low, high, "hour"));
     }
 
     [TestMethod]
@@ -264,10 +311,10 @@ public class DateToDateTimeOffsetTests
         var first = operators.ConvertDateToDateTime(new CqlDate(1, 1, 1));
         var high = At(new DateTimeOffset(1, 1, 2, 12, 0, 0, TimeSpan.Zero));
 
-        Assert.AreEqual(1, operators.DurationBetween(first, high, "day"));
-        Assert.AreEqual(38, operators.DurationBetween(first, high, "hour"));
+        Assert.AreEqual(Range(0, 1), operators.DurationBetween(first, high, "day"));
+        Assert.AreEqual(Range(14, 38), operators.DurationBetween(first, high, "hour"));
         Assert.AreEqual(1, operators.DifferenceBetween(first, high, "day"));
-        Assert.AreEqual(38, operators.DifferenceBetween(first, high, "hour"));
+        Assert.AreEqual(Range(15, 38), operators.DifferenceBetween(first, high, "hour"));
     }
 
     [TestMethod]
@@ -279,7 +326,7 @@ public class DateToDateTimeOffsetTests
         var low = At(new DateTimeOffset(1, 1, 1, 3, 0, 0, TimeSpan.Zero));
         var high = operators.ConvertDateToDateTime(new CqlDate(1, 1, 2));
 
-        Assert.AreEqual(26, operators.DifferenceBetween(low, high, "hour"));
+        Assert.AreEqual(Range(26, 49), operators.DifferenceBetween(low, high, "hour"));
         Assert.AreEqual(1, operators.DifferenceBetween(low, high, "day"));
     }
 
@@ -291,14 +338,14 @@ public class DateToDateTimeOffsetTests
         var last = operators.ConvertDateToDateTime(new CqlDate(9999, 12, 31));
         var low = At(new DateTimeOffset(9999, 12, 29, 12, 0, 0, TimeSpan.Zero));
 
-        Assert.AreEqual(1, operators.DurationBetween(low, last, "day"));
-        Assert.AreEqual(41, operators.DifferenceBetween(low, last, "hour"));
+        Assert.AreEqual(Range(1, 2), operators.DurationBetween(low, last, "day"));
+        Assert.AreEqual(Range(41, 64), operators.DifferenceBetween(low, last, "hour"));
     }
 
     [TestMethod]
-    [DataRow(5, 0, 28)]
-    [DataRow(5, 30, 28)]
-    public void DifferenceBetween_InHours_AtTheEndOfTheCalendar_EastOfUtc(int offsetHours, int offsetMinutes, int expected)
+    [DataRow(5, 0)]
+    [DataRow(5, 30)]
+    public void DifferenceBetween_InHours_AtTheEndOfTheCalendar_EastOfUtc(int offsetHours, int offsetMinutes)
     {
         // 23:00 UTC on 31 December 9999 lies in year 10000 at the request's offset; counted from midnight on
         // 31 December at that offset, 28 hour boundaries of that offset are crossed.
@@ -307,7 +354,7 @@ public class DateToDateTimeOffsetTests
         var low = operators.ConvertDateToDateTime(new CqlDate(9999, 12, 31));
         var high = At(new DateTimeOffset(9999, 12, 31, 23, 0, 0, TimeSpan.Zero));
 
-        Assert.AreEqual(expected, operators.DifferenceBetween(low, high, "hour"));
+        Assert.AreEqual(Range(5, 28), operators.DifferenceBetween(low, high, "hour"));
     }
 
     [TestMethod]

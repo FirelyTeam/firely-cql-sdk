@@ -244,3 +244,46 @@ public readonly record struct CqlPointFromNonUnitIntervalError : ICqlEvaluationE
         "The point from operator requires a unit interval, but was given " +
         $"{(LowClosed ? "[" : "(")}{Low?.ToString() ?? "null"}, {High?.ToString() ?? "null"}{(HighClosed ? "]" : ")")}.";
 }
+
+/// <summary>
+/// An <see cref="ICqlEvaluationError"/> raised when an interval selector is given a low boundary that is
+/// greater than its high boundary, or two equal boundaries of which at least one is open.
+/// </summary>
+/// <remarks>
+/// Per the CQL specification (Author's Guide, Interval Values), "the ending boundary must be greater than or equal
+/// to the starting boundary to construct a valid interval. Attempting to specify an invalid Interval will result in
+/// a run-time error."
+/// </remarks>
+public readonly record struct CqlInvalidIntervalError : ICqlEvaluationError
+{
+    internal CqlInvalidIntervalError(
+        object low,
+        object high,
+        bool lowClosed,
+        bool highClosed)
+    {
+        Low = low;
+        High = high;
+        LowClosed = lowClosed;
+        HighClosed = highClosed;
+    }
+
+    /// <summary>The interval's low boundary value.</summary>
+    public object Low { get; }
+
+    /// <summary>The interval's high boundary value.</summary>
+    public object High { get; }
+
+    /// <summary>Whether the interval's low boundary is closed.</summary>
+    public bool LowClosed { get; }
+
+    /// <summary>Whether the interval's high boundary is closed.</summary>
+    public bool HighClosed { get; }
+
+    /// <inheritdoc/>
+    public string GetMessage() =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"The interval {(LowClosed ? "[" : "(")}{Low}, {High}{(HighClosed ? "]" : ")")} is not valid: ")
+        + "the low boundary must be less than the high boundary, or equal to it when both boundaries are closed, "
+        + "and the interval must contain at least one point.";
+}

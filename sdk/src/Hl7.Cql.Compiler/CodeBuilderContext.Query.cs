@@ -507,13 +507,17 @@ partial class CodeBuilderContext
         {
             var resultAlias = queryAggregate.identifier!;
             Type? resultType = null;
-            if (queryAggregate.resultTypeSpecifier is { } typeSpecifier)
+            if (ShapeOf(queryAggregate) is not null)
+            {
+                resultType = TypeFor(queryAggregate);
+            }
+            else if (queryAggregate.resultTypeSpecifier is { } typeSpecifier)
             {
                 resultType = TypeFor(typeSpecifier)!;
             }
             else if (!string.IsNullOrWhiteSpace(queryAggregate.resultTypeName.Name!))
             {
-                resultType = _typeResolver.ResolveType(queryAggregate.resultTypeName.Name!);
+                resultType = ResolveElmType(queryAggregate.resultTypeName.Name!);
             }
 
             if (resultType is null)
@@ -561,6 +565,7 @@ partial class CodeBuilderContext
             path = ire.name,
             scope = ImpliedAlias!,
         };
+        _shapes.Add(pe, _lifted, ShapeOf(ire));
         var prop = Property(pe);
         return prop;
     }
@@ -624,41 +629,43 @@ partial class CodeBuilderContext
             if (pathMemberInfo == null)
                 throw UnboundElement(path!, source.Type, _elementStack.TryPeek(out var current) ? current : null);
 
-            if (!pathMemberInfo.DeclaringType!.IsAssignableFrom(source.Type)) // the property is on a derived type, so cast it
-            {
-                var isCheck = source.NewTypeIsExpression(pathMemberInfo.DeclaringType!);
-                var typeAs = source.NewTypeAsExpression(pathMemberInfo.DeclaringType!);
-                var pathAccess = AsModelledValue(new CodeProperty(typeAs, pathMemberInfo), pathMemberInfo.DeclaringType!, path!, pathMemberInfo);
-                CodeExpression? ifIs = pathAccess;
-                CodeExpression elseNull = new CodeConstant(null, pathAccess.Type);
-                // some ops, like properties on alias refs, don't have type information on them.
-                // can't check against what we don't have.
-                if (expectedType != null)
-                {
-                    if (expectedType != ifIs.Type)
-                    {
-                        ifIs = ChangeType(ifIs, expectedType, throwOnError: true);
-                    }
-
-                    if (expectedType != elseNull.Type)
-                    {
-                        elseNull = ChangeType(elseNull, expectedType, throwOnError: true);
-                    }
-                }
-
-                var condition = new CodeConditional(isCheck, ifIs, elseNull, ifIs.Type);
-                return condition;
-            }
+            if (pathMemberInfo.DeclaringType is not { } declaringType || !declaringType.IsAssignableFrom(source.Type))
+                throw this.NewExpressionBuildingException(
+                    $"The type resolver returned property '{pathMemberInfo.Name}' of type '{pathMemberInfo.DeclaringType}' for path '{path}' on '{source.Type}', but a property must be declared on the type it is read from or on one of its bases.");
 
             result = AsModelledValue(PropagateNull(source, pathMemberInfo), source.Type, path!, pathMemberInfo);
         }
 
         if (expectedType != null && expectedType != result.Type)
         {
-            result = ChangeType(result, expectedType, throwOnError: true);
+            result = ChangeType(AsSingleOccurrence(result, expectedType), expectedType, throwOnError: true);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// <paramref name="read"/>, a repeating element, as its one occurrence when the model declares the
+    /// element as the single value <paramref name="expectedType"/>. A profile may constrain a repeating
+    /// element to at most one occurrence (QICore's <c>Coverage.payor</c>); its model then declares the
+    /// element single, while the .NET member holds the list of the base resource. The occurrence is read
+    /// with <see cref="ICqlOperators.SingletonFrom{T}"/>, so an instance with more occurrences than the
+    /// profile allows is an error and not a silent choice of one of them. A read that already converts to
+    /// <paramref name="expectedType"/> is returned as it is.
+    /// </summary>
+    private CodeExpression AsSingleOccurrence(CodeExpression read, Type expectedType)
+    {
+        if (!_typeResolver.IsListType(read.Type) || _typeResolver.IsListType(expectedType))
+            return read;
+
+        ChangeType(read, expectedType, out var listConversion, throwOnError: false);
+        if (listConversion != TypeConversion.NoMatch)
+            return read;
+
+        var elementType = _typeResolver.GetListElementType(read.Type, true)!;
+        var occurrence = BindCqlOperator(nameof(ICqlOperators.SingletonFrom), [read], [elementType]);
+        ChangeType(occurrence, expectedType, out var occurrenceConversion, throwOnError: false);
+        return occurrenceConversion != TypeConversion.NoMatch ? occurrence : read;
     }
 
     /// <summary>
@@ -769,7 +776,7 @@ partial class CodeBuilderContext
 
     protected CodeExpression Instance(Instance ine)
     {
-        var instanceType = _typeResolver.ResolveType(ine.classType.Name)
+        var instanceType = ResolveElmType(ine.classType.Name)
                            ?? throw this.NewExpressionBuildingException($"Could not resolve type for '{ine.classType.Name}'");
 
         if (instanceType.IsEnum())
@@ -932,7 +939,11 @@ partial class CodeBuilderContext
     protected CodeExpression Tuple(Tuple tuple)
     {
         Type tupleType;
-        if (tuple.resultTypeSpecifier is null)
+        if (ShapeOf(tuple) is not null)
+        {
+            tupleType = TypeFor(tuple)!;
+        }
+        else if (tuple.resultTypeSpecifier is null)
         {
             tupleType = TupleTypeFor(tuple);
         }

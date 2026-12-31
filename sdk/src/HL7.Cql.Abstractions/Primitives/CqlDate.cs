@@ -168,6 +168,51 @@ namespace Hl7.Cql.Primitives
         public int? WholeCalendarPeriodsBetween(CqlDate high, string precision) => CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high?.Value?.DateTimeOffset, precision);
 
         /// <summary>
+        /// Gets the lowest and the highest number of whole calendar periods in <paramref name="precision"/> between this date and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Date stands for
+        /// every day of the year or the month it names, and for exactly one day when it names the day.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlDate high, string precision) =>
+            IsOneDay && high.IsOneDay
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(LatestDay, high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.LatestDay, precision));
+
+        /// <summary>
+        /// Gets the lowest and the highest number of boundaries in <paramref name="precision"/> between this date and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Date stands for
+        /// every day of the year or the month it names, and for exactly one day when it names the day.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? BoundariesRangeBetween(CqlDate high, string precision) =>
+            IsOneDay && high.IsOneDay
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.BoundariesBetween(LatestDay, high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.LatestDay, precision));
+
+        private bool IsOneDay => Precision == DateTimePrecision.Day;
+
+        private DateTimeOffset LatestDay =>
+            CqlDateTimeMath.LatestInstant(Value.DateTimeOffset, Precision, DateTimePrecision.Day, secondsAreExact: false);
+
+        /// <summary>
         /// Compares the current instance with another object of the same type
         /// and returns an integer that indicates whether the current instance precedes,
         /// follows, or occurs in the same position in the sort order as the other object.

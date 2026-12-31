@@ -281,7 +281,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var library = CreateCqlToolkit().MakeLibrary(cql);
             var elmToolkit = CreateElmToolkit();
             var definitions = elmToolkit.ProcessLibrary(library);
-            LibrarySet librarySet = new("ConditionalBranchTypeTest", library);
+            LibrarySet librarySet = new(library);
 
             var generated = elmToolkit
                 .GetLibrarySetCSharpCodeGenerator()

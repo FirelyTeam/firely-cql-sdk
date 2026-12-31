@@ -398,7 +398,7 @@ public class CodeModelPipelineTests : Base
             """;
 
         var library = CreateCqlToolkit().MakeLibrary(cql);
-        LibrarySet librarySet = new("IrSmokeTest", library);
+        LibrarySet librarySet = new(library);
 
         // Toolkit composition: build definitions and generate C# through the DI-wired services.
         var elmToolkit = CreateElmToolkit();

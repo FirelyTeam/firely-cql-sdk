@@ -85,17 +85,17 @@ namespace Hl7.Cql.Primitives
         /// <summary>
         /// Tries to parse an ISO 8601 string as a time.
         /// </summary>
+        /// <remarks>
+        /// A CQL Time has no timezone offset: "Only DateTime values may specify a timezone offset" (CQL Author's Guide,
+        /// "Date, DateTime, and Time Values"). A string with an offset, <c>Z</c> included, is therefore not a time.
+        /// </remarks>
         /// <param name="s">The string value</param>
         /// <param name="time">The resulting time.</param>
         /// <returns><see langword="true"/> if successfully parsed; otherwise, <see langword="false"/>.</returns>
         public static bool TryParse(string s, out CqlTime? time)
         {
-            if (TimeIso8601.TryParse(s, out var isoTime))
+            if (TimeIso8601.TryParse(s, out var isoTime) && isoTime is { OffsetHour: null })
             {
-                // CQL spec: Time values do not have a timezone offset component.
-                // If the parsed string contained a timezone offset, strip it.
-                if (isoTime!.OffsetHour.HasValue)
-                    isoTime = new TimeIso8601(isoTime.Hour, isoTime.Minute, isoTime.Second, isoTime.Millisecond, null, null);
                 time = new CqlTime(isoTime);
                 return true;
             }
@@ -179,6 +179,58 @@ namespace Hl7.Cql.Primitives
         /// <returns>The number of <paramref name="precision"/> whole calendar periods between this time and <paramref name="high"/>.</returns>
         public int? WholeCalendarPointsBetween(CqlTime high, string precision) =>
             CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision);
+
+        /// <summary>
+        /// Gets the lowest and the highest number of whole calendar periods in <paramref name="precision"/> between this time and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Time stands for
+        /// every instant of the hour or the minute it names. A Time that names the second is exact, except when
+        /// milliseconds are counted.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? WholeCalendarPeriodsRangeBetween(CqlTime high, string precision) =>
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.WholeCalendarPeriodsBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
+
+        /// <summary>
+        /// Gets the lowest and the highest number of boundaries in <paramref name="precision"/> between this time and
+        /// <paramref name="high"/>, over every value the two can stand for.
+        /// </summary>
+        /// <remarks>
+        /// "The lower bound of that range is found by determining the duration between the maximum possible value of
+        /// the first comparand and the minimum possible value of the second comparand; and the upper bound is
+        /// determined using the minimum possible value of the first comparand and the maximum possible value of the
+        /// second" (CQL Language Semantics, "Determining Difference and Duration"). A Time stands for
+        /// every instant of the hour or the minute it names. A Time that names the second is exact, except when
+        /// milliseconds are counted.
+        /// </remarks>
+        /// <returns>The range, with equal ends when the count is certain, or <see langword="null"/> when a count
+        /// cannot be represented.</returns>
+        internal (int Low, int High)? BoundariesRangeBetween(CqlTime high, string precision) =>
+            IsOneInstant(precision) && high.IsOneInstant(precision)
+                ? CqlDateTimeMath.RangeOf(CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.Value.DateTimeOffset, precision))
+            : CqlDateTimeMath.RangeOf(
+                CqlDateTimeMath.BoundariesBetween(LatestInstant(precision), high.Value.DateTimeOffset, precision),
+                CqlDateTimeMath.BoundariesBetween(Value.DateTimeOffset, high.LatestInstant(precision), precision));
+
+        private bool IsOneInstant(string precision) =>
+            Precision == DateTimePrecision.Millisecond || (Precision == DateTimePrecision.Second && precision is not "millisecond");
+
+        private DateTimeOffset LatestInstant(string precision) =>
+            CqlDateTimeMath.LatestInstant(
+                Value.DateTimeOffset,
+                Precision,
+                DateTimePrecision.Millisecond,
+                secondsAreExact: precision is not "millisecond");
 
         /// <summary>
         /// Gets the immediate predecessor of this value in its precision.
@@ -307,7 +359,11 @@ namespace Hl7.Cql.Primitives
                             var secondComparison = CompareTemporalIntegers(left.Second, right.Second);
                             if (secondComparison == 0)
                             {
-                                var milliComparison = CompareTemporalIntegers(left.Millisecond, right.Millisecond);
+                                // Seconds and milliseconds are one precision in a comparison: without a requested precision,
+                                // a value that ends at the second counts as having 0 milliseconds.
+                                var milliComparison = precision is null
+                                    ? CompareTemporalIntegers(left.Millisecond ?? 0, right.Millisecond ?? 0)
+                                    : CompareTemporalIntegers(left.Millisecond, right.Millisecond);
                                 return milliComparison;
                             }
 
