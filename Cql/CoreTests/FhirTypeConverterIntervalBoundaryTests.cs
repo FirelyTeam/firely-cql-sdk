@@ -148,22 +148,17 @@ namespace CoreTests
                 ("0001-01-01T16:45:00Z precision min", "0001-01-01T16:44:00Z precision min")),
         ];
 
-        // The limit of a Quantity takes the unit of the other boundary, so it depends on the pair.
+        // The limit of a Quantity takes the unit of the other boundary, so it depends on the pair. It is read back as
+        // the closed null.
         private static IEnumerable<Case> QuantityCases() =>
             RangeCases<CqlQuantity>("Quantity",
-                    (new(1.0m, "mg"), new(1.00000001m, "mg"), new(decimal.MinValue, "mg")), ("1.0 'mg'", "1.00000001 'mg'", "-79228162514264337593543950335 'mg'"),
-                    (new(1.4m, "mg"), new(1.39999999m, "mg"), new(decimal.MaxValue, "mg")), ("1.4 'mg'", "1.39999999 'mg'", "79228162514264337593543950335 'mg'"))
+                    (new(1.0m, "mg"), new(1.00000001m, "mg"), null!), ("1.0 'mg'", "1.00000001 'mg'", "-79228162514264337593543950335 'mg'"),
+                    (new(1.4m, "mg"), new(1.39999999m, "mg"), null!), ("1.4 'mg'", "1.39999999 'mg'", "79228162514264337593543950335 'mg'"))
                 .Select(c => c.Interval is CqlInterval<CqlQuantity> { low: null, high: null }
                     ? c with
                     {
                         Low = c.Low?.Replace("mg", "1"),
-                        High = c.High?.Replace("mg", "1"),
-                        ReadBack = ((CqlInterval<CqlQuantity>)c.ReadBack) is var read
-                            ? new CqlInterval<CqlQuantity>(
-                                read.low is { } low ? new CqlQuantity(low.value, "1") : null,
-                                read.high is { } high ? new CqlQuantity(high.value, "1") : null,
-                                read.lowClosed, read.highClosed)
-                            : null!
+                        High = c.High?.Replace("mg", "1")
                     }
                     : c);
 
@@ -235,8 +230,8 @@ namespace CoreTests
             Assert.AreEqual(@case.FhirType == typeof(Period), high is null, Source + AbsentPeriodEndIsClosed);
         }
 
-        // A minimum or maximum is read back as that value, which the operators take as the same point as the
-        // closed null it was written for.
+        // Apart from a Quantity limit, a minimum or maximum is read back as that value, which the operators take as the
+        // same point as the closed null it was written for.
         [TestMethod]
         [DynamicData(nameof(ClosedNullIntervals))]
         public void ClosedNullInterval_EqualsTheIntervalReadBack(Case @case)
@@ -346,6 +341,30 @@ namespace CoreTests
 
             Assert.AreEqual("5 '1'", Describe(range.Low));
             Assert.AreEqual("79228162514264337593543950335 '1'", Describe(range.High), Source + ClosedNullIsExtreme);
+        }
+
+        /// <summary>
+        /// A closed null boundary is the same point whatever the unit, also after a Range has carried it as a value in
+        /// the unit of the other boundary.
+        /// </summary>
+        [TestMethod]
+        [DataRow("kg", 7000, "g")]
+        [DataRow("week", 100, "day")]
+        [DataRow("h", 400, "min")]
+        public void QuantityLimitReadBack_ComparesInAnyUnit(string unit, int value, string smallerUnit)
+        {
+            var operators = FhirCqlContext.WithDataSource().Operators;
+            var point = new CqlQuantity(value, smallerUnit);
+            var toMaximum = new CqlInterval<CqlQuantity>(new CqlQuantity(5m, unit), null, true, true);
+            var fromMinimum = new CqlInterval<CqlQuantity>(null, new CqlQuantity(500m, unit), true, true);
+
+            foreach (var interval in new[] { toMaximum, fromMinimum })
+            {
+                var readBack = Converter.Convert<CqlInterval<CqlQuantity>>(Converter.Convert<M.Range>(interval))!;
+
+                Assert.AreEqual(true, operators.In(point, interval, null));
+                Assert.AreEqual(true, operators.In(point, readBack, null));
+            }
         }
 
         /// <summary>

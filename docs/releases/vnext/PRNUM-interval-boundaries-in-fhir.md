@@ -30,7 +30,8 @@
   | `Period` with an `end` that has an extension and no value | Open null: unknown | Closed null: the maximum |
 
   A bound that is present is still a closed boundary with that value, also when the value is the minimum or maximum of
-  the point type. A `Period` without an `end` still runs to the maximum.
+  the point type. The exception is a Quantity: a `low` at the SDK's minimum or a `high` at its maximum is read as a
+  closed null, which compares with a quantity of any unit. A `Period` without an `end` still runs to the maximum.
 
   This changes results for a host that converts a FHIR `Range` or `Period` with `FhirTypeConverter`, with
   `ConvertRangeToCqlInterval` or `ConvertPeriodToCqlInterval`, or with `ICqlOperators.Convert`, and passes the interval
@@ -38,10 +39,6 @@
   depends on that boundary: for a `Range` with only a `low` of 5, `10 in` the interval was `true` and is now `null`. To
   keep an unbounded side, give the `Range` or the `Period.start` the minimum or maximum value. A `Period` or `Range` that
   CQL converts with `FHIRHelpers.ToInterval` does not use these conversions and is not affected.
-
-  A closed null Quantity boundary is read back as the maximum or minimum in its unit. Compared with a quantity in a
-  smaller unit, that value can be too large to convert, and the comparison gives `null`: `7000 'g' in Interval[5 'kg', null]`
-  is `true`, and `null` after the interval has been written to a `Range` and read back.
 
   Also new:
   - A `Period` converts to an `Interval<Time>`, which takes the time of day of each boundary. `ConvertPeriodToCqlInterval`

@@ -244,7 +244,7 @@ namespace Hl7.Cql.Fhir
             add((M.Period f) => PeriodToInterval(f, converter.Convert<CqlDateTime>));
             add((M.Period f) => PeriodToInterval(f, converter.Convert<CqlDate>));
             add((M.Period f) => PeriodToInterval(f, boundary => TimeOfDay(converter.Convert<CqlDateTime>(boundary))));
-            add((M.Range f) => RangeToInterval(f, converter.Convert<CqlQuantity>));
+            add((M.Range f) => QuantityRangeToInterval(f, converter.Convert<CqlQuantity>));
             add((M.Range f) => RangeToInterval(f, converter.Convert<decimal?>));
             add((M.Range f) => RangeToInterval(f, converter.Convert<int?>));
             add((M.Range f) => RangeToInterval(f, converter.Convert<long?>));
@@ -866,7 +866,8 @@ namespace Hl7.Cql.Fhir
         /// <see cref="CqlQuantity"/>, or <see langword="null"/> when <paramref name="range"/> is <see langword="null"/></returns>
         /// <remarks>
         /// A bound that is present is a closed boundary. A bound that is absent or has no value is unknown, an open
-        /// null boundary.
+        /// null boundary. In an Interval&lt;Quantity&gt;, a low bound at the minimum Decimal or a high bound at the maximum
+        /// is a closed null boundary, which is the same point whatever the unit.
         /// </remarks>
         public static object? ConvertRangeToCqlInterval(this TypeConverter converter, M.Range? range, string? cqlPointTypeName) =>
             GetCqlIntervalPointTypeName(cqlPointTypeName) switch
@@ -945,6 +946,17 @@ namespace Hl7.Cql.Fhir
             var low = range.Low is { Value: not null } lowBound ? toPoint(lowBound) : default;
             var high = range.High is { Value: not null } highBound ? toPoint(highBound) : default;
             return new CqlInterval<T>(low, high, lowClosed: low is not null, highClosed: high is not null);
+        }
+
+        // QuantityIntervalToRange gives the minimum or maximum the unit of the other boundary, and a comparison with a
+        // quantity of a smaller unit cannot convert a value that large. The closed null it stands for is the same point
+        // in every unit.
+        private static CqlInterval<CqlQuantity> QuantityRangeToInterval(M.Range range, Func<M.Quantity, CqlQuantity?> toPoint)
+        {
+            var interval = RangeToInterval(range, toPoint);
+            var low = interval.low?.value is decimal.MinValue ? null : interval.low;
+            var high = interval.high?.value is decimal.MaxValue ? null : interval.high;
+            return new CqlInterval<CqlQuantity>(low, high, interval.lowClosed, interval.highClosed);
         }
 
         // The inverse of CqlTimeToFhirDateTime. A CQL Time has no timezone, so the offset is left out rather than
