@@ -36,10 +36,10 @@ public class DurationBetweenLeapDayTests
     private static CqlDateTime Dt(string value) =>
         CqlDateTime.TryParse(value, out var dateTime) ? dateTime! : throw new ArgumentException(value);
 
-    private static int? Between(CqlDate low, CqlDate high, string precision) =>
+    private static CqlUncertain<int>? Between(CqlDate low, CqlDate high, string precision) =>
         Context.Operators.DurationBetween(low, high, precision);
 
-    private static int? Between(CqlDateTime low, CqlDateTime high, string precision) =>
+    private static CqlUncertain<int>? Between(CqlDateTime low, CqlDateTime high, string precision) =>
         Context.Operators.DurationBetween(low, high, precision);
 
     /// <summary>

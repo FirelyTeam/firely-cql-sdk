@@ -7,6 +7,7 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 using System.Numerics;
@@ -277,25 +278,33 @@ namespace Hl7.Cql.Operators
 
         #region Max
         public T Max<T>(IEnumerable<T>? items) =>
-            Extreme(items, static comparison => comparison > 0);
+            Extreme(items, greatest: true);
 
         #endregion
 
         #region Min
 
         public T Min<T>(IEnumerable<T>? items) =>
-            Extreme(items, static comparison => comparison < 0);
+            Extreme(items, greatest: false);
 
-        // The element that no other non-null element is beyond, or null when there is no such element. CQL 1.5.3,
+        // Whether the left value is less than the right one, by the order of a sort. Uncertainties that overlap have none
+        // here, but ranges that touch at one end can still be known not to be less: 10 is not less than one from 5 to 10.
+        private bool? IsLess(object left, object right) =>
+            SortComparison(left, right) is { } comparison
+                ? comparison < 0
+                : UncertainComparison.Less(left, right);
+
+        // The element that every other non-null element is known not to be beyond, or null when there is none. CQL 1.5.3,
         // Appendix B, Max and Min: "Comparison semantics are defined by the Comparison Operators for the type of
         // value being aggregated." Dates, DateTimes and Times take the order they have in a sort (SortComparison),
         // which decides every pair: the minimum is the first and the maximum the last element of the ascending
         // sort. Where that order runs in a circle, as it can for DateTimes of which only some have a timezone
-        // offset, there may be no such element. For other types a comparison can be unknown, as for two quantities of different dimensions, and an
-        // element is only the maximum or the minimum when its comparison with every other element is known. Every
-        // element that qualifies compares as equal with every other one that does, so the value of the result does
-        // not depend on the order of the list; among those elements the first in the list is returned.
-        private T Extreme<T>(IEnumerable<T>? items, Func<int, bool> isBeyond)
+        // offset, there may be no such element. For other types a comparison can be unknown, as for two quantities of
+        // different dimensions or two uncertainties that overlap, and an element is only the maximum or the minimum
+        // when that is known for its comparison with every other element. Every element that qualifies compares as
+        // equal with every other one that does, so the value of the result does not depend on the order of the list;
+        // among those elements the first in the list is returned.
+        private T Extreme<T>(IEnumerable<T>? items, bool greatest)
         {
             if (items == null)
                 return default!;
@@ -308,7 +317,7 @@ namespace Hl7.Cql.Operators
             var candidate = notNull[0];
             for (int i = 1; i < notNull.Count; i++)
             {
-                if (SortComparison(notNull[i], candidate) is { } comparison && isBeyond(comparison))
+                if (isBeyond(notNull[i], candidate) == true)
                     candidate = notNull[i];
             }
 
@@ -325,13 +334,14 @@ namespace Hl7.Cql.Operators
 
             return default!;
 
+            bool? isBeyond(object item, object element) =>
+                greatest ? IsLess(element, item) : IsLess(item, element);
+
             bool isExtreme(object element)
             {
                 foreach (var item in notNull)
                 {
-                    if (ReferenceEquals(item, element))
-                        continue;
-                    if (SortComparison(item, element) is not { } comparison || isBeyond(comparison))
+                    if (!ReferenceEquals(item, element) && isBeyond(item, element) != false)
                         return false;
                 }
 
@@ -771,6 +781,25 @@ namespace Hl7.Cql.Operators
 
                 if (OverflowGuard.Add(sum ?? T.Zero, addend) is not { } next)
                     return Overflowed<T?>(new { values }, "CqlOperators.AggregateFunctions.Sum", operation);
+                sum = next;
+            }
+
+            return sum;
+        }
+
+        public CqlUncertain<int>? Sum(IEnumerable<CqlUncertain<int>?>? values)
+        {
+            if (values == null)
+                return null;
+
+            CqlUncertain<int>? sum = null;
+            foreach (var value in values)
+            {
+                if (value is not { } addend)
+                    continue;
+
+                if (CqlUncertain<int>.Add(sum ?? 0, addend) is not { } next)
+                    return Overflowed<CqlUncertain<int>?>(new { values }, "CqlOperators.AggregateFunctions.Sum", "type uncertain integer summation");
                 sum = next;
             }
 

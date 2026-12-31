@@ -411,9 +411,11 @@ namespace Hl7.Cql.CqlToElm.Builtin
             path = "birthDate",
             source = new Elm.ExpressionRef { name = "Patient" }.WithResultType(FhirPatientType)
         }.WithResultType(FhirDateType);
+        // A birth date has no time of day, and neither has the DateTime made from it: the conversion goes by a CQL Date,
+        // because the one from a FHIR date gives midnight.
         private static readonly Elm.ToDateTime PatientBirthDateTime = new Elm.ToDateTime
         {
-            operand = PatientBirthDate,
+            operand = new Elm.ToDate { operand = PatientBirthDate }.WithResultType(DateType),
         }.WithResultType(DateTimeType);
 
         private static Expression BirthDateExpressionFor(Expression arg) =>

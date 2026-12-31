@@ -47,7 +47,8 @@ partial class CqlComparers
     }
 
     /// <summary>
-    /// Compares two values with the comparer of <see cref="DirectComparers"/> for their type.
+    /// Compares two values with the comparer of <see cref="DirectComparers"/> for their type, or an uncertainty with an
+    /// Integer. The latter are of different types, so values of the same type never pay for that test.
     /// </summary>
     /// <returns>
     /// <see langword="true"/> when <paramref name="order"/> is the comparison of <paramref name="x"/> with
@@ -85,6 +86,14 @@ partial class CqlComparers
                 order = intComparer.Compare((int)x, (int)y, precision);
                 return true;
             }
+        }
+        else if (UncertainComparison.AreUncertaintyAndPoint(x, y, out var left, out var right)
+            && _directComparers.Int is { } pointComparer)
+        {
+            order = left.IsCertain && right.IsCertain
+                ? pointComparer.Compare(left.Low, right.Low, precision)
+                : UncertainComparison.Compare(left, right);
+            return true;
         }
 
         order = null;
