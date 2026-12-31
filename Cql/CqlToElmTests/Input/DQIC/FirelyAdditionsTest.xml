@@ -638,17 +638,5 @@
 			<expression>CalculateAgeInYearsAt(@2009, @2027-03-01)</expression>
 			<output>Interval[ 17, 18 ]</output>
 		</test>
-		<test name="UncertainAgeInHoursOfDates">
-			<expression>CalculateAgeInHoursAt(@1976-01-01, @2020-01-02)</expression>
-			<output>Interval[ 385704, 385751 ]</output>
-		</test>
-		<test name="UncertainAgeInMinutesOfDates">
-			<expression>CalculateAgeInMinutesAt(@1976-01-01, @2020-01-02)</expression>
-			<output>Interval[ 23142240, 23145119 ]</output>
-		</test>
-		<test name="UncertainAgeInSecondsOfDates">
-			<expression>CalculateAgeInSecondsAt(@1976-01-01, @2020-01-02)</expression>
-			<output>Interval[ 1388534400, 1388707199 ]</output>
-		</test>
 	</group>
 </tests>

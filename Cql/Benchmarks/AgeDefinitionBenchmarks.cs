@@ -24,7 +24,6 @@ namespace Benchmarks;
 /// Measures definitions that calculate the patient's age for each of 200 encounters, compiled from CQL. Each operation
 /// evaluates a definition in a new context over the same bundle.
 /// </summary>
-[ShortRunJob]
 [MemoryDiagnoser]
 public class AgeDefinitionBenchmarks
 {
@@ -42,6 +41,10 @@ public class AgeDefinitionBenchmarks
             where AgeInYearsAt(date from start of FHIRHelpers.ToInterval(E.period)) >= 18
               and AgeInYearsAt(date from start of FHIRHelpers.ToInterval(E.period)) <= 75
 
+        define "In Interval":
+          [Encounter] E
+            where AgeInYearsAt(date from start of FHIRHelpers.ToInterval(E.period)) in Interval[18, 75]
+
         define "By DateTime":
           [Encounter] E
             where AgeInYearsAt(start of FHIRHelpers.ToInterval(E.period)) >= 18
@@ -57,7 +60,7 @@ public class AgeDefinitionBenchmarks
     private LibrarySetInvoker _invoker = null!;
     private DefinitionInvoker _definition = null!;
 
-    [Params("By Date", "By DateTime", "Without Age")]
+    [Params("By Date", "In Interval", "By DateTime", "Without Age")]
     public string Definition { get; set; } = null!;
 
     [GlobalSetup]

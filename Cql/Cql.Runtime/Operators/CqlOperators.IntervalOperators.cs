@@ -1013,6 +1013,13 @@ namespace Hl7.Cql.Operators
             if (point is not { } value) return null;
             if (interval == null) return false;
 
+            // Most intervals of Integer have a value at both ends. Those are compared as IsIn compares them, without
+            // boxing the values.
+            if (interval is { low: { } low, high: { } high })
+                return AndAllowingUnknown(
+                    interval.lowClosed ?? false ? CqlUncertain<int>.LessOrEqual(low, value) : CqlUncertain<int>.Less(low, value),
+                    interval.highClosed ?? false ? CqlUncertain<int>.LessOrEqual(value, high) : CqlUncertain<int>.Less(value, high));
+
             return IsIn(
                 value.IsCertain ? Boundary<int?>.Of(value.Low) : Boundary<int?>.UnknownBetween(value.Low, value.High),
                 interval,

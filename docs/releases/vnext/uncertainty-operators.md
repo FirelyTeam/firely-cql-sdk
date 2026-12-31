@@ -28,9 +28,11 @@
   - Results do not change for two Dates that name the day, nor for two DateTimes or Times specified to the second,
     except in the count of milliseconds above.
   ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
-- **CQL to ELM translation** — `AgeInYearsAt` and the other age functions over a DateTime now convert the patient's
-  birth date to a `Date` before `ToDateTime`. The birth date was midnight UTC on that day; it now has no time of day.
-  A birth date without a day no longer stops the evaluation with an exception.
+- **CQL to ELM translation** — The ELM for an age at a DateTime changes: `AgeInYearsAt` and the other age functions over
+  a DateTime, and `AgeInHours`, `AgeInMinutes` and `AgeInSeconds`, now convert the patient's birth date with `ToDate`
+  before `ToDateTime`. The birth date was midnight UTC on that day; it now has no time of day, so the age on the
+  birthday is a range, as it is with the ELM of the reference translator. A birth date without a day no longer stops
+  the evaluation with an exception. **What to do:** translate the CQL again, to get the age as a range.
   ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
 - **Invocation toolkit** — What a host gets for a definition that can be an uncertainty:
   - `DefinitionInvoker.ReturnType` is `CqlUncertain<int>?` (it was `int?`), whatever the data.

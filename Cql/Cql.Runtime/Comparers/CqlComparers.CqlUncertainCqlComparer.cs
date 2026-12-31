@@ -48,9 +48,7 @@ partial class CqlComparers
             if (left.CertainValue is { } leftPoint && right.CertainValue is { } rightPoint)
                 return pointComparer.Compare(leftPoint, rightPoint, precision);
 
-            return CqlUncertain<T>.Less(left, right) == true ? -1
-                : CqlUncertain<T>.Greater(left, right) == true ? 1
-                : null;
+            return UncertainComparison.Compare(left, right);
         }
 
         /// <inheritdoc />
