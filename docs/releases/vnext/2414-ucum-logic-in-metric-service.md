@@ -21,7 +21,9 @@
   - **A unit that is not valid UCUM gives `null`**, also when both quantities have the same unit: `1 'foo' + 1 'foo'` was
     `2 'foo'` and `1 'foo' = 1 'foo'` was `true`. This includes common spellings such as `'mmHg'` and an empty unit. `~`
     still gives `true` for the same value and unit text. `Sum`, `Avg`, `Product` and the other aggregates give `null`
-    with a warning, as `+` does: `Sum({ 1 'tablets', 2 'tablets' })` was `3 'tablets'`.
+    with a warning, as `+` does: `Sum({ 1 'tablets', 2 'tablets' })` was `3 'tablets'`. The CQL Reference requires this
+    for the comparison operators, `=`, `+` and `-`: "Attempting to operate on quantities with invalid units will
+    result in a null."
   - **Arbitrary units do not mix in arithmetic.** `1 '[IU]' + 1 '[arb'U]'` and `1 '[IU]' + 1` are `null` where they gave a
     value ([#2384](https://github.com/FirelyTeam/firely-cql-sdk/issues/2384)).
   - **Quantities in different units are compared by their exact amounts.** They used to be compared to 8 decimal places
