@@ -28,13 +28,13 @@
     1500). A count in seconds or a coarser unit between such values stays one number.
   - Results do not change for two Dates that name the day, nor for two DateTimes or Times specified to the second,
     except in the count of milliseconds above.
-  ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 - **CQL to ELM translation** — The ELM for an age at a DateTime changes: `AgeInYearsAt` and the other age functions over
   a DateTime, and `AgeInHours`, `AgeInMinutes` and `AgeInSeconds`, now convert the patient's birth date with `ToDate`
   before `ToDateTime`. The birth date was midnight UTC on that day; it now has no time of day, so the age on the
   birthday is a range, as it is with the ELM of the reference translator. A birth date without a day no longer stops
   the evaluation with an exception. **What to do:** translate the CQL again, to get the age as a range.
-  ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 - **Invocation toolkit** — What a host gets for a definition that can be an uncertainty:
   - `DefinitionInvoker.ReturnType` is `CqlUncertain<int>?` (it was `int?`), whatever the data.
   - `DefinitionInvoker.Invoke` still gives an `int` when the value is known, or `null`. It gives a `CqlUncertain<int>`
@@ -44,7 +44,7 @@
 
   **What to do:** a host that casts the result of an Integer definition to `int?` has to expect a `CqlUncertain<int>`
   when the definition calculates a duration, a difference or an age.
-  ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 - **Code generator** — `GeneratorToolVersion` is now 7.0.0.0, and the invocation toolkit no longer loads libraries that a
   6.x generator made. **What to do:** regenerate the C# and the assemblies of every library, and repackage FHIR `Library`
   resources that contain them. `InvocationToolkit.IsGeneratorToolVersionSupported` tells whether an assembly has to be
@@ -52,7 +52,7 @@
   toolkit no longer recognizes: `ReadCqlAssemblyInfo` finds no library in it. A function with an Integer operand also gets a second method in the generated class, with
   `__Uncertain` at the end of its name, which is not a definition of the library. Generating C# fails with an error when a
   call without a signature can be to more than one function and passes or returns an uncertainty.
-  ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 - **Runtime** — `ICqlOperators` changes for uncertainties. **Who sees a difference:** code that implements or calls
   `ICqlOperators` itself.
   - `Age`, `AgeAt`, `CalculateAge`, `CalculateAgeAt`, `DurationBetween` and `DifferenceBetween` return
@@ -64,10 +64,10 @@
     and `CertainOrNull` a value of any type that has no uncertainty of more than one value in it. `UncertainToAny` and
     `AnyToUncertain` turn an uncertainty into a value of any type and back. `ContainsNull` tells whether a list has a
     null element. None of the new members has a default implementation.
-  ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 
 ## Fixes
 
 - **Code generator** — A type test of a `Coalesce`, such as `Coalesce(A, B) is Integer`, now tests the result of the
   `Coalesce`. The generated C# had no parentheses around `a ?? b`, so it tested only the last argument, or did not
-  compile. ([#132](https://github.com/FirelyTeam/firely-cql-sdk/issues/132))
+  compile. ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
