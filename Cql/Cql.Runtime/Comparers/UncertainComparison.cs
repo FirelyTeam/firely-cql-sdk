@@ -35,6 +35,13 @@ internal static class UncertainComparison
     /// <summary>Whether <paramref name="left"/> is greater than or equal to <paramref name="right"/>.</summary>
     public static bool? GreaterOrEqual(object left, object right) => LessOrEqual(right, left);
 
+    /// <summary>
+    /// The order of the two ranges, by their low ends and then by their high ends, or <see langword="null"/> when there
+    /// is no uncertainty to order. A range whose every value is less than those of another one comes before it.
+    /// </summary>
+    public static int? CompareRanges(object left, object right) =>
+        Operands(left, right) is var (l, r) ? (l.Low, l.High).CompareTo((r.Low, r.High)) : null;
+
     private static (CqlUncertain<int> Left, CqlUncertain<int> Right)? Operands(object left, object right) =>
         AsUncertain(left) is { } l && AsUncertain(right) is { } r && !(l.IsCertain && r.IsCertain) ? (l, r) : null;
 
