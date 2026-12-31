@@ -36,19 +36,6 @@ internal readonly record struct LibraryHasConflictingOverloads(Library Library, 
     };
 }
 
-/// <summary>
-/// What differs between two functions of a library with the same name and operand types.
-/// </summary>
-internal enum OverloadDifference
-{
-    Body,
-    AccessLevel,
-    Context,
-    Fluent,
-    External,
-    ResultType,
-}
-
 internal readonly record struct LibraryDefinitionHasNoName(Library Library, IDefinitionElement Def) : ILibraryError
 {
     public string GetMessage() => $"Library has an {Def.GetType()} element without a name. Library Identifier: '{Library}', Name: '{Def.Name}'.";

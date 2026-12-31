@@ -191,7 +191,7 @@ public class OverflowGuardTests
         Assert.AreEqual(0.00000001m, operators.Multiply(0.0001m, 0.0001m));
         Assert.AreEqual(-0.00000001m, operators.Multiply(-0.0001m, 0.0001m));
         Assert.AreEqual(0.00000001m, operators.Divide(1.0m, 100000000.0m));
-        Assert.AreEqual(0.00000001m, operators.Power(10, -8));
+        Assert.AreEqual(0.00000001m, operators.Power(10m, -8m));
         Assert.AreEqual(0m, operators.Multiply(0m, 0.00001m));
         Assert.AreEqual(0m, operators.Divide(0m, 1000000000.0m));
         Assert.AreEqual(0m, operators.Power(0m, 3m));
@@ -212,5 +212,100 @@ public class OverflowGuardTests
         Assert.AreEqual(0, operators.TruncatedDivide(1, 10));
         Assert.AreEqual(0L, operators.TruncatedDivide(-1L, 10L));
         Assert.AreEqual(3m, operators.TruncatedDivide(10m, 3m));
+    }
+
+    [TestMethod]
+    public void Operators_IntegerPowerOutsideTheIntegerRange_ReturnsNull()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+
+        Assert.IsNull(operators.Power(2, 31));
+        Assert.IsNull(operators.Power(-2, 32));
+        Assert.IsNull(operators.Power(10, 10));
+        Assert.IsNull(operators.Power(int.MinValue, 2));
+        CollectionAssert.AreEqual(Enumerable.Repeat("CqlOperators.ArithmeticOperators.Power", 4).ToArray(), warnings);
+    }
+
+    [TestMethod]
+    public void Operators_LongPowerOutsideTheLongRange_ReturnsNull()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.IsNull(operators.Power(2L, 63L));
+        Assert.IsNull(operators.Power(-2L, 64L));
+        Assert.IsNull(operators.Power(2L, 4294967297L));
+        Assert.IsNull(operators.Power(long.MinValue, 2L));
+    }
+
+    [TestMethod]
+    public void Operators_IntegerAndLongPowerWithinTheRange_IsExact()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(2147483647, operators.Power(2147483647, 1));
+        Assert.AreEqual(1073741824, operators.Power(2, 30));
+        Assert.AreEqual(-2147483648, operators.Power(-2, 31));
+        Assert.AreEqual(4611686018427387904L, operators.Power(2L, 62L));
+        Assert.AreEqual(-9223372036854775808L, operators.Power(-2L, 63L));
+        Assert.AreEqual(4052555153018976267L, operators.Power(3L, 39L));
+        Assert.AreEqual(1, operators.Power(0, 0));
+        Assert.AreEqual(0, operators.Power(0, 5));
+        Assert.AreEqual(1, operators.Power(1, 2000000000));
+        Assert.AreEqual(-1L, operators.Power(-1L, long.MaxValue));
+        Assert.AreEqual(1, operators.Power(int.MinValue, 0));
+    }
+
+    /// <summary>
+    /// An Integer or Long result cannot hold a fraction, so a negative exponent gives null with a warning, except
+    /// for 1 and -1, whose powers are whole numbers.
+    /// </summary>
+    [TestMethod]
+    public void Operators_IntegerAndLongPowerWithNegativeExponent_IsNullUnlessTheResultIsAWholeNumber()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        var warnings = new List<string?>();
+        operators.MessageReceived += (_, e) =>
+        {
+            if (e.Severity == "Warning")
+                warnings.Add(e.Code);
+        };
+
+        Assert.AreEqual(1, operators.Power(1, -5));
+        Assert.AreEqual(1, operators.Power(-1, int.MinValue));
+        Assert.AreEqual(-1, operators.Power(-1, -3));
+        Assert.AreEqual(-1L, operators.Power(-1L, -4294967297L));
+        Assert.AreEqual(0, warnings.Count);
+
+        Assert.IsNull(operators.Power(2, -2));
+        Assert.IsNull(operators.Power(2L, -2L));
+        Assert.IsNull(operators.Power(0, -1));
+        Assert.IsNull(operators.Power(0L, -4294967297L));
+        CollectionAssert.AreEqual(Enumerable.Repeat("CqlOperators.ArithmeticOperators.Power", 4).ToArray(), warnings);
+    }
+
+    /// <summary>
+    /// A Decimal power of whole numbers is multiplied out, so it keeps the digits that a computation in
+    /// <see cref="double"/> rounds away.
+    /// </summary>
+    [TestMethod]
+    public void Operators_DecimalPowerOfWholeNumbers_IsExact()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+
+        Assert.AreEqual(4052555153018976267m, operators.Power(3m, 39m));
+        Assert.AreEqual(2147483648m, operators.Power(2m, 31m));
+        Assert.AreEqual(18446744073709551616m, operators.Power(2.0m, 64.0m));
+        Assert.AreEqual(1m, operators.Power(0m, 0m));
+        Assert.AreEqual(1m, operators.Power(-1m, 79228162514264337593543950334m));
+        Assert.AreEqual(0.25m, operators.Power(2m, -2m));
+        Assert.AreEqual(6.25m, operators.Power(2.5m, 2m));
+        Assert.IsNull(operators.Power(2m, 1000m));
+        Assert.IsNull(operators.Power(0m, -1m));
     }
 }

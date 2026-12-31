@@ -22,6 +22,9 @@ partial class CodeBuilderContext
         Element element,
         bool throwIfNotFound = true)
     {
+        if (ShapeOf(element) is { } shape && element.GetTypeSpecifier() is { } typeSpecifier)
+            return TypeFor(typeSpecifier, shape);
+
         if (element?.resultTypeSpecifier != null)
             return TypeFor(element.resultTypeSpecifier, throwIfNotFound);
 

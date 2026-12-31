@@ -63,7 +63,7 @@ public sealed class InvocationToolkit : IToolkit<InvocationToolkit>
     /// to <see cref="FirstUnsupportedGeneratorToolVersion"/> (exclusive); otherwise, <see langword="false"/>.
     /// </returns>
     /// <remarks>
-    /// A component the version leaves out counts as 0, so <c>6.0</c> is treated as <c>6.0.0.0</c>.
+    /// A component the version leaves out counts as 0, so <c>7.0</c> is treated as <c>7.0.0.0</c>.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="generatorToolVersion"/> is null.</exception>
     public static bool IsGeneratorToolVersionSupported(Version generatorToolVersion)

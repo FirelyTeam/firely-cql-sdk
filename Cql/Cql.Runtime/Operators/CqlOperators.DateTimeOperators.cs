@@ -200,43 +200,46 @@ namespace Hl7.Cql.Operators
 
         #region Difference
 
-        public int? DifferenceBetween(CqlDate? low, CqlDate? high, string? precision)
+        public CqlUncertain<int>? DifferenceBetween(CqlDate? low, CqlDate? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.BoundariesBetween(high, precision);
+            else return Uncertain(low.BoundariesRangeBetween(high, precision));
         }
 
-        public int? DifferenceBetween(CqlDateTime? low, CqlDateTime? high, string? precision)
+        public CqlUncertain<int>? DifferenceBetween(CqlDateTime? low, CqlDateTime? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.BoundariesBetween(high, precision, EvaluationRequestOffset);
+            else return Uncertain(low.BoundariesRangeBetween(high, precision, EvaluationRequestOffset));
         }
 
-        public int? DifferenceBetween(CqlTime? low, CqlTime? high, string? precision)
+        public CqlUncertain<int>? DifferenceBetween(CqlTime? low, CqlTime? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.BoundariesBetween(high, precision);
+            else return Uncertain(low.BoundariesRangeBetween(high, precision));
         }
 
         #endregion
 
         #region  Duration
 
-        public int? DurationBetween(CqlDate? low, CqlDate? high, string? precision)
+        private static CqlUncertain<int>? Uncertain((int Low, int High)? range) =>
+            range is (var low, var high) ? new CqlUncertain<int>(low, high) : null;
+
+        public CqlUncertain<int>? DurationBetween(CqlDate? low, CqlDate? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.WholeCalendarPeriodsBetween(high, precision);
+            else return Uncertain(low.WholeCalendarPeriodsRangeBetween(high, precision));
         }
 
-        public int? DurationBetween(CqlDateTime? low, CqlDateTime? high, string? precision)
+        public CqlUncertain<int>? DurationBetween(CqlDateTime? low, CqlDateTime? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.WholeCalendarPeriodsBetween(high, precision, EvaluationRequestOffset);
+            else return Uncertain(low.WholeCalendarPeriodsRangeBetween(high, precision, EvaluationRequestOffset));
         }
 
         // "If no timezone offset is specified, the timezone offset of the evaluation request timestamp is used" (CQL
@@ -245,11 +248,11 @@ namespace Hl7.Cql.Operators
         // read it here.
         private TimeSpan EvaluationRequestOffset => NowValue.Value.DateTimeOffset.Offset;
 
-        public int? DurationBetween(CqlTime? low, CqlTime? high, string? precision)
+        public CqlUncertain<int>? DurationBetween(CqlTime? low, CqlTime? high, string? precision)
         {
             if (low == null || high == null || precision == null)
                 return null;
-            else return low.WholeCalendarPointsBetween(high, precision);
+            else return Uncertain(low.WholeCalendarPeriodsRangeBetween(high, precision));
         }
 
         #endregion

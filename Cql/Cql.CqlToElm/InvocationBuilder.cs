@@ -59,8 +59,8 @@ namespace Hl7.Cql.CqlToElm
             {
                 expression = systemFunction.Validate(expression);
                 var newResultType = ReplaceGenericType(systemFunction.resultTypeSpecifier, result.GenericInferences);
-                return expression
-                    .WithResultType(newResultType);
+                return WithPowerResultType(expression
+                    .WithResultType(newResultType));
             }
         }
 
@@ -84,8 +84,8 @@ namespace Hl7.Cql.CqlToElm
             if (result.Function is SystemFunction systemFunction)
                 expression = systemFunction.Validate(expression);
             var newResultType = ReplaceGenericType(result.Function.ResultTypeSpecifier!, result.GenericInferences);
-            return expression
-                .WithResultType(newResultType);
+            return WithPowerResultType(expression
+                .WithResultType(newResultType));
         }
 
         /// <summary>
@@ -110,8 +110,8 @@ namespace Hl7.Cql.CqlToElm
             if (function is SystemFunction sysFn)
                 expression = sysFn.Validate(expression);
             var newResultType = ReplaceGenericType(function.ResultTypeSpecifier!, result.GenericInferences);
-            return expression
-                .WithResultType(newResultType);
+            return WithPowerResultType(expression
+                .WithResultType(newResultType));
         }
 
         internal Expression Invoke(SignatureMatchResult result, string? library = null)
@@ -129,6 +129,19 @@ namespace Hl7.Cql.CqlToElm
             else
                 return Failed(ElmFactory.CreateElmNode(result.Function, null, args), result, args);
         }
+
+        /// <summary>
+        /// Gives a <see cref="Power"/> over Integer or Long operands its result type. A constant exponent of zero or
+        /// more keeps the Integer or Long result of the signature. With any other exponent the result can be a
+        /// fraction, so the power becomes a Decimal one: <c>Power(ToDecimal(argument), ToDecimal(exponent))</c>.
+        /// Every other expression is returned as it is.
+        /// </summary>
+        private static Expression WithPowerResultType(Expression expression) =>
+            expression is Power { operand: [_, var exponent] } power
+            && WholeNumberPower.IsWholeNumber(power)
+            && WholeNumberPower.ConstantSign(exponent) != 1
+                ? WholeNumberPower.ToDecimalPower(power)
+                : expression;
 
         /// <summary>
         /// Completes the node built for a match that is not compatible (no overload applies, the call is ambiguous,

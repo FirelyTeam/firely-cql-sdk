@@ -28,8 +28,7 @@ namespace CoreTests;
 /// DateTime that <c>ToDateTime</c> makes of one: "the result will be a DateTime with the time components unspecified"
 /// (Appendix B, "ToDateTime"). Seconds and milliseconds are one precision: "when calculating duration, just like date
 /// and time comparison calculations, seconds and milliseconds are considered a single precision with decimal
-/// semantics" (Appendix B, "Duration"). The SDK returns a single count for such an uncertainty; the tests that pin that
-/// count are kept apart from those that assert the specification's answer, at the end of this class.
+/// semantics" (Appendix B, "Duration").
 /// </para>
 /// </summary>
 [TestClass]
@@ -41,9 +40,9 @@ public class DurationBetweenTimeOfDayTests
     private static CqlDateTime Dt(string value) =>
         CqlDateTime.TryParse(value, out var dateTime) ? dateTime! : throw new ArgumentException(value);
 
-    private static int? Years(string low, string high) => Context.Operators.DurationBetween(Dt(low), Dt(high), "year");
+    private static CqlUncertain<int>? Years(string low, string high) => Context.Operators.DurationBetween(Dt(low), Dt(high), "year");
 
-    private static int? Months(string low, string high) => Context.Operators.DurationBetween(Dt(low), Dt(high), "month");
+    private static CqlUncertain<int>? Months(string low, string high) => Context.Operators.DurationBetween(Dt(low), Dt(high), "month");
 
     [TestMethod]
     [DataRow("2013-03-10T19:10:03", 0, DisplayName = "the note on Example 2.a: earlier in the day on the anniversary")]
@@ -96,8 +95,8 @@ public class DurationBetweenTimeOfDayTests
     [DataRow("2012-12-31T23:59:59.999", "2013-12-31T23:59:59.998")]
     public void YearsAndMonthsBetween_Backwards_IsTheNegativeOfForwards(string earlier, string later)
     {
-        Assert.AreEqual(-Years(earlier, later), Years(later, earlier));
-        Assert.AreEqual(-Months(earlier, later), Months(later, earlier));
+        Assert.AreEqual(Context.Operators.Negate(Years(earlier, later)), Years(later, earlier));
+        Assert.AreEqual(Context.Operators.Negate(Months(earlier, later)), Months(later, earlier));
     }
 
     /// <summary>
@@ -181,63 +180,67 @@ public class DurationBetweenTimeOfDayTests
         Assert.AreEqual(expected, Context.Operators.CalculateAgeAt(Dt("2012-03-10T22:05:09"), Dt(asOf), precision));
 
     /// <summary>
-    /// Pins the single count the SDK returns today for durations that the specification defines as an uncertainty
-    /// interval, so that a change to it is noticed. These counts are not the specification's answer. When a value does
-    /// not specify the time of day as far as the other, "the between operator does not return a strict integer, it
-    /// returns an uncertainty": <c>days between @2017-08-07T17:00 and @2017-08-14T</c> is <c>[6, 7]</c> (Language
-    /// Semantics, "Determining Difference and Duration"). Each row gives that interval, from the count between the
+    /// When a value does not specify the time of day as far as the other, "the between operator does not return a
+    /// strict integer, it returns an uncertainty": <c>days between @2017-08-07T17:00 and @2017-08-14T</c> is
+    /// <c>[6, 7]</c> (Language Semantics, "Determining Difference and Duration"). It ranges from the count between the
     /// latest start and the earliest end the values allow to the count between the earliest start and the latest end.
-    /// The SDK returns the count with the times of day compared at the coarser precision, one end of the interval.
-    /// Uncertainty is tracked in https://github.com/FirelyTeam/firely-cql-sdk/issues/132.
     /// </summary>
     [TestMethod]
-    [DataRow("2012-03-10T22:05:09", "2013-03-10", 1, 0, 1, DisplayName = "an end without a time of day on the anniversary")]
-    [DataRow("2012-03-10", "2013-03-10T00:00:00", 1, 0, 1, DisplayName = "a start without a time of day, at midnight on the anniversary")]
-    [DataRow("2013-03-10", "2012-03-10T22:05:09", -1, -1, 0, DisplayName = "back from a value without a time of day")]
-    [DataRow("2013-03-10T19:10:03", "2012-03-10", -1, -1, 0, DisplayName = "back to a value without a time of day")]
-    [DataRow("2012-02-29T12:34:56", "2014-02-28", 2, 1, 2, DisplayName = "from a leap day to an end without a time of day on 28 February")]
-    [DataRow("2012-03-10T22", "2013-03-10T22:59:59", 1, 0, 1, DisplayName = "an end to the second in the start's hour")]
-    [DataRow("2012-03-10T22:30", "2013-03-10T22", 1, 0, 1, DisplayName = "an end to the hour in the start's hour")]
-    [DataRow("2012-03-10T22:05", "2013-03-10T22:05:00", 1, 0, 1, DisplayName = "an end to the second in the start's minute")]
-    [DataRow("2012-03-10T22:05:30", "2013-03-10T22:05", 1, 0, 1, DisplayName = "an end to the minute in the start's minute")]
-    public void YearsBetween_WhereTheSpecificationGivesAnUncertainty_PinsTheCurrentSingleCount(
-        string low, string high, int current, int uncertaintyLow, int uncertaintyHigh) =>
-        AssertPinnedCountOfAnUncertainty(Years(low, high), current, uncertaintyLow, uncertaintyHigh);
+    [DataRow("2012-03-10T22:05:09", "2013-03-10", 0, 1, DisplayName = "an end without a time of day on the anniversary")]
+    [DataRow("2012-03-10", "2013-03-10T00:00:00", 0, 1, DisplayName = "a start without a time of day, at midnight on the anniversary")]
+    [DataRow("2013-03-10", "2012-03-10T22:05:09", -1, 0, DisplayName = "back from a value without a time of day")]
+    [DataRow("2013-03-10T19:10:03", "2012-03-10", -1, 0, DisplayName = "back to a value without a time of day")]
+    [DataRow("2012-02-29T12:34:56", "2014-02-28", 1, 2, DisplayName = "from a leap day to an end without a time of day on 28 February")]
+    [DataRow("2012-03-10T22", "2013-03-10T22:59:59", 0, 1, DisplayName = "an end to the second in the start's hour")]
+    [DataRow("2012-03-10T22:30", "2013-03-10T22", 0, 1, DisplayName = "an end to the hour in the start's hour")]
+    [DataRow("2012-03-10T22:05", "2013-03-10T22:05:00", 0, 1, DisplayName = "an end to the second in the start's minute")]
+    [DataRow("2012-03-10T22:05:30", "2013-03-10T22:05", 0, 1, DisplayName = "an end to the minute in the start's minute")]
+    public void YearsBetween_WhereTheTimesOfDayAreNotEquallySpecified_IsAnUncertainty(
+        string low, string high, int expectedLow, int expectedHigh) =>
+        Assert.AreEqual(new CqlUncertain<int>(expectedLow, expectedHigh), Years(low, high));
 
     /// <summary>
-    /// Pins the single count the SDK returns today for <c>AgeInYearsAt</c> and <c>AgeInMonthsAt</c> given a DateTime
-    /// on the birthday, which the specification defines as an uncertainty interval, so that a change to it is noticed.
-    /// This count is not the specification's answer. Both pass <c>ToDateTime(Patient.birthDate)</c>, whose time
-    /// components are unspecified (Appendix B, "ToDateTime"), so the birth may be at any time of that day: at midnight
-    /// on the first birthday the age is <c>[0, 1]</c> years and <c>[11, 12]</c> months. The SDK counts the year or
-    /// month as whole from the first moment of the birthday, the high end of the interval. Uncertainty is tracked in
-    /// https://github.com/FirelyTeam/firely-cql-sdk/issues/132.
+    /// <c>AgeInYearsAt</c> and <c>AgeInMonthsAt</c> given a DateTime pass <c>ToDateTime(Patient.birthDate)</c>, whose
+    /// time components are unspecified (Appendix B, "ToDateTime"), so the birth may be at any time of that day. On the
+    /// birthday itself the age is therefore uncertain; the day before and the day after it is not.
     /// </summary>
     [TestMethod]
-    [DataRow("year", 1, 0, 1)]
-    [DataRow("month", 12, 11, 12)]
-    public void CalculateAgeAt_ABirthDateAsADateTime_OnTheBirthday_WhereTheSpecificationGivesAnUncertainty_PinsTheCurrentSingleCount(
-        string precision, int current, int uncertaintyLow, int uncertaintyHigh)
+    [DataRow("2013-03-09T23:59:59.999", "year", 0, 0)]
+    [DataRow("2013-03-10T00:00:00.000", "year", 0, 1)]
+    [DataRow("2013-03-10T23:59:59.998", "year", 0, 1)]
+    [DataRow("2013-03-10T23:59:59.999", "year", 1, 1, DisplayName = "the last instant of the birthday, which no birth on that day is after")]
+    [DataRow("2013-03-11T00:00:00.000", "year", 1, 1)]
+    [DataRow("2013-03-10T00:00:00.000", "month", 11, 12)]
+    [DataRow("2013-03-11T00:00:00.000", "month", 12, 12)]
+    public void CalculateAgeAt_ABirthDateAsADateTime_IsUncertainOnTheBirthday(
+        string asOf, string precision, int expectedLow, int expectedHigh)
     {
         var birthDate = Context.Operators.ConvertDateToDateTime(new CqlDate(2012, 3, 10));
 
-        AssertPinnedCountOfAnUncertainty(
-            Context.Operators.CalculateAgeAt(birthDate, Dt("2013-03-10T00:00:00.000"), precision),
-            current,
-            uncertaintyLow,
-            uncertaintyHigh);
+        Assert.AreEqual(
+            new CqlUncertain<int>(expectedLow, expectedHigh),
+            Context.Operators.CalculateAgeAt(birthDate, Dt(asOf), precision));
     }
 
     /// <summary>
-    /// Asserts that <paramref name="count"/> is still <paramref name="current"/>, and that it is an end of the
-    /// uncertainty interval from <paramref name="uncertaintyLow"/> to <paramref name="uncertaintyHigh"/> that the
-    /// specification defines.
+    /// The age on the birthday is certain when both values are Dates, which is what <c>date from</c> gives.
     /// </summary>
-    private static void AssertPinnedCountOfAnUncertainty(int? count, int current, int uncertaintyLow, int uncertaintyHigh)
+    [TestMethod]
+    public void CalculateAgeAt_TheDateOfTheBirthday_IsCertain() =>
+        Assert.AreEqual(
+            1,
+            Context.Operators.CalculateAgeAt(new CqlDate(2012, 3, 10), Dt("2013-03-10T00:00:00.000").DateOnly, "year")!.Value.CertainValue);
+
+    /// <summary>
+    /// Two DateTimes that specify no time of day may each be at any time of their day, so the whole days between them
+    /// are uncertain by one, where those between two Dates are not.
+    /// </summary>
+    [TestMethod]
+    public void DaysBetween_DateTimesWithoutATimeOfDay_IsAnUncertainty()
     {
-        Assert.AreEqual(current, count);
-        Assert.IsTrue(
-            count == uncertaintyLow || count == uncertaintyHigh,
-            $"{count} is not an end of the uncertainty [{uncertaintyLow}, {uncertaintyHigh}].");
+        Assert.AreEqual(new CqlUncertain<int>(8, 9), Context.Operators.DurationBetween(Dt("2024-01-01"), Dt("2024-01-10"), "day"));
+        Assert.AreEqual(
+            9,
+            Context.Operators.DurationBetween(new CqlDate(2024, 1, 1), new CqlDate(2024, 1, 10), "day")!.Value.CertainValue);
     }
 }

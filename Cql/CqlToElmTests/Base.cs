@@ -41,7 +41,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var expressionName = "TempExpression";
             var definition = new CqlExpressionDefinition(elmToolkit.Lambda(expression), expressionName);
             var elmToolkitServices = elmToolkit;
-            LibrarySet librarySet = new("TempLibrarySet", library);
+            LibrarySet librarySet = new(library);
             CqlDefinitionDictionary definitions = new();
             definitions.AddDefinition(library.VersionedLibraryIdentifier, expressionName, definition);
 

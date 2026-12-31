@@ -279,7 +279,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef PopulationStdDev = aggregate<PopulationStdDev>(T, T).For(T, DecimalType, QuantityType);
         public static OverloadedFunctionDef PopulationVariance = aggregate<PopulationVariance>(T, T).For(T, DecimalType, QuantityType);
         public static SystemFunction<PositionOf> PositionOf = binary<PositionOf>(StringType, StringType, IntegerType);
-        public static OverloadedFunctionDef Power = binary<Power>(T, T, DecimalType).For(T, IntegerType, LongType, DecimalType);
+        public static OverloadedFunctionDef Power = binary<Power>(T, T, T).For(T, IntegerType, LongType, DecimalType);
         public static OverloadedFunctionDef Precision = unary<Precision>(T, IntegerType).For(T, DecimalType, DateType, DateTimeType, TimeType);
         public static SystemFunction<Predecessor> Predecessor = unary<Predecessor>(T, T);
         public static OverloadedFunctionDef Product = aggregate<Product>(T, T).For(T, IntegerType, LongType, DecimalType, QuantityType);
@@ -411,9 +411,11 @@ namespace Hl7.Cql.CqlToElm.Builtin
             path = "birthDate",
             source = new Elm.ExpressionRef { name = "Patient" }.WithResultType(FhirPatientType)
         }.WithResultType(FhirDateType);
+        // A birth date has no time of day, and neither has the DateTime made from it: the conversion goes by a CQL Date,
+        // because the one from a FHIR date gives midnight.
         private static readonly Elm.ToDateTime PatientBirthDateTime = new Elm.ToDateTime
         {
-            operand = PatientBirthDate,
+            operand = new Elm.ToDate { operand = PatientBirthDate }.WithResultType(DateType),
         }.WithResultType(DateTimeType);
 
         private static Expression BirthDateExpressionFor(Expression arg) =>

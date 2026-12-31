@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Elm;
+using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.CqlToElm.Test
 {
@@ -251,18 +252,16 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         /// <summary>
-        /// Pins the single count the SDK returns today for durations that the specification defines as an uncertainty
-        /// interval, so that a change to it is noticed. These counts are not the specification's answer. When a value
-        /// does not specify the time of day as far as the other, "the between operator does not return a strict
-        /// integer, it returns an uncertainty" (CQL Language Semantics, "Determining Difference and Duration"):
-        /// <c>DateTime(2014, 2, 28)</c> may be before or after 12:34:56, so the count is <c>[1, 2]</c>. Each row gives
-        /// that interval. The SDK returns the count with the times of day compared at the coarser precision, one end of
-        /// the interval. Uncertainty is tracked in https://github.com/FirelyTeam/firely-cql-sdk/issues/132.
+        /// When a value does not specify the time of day as far as the other, "the between operator does not return a
+        /// strict integer, it returns an uncertainty" (CQL Language Semantics, "Determining Difference and Duration"):
+        /// <c>DateTime(2014, 2, 28)</c> may be before or after 12:34:56. An uncertainty of more than one value reaches
+        /// the host as the range of them.
         /// </summary>
         [TestMethod]
-        [DataRow("years between @2012-02-29T12:34:56 and DateTime(2014, 2, 28)", 2, 1, 2)]
-        public void Duration_Between_DateTimes_WhereTheSpecificationGivesAnUncertainty_PinsTheCurrentSingleCount(
-            string expression, int current, int uncertaintyLow, int uncertaintyHigh)
+        [DataRow("years between @2012-02-29T12:34:56 and DateTime(2014, 2, 28)", 1, 2)]
+        [DataRow("days between DateTime(2014, 1, 15) and DateTime(2014, 2)", 16, 44)]
+        [DataRow("CalculateAgeInYearsAt(@2012, @2020-03-10)", 7, 8)]
+        public void Duration_Between_ValuesThatAreNotFullySpecified_IsAnUncertainty(string expression, int low, int high)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
                 library DurationTest version '1.0.0'
@@ -272,13 +271,7 @@ namespace Hl7.Cql.CqlToElm.Test
             Assert.IsNotNull(library.statements);
             Assert.AreEqual(1, library.statements.Length);
 
-            var result = Run(library.statements[0].expression, library);
-            Assert.IsInstanceOfType(result, typeof(int?));
-            var count = (int?)result;
-            Assert.AreEqual(current, count);
-            Assert.IsTrue(
-                count == uncertaintyLow || count == uncertaintyHigh,
-                $"{count} is not an end of the uncertainty [{uncertaintyLow}, {uncertaintyHigh}].");
+            Assert.AreEqual(new CqlUncertain<int>(low, high), Run(library.statements[0].expression, library));
         }
 
         // https://cql.hl7.org/15-h-timeintervalcalculations.html#calculating-duration-in-years

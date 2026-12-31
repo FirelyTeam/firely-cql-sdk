@@ -67,6 +67,16 @@ internal class CqlFunctionDefinition(
 }
 
 /// <summary>
+/// The lifted variant of a CQL <c>define function</c> statement, for a call that passes an uncertainty. It is no
+/// definition of the CQL library, so its method carries no attribute that would list it as one.
+/// </summary>
+internal sealed class CqlUncertainFunctionDefinition(
+    CodeLambda lambda,
+    string name,
+    IReadOnlyDictionary<string, string> originalParameterNames)
+    : CqlFunctionDefinition(lambda, name, originalParameterNames);
+
+/// <summary>
 /// A CQL <c>parameter</c> declaration; the lambda produces the parameter's value
 /// (its default, unless overridden at runtime).
 /// </summary>

@@ -9,6 +9,7 @@
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators;
+using Hl7.Cql.Primitives;
 
 namespace Hl7.Cql.Compiler;
 
@@ -42,6 +43,10 @@ partial class CqlOperatorsBinder
     ///
     ///  <para>
     ///  For generic methods, it tries to match the generic type from the first argument, and if it fails, it tries the second argument.
+    ///  </para>
+    ///
+    ///  <para>
+    ///  A method with a <see cref="CqlUncertain{T}"/> parameter is a candidate only when an argument is an uncertainty.
     ///  </para>
     ///
     ///  </summary>
@@ -178,7 +183,7 @@ partial class CqlOperatorsBinder
 
         if (genericTypeArguments.Length > 0)
         {
-            var methods = ICqlOperatorsMethods.GetMethodsByNameAndParamCount(methodName, args.Length);
+            var methods = ICqlOperatorsMethods.GetCandidates(methodName, args);
             foreach (var method in methods)
             {
                 if (method.IsGenericMethodDefinition
@@ -202,7 +207,7 @@ partial class CqlOperatorsBinder
 
         for (int i = 0; i < 2; i++) // Try twice, first with all arguments, then without the last one
         {
-            var methods = ICqlOperatorsMethods.GetMethodsByNameAndParamCount(methodName, args.Length);
+            var methods = ICqlOperatorsMethods.GetCandidates(methodName, args);
 
             if (args.Length == 0)
             {
