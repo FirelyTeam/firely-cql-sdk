@@ -47,5 +47,5 @@
     `cqf-cqlType` extension has, such as `Interval<System.Date>` and `Interval<System.Integer>`. They used to read
     those as `Interval<DateTime>` and `Interval<Quantity>`.
 
-  ([#PRNUM](https://github.com/FirelyTeam/firely-cql-sdk/pull/PRNUM),
+  ([#2430](https://github.com/FirelyTeam/firely-cql-sdk/pull/2430),
   [#2358](https://github.com/FirelyTeam/firely-cql-sdk/issues/2358))
