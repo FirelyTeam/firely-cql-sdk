@@ -344,6 +344,27 @@ namespace CoreTests
         }
 
         /// <summary>
+        /// "Closed, null: The minimum value of the point type for a low boundary, or the maximum value of the point type for a high boundary".
+        /// Both bounds of the Range have the unit of the boundary with a value.
+        /// </summary>
+        [TestMethod]
+        [DataRow(null, "'1'")]
+        [DataRow("kg", "'kg'")]
+        public void QuantityBoundaryWithAUnitAndNoValue_TakesTheUnitOfTheOtherBoundary(string? unit, string expected)
+        {
+            var noValue = new CqlQuantity(null, "mg");
+            var value = new CqlQuantity(4m, unit);
+
+            var toValue = Converter.Convert<M.Range>(new CqlInterval<CqlQuantity>(noValue, value, true, true))!;
+            var fromValue = Converter.Convert<M.Range>(new CqlInterval<CqlQuantity>(value, noValue, true, true))!;
+
+            Assert.AreEqual($"-79228162514264337593543950335 {expected}", Describe(toValue.Low), Source + ClosedNullIsExtreme);
+            Assert.AreEqual($"4 {expected}", Describe(toValue.High));
+            Assert.AreEqual($"4 {expected}", Describe(fromValue.Low));
+            Assert.AreEqual($"79228162514264337593543950335 {expected}", Describe(fromValue.High), Source + ClosedNullIsExtreme);
+        }
+
+        /// <summary>
         /// A closed null boundary is the same point whatever the unit, also after a Range has carried it as a value in
         /// the unit of the other boundary.
         /// </summary>
@@ -411,11 +432,13 @@ namespace CoreTests
         {
             Assert.AreEqual("(, ]", read(new Period()), Source + AbsentPeriodStartIsOpen + " " + AbsentPeriodEndIsClosed);
             Assert.AreEqual("(, ]", read(new Period { StartElement = new FhirDateTime(), EndElement = new FhirDateTime() }), Source + AbsentPeriodEndIsClosed);
-            Assert.AreEqual("(, )", read(new Period { StartElement = unknown(), EndElement = unknown() }), Source + UnknownPeriodEndIsOpen);
+            Assert.AreEqual("(, )", read(new Period { StartElement = absent("unknown"), EndElement = absent("unknown") }), Source + UnknownPeriodEndIsOpen);
+            Assert.AreEqual("(, ]", read(new Period { StartElement = absent("asked-declined"), EndElement = absent("asked-declined") }), Source + AbsentPeriodEndIsClosed);
+            Assert.AreEqual("(, ]", read(new Period { EndElement = new() { Extension = [new Extension("http://example.org/x", new Code("unknown"))] } }), Source + AbsentPeriodEndIsClosed);
 
             string? read(Period period) => Converter.ConvertPeriodToCqlInterval(period, pointType)!.ToString();
 
-            static FhirDateTime unknown() => new() { Extension = [new Extension(DataAbsentReasonUrl, new Code("unknown"))] };
+            static FhirDateTime absent(string reason) => new() { Extension = [new Extension(DataAbsentReasonUrl, new Code(reason))] };
         }
 
         /// <summary>
@@ -465,14 +488,25 @@ namespace CoreTests
         [TestMethod]
         public void PeriodOfTimes_GivesTheTimeOfDayAsWritten()
         {
-            var period = new Period { Start = "0001-01-01T10:30:00+02:00", End = "0001-01-01" };
+            var period = new Period { Start = "0001-01-01T10:30:00+02:00" };
 
             var interval = Converter.Convert<CqlInterval<CqlTime>>(period)!;
 
             Assert.AreEqual(new CqlTime(10, 30, 0, null, null, null), interval.low);
             Assert.AreEqual(true, interval.lowClosed);
-            Assert.IsNull(interval.high);
-            Assert.AreEqual(false, interval.highClosed);
+        }
+
+        /// <summary>"When a boundary is present, it is inclusive (closed)." A date has no Time to be that boundary.</summary>
+        [TestMethod]
+        [DataRow("2024-01-01", null)]
+        [DataRow(null, "2024-01-02")]
+        public void PeriodOfDates_IsNotAnIntervalOfTimes(string? start, string? end)
+        {
+            var period = new Period { Start = start, End = end };
+
+            var error = Assert.ThrowsExactly<InvalidCastException>(() => Converter.ConvertPeriodToCqlInterval(period, "Interval<System.Time>"));
+
+            StringAssert.Contains(error.Message, start ?? end);
         }
     }
 }

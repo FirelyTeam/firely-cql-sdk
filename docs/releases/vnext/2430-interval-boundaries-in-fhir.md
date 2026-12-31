@@ -27,7 +27,7 @@
   |---|---|---|
   | `Range` without `low` or `high`, or with one that has no value | Open null: unknown | Closed null: the minimum or maximum |
   | `Period` without a `start` | Open null: unknown | Closed null: the minimum |
-  | `Period` with an `end` that has an extension and no value | Open null: unknown | Closed null: the maximum |
+  | `Period` with an `end` that has no value and a `data-absent-reason` of `unknown` | Open null: unknown | Closed null: the maximum |
 
   A bound that is present is still a closed boundary with that value, also when the value is the minimum or maximum of
   the point type. The exception is a Quantity: a `low` at the SDK's minimum or a `high` at its maximum is read as a
@@ -41,8 +41,9 @@
   CQL converts with `FHIRHelpers.ToInterval` does not use these conversions and is not affected.
 
   Also new:
-  - A `Period` converts to an `Interval<Time>`, which takes the time of day of each boundary. `ConvertPeriodToCqlInterval`
-    gives one for the type name `Interval<Time>`, which it used to read as `Interval<DateTime>`.
+  - A `Period` converts to an `Interval<Time>`, which takes the time of day of each boundary.
+    `ConvertPeriodToCqlInterval` returns this interval for the type name `Interval<Time>`, which it used to read as
+    `Interval<DateTime>`. A boundary with only a date has no time of day and gives an `InvalidCastException`.
   - `ConvertPeriodToCqlInterval` and `ConvertRangeToCqlInterval` accept the qualified type names that the
     `cqf-cqlType` extension has, such as `Interval<System.Date>` and `Interval<System.Integer>`. They used to read
     those as `Interval<DateTime>` and `Interval<Quantity>`.

@@ -838,9 +838,11 @@ namespace Hl7.Cql.Fhir
         /// <remarks>
         /// A boundary that is present is closed. An absent <c>start</c> is unknown, an open null boundary. An absent
         /// <c>end</c> means that the period continues indefinitely, a closed null boundary; an <c>end</c> without a
-        /// value that has an extension, such as a data-absent-reason, is an open null boundary. An Interval&lt;Time&gt;
+        /// value that has a data-absent-reason of <c>unknown</c> is an open null boundary. An Interval&lt;Time&gt;
         /// takes the time of day of each boundary as written, and ignores its date and timezone offset.
         /// </remarks>
+        /// <exception cref="InvalidCastException">An Interval&lt;Time&gt; is asked for, and a boundary has a date without
+        /// a time of day.</exception>
         public static object? ConvertPeriodToCqlInterval(this TypeConverter converter, M.Period? period, string? cqlPointTypeName) =>
             GetCqlIntervalPointTypeName(cqlPointTypeName) switch
             {
@@ -933,12 +935,14 @@ namespace Hl7.Cql.Fhir
         private static CqlInterval<T> PeriodToInterval<T>(M.Period period, Func<M.FhirDateTime?, T?> toPoint)
             where T : class
         {
-            var low = toPoint(period.StartElement);
-            var high = toPoint(period.EndElement);
-
-            // An end without a value and without an extension says no more than an absent one.
-            var endIsAbsent = period.EndElement is null or { JsonValue: null, Extension.Count: 0 };
-            return new CqlInterval<T>(low, high, lowClosed: low is not null, highClosed: high is not null || endIsAbsent);
+            // An end without a value is an absent one, unless it says that the end is unknown.
+            var endIsUnknown = period.EndElement is { JsonValue: null } end
+                && end.Extension.Any(e => e is { Url: DataAbsentReasonExtensionUrl, Value: M.Code { Value: "unknown" } });
+            return new CqlInterval<T>(
+                toPoint(period.StartElement),
+                toPoint(period.EndElement),
+                lowClosed: period.StartElement is { JsonValue: not null },
+                highClosed: !endIsUnknown);
         }
 
         private static CqlInterval<T> RangeToInterval<T>(M.Range range, Func<M.Quantity, T?> toPoint)
@@ -960,11 +964,13 @@ namespace Hl7.Cql.Fhir
         }
 
         // The inverse of CqlTimeToFhirDateTime. A CQL Time has no timezone, so the offset is left out rather than
-        // applied. A value that stops at the date has no time of day.
-        private static CqlTime? TimeOfDay(CqlDateTime? dateTime) =>
-            dateTime?.Value is { Hour: { } hour } value
-                ? new CqlTime(hour, value.Minute, value.Second, value.Millisecond, null, null)
-                : null;
+        // applied.
+        private static CqlTime? TimeOfDay(CqlDateTime? dateTime) => dateTime?.Value switch
+        {
+            null => null,
+            { Hour: { } hour } value => new CqlTime(hour, value.Minute, value.Second, value.Millisecond, null, null),
+            _ => throw new InvalidCastException($"Cannot cast the Period boundary {dateTime} to a Time, because it has no time of day.")
+        };
 
         /// <summary>
         /// The extension conveying the number of digits after the decimal point of a Quantity's value, used by
@@ -1060,17 +1066,15 @@ namespace Hl7.Cql.Fhir
         private static M.Range QuantityIntervalToRange(CqlInterval<CqlQuantity> interval)
         {
             const decimal step = CqlOperators.MinDecimalPrecisionValue;
+            var limitUnit = (interval.low?.value is not null ? interval.low : interval.high)?.unit ?? "1";
             var range = new M.Range();
             if (RangeBound(interval.low?.value, interval.lowClosed, step, decimal.MinValue) is { } low)
-                range.Low = new M.Quantity(low, unitOf(interval.low, interval.high));
+                range.Low = new M.Quantity(low, interval.low?.value is null ? limitUnit : interval.low.unit ?? "1");
 
             if (RangeBound(interval.high?.value, interval.highClosed, -step, decimal.MaxValue) is { } high)
-                range.High = new M.Quantity(high, unitOf(interval.high, interval.low));
+                range.High = new M.Quantity(high, interval.high?.value is null ? limitUnit : interval.high.unit ?? "1");
 
             return range;
-
-            static string unitOf(CqlQuantity? endpoint, CqlQuantity? other) =>
-                endpoint?.unit ?? (endpoint?.value is null ? other?.unit : null) ?? "1";
         }
 
         /// <summary>
