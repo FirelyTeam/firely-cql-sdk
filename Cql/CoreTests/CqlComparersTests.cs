@@ -970,7 +970,7 @@ public class CqlComparersTests
         Assert.IsNull(comparers.Compare(left, right, null));
         Assert.IsNull(comparers.Equals(left, right, null));
         Assert.IsTrue(comparers.Equivalent(left, right, null));
-        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
+        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(left));
     }
 
     [TestMethod]

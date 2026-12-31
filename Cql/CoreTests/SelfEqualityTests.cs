@@ -192,6 +192,32 @@ public class SelfEqualityTests
         }
     }
 
+    /// <summary>Many identical elements that are not known to equal themselves, next to pairs that are equal.</summary>
+    [TestMethod]
+    public void SetOperators_OverManyIdenticalElementsThatAreUnknown()
+    {
+        const int count = 200;
+        object[] unknown = [.. Enumerable.Range(0, count).Select(_ => TupleOf(Interval<int?>(1, null, true, false)))];
+        object[] known = [.. Enumerable.Range(0, count).Select(i => TupleOf(Interval<int?>(i / 2, 1000, true, false)))];
+        object[] distinctKnown = [.. known.Where((_, i) => i % 2 == 0)];
+        object[] mixed = [.. unknown, .. known];
+
+        assertSame([.. unknown, .. distinctKnown], Operators.Distinct<object>(mixed)!);
+        assertSame([.. unknown, .. distinctKnown, .. unknown], Operators.Union<object>(mixed, mixed)!);
+        assertSame(distinctKnown, Operators.Intersect<object>(mixed, mixed)!);
+        assertSame(unknown, Operators.Except<object>(mixed, mixed)!);
+        Assert.IsTrue(ReferenceEquals(known[1], Operators.Mode<object>(mixed)));
+        Assert.IsTrue(ReferenceEquals(unknown[0], Operators.Mode<object>(unknown)));
+
+        static void assertSame(object[] expected, IEnumerable<object?> actual)
+        {
+            var results = actual.ToArray();
+            Assert.HasCount(expected.Length, results);
+            for (var i = 0; i < expected.Length; i++)
+                Assert.IsTrue(ReferenceEquals(expected[i], results[i]), $"element {i}");
+        }
+    }
+
     private static IEnumerable<object[]> ValuesWithoutAComparer =>
     [
         [new CqlValueSet("http://example.org/vs", "1")],

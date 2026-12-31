@@ -137,9 +137,12 @@ namespace Hl7.Cql.Comparers
             // boundaries. Precision-specific comparisons (e.g. date/day precision) cannot be
             // represented here because GetHashCode has no precision parameter.
             var (low, high) = Normalise(value);
-            return HashCode.Combine(
-                low.Unknown ? GetHashCodeForNull() : PointComparer.GetHashCode(low.Value),
-                high.Unknown ? GetHashCodeForNull() : PointComparer.GetHashCode(high.Value));
+
+            // An interval with an unknown boundary equals no interval. The hash code of the instance keeps a hash set
+            // with many of them from comparing each with all others.
+            return low.Unknown || high.Unknown
+                ? RuntimeHelpers.GetHashCode(value)
+                : HashCode.Combine(PointComparer.GetHashCode(low.Value), PointComparer.GetHashCode(high.Value));
         }
     }
 }
