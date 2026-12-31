@@ -179,8 +179,29 @@ public class OverflowGuardTests
         Assert.IsNull(operators.Divide(1e-28m, 10m));
         Assert.IsNull(operators.Multiply(new CqlQuantity(1e-28m, "mg"), new CqlQuantity(0.1m, "1")));
         Assert.IsNull(operators.Divide(new CqlQuantity(1e-28m, "mg"), new CqlQuantity(10m, "1")));
+        Assert.IsNull(operators.Multiply(1e-20m, 1e-20m));
+        Assert.IsNull(operators.Divide(1e-20m, 1e10m));
         Assert.AreEqual(0m, operators.Multiply(0m, 0.1m));
+        Assert.AreEqual(0m, operators.Multiply(1e-20m, 0m));
         Assert.AreEqual(0m, operators.Divide(0m, 10m));
+    }
+
+    /// <summary>
+    /// A logarithm is zero only for an argument of 1. An argument that is closer to 1 than a double can tell is
+    /// computed as zero, which is an underflow.
+    /// </summary>
+    [TestMethod]
+    public void Operators_LnAndLogUnderflowToExactZero_ReturnNull()
+    {
+        var operators = FhirCqlContext.WithDataSource().Operators;
+        const decimal nextToOne = 1.0000000000000000000000000001m;
+
+        Assert.AreEqual(1d, (double)nextToOne);
+
+        Assert.IsNull(operators.Ln(nextToOne));
+        Assert.IsNull(operators.Log(nextToOne, 10m));
+        Assert.AreEqual(0m, operators.Ln(1m));
+        Assert.AreEqual(0m, operators.Log(1m, 10m));
     }
 
     /// <summary>
