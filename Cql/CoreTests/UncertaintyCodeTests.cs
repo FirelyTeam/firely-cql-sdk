@@ -442,6 +442,25 @@ public class UncertaintyCodeTests
         compiled.Evaluate("String").Should().Be("False");
     }
 
+    /// <summary>The same wide range twice is not known to be the same value, also as an element of a tuple or a list.</summary>
+    [TestMethod]
+    [Ignore("<ISSUE_URL_TUPLE>")]
+    [DataRow("Tuples")]
+    [DataRow("Lists")]
+    public void EqualWideElements_AreNotKnownToBeEqual(string definition)
+    {
+        using var compiled = Compile(Translate(
+            """
+            library EqualWideElements version '1.0.0'
+            define "U": days between DateTime(2014, 1, 15) and DateTime(2014, 2)
+            define "V": days between DateTime(2014, 1, 15) and DateTime(2014, 2)
+            define "Tuples": Tuple { a: "U" } = Tuple { a: "V" }
+            define "Lists": { "U" + 0 } = { "U" + 0 }
+            """));
+
+        compiled.Evaluate(definition).Should().Be("null");
+    }
+
     /// <summary>
     /// An operator that needs one value has none in a list with an uncertainty, also when the type of the operand does
     /// not tell that it is a list. No translator passes such an operand without a cast, but the ELM can have one.

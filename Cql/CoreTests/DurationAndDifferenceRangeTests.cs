@@ -68,6 +68,8 @@ public class DurationAndDifferenceRangeTests
     [DataRow("2017-11-05T01:30:00-06:00", "2017-11-05T01:15:00-07:00", "minute", 45, 45, DisplayName = "DurationInMinutesA: a value that names the second is exact")]
     [DataRow("2012-03-10T22:05:09", "2012-03-10T22:05:10.500", "second", 1, 1, DisplayName = "seconds between a second and a millisecond value")]
     [DataRow("2012-03-10T22:05:09", "2012-03-10T22:05:10.500", "millisecond", 501, 1500, DisplayName = "milliseconds between a second and a millisecond value")]
+    [DataRow("2012-03-10T10:00:05", "2012-03-10T10:01", "second", 55, 114, DisplayName = "seconds between a second and a minute value: only the minute value has a range")]
+    [DataRow("2012-03-10T10:02", "2012-03-10T10:01:05", "second", -114, -55, DisplayName = "seconds between a minute and a second value: only the minute value has a range")]
     public void DurationBetweenDateTimes(string low, string high, string precision, int expectedLow, int expectedHigh) =>
         Assert.AreEqual(
             (expectedLow, expectedHigh),
@@ -78,6 +80,8 @@ public class DurationAndDifferenceRangeTests
     [DataRow("T20:26:15.555", "T23:25:15.555", "hour", 2, 2, DisplayName = "TimeDurationBetweenHour")]
     [DataRow("T23:20", "T23:25:15.555", "minute", 4, 5, DisplayName = "a time that names the minute")]
     [DataRow("T23:25:10", "T23:25:15.555", "second", 5, 5, DisplayName = "a time that names the second is exact")]
+    [DataRow("T10:00:05", "T10:01", "second", 55, 114, DisplayName = "seconds between a second and a minute time: only the minute time has a range")]
+    [DataRow("T10:02", "T10:01:05", "second", -114, -55, DisplayName = "seconds between a minute and a second time: only the minute time has a range")]
     public void DurationBetweenTimes(string low, string high, string precision, int expectedLow, int expectedHigh) =>
         Assert.AreEqual((expectedLow, expectedHigh), Time(low).WholeCalendarPeriodsRangeBetween(Time(high), precision));
 

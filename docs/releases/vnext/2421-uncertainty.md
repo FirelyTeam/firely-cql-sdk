@@ -4,14 +4,21 @@
   its Dates, DateTimes or Times do not say enough to give one number, as the specification requires ("the between
   operator does not return a strict integer, it returns an uncertainty", Language Semantics, "Determining Difference
   and Duration"). It used to be one number, counted at the precision the two values share. `days between
-  DateTime(2014, 1, 15) and DateTime(2014, 2)` is the range from 16 to 44. A comparison is `true` or `false` when every
-  value in the range gives that answer, and `null` otherwise: `> 10` is `true` and `> 20` is `null`.
+  DateTime(2014, 1, 15) and DateTime(2014, 2)`, called `U` below, is the range from 16 to 44. A comparison is `true` or
+  `false` when every value in the range gives that answer, and `null` otherwise: `U > 10` is `true` and `U > 20` is
+  `null`. Equivalence is never `null`: `~` is `false` for a range of more than one value, even against itself, as in
+  `U ~ U`.
   - **What an uncertainty does in an expression.** `+`, `-`, `*`, `div`, negation, `Abs` and `Sum` give the range of
     the results. `Coalesce`, `if`, `case`, lists, tuples and functions keep it. `is null` is `false` and `is Integer`
-    is `true`. `mod`, `/`, a conversion to another type (also an implicit one, as in `> 20.5`), an index into a list,
-    and aggregates such as `Avg` need one value, and are `null`. `Min` and `Max` are `null` when the ranges overlap so
-    that they do not decide it. A sort puts ranges that overlap in the order of their lowest and then their highest
-    value. An expression over an uncertainty does not signal an error.
+    is `true`. `mod`, `/`, a conversion to another type (also an implicit one), an index into a list, and
+    aggregates such as `Avg` need one value, and are `null`. So `U > 5.5`, `5.5 < U` and `U > 5L` are `null`, although
+    every value from 16 to 44 is greater. `Min` and `Max` are `null` when the ranges overlap so that they do not decide
+    it. A sort puts ranges that overlap in the order of their lowest and then their highest value. An expression over an
+    uncertainty does not signal an error.
+  - **Known limitation: tuples, and a list compared with itself.** Two tuples that hold equal ranges, as in
+    `Tuple { a: U } = Tuple { a: U }`, and one list that holds a range and is compared with itself, as in
+    `{ U + 0 } = { U + 0 }`, still compare as `true`; the result should be `null`
+    ([follow-up issue](ISSUE_URL_TUPLE)).
   - **An age at a DateTime is uncertain on the birthday.** `AgeInYearsAt(start of E.period)` with a DateTime converts
     the birth date to a DateTime without a time of day, so on the 18th birthday the age is 17 or 18, and
     `AgeInYearsAt(start of E.period) >= 18` is `null` (it was `true`). It is `true` from the next day. Compare Dates to
@@ -49,9 +56,11 @@
   6.x generator made. **What to do:** regenerate the C# and the assemblies of every library, and repackage FHIR `Library`
   resources that contain them. `InvocationToolkit.IsGeneratorToolVersionSupported` tells whether an assembly has to be
   regenerated. An assembly that a generator up to 6.0.3.0 made names the generator `.NET Code Generation`, which the
-  toolkit no longer recognizes: `ReadCqlAssemblyInfo` finds no library in it. A function with an Integer operand also gets a second method in the generated class, with
-  `__Uncertain` at the end of its name, which is not a definition of the library. Generating C# fails with an error when a
-  call without a signature can be to more than one function and passes or returns an uncertainty.
+  toolkit no longer recognizes: `ReadCqlAssemblyInfo` finds no library in it.
+  - A function with an Integer operand also gets a second method in the generated class, with `__Uncertain` at the end
+    of its name, which is not a definition of the library.
+  - Generating C# fails with an error when a call without a signature can be to more than one function and passes or
+    returns an uncertainty.
   ([#2421](https://github.com/FirelyTeam/firely-cql-sdk/pull/2421))
 - **Runtime** — `ICqlOperators` changes for uncertainties. **Who sees a difference:** code that implements or calls
   `ICqlOperators` itself.

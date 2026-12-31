@@ -263,6 +263,23 @@ public class CqlUncertainComparerTests
         Assert.AreEqual(comparers.GetHashCode(5), comparers.GetHashCode(Boxed(-5, -5)));
     }
 
+    /// <summary>
+    /// An uncertainty and an Integer are compared without the comparer for uncertainties, which boxes the values again.
+    /// </summary>
+    [TestMethod]
+    [DataRow(18, 18, 18, 0, DisplayName = "certain")]
+    [DataRow(17, 44, 50, -1, DisplayName = "wide")]
+    public void AnUncertaintyAndAnInteger_AreComparedWithoutTheComparerForUncertainties(int low, int high, int point, int expected)
+    {
+        var comparers = new CqlComparers();
+        comparers.Register(
+            typeof(CqlUncertain<>),
+            (type, _) => throw new AssertFailedException($"The comparer for {type} was requested."));
+
+        Assert.AreEqual(expected, comparers.Compare(Boxed(low, high), point, null));
+        Assert.AreEqual(-expected, comparers.Compare(point, Boxed(low, high), null));
+    }
+
     [TestMethod]
     public void Operators_AgreeWithTheType()
     {
