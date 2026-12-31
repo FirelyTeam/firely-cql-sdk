@@ -281,6 +281,78 @@ public class UncertainOperatorTests
     }
 
     [TestMethod]
+    public void CertainValues_AreNullWhenOneElementIsWide()
+    {
+        var operators = Operators;
+
+        CollectionAssert.AreEqual(new int?[] { 5, null, 3 }, operators.CertainValues([Range(5, 5), null, 3])!.ToArray());
+        Assert.AreEqual(0, operators.CertainValues([])!.Count());
+        Assert.IsNull(operators.CertainValues([Range(5, 5), Range(1, 2)]));
+        Assert.IsNull(operators.CertainValues(null));
+    }
+
+    /// <summary>
+    /// An aggregate that needs the value of every element is null when one element has none, and not the aggregate of the
+    /// others.
+    /// </summary>
+    [TestMethod]
+    public void AggregatesOfCertainValues_AreNullWhenOneElementIsWide()
+    {
+        var operators = Operators;
+        CqlUncertain<int>?[] certain = [2, 4, null, 4];
+        CqlUncertain<int>?[] wide = [2, 4, null, 4, Range(1, 3)];
+
+        (string Name, Func<IEnumerable<int?>?, object?> Of, object Expected)[] aggregates =
+        [
+            ("Mode", values => operators.Mode(values), 4),
+            ("Product", values => operators.Product(values), 32),
+            ("Median", values => operators.Median(decimals(values)!), 4m),
+            ("Avg", values => operators.Avg(decimals(values)), operators.Avg(new decimal?[] { 2, 4, 4 })!),
+            ("GeometricMean", values => operators.GeometricMean(decimals(values)!), operators.GeometricMean(new decimal?[] { 2, 4, 4 })!),
+            ("Variance", values => operators.Variance(decimals(values)), operators.Variance(new decimal?[] { 2, 4, 4 })!),
+            ("StdDev", values => operators.StdDev(decimals(values)), operators.StdDev(new decimal?[] { 2, 4, 4 })!),
+            ("PopulationVariance", values => operators.PopulationVariance(decimals(values)), operators.PopulationVariance(new decimal?[] { 2, 4, 4 })!),
+            ("PopulationStdDev", values => operators.PopulationStdDev(decimals(values)), operators.PopulationStdDev(new decimal?[] { 2, 4, 4 })!),
+        ];
+
+        foreach (var (name, of, expected) in aggregates)
+        {
+            Assert.AreEqual(expected, of(operators.CertainValues(certain)), name);
+            Assert.IsNull(of(operators.CertainValues(wide)), name);
+        }
+
+        Assert.AreEqual(3, operators.Count(certain));
+        Assert.AreEqual(4, operators.Count(wide));
+
+        // The conversion that a list of Integers gets for an aggregate over Decimals.
+        IEnumerable<decimal?>? decimals(IEnumerable<int?>? values) => operators.Select(values, operators.ConvertIntegerToDecimal);
+    }
+
+    [TestMethod]
+    public void UncertainToAny_GivesTheIntegerWhenCertain()
+    {
+        var operators = Operators;
+
+        Assert.IsInstanceOfType<int>(operators.UncertainToAny(Range(5, 5)));
+        Assert.AreEqual(5, operators.UncertainToAny(Range(5, 5)));
+        Assert.IsInstanceOfType<CqlUncertain<int>>(operators.UncertainToAny(Range(5, 6)));
+        Assert.AreEqual(Range(5, 6), operators.UncertainToAny(Range(5, 6)));
+        Assert.IsNull(operators.UncertainToAny(null));
+    }
+
+    [TestMethod]
+    public void AnyToUncertain_ReadsAnIntegerAndAnUncertaintyOnly()
+    {
+        var operators = Operators;
+
+        foreach (var value in new CqlUncertain<int>?[] { null, 5, Range(5, 6) })
+            Assert.AreEqual(value, operators.AnyToUncertain(operators.UncertainToAny(value)));
+
+        foreach (var other in new object[] { 5L, 5m, "5", new CqlQuantity(5m, "1"), new CqlInterval<int?>(5, 6, true, true), new CqlUncertain<long>(5, 6) })
+            Assert.IsNull(operators.AnyToUncertain(other), other.ToString());
+    }
+
+    [TestMethod]
     public void Sum_AddsTheRangesAndSkipsNulls()
     {
         var operators = Operators;

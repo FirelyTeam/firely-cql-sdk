@@ -78,7 +78,7 @@ public class UncertainOperatorBindingTests
                     continue;
 
                 bound++;
-                if (TakesAnUncertainty(method))
+                if (TakesAnUncertainty(method) || (ContainsUncertain(method.ReturnType) && name != nameof(ICqlOperators.AnyToUncertain)))
                     violations.Add($"{Describe(name, arguments)} binds to {method}");
             }
 
@@ -102,9 +102,9 @@ public class UncertainOperatorBindingTests
     /// <summary>The operators over uncertainties, each with lists of arguments that it takes.</summary>
     private static (string Name, CodeExpression[][] ArgumentLists)[] UncertainCalls { get; } =
     [
-        .. new[] { "Abs", "Negate", "CertainValue" }.Select(name => (name, new CodeExpression[][] { [Uncertain] })),
+        .. new[] { "Abs", "Negate", "CertainValue", "UncertainToAny" }.Select(name => (name, new CodeExpression[][] { [Uncertain] })),
         .. new[] { "Add", "Subtract", "Multiply", "TruncatedDivide", "Modulo" }.Select(name => (name, Pairs)),
-        ("Sum", [[new CodeLocal(typeof(IEnumerable<CqlUncertain<int>?>), "list")]]),
+        .. new[] { "Sum", "CertainValues" }.Select(name => (name, new CodeExpression[][] { [new CodeLocal(typeof(IEnumerable<CqlUncertain<int>?>), "list")] })),
         ("In",
         [
             [Uncertain, new CodeLocal(typeof(CqlInterval<int?>), "interval"), new CodeConstant(null, typeof(string))],
@@ -143,6 +143,22 @@ public class UncertainOperatorBindingTests
         Assert.IsNull(TryBind("Truncate", [Uncertain]));
         Assert.IsFalse(Binder.TryConvert(Uncertain, typeof(int?), out _));
         Assert.IsFalse(Binder.TryConvert(Uncertain, typeof(string), out _));
+    }
+
+    /// <summary>
+    /// The operators that only convert uncertainties take no operand that is none, except the one that reads an object,
+    /// which nothing but a value of any type binds to.
+    /// </summary>
+    [TestMethod]
+    public void Binder_WithoutAnUncertainOperand_FindsNoConversionOfUncertainties()
+    {
+        foreach (var name in new[] { "CertainValue", "CertainValues", "UncertainToAny" })
+            foreach (var operand in Operands(PlainTypes))
+                Assert.IsNull(TryBind(name, [operand]), Describe(name, [operand]));
+
+        Assert.AreEqual(
+            typeof(object),
+            TryBind("AnyToUncertain", [new CodeLocal(typeof(object), "x")])!.Method.GetParameters().Single().ParameterType);
     }
 
     [TestMethod]

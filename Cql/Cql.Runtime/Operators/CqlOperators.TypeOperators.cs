@@ -299,9 +299,50 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
-        #region Certain value
+        #region Uncertainties
 
         public int? CertainValue(CqlUncertain<int>? argument) => argument?.CertainValue;
+
+        /// <summary>
+        /// The values of the list, or <see langword="null"/> when one of them is not certain. An aggregate that needs the
+        /// value of every element reads its list through this: an element without a value would otherwise count as a null,
+        /// which aggregates skip.
+        /// </summary>
+        public IEnumerable<int?>? CertainValues(IEnumerable<CqlUncertain<int>?>? argument)
+        {
+            if (argument == null)
+                return null;
+
+            var values = argument.TryGetNonEnumeratedCount(out var count) ? new List<int?>(count) : new List<int?>();
+            foreach (var element in argument)
+            {
+                if (element is { IsCertain: false })
+                    return null;
+
+                values.Add(element?.Low);
+            }
+
+            return values;
+        }
+
+        /// <summary>
+        /// The value that stands for an uncertainty where any type is expected: the Integer itself when it is certain, so
+        /// that it is the same value as one that never was an uncertainty, and the uncertainty when it is not.
+        /// </summary>
+        public object? UncertainToAny(CqlUncertain<int>? argument) =>
+            argument is { IsCertain: true, Low: var value } ? (object)value : argument;
+
+        /// <summary>
+        /// Reads what <see cref="UncertainToAny"/> gives: an Integer or an uncertainty as an uncertainty, and
+        /// <see langword="null"/> for a value of any other type, as <c>as Integer</c> gives.
+        /// </summary>
+        public CqlUncertain<int>? AnyToUncertain(object? argument) =>
+            argument switch
+            {
+                int value                   => value,
+                CqlUncertain<int> uncertain => uncertain,
+                _                           => null,
+            };
 
         #endregion
 

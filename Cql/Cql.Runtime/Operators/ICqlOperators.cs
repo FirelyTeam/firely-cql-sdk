@@ -76,6 +76,7 @@ namespace Hl7.Cql.Operators
         bool?                                    And(Lazy<bool?> left, bool? right);
         bool?                                    And(Lazy<bool?> left, Lazy<bool?> right);
         bool?                                    AnyRelated<T>(IEnumerable<T>? related, Func<T, bool?> suchThat);
+        CqlUncertain<int>?                       AnyToUncertain(object? argument);
         bool?                                    AnyTrue(IEnumerable<bool?> argument);
         bool?                                    AnyTrue(IEnumerable<Lazy<bool?>> argument);
         decimal?                                 Avg(IEnumerable<decimal?>? argument);
@@ -119,6 +120,7 @@ namespace Hl7.Cql.Operators
         int?                                     Ceiling(int? argument);
         long?                                    Ceiling(long? argument);
         int?                                     CertainValue(CqlUncertain<int>? argument);
+        IEnumerable<int?>?                       CertainValues(IEnumerable<CqlUncertain<int>?>? argument);
         IEnumerable<object>                      Children(object o);
 
         /// <summary>
@@ -612,6 +614,7 @@ namespace Hl7.Cql.Operators
         int?                                     TruncatedDivide(int? left, int? right);
         long?                                    TruncatedDivide(long? left, long? right);
         CqlUncertain<int>?                       TruncatedDivide(CqlUncertain<int>? left, CqlUncertain<int>? right);
+        object?                                  UncertainToAny(CqlUncertain<int>? argument);
         CqlInterval<T>?                          Union<T>(CqlInterval<T>? left, CqlInterval<T>? right);
         IEnumerable<T>?                          Union<T>(IEnumerable<T>? left, IEnumerable<T>? right);
         string?                                  Upper(string argument);
