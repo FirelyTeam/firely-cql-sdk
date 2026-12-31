@@ -32,6 +32,8 @@ internal class CodeBuilder(
     private readonly TypeConverter _typeConverter = typeConverter;
     private readonly CqlContextBinder _cqlContextBinder = cqlContextBinder;
 
+    public CodeBuilderSettings Settings => _codeBuilderSettings;
+
     /*
      * The CodeBuilderContext is created anew for each of the ProcessXXX methods.
      * This works, because all but the ProcessExpressionDef methods only change state

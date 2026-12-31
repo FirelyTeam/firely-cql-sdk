@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Compiler.Preprocessing;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Runtime;
 using Library = Hl7.Cql.Elm.Library;
 
@@ -45,6 +46,11 @@ internal class LibrarySetCodeBuilderContext : IBuilderContext
     public LibrarySet LibrarySet { get; }
 
     public LibraryPreprocessor Preprocessor { get; }
+
+    /// <summary>
+    /// Gets which values can hold an uncertainty, per processed library, by its versioned identifier.
+    /// </summary>
+    public Dictionary<string, LibraryUncertaintyShapes> UncertaintyShapes { get; } = [];
 
     public IEnumerable<(Library library, CqlDefinitionDictionary libraryDefinitions)> BuildEachLibraryDefinitions(
         BatchProcessExceptionHandlingStrategyBuilder<Library>? buildExceptionHandlingStrategy = null,

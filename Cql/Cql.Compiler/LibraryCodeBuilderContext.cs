@@ -7,6 +7,7 @@
  */
 
 using Hl7.Cql.Compiler.Preprocessing;
+using Hl7.Cql.Compiler.Uncertainty;
 using Hl7.Cql.Elm;
 
 namespace Hl7.Cql.Compiler;
@@ -55,6 +56,11 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
     /// <seealso cref="IGetVersionedIdentifierExtensions.GetVersionedLibraryIdentifierString"/>
     public string LibraryVersionedIdentifier { get; }
 
+    /// <summary>
+    /// Gets which values in the library can hold an uncertainty. It is set before the library's definitions are built.
+    /// </summary>
+    public LibraryUncertaintyShapes? UncertaintyShapes { get; private set; }
+
     public CqlDefinitionDictionary ProcessLibrary() =>
         this.CatchRethrowExpressionBuildingException(_ =>
         {
@@ -72,6 +78,12 @@ internal partial class LibraryCodeBuilderContext : IBuilderContext
                 AddLibraryDefinitionsFromIncludes();
                 AddCodeSystemRefsFromIncludes();
             }
+
+            UncertaintyShapes = UncertaintyAnalyzer.Analyze(
+                Library,
+                libraryIdentifier => LibrarySetContext?.UncertaintyShapes.GetValueOrDefault(libraryIdentifier),
+                _codeBuilder.Settings.UncertainIntegers);
+            LibrarySetContext?.UncertaintyShapes[LibraryVersionedIdentifier] = UncertaintyShapes;
 
             if (Library.valueSets is { Length: > 0 } valueSetDefs)
             {

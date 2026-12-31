@@ -50,6 +50,14 @@ namespace Hl7.Cql.Compiler
         /// </summary>
         public bool AllowUnresolvedExternals { get; init; } = true;
 
+        /// <summary>
+        /// When <see langword="true"/>, the compiler treats the result of a duration, difference or age calculation as a
+        /// value that can be an uncertainty when it works out which values can hold one
+        /// (<see cref="Uncertainty.UncertaintyAnalyzer"/>). The generated code does not depend on that.
+        /// The default value is <see langword="false"/>.
+        /// </summary>
+        public bool UncertainIntegers { get; init; }
+
         public static readonly CodeBuilderSettings Default = new CodeBuilderSettings();
     }
 }
