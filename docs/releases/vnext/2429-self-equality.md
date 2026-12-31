@@ -14,4 +14,4 @@
     (`Tuple { a: null } = Tuple { a: null }`) and equivalence (`~`) give the same results as before.
   - Neither the ELM nor the generated C# changes. Because CQL evaluation results change, this forces at least a MESO
     version bump ([docs/versioning.md](../../versioning.md))
-  ([#2422](https://github.com/FirelyTeam/firely-cql-sdk/issues/2422)).
+  ([#2429](https://github.com/FirelyTeam/firely-cql-sdk/pull/2429)).
