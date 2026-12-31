@@ -19,4 +19,10 @@ internal interface ITypedCqlComparer
     /// does not compare has no order, and its two values are not equal.
     /// </summary>
     bool CanCompare(object x, object y);
+
+    /// <summary>
+    /// Whether <paramref name="value"/> is known to equal itself. A value that holds an unknown, such as an interval
+    /// with an unknown boundary, is not.
+    /// </summary>
+    bool IsKnownToEqualItself(object value);
 }

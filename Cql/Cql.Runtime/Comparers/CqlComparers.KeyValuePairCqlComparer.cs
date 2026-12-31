@@ -13,6 +13,17 @@ partial class CqlComparers
     private class KeyValuePairCqlComparer<TKey, TValue>(CqlComparers keyValueComparer) :
         CqlComparer<KeyValuePair<TKey, TValue>>
     {
+        private static readonly bool KeyCanBeUnknown = SelfEquality.CanBeUnknown(typeof(TKey));
+
+        private static readonly bool ValueCanBeUnknown = SelfEquality.CanBeUnknown(typeof(TValue));
+
+        /// <summary>
+        /// A pair is known to equal itself when its key and its value are, or are null.
+        /// </summary>
+        public override bool IsKnownToEqualItself(KeyValuePair<TKey, TValue> value) =>
+            (!KeyCanBeUnknown || value.Key is not { } k || keyValueComparer.IsKnownToEqualItself(k))
+            && (!ValueCanBeUnknown || value.Value is not { } v || keyValueComparer.IsKnownToEqualItself(v));
+
         /// <summary>
         /// Equivalence is decided by the key's and the value's comparers, since a value can equal another in
         /// representation yet not be equivalent to it, such as a concept without codes.

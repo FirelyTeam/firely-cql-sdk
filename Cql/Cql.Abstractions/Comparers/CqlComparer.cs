@@ -76,6 +76,16 @@ internal abstract class CqlComparer<T>(
     /// </summary>
     protected virtual bool DefaultEqualityImpliesEquality => true;
 
+    /// <summary>
+    /// Whether <paramref name="value"/> is known to equal a value with the same representation, itself included. If not,
+    /// the equality of the two is unknown. A comparer of values that can hold an unknown, or that are made up of other
+    /// values, overrides this.
+    /// </summary>
+    public virtual bool IsKnownToEqualItself([DisallowNull] T value) => true;
+
+    bool ITypedCqlComparer.IsKnownToEqualItself(object value) =>
+        value is not T typedValue || IsKnownToEqualItself(typedValue);
+
     private bool? EqualsValuesShared(
         [DisallowNull] T x,
         [DisallowNull] T y,
@@ -84,7 +94,7 @@ internal abstract class CqlComparer<T>(
         // Do a quick check for equality. A comparison to a precision has to look at the components: two equal values
         // that lack a component up to that precision have an unknown result.
         if (precision is null && DefaultEqualityImpliesEquality && EqualityComparer<T>.Default.Equals(x, y))
-           return true;
+           return IsKnownToEqualItself(x) ? true : null;
 
         switch (EqualsImplementation)
         {
@@ -256,7 +266,7 @@ internal abstract class CqlComparer<T>(
         // Do a quick check for equality. A comparison to a precision has to look at the components: two equal values
         // that lack a component up to that precision have an unknown result.
         if (precision is null && DefaultEqualityImpliesEquality && EqualityComparer<T>.Default.Equals(x, y))
-            return 0;
+            return IsKnownToEqualItself(x!) ? 0 : null;
 
         return CompareValues(x!, y!, precision);
     }

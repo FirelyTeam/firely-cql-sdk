@@ -19,6 +19,23 @@ partial class CqlComparers
         /// </summary>
         protected override bool DefaultEqualityImpliesEquivalence => false;
 
+        /// <summary>
+        /// A list is known to equal itself when each of its elements is, or is null.
+        /// </summary>
+        public override bool IsKnownToEqualItself(IEnumerable value)
+        {
+            if (!SelfEquality.CanBeUnknown(value.GetType()))
+                return true;
+
+            foreach (var element in value)
+            {
+                if (element is not null && !elementComparer.IsKnownToEqualItself(element))
+                    return false;
+            }
+
+            return true;
+        }
+
         protected override int? CompareValues(
             IEnumerable x,
             IEnumerable y,
