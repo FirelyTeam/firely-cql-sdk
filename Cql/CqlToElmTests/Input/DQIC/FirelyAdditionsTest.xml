@@ -1050,6 +1050,22 @@
 			<expression>Exp(-20.0)</expression>
 			<output>null</output>
 		</test>
+		<test name="PowerDecimalUnderflowToExactZeroIsNull">
+			<expression>2.0 ^ -1100.0</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerLongWithMinimumExponentIsNull">
+			<expression>2 ^ ToLong(minimum Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="PowerOfDecimalZeroIsZero">
+			<expression>0.0 ^ 2.5</expression>
+			<output>0.0</output>
+		</test>
+		<test name="ExpDecimalUnderflowToExactZeroIsNull">
+			<expression>Exp(-1000)</expression>
+			<output>null</output>
+		</test>
 		<test name="LogDecimalUnderflowIsNull">
 			<expression>Log(1.00000001, 10.0)</expression>
 			<output>null</output>

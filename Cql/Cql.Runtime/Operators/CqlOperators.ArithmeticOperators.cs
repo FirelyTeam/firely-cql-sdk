@@ -58,6 +58,14 @@ namespace Hl7.Cql.Operators
         private static decimal? NullWhenUnderflowed(decimal? result) =>
             result is { } value && value != 0m && Math.Abs(value) < MinDecimalPrecisionValue ? null : result;
 
+        /// <summary>
+        /// As <see cref="NullWhenUnderflowed(decimal?)"/>, for an operation whose computation gives zero for a result
+        /// too close to zero to hold. A zero is the result only when <paramref name="isZero"/> says that the exact
+        /// result is zero; any other zero underflowed and is <see langword="null"/>.
+        /// </summary>
+        private static decimal? NullWhenUnderflowed(decimal? result, bool isZero) =>
+            result == 0m && !isZero ? null : NullWhenUnderflowed(result);
+
         /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
         private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
             value is null ? null : new CqlQuantity(value, unit);
@@ -162,7 +170,7 @@ namespace Hl7.Cql.Operators
             if (left == null || right == null) return null;
             if (right == 0m)
                 return null;
-            else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
+            else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value), isZero: left == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
         }
 
         public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right)
@@ -198,7 +206,7 @@ namespace Hl7.Cql.Operators
         public decimal? Exp(decimal? argument)
         {
             if (argument == null) return null;
-            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument))) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
+            else return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Exp((double)argument)), isZero: false) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Exp", "type decimal exponentiation");
         }
 
         #endregion
@@ -351,7 +359,7 @@ namespace Hl7.Cql.Operators
                 var result = Math.Log((double)argument, (double)@base);
                 if (double.IsNaN(result) || double.IsInfinity(result))
                     return null;
-                return NullWhenUnderflowed((decimal)result) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
+                return NullWhenUnderflowed((decimal)result, isZero: argument == 1m) ?? Overflowed<decimal?>(new { argument, @base }, "CqlOperators.ArithmeticOperators.Log", "type decimal logarithm");
             }
         }
 
@@ -426,7 +434,7 @@ namespace Hl7.Cql.Operators
             if (argument < 0)
                 return null;
             else
-                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819)) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
+                return NullWhenUnderflowed(OverflowGuard.ToDecimal(Math.Log10((double)argument) / 0.4342944819), isZero: argument == 1m) ?? Overflowed<decimal?>(new { argument }, "CqlOperators.ArithmeticOperators.Ln", "type decimal natural logarithm");
         }
 
         #endregion
@@ -566,7 +574,7 @@ namespace Hl7.Cql.Operators
         public decimal? Multiply(decimal? left, decimal? right)
         {
             if (left == null || right == null) return null;
-            else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value)) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
+            else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value), isZero: left == 0m || right == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
         }
 
         public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right)
@@ -771,7 +779,7 @@ namespace Hl7.Cql.Operators
                        ?? Overflowed<decimal?>(new { argument, exponent }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
 
             var result = Math.Pow((double)argument, (double)exponent);
-            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result)) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
+            return NullWhenUnderflowed(OverflowGuard.ToDecimal(result), isZero: argument == 0m) ?? Overflowed<decimal?>(new { argument, exponent, result }, "CqlOperators.ArithmeticOperators.Power", "type decimal power");
         }
 
         /// <summary>
