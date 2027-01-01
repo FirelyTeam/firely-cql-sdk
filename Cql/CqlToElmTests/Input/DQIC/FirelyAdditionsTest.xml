@@ -72,6 +72,52 @@
 			<expression>Split('abc', 'xyz')</expression>
 			<output>{'abc'}</output>
 		</test>
+		<test name="SplitEmptyStringComma">
+			<expression>Split('', ',')</expression>
+			<output>{ '' }</output>
+		</test>
+		<test name="SplitABCEmptySeparator">
+			<expression>Split('ABC', '')</expression>
+			<output>{ 'A', 'B', 'C' }</output>
+		</test>
+		<test name="SplitEmptyStringEmptySeparator">
+			<expression>Split('', '')</expression>
+			<output>{ '' }</output>
+		</test>
+	</group>
+	<group name="SubstringLength">
+		<test name="SubstringNullLength">
+			<expression>Substring('abc', 1, null)</expression>
+			<output>'bc'</output>
+		</test>
+		<test name="SubstringZeroLength">
+			<expression>Substring('abc', 1, 0) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeLength">
+			<expression>Substring('abc', 1, -1) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeLengthFromTheLastCharacter">
+			<expression>Substring('abc', 2, -5) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeStartAndNegativeLength">
+			<expression>Substring('abc', -1, -1)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringStartAtLengthAndNegativeLength">
+			<expression>Substring('abc', 3, -1)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringEmptyStringStartAtLength">
+			<expression>Substring('', 0)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringStartAtLengthWithLength">
+			<expression>Substring('ab', 2, 1)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="AvgQuantity">
 		<test name="AvgQuantity">
