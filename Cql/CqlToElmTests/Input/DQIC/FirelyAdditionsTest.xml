@@ -98,6 +98,10 @@
 			<expression>Substring('abc', 3, -1)</expression>
 			<output>null</output>
 		</test>
+		<test name="SubstringEmptyStringStartAtLength">
+			<expression>Substring('', 0)</expression>
+			<output>null</output>
+		</test>
 		<test name="SubstringStartAtLengthWithLength">
 			<expression>Substring('ab', 2, 1)</expression>
 			<output>null</output>
