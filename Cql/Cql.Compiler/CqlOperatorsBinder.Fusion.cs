@@ -25,6 +25,9 @@ namespace Hl7.Cql.Compiler;
 /// <item><term><c>Distinct(Select(s, f))</c></term><description><c>SelectDistinct(s, f)</c></description></item>
 /// </list>
 ///
+/// <para>One rewrite removes a call instead of fusing two: <c>Exists(Distinct(s))</c> becomes
+/// <c>Exists(s)</c>, which then fuses with a <c>Where</c> beneath it.</para>
+///
 /// <para><b>Where this lives, and why.</b> Fusion runs on the IR, at the moment
 /// <see cref="CqlOperatorsBinder.BindToMethod"/> finishes building the consumer's
 /// <see cref="CodeInvoke"/>. Every operator call the expression builder produces is routed through
@@ -104,6 +107,15 @@ partial class CqlOperatorsBinder
         var consumerDefinition = GenericDefinitionOf(consumer.Method);
         var producerDefinition = GenericDefinitionOf(producer.Method);
 
+        // Exists asks only whether a non-null element is there, which Distinct does not change,
+        // so the Distinct is dropped and the Exists fuses with what lies beneath it.
+        if (consumerDefinition == ExistsMethod && producerDefinition == DistinctMethod)
+        {
+            return ExistsWithoutDistinct(consumer, producer) is { } exists
+                ? Fuse(exists)
+                : expression;
+        }
+
         var fused = (consumerDefinition, producerDefinition) switch
         {
             _ when consumerDefinition == ExistsMethod && producerDefinition == WhereMethod =>
@@ -136,6 +148,16 @@ partial class CqlOperatorsBinder
 
     private static MethodInfo? GenericDefinitionOf(MethodInfo method) =>
         method.IsGenericMethod ? method.GetGenericMethodDefinition() : method;
+
+    /// <summary><c>Exists&lt;T&gt;(Distinct&lt;T&gt;(s))</c> → <c>Exists&lt;T&gt;(s)</c>.</summary>
+    private static CodeInvoke? ExistsWithoutDistinct(CodeInvoke exists, CodeInvoke distinct)
+    {
+        var t = distinct.Method.GetGenericArguments()[0];
+        if (exists.Method.GetGenericArguments()[0] != t)
+            return null;
+
+        return TryBuild(ExistsMethod, [t], [distinct.Arguments[0]]);
+    }
 
     /// <summary><c>Exists&lt;T&gt;(Where&lt;T&gt;(s, p))</c> → <c>WhereAny&lt;T&gt;(s, p)</c>.</summary>
     private static CodeInvoke? FuseWhereAny(CodeInvoke exists, CodeInvoke where)

@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.1.0")]
 [CqlLibrary("FusedOperatorsTest", "1.0.0")]
 public partial class FusedOperatorsTest_1_0_0 : ILibrary, ISingleton<FusedOperatorsTest_1_0_0>
 {
@@ -97,18 +97,19 @@ public partial class FusedOperatorsTest_1_0_0 : ILibrary, ISingleton<FusedOperat
         IEnumerable<int?> a_ = this.Numbers(context);
 
         int? b_(int? N) {
-            int? e_ = context.Operators.Multiply(N, 2);
-            return e_;
+            int? f_ = context.Operators.Multiply(N, 2);
+            return f_;
         }
 
 
         bool? c_(int? D) {
-            bool? f_ = context.Operators.Greater(D, 6);
-            return f_;
+            bool? g_ = context.Operators.Greater(D, 6);
+            return g_;
         }
 
         IEnumerable<int?> d_ = context.Operators.SelectWhere<int?, int?>(a_, b_, c_);
-        return d_;
+        IEnumerable<int?> e_ = context.Operators.Distinct<int?>(d_);
+        return e_;
     }
 
 

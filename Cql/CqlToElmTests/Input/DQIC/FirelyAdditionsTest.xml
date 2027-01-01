@@ -681,7 +681,7 @@
 			<output>{ @2012-01-01T, @2012T, null }</output>
 		</test>
 		<test name="SortSecondsBeforeEqualMilliseconds">
-			<expression>Precision(First(({ @2012-01-01T10:00:00.0, @2012-01-01T10:00:00 }) S sort asc)) = 14 and Precision(First(({ @2012-01-01T10:00:00, @2012-01-01T10:00:00.0 }) S sort desc)) = 17</expression>
+			<expression>Precision(First(({ @2012-01-01T10:00:00.0, @2012-01-01T10:00:00 }) S return all S sort asc)) = 14 and Precision(First(({ @2012-01-01T10:00:00, @2012-01-01T10:00:00.0 }) S return all S sort desc)) = 17</expression>
 			<output>true</output>
 		</test>
 		<test name="SortByTwoKeysDateThenInteger">
@@ -1149,6 +1149,64 @@
 		<test name="PowerLongExponentOutsideIntegerRange">
 			<expression>2L^4294967297L</expression>
 			<output>null</output>
+		</test>
+	</group>
+	<group name="QueryWithoutReturnRemovesDuplicates">
+		<test name="SortAscWithoutReturnRemovesDuplicates">
+			<expression>({4, 5, 1, 6, 2, 1}) sL sort asc</expression>
+			<output>{1, 2, 4, 5, 6}</output>
+		</test>
+		<test name="SortDescWithoutReturnRemovesDuplicates">
+			<expression>({4, 5, 1, 6, 2, 1}) sL sort desc</expression>
+			<output>{6, 5, 4, 2, 1}</output>
+		</test>
+		<test name="SortAscReturnAllKeepsDuplicates">
+			<expression>({4, 5, 1, 6, 2, 1}) sL return all sL sort asc</expression>
+			<output>{1, 1, 2, 4, 5, 6}</output>
+		</test>
+		<test name="SortDescReturnAllKeepsDuplicates">
+			<expression>({4, 5, 1, 6, 2, 1}) sL return all sL sort desc</expression>
+			<output>{6, 5, 4, 2, 1, 1}</output>
+		</test>
+		<test name="AliasOnlyQueryRemovesDuplicates">
+			<expression>({1, 1, 2, 2, 3}) N</expression>
+			<output>{1, 2, 3}</output>
+		</test>
+		<test name="WhereWithoutReturnRemovesDuplicates">
+			<expression>({1, 1, 2, 2, 3}) N where N &gt; 1</expression>
+			<output>{2, 3}</output>
+		</test>
+		<test name="MultiSourceWithoutReturnRemovesDuplicates">
+			<expression>from ({1, 1, 3}) A, ({2}) B</expression>
+			<output>{{ A: 1, B: 2 }, { A: 3, B: 2 }}</output>
+		</test>
+		<test name="LetWithoutReturnRemovesDuplicates">
+			<expression>({1, 1, 2}) N let D: N * 2 where D &gt; 1</expression>
+			<output>{1, 2}</output>
+		</test>
+		<test name="WithClauseWithoutReturnRemovesDuplicates">
+			<expression>({1, 1, 3}) N with ({1, 3}) R such that R = N</expression>
+			<output>{1, 3}</output>
+		</test>
+		<test name="WithoutReturnKeepsOneNull">
+			<expression>Count(({1, null, null}) N) = 1 and ((({1, null, null}) N) contains null)</expression>
+			<output>true</output>
+		</test>
+		<test name="AggregateWithoutDistinctKeepsDuplicates">
+			<expression>({1, 1, 2}) N aggregate R starting 0: R + N</expression>
+			<output>4</output>
+		</test>
+		<test name="AggregateOverQueryWithoutReturnSeesDistinctElements">
+			<expression>Sum(({1, 1, 2}) N where N &gt; 0)</expression>
+			<output>3</output>
+		</test>
+		<test name="SingleValueSourceIsUnchanged">
+			<expression>(5) N where N &gt; 1</expression>
+			<output>5</output>
+		</test>
+		<test name="ExistsOverQueryWithoutReturn">
+			<expression>exists (({1, 1, 2}) N where N &gt; 1)</expression>
+			<output>true</output>
 		</test>
 	</group>
 </tests>

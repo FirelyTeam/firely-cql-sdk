@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.1.0")]
 [CqlLibrary("CMS56FHIRFuncStatHipReplacement", "1.0.000")]
 public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingleton<CMS56FHIRFuncStatHipReplacement_1_0_000>
 {
@@ -280,49 +280,50 @@ public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingle
         IEnumerable<Encounter> f_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
 
         bool? g_(Encounter E) {
-            List<CodeableConcept> s_ = E?.Type;
+            List<CodeableConcept> t_ = E?.Type;
 
-            CqlConcept t_(CodeableConcept @this) {
-                CqlConcept x_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
-                return x_;
+            CqlConcept u_(CodeableConcept @this) {
+                CqlConcept y_ = FHIRHelpers_4_4_000.Instance.ToConcept(context, @this);
+                return y_;
             }
 
 
-            bool? u_(CqlConcept T) {
-                CqlCode y_ = this.Postoperative_follow_up_visit__normally_included_in_the_surgical_package__to_indicate_that_an_evaluation_and_management_service_was_performed_during_a_postoperative_period_for_a_reason_s__related_to_the_original_procedure(context);
-                CqlConcept z_ = context.Operators.ConvertCodeToConcept(y_);
-                bool? aa_ = context.Operators.Equivalent(T, z_);
-                return aa_;
+            bool? v_(CqlConcept T) {
+                CqlCode z_ = this.Postoperative_follow_up_visit__normally_included_in_the_surgical_package__to_indicate_that_an_evaluation_and_management_service_was_performed_during_a_postoperative_period_for_a_reason_s__related_to_the_original_procedure(context);
+                CqlConcept aa_ = context.Operators.ConvertCodeToConcept(z_);
+                bool? ab_ = context.Operators.Equivalent(T, aa_);
+                return ab_;
             }
 
-            IEnumerable<CqlConcept> v_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)s_, t_, u_);
-            bool? w_ = context.Operators.Exists<CqlConcept>(v_);
-            return w_;
+            IEnumerable<CqlConcept> w_ = context.Operators.SelectWhere<CodeableConcept, CqlConcept>((IEnumerable<CodeableConcept>)t_, u_, v_);
+            bool? x_ = context.Operators.Exists<CqlConcept>(w_);
+            return x_;
         }
 
         IEnumerable<Encounter> h_ = context.Operators.Where<Encounter>(f_, g_);
-        CqlValueSet i_ = this.Telephone_Visits(context);
-        IEnumerable<Encounter> j_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, i_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
-        IEnumerable<Encounter> k_ = context.Operators.Union<Encounter>(h_, j_);
-        IEnumerable<Encounter> l_ = context.Operators.Union<Encounter>(e_, k_);
-        CqlValueSet m_ = this.Virtual_Encounter(context);
-        IEnumerable<Encounter> n_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, m_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
-        IEnumerable<Encounter> o_ = context.Operators.Union<Encounter>(l_, n_);
-        IEnumerable<Encounter> p_ = Status_1_15_000.Instance.isEncounterPerformed(context, o_);
+        IEnumerable<Encounter> i_ = context.Operators.Distinct<Encounter>(h_);
+        CqlValueSet j_ = this.Telephone_Visits(context);
+        IEnumerable<Encounter> k_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, j_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
+        IEnumerable<Encounter> l_ = context.Operators.Union<Encounter>(i_, k_);
+        IEnumerable<Encounter> m_ = context.Operators.Union<Encounter>(e_, l_);
+        CqlValueSet n_ = this.Virtual_Encounter(context);
+        IEnumerable<Encounter> o_ = context.Operators.Retrieve<Encounter>(new RetrieveParameters(default, n_, default, "http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter"));
+        IEnumerable<Encounter> p_ = context.Operators.Union<Encounter>(m_, o_);
+        IEnumerable<Encounter> q_ = Status_1_15_000.Instance.isEncounterPerformed(context, p_);
 
-        bool? q_(Encounter ValidEncounters) {
-            CqlDateTime ab_ = this.August_1_Year_Prior_to_the_Measurement_Period(context);
-            CqlInterval<CqlDateTime> ac_ = this.Measurement_Period(context);
-            CqlDateTime ad_ = context.Operators.End(ac_);
-            CqlInterval<CqlDateTime> ae_ = context.Operators.Interval(ab_, ad_, true, true);
-            Period af_ = ValidEncounters?.Period;
-            CqlInterval<CqlDateTime> ag_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, af_);
-            bool? ah_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(ae_, ag_, "day");
-            return ah_;
+        bool? r_(Encounter ValidEncounters) {
+            CqlDateTime ac_ = this.August_1_Year_Prior_to_the_Measurement_Period(context);
+            CqlInterval<CqlDateTime> ad_ = this.Measurement_Period(context);
+            CqlDateTime ae_ = context.Operators.End(ad_);
+            CqlInterval<CqlDateTime> af_ = context.Operators.Interval(ac_, ae_, true, true);
+            Period ag_ = ValidEncounters?.Period;
+            CqlInterval<CqlDateTime> ah_ = FHIRHelpers_4_4_000.Instance.ToInterval(context, ag_);
+            bool? ai_ = context.Operators.IntervalIncludesInterval<CqlDateTime>(af_, ah_, "day");
+            return ai_;
         }
 
-        bool? r_ = context.Operators.WhereAny<Encounter>(p_, q_);
-        return r_;
+        bool? s_ = context.Operators.WhereAny<Encounter>(q_, r_);
+        return s_;
     }
 
 
@@ -375,67 +376,68 @@ public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingle
         IEnumerable<Procedure> c_ = Status_1_15_000.Instance.isProcedurePerformed(context, b_);
 
         bool? d_(Procedure THAProcedure) {
-            object f_;
-            DataType m_ = THAProcedure?.Performed;
-            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
-            bool o_ = n_ is CqlDateTime;
-            if (o_)
+            object g_;
+            DataType n_ = THAProcedure?.Performed;
+            object o_ = FHIRHelpers_4_4_000.Instance.ToValue(context, n_);
+            bool p_ = o_ is CqlDateTime;
+            if (p_)
             {
-                DataType p_ = THAProcedure?.Performed;
-                object q_ = FHIRHelpers_4_4_000.Instance.ToValue(context, p_);
-                f_ = q_ as CqlDateTime;
+                DataType q_ = THAProcedure?.Performed;
+                object r_ = FHIRHelpers_4_4_000.Instance.ToValue(context, q_);
+                g_ = r_ as CqlDateTime;
             }
             else
             {
-                DataType r_ = THAProcedure?.Performed;
-                object s_ = FHIRHelpers_4_4_000.Instance.ToValue(context, r_);
-                bool t_ = s_ is CqlQuantity;
-                if (t_)
+                DataType s_ = THAProcedure?.Performed;
+                object t_ = FHIRHelpers_4_4_000.Instance.ToValue(context, s_);
+                bool u_ = t_ is CqlQuantity;
+                if (u_)
                 {
-                    DataType u_ = THAProcedure?.Performed;
-                    object v_ = FHIRHelpers_4_4_000.Instance.ToValue(context, u_);
-                    f_ = v_ as CqlQuantity;
+                    DataType v_ = THAProcedure?.Performed;
+                    object w_ = FHIRHelpers_4_4_000.Instance.ToValue(context, v_);
+                    g_ = w_ as CqlQuantity;
                 }
                 else
                 {
-                    DataType w_ = THAProcedure?.Performed;
-                    object x_ = FHIRHelpers_4_4_000.Instance.ToValue(context, w_);
-                    bool y_ = x_ is CqlInterval<CqlDateTime>;
-                    if (y_)
+                    DataType x_ = THAProcedure?.Performed;
+                    object y_ = FHIRHelpers_4_4_000.Instance.ToValue(context, x_);
+                    bool z_ = y_ is CqlInterval<CqlDateTime>;
+                    if (z_)
                     {
-                        DataType z_ = THAProcedure?.Performed;
-                        object aa_ = FHIRHelpers_4_4_000.Instance.ToValue(context, z_);
-                        f_ = aa_ as CqlInterval<CqlDateTime>;
+                        DataType aa_ = THAProcedure?.Performed;
+                        object ab_ = FHIRHelpers_4_4_000.Instance.ToValue(context, aa_);
+                        g_ = ab_ as CqlInterval<CqlDateTime>;
                     }
                     else
                     {
-                        DataType ab_ = THAProcedure?.Performed;
-                        object ac_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ab_);
-                        bool ad_ = ac_ is CqlInterval<CqlQuantity>;
-                        if (ad_)
+                        DataType ac_ = THAProcedure?.Performed;
+                        object ad_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ac_);
+                        bool ae_ = ad_ is CqlInterval<CqlQuantity>;
+                        if (ae_)
                         {
-                            DataType ae_ = THAProcedure?.Performed;
-                            object af_ = FHIRHelpers_4_4_000.Instance.ToValue(context, ae_);
-                            f_ = af_ as CqlInterval<CqlQuantity>;
+                            DataType af_ = THAProcedure?.Performed;
+                            object ag_ = FHIRHelpers_4_4_000.Instance.ToValue(context, af_);
+                            g_ = ag_ as CqlInterval<CqlQuantity>;
                         }
                         else
                         {
-                            f_ = null;
+                            g_ = null;
                         }
                     }
                 }
             }
-            CqlInterval<CqlDateTime> g_ = QICoreCommon_4_0_000.Instance.toInterval(context, f_);
-            CqlDateTime h_ = context.Operators.Start(g_);
-            CqlDateTime i_ = this.November_1_Two_Years_Prior_to_the_Measurement_Period(context);
-            CqlDateTime j_ = this.October_31_Year_Prior_to_the_Measurement_Period(context);
-            CqlInterval<CqlDateTime> k_ = context.Operators.Interval(i_, j_, true, true);
-            bool? l_ = context.Operators.In<CqlDateTime>(h_, k_, "day");
-            return l_;
+            CqlInterval<CqlDateTime> h_ = QICoreCommon_4_0_000.Instance.toInterval(context, g_);
+            CqlDateTime i_ = context.Operators.Start(h_);
+            CqlDateTime j_ = this.November_1_Two_Years_Prior_to_the_Measurement_Period(context);
+            CqlDateTime k_ = this.October_31_Year_Prior_to_the_Measurement_Period(context);
+            CqlInterval<CqlDateTime> l_ = context.Operators.Interval(j_, k_, true, true);
+            bool? m_ = context.Operators.In<CqlDateTime>(i_, l_, "day");
+            return m_;
         }
 
         IEnumerable<Procedure> e_ = context.Operators.Where<Procedure>(c_, d_);
-        return e_;
+        IEnumerable<Procedure> f_ = context.Operators.Distinct<Procedure>(e_);
+        return f_;
     }
 
 
@@ -1780,25 +1782,26 @@ public partial class CMS56FHIRFuncStatHipReplacement_1_0_000 : ILibrary, ISingle
         IEnumerable<Observation> d_ = Status_1_15_000.Instance.isAssessmentPerformed(context, c_);
 
         bool? e_(Observation HOOSJr) {
-            DataType i_ = HOOSJr?.Value;
-            object j_ = FHIRHelpers_4_4_000.Instance.ToValue(context, i_);
-            bool? k_ = context.Operators.Not((bool?)(j_ is null));
-            return k_;
+            DataType j_ = HOOSJr?.Value;
+            object k_ = FHIRHelpers_4_4_000.Instance.ToValue(context, j_);
+            bool? l_ = context.Operators.Not((bool?)(k_ is null));
+            return l_;
         }
 
+        IEnumerable<Observation> f_ = context.Operators.Where<Observation>(d_, e_);
+        IEnumerable<Observation> g_ = context.Operators.Distinct<Observation>(f_);
 
-        CqlDate f_(Observation DocumentedHOOSJr) {
-            DataType l_ = DocumentedHOOSJr?.Effective;
-            object m_ = FHIRHelpers_4_4_000.Instance.ToValue(context, l_);
-            CqlInterval<CqlDateTime> n_ = QICoreCommon_4_0_000.Instance.toInterval(context, m_);
-            CqlDateTime o_ = context.Operators.Start(n_);
-            CqlDate p_ = context.Operators.DateFrom(o_);
-            return p_;
+        CqlDate h_(Observation DocumentedHOOSJr) {
+            DataType m_ = DocumentedHOOSJr?.Effective;
+            object n_ = FHIRHelpers_4_4_000.Instance.ToValue(context, m_);
+            CqlInterval<CqlDateTime> o_ = QICoreCommon_4_0_000.Instance.toInterval(context, n_);
+            CqlDateTime p_ = context.Operators.Start(o_);
+            CqlDate q_ = context.Operators.DateFrom(p_);
+            return q_;
         }
 
-        IEnumerable<CqlDate> g_ = context.Operators.WhereSelect<Observation, CqlDate>(d_, e_, f_);
-        IEnumerable<CqlDate> h_ = context.Operators.Distinct<CqlDate>(g_);
-        return h_;
+        IEnumerable<CqlDate> i_ = context.Operators.SelectDistinct<Observation, CqlDate>(g_, h_);
+        return i_;
     }
 
 

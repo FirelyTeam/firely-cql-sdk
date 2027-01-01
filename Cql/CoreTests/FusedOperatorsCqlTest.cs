@@ -98,9 +98,16 @@ public class FusedOperatorsCqlTest
         foreach (var fused in new[] { "WhereAny", "WhereSelect", "SelectWhere", "SelectDistinct" })
             StringAssert.Contains(generated, $"context.Operators.{fused}<", $"Expected a fused {fused} call.");
 
-        foreach (var composed in new[] { "Where", "Select", "Exists", "Distinct" })
+        foreach (var composed in new[] { "Where", "Select", "Exists" })
             Assert.IsFalse(
                 generated.Contains($"context.Operators.{composed}<"),
                 $"An unfused {composed} call survived; every producer in this fixture is immediately consumed.");
+
+        // DoublesOverSix has no return clause, so its result passes through Distinct; no other
+        // Distinct call may remain.
+        Assert.AreEqual(
+            1,
+            generated.Split("context.Operators.Distinct<").Length - 1,
+            "Expected exactly one unfused Distinct call, the one that ends DoublesOverSix.");
     }
 }

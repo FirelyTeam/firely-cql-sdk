@@ -54,15 +54,27 @@ public class RelationshipClauseTests
                 without "Related" R
                   such that (S = 1 and R > 10) or (S = 2 and R = 10)
 
-            define "With Clause Preserves Duplicates":
+            define "With Clause Removes Duplicates":
               "SourcesWithDuplicates" S
                 with "Related" R
                   such that R = 10 * S
 
-            define "Without Clause Preserves Duplicates":
+            define "Without Clause Removes Duplicates":
               "SourcesWithDuplicates" S
                 without "Related" R
                   such that R = 100 * S
+
+            define "With Clause Return All Preserves Duplicates":
+              "SourcesWithDuplicates" S
+                with "Related" R
+                  such that R = 10 * S
+                return all S
+
+            define "Without Clause Return All Preserves Duplicates":
+              "SourcesWithDuplicates" S
+                without "Related" R
+                  such that R = 100 * S
+                return all S
 
             define "Multiple With Clauses":
               "Sources" S
@@ -140,17 +152,31 @@ public class RelationshipClauseTests
     }
 
     [TestMethod]
-    public void With_PreservesDuplicateSourceElements()
+    public void With_WithoutReturn_RemovesDuplicateSourceElements()
     {
-        // Both 1s match related element 10 and must both be kept.
-        Invoke("With Clause Preserves Duplicates").Should().Equal(1, 1, 3);
+        // Both 1s match related element 10; a query without a return clause returns distinct results.
+        Invoke("With Clause Removes Duplicates").Should().Equal(1, 3);
     }
 
     [TestMethod]
-    public void Without_PreservesDuplicateSourceElements()
+    public void Without_WithoutReturn_RemovesDuplicateSourceElements()
+    {
+        // Nothing matches, so the whole source survives, without the duplicate.
+        Invoke("Without Clause Removes Duplicates").Should().Equal(1, 3);
+    }
+
+    [TestMethod]
+    public void With_ReturnAll_PreservesDuplicateSourceElements()
+    {
+        // Both 1s match related element 10 and must both be kept.
+        Invoke("With Clause Return All Preserves Duplicates").Should().Equal(1, 1, 3);
+    }
+
+    [TestMethod]
+    public void Without_ReturnAll_PreservesDuplicateSourceElements()
     {
         // Nothing matches, so the whole source survives, including the duplicate.
-        Invoke("Without Clause Preserves Duplicates").Should().Equal(1, 1, 3);
+        Invoke("Without Clause Return All Preserves Duplicates").Should().Equal(1, 1, 3);
     }
 
     [TestMethod]
