@@ -98,6 +98,56 @@ namespace Hl7.Cql.CqlToElm.Builtin
             _ => null,
         };
 
+        /// <summary>
+        /// The System function a FHIRPath method is a call to, for the methods the spec's FHIRPath translation appendix
+        /// defines as the function of the same name with the target as its first argument, as <c>X.toString()</c> is
+        /// <c>ToString(X)</c> and <c>X.round(Y)</c> is <c>Round(X, Y)</c>; null for any other name.
+        /// </summary>
+        public static string? FhirPathMethodFunction(string name) => name switch
+        {
+            "abs" => "Abs",
+            "allTrue" => "AllTrue",
+            "anyTrue" => "AnyTrue",
+            "ceiling" => "Ceiling",
+            "convertsToBoolean" => "ConvertsToBoolean",
+            "convertsToDate" => "ConvertsToDate",
+            "convertsToDateTime" => "ConvertsToDateTime",
+            "convertsToDecimal" => "ConvertsToDecimal",
+            "convertsToInteger" => "ConvertsToInteger",
+            "convertsToQuantity" => "ConvertsToQuantity",
+            "convertsToTime" => "ConvertsToTime",
+            "count" => "Count",
+            "endsWith" => "EndsWith",
+            "exp" => "Exp",
+            "first" => "First",
+            "floor" => "Floor",
+            "last" => "Last",
+            "length" => "Length",
+            "ln" => "Ln",
+            "log" => "Log",
+            "lower" => "Lower",
+            "matches" => "Matches",
+            "power" => "Power",
+            "replaceMatches" => "ReplaceMatches",
+            "round" => "Round",
+            "startsWith" => "StartsWith",
+            "substring" => "Substring",
+            "subsumes" => "Subsumes",
+            "subsumedBy" => "SubsumedBy",
+            "toBoolean" => "ToBoolean",
+            "toChars" => "ToChars",
+            "toDate" => "ToDate",
+            "toDateTime" => "ToDateTime",
+            "toDecimal" => "ToDecimal",
+            "toInteger" => "ToInteger",
+            "toQuantity" => "ToQuantity",
+            "toString" => "ToString",
+            "toTime" => "ToTime",
+            "truncate" => "Truncate",
+            "upper" => "Upper",
+            _ => null,
+        };
+
         private static SystemFunction<T> nullary<T>(TypeSpecifier result, string? name = null) where T : Expression =>
             new(EmptyOperands, result, name ?? typeof(T).Name);
         private static SystemFunction<T> unary<T>(TypeSpecifier argument, TypeSpecifier result, string? name = null,
