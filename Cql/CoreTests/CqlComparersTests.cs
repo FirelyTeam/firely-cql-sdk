@@ -284,7 +284,7 @@ public class CqlComparersTests
     /// false.
     /// </summary>
     [TestMethod]
-    public void CqlQuantity_UncanonicalizableUnit_IsNotEquivalent_AndDoesNotThrow()
+    public void CqlQuantity_InvalidUnit_IsNotEquivalentToAnotherUnit_AndDoesNotThrow()
     {
         var comparers = new CqlComparers();
 
@@ -691,43 +691,6 @@ public class CqlComparersTests
         Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
         Assert.AreEqual(1, comparers.Compare(new CqlQuantity(left.value * 4, leftUnit), right, null));
         Assert.AreEqual(1, FhirCqlContext.WithDataSource().Operators.Distinct<CqlQuantity>([left, right])!.Count());
-    }
-
-    /// <summary>
-    /// The list of arbitrary units is the one of the UCUM essence file that the metric service reads.
-    /// </summary>
-    [TestMethod]
-    public void CqlQuantity_ArbitraryUnits_AreThoseOfTheMetricService()
-    {
-        using var essence = typeof(global::Fhir.Metrics.IMetricService).Assembly.GetManifestResourceStream("Fhir.Metrics.Data.ucum-essence.xml");
-        Assert.IsNotNull(essence, "The metric service no longer has the resource Fhir.Metrics.Data.ucum-essence.xml.");
-        var marked = System.Xml.Linq.XDocument.Load(essence).Descendants()
-            .Where(unit => unit.Name.LocalName == "unit" && (string?)unit.Attribute("isArbitrary") == "yes")
-            .Select(unit => (string)unit.Attribute("Code")!)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-
-        CollectionAssert.AreEqual(marked, CqlComparers.ArbitraryUnits.Order(StringComparer.Ordinal).ToArray());
-    }
-
-    /// <summary>
-    /// The canonical unit of the metric service, with the terms of the unity left out. An exponent or a
-    /// later character that is the digit 1 stays part of its term.
-    /// </summary>
-    [DataTestMethod]
-    [DataRow("10*3/uL", "m-3")]
-    [DataRow("mm[Hg]", "g.m-1.s-2")]
-    [DataRow("kPa", "g.m-1.s-2")]
-    [DataRow("mol/L", "m-3")]
-    [DataRow("{cells}/uL", "m-3")]
-    [DataRow("/{hpf}", "1")]
-    [DataRow("{score}", "1")]
-    [DataRow("%", "1")]
-    [DataRow("m", "m")]
-    public void CqlQuantity_CanonicalUnit_LosesOnlyTheUnity(string unit, string expected)
-    {
-        Assert.IsTrue(Hl7.Cql.Conversion.UcumConversionExtensions.TryCanonicalize(new CqlQuantity(1m, unit), Hl7.Cql.Conversion.UcumConversionExtensions.Default, out var canonical));
-        Assert.AreEqual(expected, CqlComparers.CanonicalUnitWithoutUnity(canonical!.unit!), canonical.unit);
     }
 
     // Regression tests for #1418: GetHashCodeValue used to hash CqlQuantity.ToString(), which

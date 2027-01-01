@@ -111,7 +111,7 @@ public class CqlQuantityTests
 
     /// <summary>
     /// Adding commensurable UCUM quantities (kg + g) delegates to IMetricService.TryAdd.
-    /// The result is re-expressed to the most granular unit of the inputs.
+    /// The result is in the most granular unit of the inputs.
     /// </summary>
     [TestMethod]
     public void Add_CommensurableUcumUnits_ReturnsSumInMostGranularUnit()
@@ -119,7 +119,6 @@ public class CqlQuantityTests
         var ops = GetOperators();
         var result = ops.Add(new CqlQuantity(1m, "kg"), new CqlQuantity(500m, "g"));
         Assert.IsNotNull(result);
-        // FhirMetricService canonicalises kg and g to g; 1 kg = 1000 g + 500 g = 1500 g
         Assert.AreEqual(1500m, result!.value);
         Assert.AreEqual("g", result.unit);
     }
@@ -220,7 +219,7 @@ public class CqlQuantityTests
 
     /// <summary>
     /// Subtracting commensurable UCUM quantities (kg - g) delegates to IMetricService.TrySubtract.
-    /// The result is re-expressed to the most granular unit of the inputs.
+    /// The result is in the most granular unit of the inputs.
     /// </summary>
     [TestMethod]
     public void Subtract_CommensurableUcumUnits_ReturnsDifferenceInMostGranularUnit()
@@ -228,7 +227,6 @@ public class CqlQuantityTests
         var ops = GetOperators();
         var result = ops.Subtract(new CqlQuantity(2m, "kg"), new CqlQuantity(500m, "g"));
         Assert.IsNotNull(result);
-        // FhirMetricService canonicalises kg and g to g; 2 kg = 2000 g - 500 g = 1500 g
         Assert.AreEqual(1500m, result!.value);
         Assert.AreEqual("g", result.unit);
     }
@@ -401,11 +399,11 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// Verifies cross-unit Between works by canonicalizing via IMetricService.
+    /// Verifies cross-unit Between works through IMetricService.
     /// 500 g is between 400 g (= 0.4 kg) and 1000 g (= 1 kg).
     /// </summary>
     [TestMethod]
-    public void Between_CqlQuantity_CrossUnit_UsesCanonicalisation()
+    public void Between_CqlQuantity_CrossUnit_ConvertsTheUnits()
     {
         var ops = GetOperators();
         Assert.IsTrue(ops.Between(new CqlQuantity(500m, "g"), new CqlQuantity(0.4m, "kg"), new CqlQuantity(1m, "kg")));
@@ -464,31 +462,28 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// Dividing commensurable UCUM quantities (kg / g) delegates to IMetricService.TryDivide.
-    /// TryDivide canonicalises both operands first: 2 kg → 2000 g, then 2000 g / 1 g = 2000 (dimensionless).
+    /// A quotient of two units of the same dimension stays a ratio of the units: 2 'kg' / 1 'g' is 2 'kg/g', which equals
+    /// 2000 '1'.
     /// </summary>
     [TestMethod]
-    public void Divide_CommensurableUcumUnits_ReturnsDimensionlessQuotient()
+    public void Divide_CommensurableUcumUnits_ReturnsRatioOfTheUnits()
     {
         var ops = GetOperators();
         var result = ops.Divide(new CqlQuantity(2m, "kg"), new CqlQuantity(1m, "g"));
         Assert.IsNotNull(result);
-        Assert.AreEqual(2000m, result!.value);
-        // FhirMetricService returns "" (empty) for the dimensionless unit when units cancel
-        Assert.AreEqual(string.Empty, result.unit);
+        Assert.AreEqual(2m, result!.value);
+        Assert.AreEqual("kg/g", result.unit);
+        Assert.AreEqual(true, ops.Equal(result, new CqlQuantity(2000m, UCUMUnits.Default)));
     }
 
-    /// <summary>
-    /// FhirMetricService.TryDivide canonicalises operands before dividing:
-    /// 6 kg → 6000 g, so 6 kg / 2 s = 3000 (g/s as compound unit).
-    /// </summary>
     [TestMethod]
     public void Divide_DifferentValidUcumUnits_ReturnsCompoundUnitResult()
     {
         var ops = GetOperators();
         var result = ops.Divide(new CqlQuantity(6m, "kg"), new CqlQuantity(2m, "s"));
         Assert.IsNotNull(result);
-        Assert.AreEqual(3000m, result!.value);
+        Assert.AreEqual(3m, result!.value);
+        Assert.AreEqual("kg/s", result.unit);
     }
 
     [TestMethod]
@@ -597,20 +592,20 @@ public class CqlQuantityTests
     }
 
     /// <summary>
-    /// Inches to feet is a pre-configured conversion in UnitConverter, so this must return true.
+    /// Inches convert to feet.
     /// </summary>
     [TestMethod]
-    public void CanConvertQuantity_PreConfiguredLengthConversion_ReturnsTrue()
+    public void CanConvertQuantity_Lengths_ReturnsTrue()
     {
         var ops = GetOperators();
         Assert.IsTrue(ops.CanConvertQuantity(new CqlQuantity(12m, UCUMUnits.Inch), UCUMUnits.Foot));
     }
 
     /// <summary>
-    /// Days to months is a pre-configured calendar conversion in UnitConverter, so this must return true.
+    /// UCUM days convert to UCUM months.
     /// </summary>
     [TestMethod]
-    public void CanConvertQuantity_PreConfiguredCalendarConversion_ReturnsTrue()
+    public void CanConvertQuantity_UcumDurations_ReturnsTrue()
     {
         var ops = GetOperators();
         Assert.IsTrue(ops.CanConvertQuantity(new CqlQuantity(30m, UCUMUnits.Day), UCUMUnits.Month));
@@ -692,7 +687,7 @@ public class CqlQuantityTests
         var result = ops.TruncatedDivide(new CqlQuantity(5m, "g"), new CqlQuantity(2m, "kg"));
         Assert.IsNotNull(result);
         Assert.AreEqual(0m, result!.value);
-        Assert.AreEqual(string.Empty, result.unit);
+        Assert.AreEqual(UCUMUnits.Default, result.unit);
     }
 
     [TestMethod]
@@ -725,9 +720,6 @@ public class CqlQuantityTests
         Assert.IsNotNull(converted);
         Assert.AreEqual((decimal)expected, converted.value);
         Assert.AreEqual(toUnit, converted.unit);
-
-        Assert.IsTrue(source.TryConvert(toUnit, UcumConversionExtensions.Default, out var ucum));
-        Assert.AreEqual(ucum!.value!.Value, converted.value!.Value, 0.000000001m);
     }
 
     /// <summary>
@@ -745,8 +737,6 @@ public class CqlQuantityTests
     [DataRow("1", "d")]
     [DataRow("1", "10*-29")]
     [DataRow("%", "10*-29")]
-    [DataRow("10*-29", "1")]
-    [DataRow("10*-29", "%")]
     [DataRow("[IU]", "1")]
     [DataRow("1", "[IU]")]
     [DataRow(null, "[IU]")]
@@ -757,7 +747,6 @@ public class CqlQuantityTests
     [DataRow(null, "[arb'U]")]
     [DataRow("[arb'U]", "%")]
     [DataRow("[IU]", "[arb'U]")]
-    [DataRow("{count}", "%")]
     public void ConvertQuantity_DefaultUnitAndAnotherDimension_ReturnsNull(string? fromUnit, string toUnit)
     {
         var ops = FhirCqlContext.WithDataSource().Operators;
@@ -784,6 +773,9 @@ public class CqlQuantityTests
     [DataRow("3", "1", "mol/mol", "3")]
     [DataRow("3", "mol/mol", "1", "3")]
     [DataRow("3", "1", "{count}", "3")]
+    [DataRow("0.5", "{count}", "%", "50")]
+    [DataRow("1000", "10*-29", "1", "0.00000000000000000000000001")]
+    [DataRow("10", "10*-29", "%", "0.00000000000000000000000001")]
     [DataRow("3", "mmol/mol", "1", "0.003")]
     [DataRow("3", "1", "mmol/mol", "3000")]
     [DataRow("5", "[IU]", "[iU]", "5")]
@@ -840,10 +832,6 @@ public class CqlQuantityTests
                         Assert.AreEqual(expected, converted.value, pair);
                     // A converted duration is checked by equivalence, as ConvertQuantity gives "an equivalent
                     // Quantity".
-                    // Between two UCUM durations the converter's own table rounds its factors;
-                    // UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum covers those.
-                    if (IsUcumDuration(fromUnit) && IsUcumDuration(toUnit))
-                        continue;
                     if (IsDuration(fromUnit) || IsDuration(toUnit))
                         Assert.AreEqual(true, ops.Equivalent(converted, source), pair);
                     else
@@ -952,26 +940,17 @@ public class CqlQuantityTests
     }
 
     [TestMethod]
-    public void UnitConverter_BuiltInTable_EveryEntryRoundTripsAndAgreesWithUcum()
+    public void ConvertQuantity_DurationsAndLengths_ConvertExactlyAndRoundTrip()
     {
-        var converter = new UnitConverter();
-        string[] units = ["a", "mo", "wk", "d", "[in_i]", "[ft_i]", "[yd_i]", "cm", "m"];
-        var checkedPairs = 0;
-        foreach (var from in units)
-            foreach (var to in units)
-            {
-                if (from == to) continue;
-                var forward = converter.ConversionFunctionFor(from, to);
-                var inverse = converter.ConversionFunctionFor(to, from);
-                if (forward is null || inverse is null) continue;
-                var roundTripped = inverse(forward(10m));
-                Assert.AreEqual(10m, roundTripped, 0.000001m, $"{from} -> {to} -> {from} did not round-trip.");
-
-                // A swapped pair still round-trips, so also pin each entry to the UCUM service.
-                Assert.IsTrue(new CqlQuantity(10m, from).TryConvert(to, UcumConversionExtensions.Default, out var ucum));
-                Assert.AreEqual(ucum!.value!.Value, forward(10m), 0.000001m, $"{from} -> {to} disagrees with UCUM.");
-                checkedPairs++;
-            }
-        Assert.AreEqual(22, checkedPairs, "Conversion-table coverage changed; update this count deliberately.");
+        var ops = GetOperators();
+        foreach (var units in new string[][] { ["a", "mo", "wk", "d"], ["[in_i]", "[ft_i]", "[yd_i]", "cm", "m"] })
+            foreach (var from in units)
+                foreach (var to in units)
+                {
+                    var converted = ops.ConvertQuantity(new CqlQuantity(10m, from), to);
+                    Assert.IsNotNull(converted, $"{from} -> {to}");
+                    var roundTripped = ops.ConvertQuantity(converted, from);
+                    Assert.AreEqual(10m, roundTripped!.value!.Value, 0.00000000000000000001m, $"{from} -> {to} -> {from}");
+                }
     }
 }

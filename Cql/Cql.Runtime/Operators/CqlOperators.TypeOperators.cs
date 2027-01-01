@@ -8,6 +8,7 @@
  */
 
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Conversion;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Primitives;
 
@@ -383,7 +384,7 @@ namespace Hl7.Cql.Operators
         public bool? CanConvertQuantity(CqlQuantity? argument, string? unit)
         {
             if (argument == null || argument.value == null || unit == null) return null;
-            return UnitConverter.ChangeUnits(argument, unit) is not null;
+            return MetricService.ConvertTo(argument, unit) is not null;
         }
 
         #endregion
@@ -398,7 +399,7 @@ namespace Hl7.Cql.Operators
             // "If the unit of the input quantity can be converted to the target unit, the result is an equivalent
             // Quantity with the target unit. Otherwise, the result is null." (CQL 1.5.3 Errata 2, Appendix B - CQL
             // Reference, section "Type Operators", "ConvertQuantity").
-            if (UnitConverter.ChangeUnits(argument, unit) is { } converted)
+            if (MetricService.ConvertTo(argument, unit) is { } converted)
                 return converted;
 
             Message(new { argument, unit }, "CqlOperators.TypeOperators.ConvertQuantity", "Warning", $"Could not convert {argument} to unit '{unit}', returned null.");

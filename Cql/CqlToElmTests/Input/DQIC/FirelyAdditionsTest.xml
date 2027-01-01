@@ -199,6 +199,86 @@
 			<output>0.1 'cm'</output>
 		</test>
 	</group>
+	<group name="MultiplyDivideQuantityUnits">
+		<!-- The result is in the units of the operands. The output is compared with CQL Equal, which converts between
+		     units, so the unit of each result has a case of its own. -->
+		<test name="Multiply12CMBy3CM">
+			<expression>12 'cm' * 3 'cm'</expression>
+			<output>36 'cm2'</output>
+		</test>
+		<test name="Multiply12CMBy3CMUnit">
+			<expression>(12 'cm' * 3 'cm').unit</expression>
+			<output>'cm2'</output>
+		</test>
+		<test name="MultiplyRateByTimeInOtherUnit">
+			<expression>100 'mL/h' * 30 'min'</expression>
+			<output>50 'mL'</output>
+		</test>
+		<test name="MultiplyRateByTimeInOtherUnitUnit">
+			<expression>(100 'mL/h' * 30 'min').unit</expression>
+			<output>'mL'</output>
+		</test>
+		<test name="MultiplyConcentrationByVolume">
+			<expression>10 'mg/mL' * 5 'L'</expression>
+			<output>50000 'mg'</output>
+		</test>
+		<test name="MultiplyConcentrationByVolumeUnit">
+			<expression>(10 'mg/mL' * 5 'L').unit</expression>
+			<output>'mg'</output>
+		</test>
+		<test name="Divide12CM2By3CM">
+			<expression>12 'cm2' / 3 'cm'</expression>
+			<output>4 'cm'</output>
+		</test>
+		<test name="Divide12CM2By3CMUnit">
+			<expression>(12 'cm2' / 3 'cm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="DivideMassConcentrationBySubstanceConcentration">
+			<expression>90 'mg/dL' / 5 'mmol/L'</expression>
+			<output>180 'mg/mmol'</output>
+		</test>
+		<test name="DivideMassConcentrationBySubstanceConcentrationUnit">
+			<expression>(90 'mg/dL' / 5 'mmol/L').unit</expression>
+			<output>'mg/mmol'</output>
+		</test>
+		<test name="DivideDoseByWeight">
+			<expression>350 'mg' / 70 'kg'</expression>
+			<output>5 'mg/kg'</output>
+		</test>
+		<test name="DivideDoseByWeightUnit">
+			<expression>(350 'mg' / 70 'kg').unit</expression>
+			<output>'mg/kg'</output>
+		</test>
+		<test name="TruncatedDivide250CMBy1M">
+			<expression>250 'cm' div 1 'm'</expression>
+			<output>2 '1'</output>
+		</test>
+		<test name="TruncatedDivide250CMBy1MUnit">
+			<expression>(250 'cm' div 1 'm').unit</expression>
+			<output>'1'</output>
+		</test>
+		<test name="TruncatedDivide7CM2By2CM">
+			<expression>7 'cm2' div 2 'cm'</expression>
+			<output>3 'cm'</output>
+		</test>
+		<test name="TruncatedDivide7CM2By2CMUnit">
+			<expression>(7 'cm2' div 2 'cm').unit</expression>
+			<output>'cm'</output>
+		</test>
+		<test name="AddArbitraryUnitsNull">
+			<expression>1 '[IU]' + 1 '[arb\'U]'</expression>
+			<output>null</output>
+		</test>
+		<test name="AddInvalidUnitsNull">
+			<expression>1 'foo' + 1 'foo'</expression>
+			<output>null</output>
+		</test>
+		<test name="EqualInvalidUnitsNull">
+			<expression>1 'foo' = 1 'foo'</expression>
+			<output>null</output>
+		</test>
+	</group>
 	<group name="DifferenceBoundaries">
 		<test name="DifferenceInDaysBackwards">
 			<expression>difference in days between @2024-01-10T06:00:00.000 and @2024-01-01T12:00:00.000</expression>
@@ -972,6 +1052,56 @@
 		</test>
 		<test name="TimeIntervalHourPrecisionSameMinuteOrAfterInALaterHour">
 			<expression>Interval[@T14, @T15] same minute or after Interval[@T12:00, @T13:00]</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="QuantityComparisonAcrossUnits">
+		<test name="SmallDoseGreaterAcrossUnits">
+			<expression>0.25 'mg/d' &gt; 125 'ug/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallDoseEqualAcrossUnits">
+			<expression>0.25 'mg/d' = 125 'ug/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="SmallDoseSameAmountAcrossUnits">
+			<expression>0.25 'mg/d' = 250 'ug/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallVolumeGreaterAcrossUnits">
+			<expression>5 'uL' &gt; 0.002 'mL'</expression>
+			<output>true</output>
+		</test>
+		<test name="SmallMassLessAcrossUnits">
+			<expression>1 'ng' &lt; 2000 'pg'</expression>
+			<output>true</output>
+		</test>
+		<test name="RateLessAcrossUnits">
+			<expression>2 'mL/h' &lt; 40 'mL/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="RateSameAmountAcrossUnits">
+			<expression>24 'ug/h' = 0.576 'mg/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="DividedDoseGreaterThanThreshold">
+			<expression>(1.25 'mg' / 5 'd') &gt; 0.125 'mg/d'</expression>
+			<output>true</output>
+		</test>
+		<test name="DividedDoseEqualToThreshold">
+			<expression>(1.25 'mg' / 5 'd') = 0.125 'mg/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="DividedDoseGreaterThanLargerThreshold">
+			<expression>(1.25 'mg' / 5 'd') &gt; 6 'mg/d'</expression>
+			<output>false</output>
+		</test>
+		<test name="DividedDoseInInterval">
+			<expression>(1.25 'mg' / 5 'd') in Interval[0.2 'mg/d', 0.3 'mg/d']</expression>
+			<output>true</output>
+		</test>
+		<test name="DividedValueEqualsItsEightDecimalsInOneUnit">
+			<expression>10.0 'm' / 3 = 3.33333333 'm'</expression>
 			<output>true</output>
 		</test>
 	</group>

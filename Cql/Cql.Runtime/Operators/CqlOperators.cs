@@ -10,7 +10,6 @@
 using Fhir.Metrics;
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
-using Hl7.Cql.Conversion;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Operators.Errors;
@@ -34,11 +33,10 @@ namespace Hl7.Cql.Operators
         /// <param name="dataSource">The data source to use, or <see langword="null" />.  When <see langword="null" />, no data will be returned by any retrieve expression.</param>
         /// <param name="comparer">The comparer to use, or <see langword="null" />.  When <see langword="null" />, a new <see cref="CqlComparers"/> is used.</param>
         /// <param name="valueSets">The value set dictionary to use, or <see langword="null" />.  When <see langword="null" />, a new <see cref="HashValueSetDictionary"/> is used.</param>
-        /// <param name="unitConverter">The unit converters to use, or <see langword="null" />.  When <see langword="null" />, a new <see cref="UnitConverter"/> is used.</param>
         /// <param name="now">The value upon which <see cref="ICqlOperators.Now"/> and <see cref="ICqlOperators.Today"/> are based, or <see langword="null" />.  When <see langword="null" />, the result of <see cref="DateTimeIso8601.UtcNow"/> is used.</param>
         /// <param name="enumComparer">The comparer to  use to compare enumerated values.</param>
         /// <param name="metricService">
-        /// The <see cref="IMetricService"/> to use for UCUM unit conversions when <paramref name="comparer"/> or <paramref name="unitConverter"/> are not supplied,
+        /// The <see cref="IMetricService"/> to use for UCUM unit conversions, quantity arithmetic and, when <paramref name="comparer"/> is not supplied, comparisons,
         /// or <see langword="null"/> to use the default service.
         /// </param>
         /// <returns></returns>
@@ -48,7 +46,6 @@ namespace Hl7.Cql.Operators
             IDataSource? dataSource = null,
             ICqlComparer? comparer = null,
             IValueSetDictionary? valueSets = null,
-            IUnitConverter? unitConverter = null,
             DateTimeIso8601? now = null,
             ICqlComparer? enumComparer = null,
             IMetricService? metricService = null)
@@ -59,10 +56,9 @@ namespace Hl7.Cql.Operators
                 dataSource ?? new CompositeDataSource(),
                 comparer ?? new CqlComparers(metricService),
                 valueSets ?? new HashValueSetDictionary(),
-                unitConverter ?? new UnitConverter(metricService),
                 now ?? DateTimeIso8601.UtcNow,
                 enumComparer ?? Comparers.EnumComparer.Default,
-                metricService ?? Conversion.UcumConversionExtensions.Default);
+                metricService ?? Conversion.MetricServiceQuantityExtensions.Default);
             return operators;
         }
 
@@ -72,14 +68,12 @@ namespace Hl7.Cql.Operators
             IDataSource dataSource,
             ICqlComparer comparer,
             IValueSetDictionary valueSets,
-            IUnitConverter unitConverter,
             DateTimeIso8601 now,
             ICqlComparer enumComparer,
             IMetricService metricService)
         {
             Comparer = comparer;
             ValueSets = valueSets;
-            UnitConverter = unitConverter ?? throw new ArgumentNullException(nameof(unitConverter));
             EnumComparer = enumComparer;
             NowValue = new CqlDateTime(now);
             TypeResolver = typeResolver ?? throw new ArgumentNullException(nameof(typeResolver));
@@ -103,7 +97,6 @@ namespace Hl7.Cql.Operators
         /// Gets the implementation of <see cref="IValueSetDictionary"/> to use.
         /// </summary>
         public IValueSetDictionary ValueSets { get; }
-        public IUnitConverter UnitConverter { get; }
         private IMetricService MetricService { get; }
 
         public TypeResolver TypeResolver { get; }

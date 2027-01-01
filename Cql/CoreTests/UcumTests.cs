@@ -8,6 +8,7 @@
 
 #nullable disable
 
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
 using M = global::Fhir.Metrics;
@@ -17,30 +18,20 @@ namespace CoreTests
     [TestClass]
     public class UcumTests
     {
-        private static readonly M.IMetricService Service = UcumConversionExtensions.Default;
+        private static readonly M.IMetricService Service = MetricServiceQuantityExtensions.Default;
 
         [TestMethod]
         public void NormalizesPrefixes()
         {
-            var q = new CqlQuantity(3.14M, "kg");
-            var success = q.TryCanonicalize(Service, out var canonical);
-            success.Should().BeTrue();
-            canonical.unit.Should().Be("g");
-            canonical.value.Should().Be(3.14M * 1000.0M);
-
-            q = new CqlQuantity(2.5M, "h");
-            success = q.TryCanonicalize(Service, out canonical);
-            success.Should().BeTrue();
-            canonical.unit.Should().Be("s");
-            canonical.value.Should().Be(2.5M * 60.0M * 60.0M);
+            Service.Canonicalize(3.14M, "kg").Should().Be(3.14M * 1000.0M);
+            Service.Canonicalize(2.5M, "h").Should().Be(2.5M * 60.0M * 60.0M);
         }
 
         [TestMethod]
         public void ConvertsUnits()
         {
             var q = new CqlQuantity(3.14M, "kg");
-            var success = q.TryConvert("g", Service, out var converted);
-            success.Should().BeTrue();
+            var converted = Service.ConvertTo(q, "g");
             converted.unit.Should().Be("g");
             converted.value.Should().Be(3.14M * 1000.0M);
         }
@@ -59,8 +50,7 @@ namespace CoreTests
         public void ConvertCalendarDuration_CqlToUcum(string cqlUnit, string ucumUnit)
         {
             var q = new CqlQuantity(1m, cqlUnit);
-            var success = q.TryConvert(ucumUnit, Service, out var converted);
-            success.Should().BeTrue();
+            var converted = Service.ConvertTo(q, ucumUnit);
             converted.Should().NotBeNull();
             converted!.value.Should().Be(1m);
             converted.unit.Should().Be(ucumUnit);
@@ -69,14 +59,32 @@ namespace CoreTests
         [TestMethod]
         public void ConvertInvalidCalendarDuration_ReturnsFalse()
         {
-            // Test that converting from "day" to something that's not "d" doesn't use the calendar mapping
-            // and falls back to standard UCUM conversion (which would fail for this case)
-            var q = new CqlQuantity(1m, "day");
-            var success = q.TryConvert("hour", Service, out var converted);
+            // UCUM units are case-sensitive: 'S' is the siemens.
+            Service.ConvertTo(new CqlQuantity(1m, "second"), "S").Should().BeNull();
 
-            // This should fail because "day" is not a valid UCUM unit for the standard conversion path
-            success.Should().BeFalse();
-            converted.Should().BeNull();
+            // A calendar duration is no mass.
+            Service.ConvertTo(new CqlQuantity(1m, "day"), "mg").Should().BeNull();
+            Service.ConvertTo(new CqlQuantity(1m, "mg"), "days").Should().BeNull();
+        }
+
+        [DataTestMethod]
+        [DataRow("week", "days", "7")]
+        [DataRow("weeks", "day", "7")]
+        [DataRow("day", "hour", "24")]
+        [DataRow("day", "hours", "24")]
+        [DataRow("hour", "minutes", "60")]
+        [DataRow("minute", "seconds", "60")]
+        [DataRow("second", "milliseconds", "1000")]
+        [DataRow("week", "h", "168")]
+        [DataRow("d", "hours", "24")]
+        [DataRow("wk", "days", "7")]
+        public void ConvertCalendarDuration_WeeksAndBelow_ConvertAmongEachOther(string from, string to, string expected)
+        {
+            var converted = Service.ConvertTo(new CqlQuantity(1m, from), to);
+
+            converted.Should().NotBeNull();
+            converted!.value.Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+            converted.unit.Should().Be(to);
         }
 
         #endregion
@@ -95,8 +103,7 @@ namespace CoreTests
         public void ConvertCalendarDuration_PluralCqlToUcum(string cqlUnit, string ucumUnit)
         {
             var q = new CqlQuantity(5m, cqlUnit);
-            var success = q.TryConvert(ucumUnit, Service, out var converted);
-            success.Should().BeTrue();
+            var converted = Service.ConvertTo(q, ucumUnit);
             converted.Should().NotBeNull();
             converted!.value.Should().Be(5m);
             converted.unit.Should().Be(ucumUnit);
@@ -111,14 +118,10 @@ namespace CoreTests
         [DataRow("minutes", "min")]
         [DataRow("seconds", "s")]
         [DataRow("milliseconds", "ms")]
-        public void CanonicalizeCalendarDuration_PluralForm(string pluralUnit, string ucumUnit)
+        public void CalendarDuration_PluralForm_IsAUcumDuration(string pluralUnit, string ucumUnit)
         {
-            var q = new CqlQuantity(10m, pluralUnit);
-            var success = q.TryCanonicalize(Service, out var canonical);
-            success.Should().BeTrue();
-            canonical.Should().NotBeNull();
-            // All time units should canonicalize to seconds
-            canonical!.unit.Should().Be("s");
+            CalendarDurations.ToUcumUnit(pluralUnit).Should().Be(ucumUnit);
+            Service.AreCommensurable(CalendarDurations.ToUcumUnit(pluralUnit), "s").Should().BeTrue();
         }
 
         [DataTestMethod]
@@ -127,30 +130,21 @@ namespace CoreTests
         [DataRow("hour", "hours")]
         [DataRow("month", "months")]
         [DataRow("year", "years")]
-        public void CanonicalizeCalendarDuration_SingularAndPluralEquivalent(string singular, string plural)
+        public void CalendarDuration_SingularAndPlural_AreEqual(string singular, string plural)
         {
             var q1 = new CqlQuantity(7m, singular);
             var q2 = new CqlQuantity(7m, plural);
 
-            var success1 = q1.TryCanonicalize(Service, out var canonical1);
-            var success2 = q2.TryCanonicalize(Service, out var canonical2);
-
-            success1.Should().BeTrue();
-            success2.Should().BeTrue();
-            canonical1.Should().NotBeNull();
-            canonical2.Should().NotBeNull();
-
-            // Both should canonicalize to the same unit and value
-            canonical1!.unit.Should().Be(canonical2!.unit);
-            canonical1.value.Should().Be(canonical2.value);
+            var comparers = new CqlComparers(Service);
+            comparers.Equals(q1, q2, null).Should().BeTrue();
+            comparers.GetHashCode(q1).Should().Be(comparers.GetHashCode(q2));
         }
 
         [TestMethod]
         public void ConvertCalendarDuration_PreservesDecimalPrecision_Plural()
         {
             var q = new CqlQuantity(37.5m, "weeks");
-            var success = q.TryConvert("wk", Service, out var converted);
-            success.Should().BeTrue();
+            var converted = Service.ConvertTo(q, "wk");
             converted.Should().NotBeNull();
             converted!.value.Should().Be(37.5m);
             converted.unit.Should().Be("wk");

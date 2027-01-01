@@ -8,7 +8,6 @@
  */
 
 using Fhir.Metrics;
-using Hl7.Cql.Abstractions;
 using Hl7.Cql.Comparers;
 using Hl7.Cql.Conversion;
 using Hl7.Cql.Primitives;
@@ -47,6 +46,25 @@ namespace Hl7.Cql.Operators
         }
 
         /// <summary>
+        /// Calculates with two quantities, in the unit that the metric service gives the result. The result is null when an
+        /// operand is, when the units do not allow the operation, and when the result cannot be represented. With
+        /// <paramref name="nullWhenUnderflowed"/>, as for a product or a quotient, the result is also null when its value
+        /// underflows, as <see cref="NullWhenUnderflowed(decimal?, bool)"/> defines it.
+        /// </summary>
+        private CqlQuantity? Calculate(CqlQuantity? left, CqlQuantity? right, MetricServiceOperation operation, string name, bool requiresSameDimension, bool nullWhenUnderflowed = false)
+        {
+            if (left is null || right is null)
+                return null;
+
+            var result = MetricService.Calculate(left, right, operation, requiresSameDimension, out var isUnrepresentable);
+            var isUnderflowed = nullWhenUnderflowed && result is not null
+                && NullWhenUnderflowed(result.value, isZero: left.value == 0m || right.value == 0m) is null;
+            return isUnrepresentable || isUnderflowed
+                ? Overflowed<CqlQuantity>(new { left, right }, $"CqlOperators.ArithmeticOperators.{name}", $"type CqlQuantity {name}")
+                : result;
+        }
+
+        /// <summary>
         /// The result of a Decimal operation, or <see langword="null"/> when it underflows: when it is not zero but
         /// closer to zero than <see cref="MinDecimalPrecisionValue"/>, the smallest step between Decimal values that
         /// comparison, <see cref="Successor(decimal?)"/> and <see cref="Predecessor(decimal?)"/> distinguish. CQL
@@ -65,10 +83,6 @@ namespace Hl7.Cql.Operators
         /// </summary>
         private static decimal? NullWhenUnderflowed(decimal? result, bool isZero) =>
             result == 0m && !isZero ? null : NullWhenUnderflowed(result);
-
-        /// <summary>A quantity of <paramref name="value"/>, or <see langword="null"/> when the value could not be computed.</summary>
-        private static CqlQuantity? QuantityOrNull(decimal? value, string? unit) =>
-            value is null ? null : new CqlQuantity(value, unit);
 
         #region Abs
 
@@ -124,33 +138,8 @@ namespace Hl7.Cql.Operators
             return OverflowGuard.Add(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Add", "type decimal addition");
         }
 
-        public CqlQuantity? Add(CqlQuantity? left, CqlQuantity? right)
-        {
-            if (left == null || right == null)
-                return null;
-            else if (left.value == null || right.value == null)
-                return null;
-            else if (left.unit != right.unit)
-            {
-                string leftUnit = left.unit ?? string.Empty;
-                string rightUnit = right.unit ?? string.Empty;
-
-                // CQL treats singular/plural calendar duration units as equivalent (e.g. day/days)
-                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
-                    return QuantityOrNull(Add(left.value, right.value), left.unit);
-
-                return TryUcumBinaryOp(
-                    left.value.Value,
-                    leftUnit,
-                    right.value.Value,
-                    rightUnit,
-                    MetricServiceExtensions.TryAdd,
-                    "Add",
-                    preferMostGranularResultUnit: true);
-            }
-            else
-                return QuantityOrNull(Add(left.value, right.value), left.unit);
-        }
+        public CqlQuantity? Add(CqlQuantity? left, CqlQuantity? right) =>
+            Calculate(left, right, MetricServiceExtensions.TryAdd, "Add", requiresSameDimension: true);
 
         #endregion
 
@@ -173,21 +162,8 @@ namespace Hl7.Cql.Operators
             else return NullWhenUnderflowed(OverflowGuard.Divide(left.Value, right.Value), isZero: left == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Divide", "type decimal division");
         }
 
-        public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right)
-        {
-            if (left == null || right == null) return null;
-            else if (left.value == null || right.value == null) return null;
-            else if (right.value == 0m) return null;
-            else if (left.unit == null || right.unit == null) return null;
-            else if (left.unit == right.unit)
-                return QuantityOrNull(Divide(left.value, right.value), UCUMUnits.Default);
-            else if (right.unit == UCUMUnits.Default)
-                return QuantityOrNull(Divide(left.value, right.value), left.unit);
-            else
-            {
-                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "Divide");
-            }
-        }
+        public CqlQuantity? Divide(CqlQuantity? left, CqlQuantity? right) =>
+            right?.value == 0m ? null : Calculate(left, right, MetricServiceExtensions.TryDivide, "Divide", requiresSameDimension: false, nullWhenUnderflowed: true);
 
         #endregion
 
@@ -512,51 +488,8 @@ namespace Hl7.Cql.Operators
             else return left.Value % right.Value;
         }
 
-        public CqlQuantity? Modulo(CqlQuantity left, CqlQuantity right)
-        {
-            if (left == null || right == null)
-                return null;
-            else if (left.value == null || right.value == null)
-                return null;
-            else if (right.value == 0m)
-                return null;
-            else if (left.unit != right.unit)
-            {
-                string leftUnit = left.unit ?? string.Empty;
-                string rightUnit = right.unit ?? string.Empty;
-                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
-                    return new CqlQuantity(Modulo(left.value, right.value), left.unit);
-
-                // A right operand without a unit divides the left operand as a plain number, as in TruncatedDivide.
-                if (rightUnit == UCUMUnits.Default)
-                    return new CqlQuantity(Modulo(left.value, right.value), left.unit);
-
-                // The remainder is in the most granular unit of the operands, as the results of Add and Subtract are.
-                if (TryGetMostGranularUnit(leftUnit, rightUnit, out var resultUnit)
-                    && TryGetValueInUnit(left, resultUnit, out var leftValue)
-                    && TryGetValueInUnit(right, resultUnit, out var rightValue))
-                {
-                    return new CqlQuantity(Modulo(leftValue, rightValue), resultUnit);
-                }
-
-                return null;
-            }
-            else
-                return new CqlQuantity(Modulo(left.value, right.value), left.unit);
-
-            bool TryGetValueInUnit(CqlQuantity quantity, string unit, out decimal value)
-            {
-                value = default;
-                if (quantity.unit == unit)
-                    value = quantity.value!.Value;
-                else if (quantity.TryConvert(unit, MetricService, out var converted) && converted?.value is { } convertedValue)
-                    value = convertedValue;
-                else
-                    return false;
-
-                return true;
-            }
-        }
+        public CqlQuantity? Modulo(CqlQuantity left, CqlQuantity right) =>
+            right?.value == 0m ? null : Calculate(left, right, MetricServiceExtensions.TryModulo, "Modulo", requiresSameDimension: true);
         #endregion
 
         #region Multiply
@@ -577,23 +510,8 @@ namespace Hl7.Cql.Operators
             else return NullWhenUnderflowed(OverflowGuard.Multiply(left.Value, right.Value), isZero: left == 0m || right == 0m) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Multiply", "type decimal multiplication");
         }
 
-        public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right)
-        {
-            if (left == null || right == null)
-                return null;
-            else if (left.value == null || right.value == null)
-                return null;
-            else if (left.unit == null || right.unit == null)
-                return null;
-            else if (left.unit == UCUMUnits.Default && right.unit == UCUMUnits.Default)
-                return QuantityOrNull(Multiply(left.value, right.value), UCUMUnits.Default);
-            else if (left.unit == UCUMUnits.Default)
-                return QuantityOrNull(Multiply(left.value, right.value), right.unit);
-            else if (right.unit == UCUMUnits.Default)
-                return QuantityOrNull(Multiply(left.value, right.value), left.unit);
-            else
-                return TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryMultiply, "Multiply");
-        }
+        public CqlQuantity? Multiply(CqlQuantity? left, CqlQuantity? right) =>
+            Calculate(left, right, MetricServiceExtensions.TryMultiply, "Multiply", requiresSameDimension: false, nullWhenUnderflowed: true);
         #endregion
 
         #region Negate
@@ -864,111 +782,8 @@ namespace Hl7.Cql.Operators
             return OverflowGuard.Subtract(left.Value, right.Value) ?? Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.Subtract", "type decimal subtraction");
         }
 
-        public CqlQuantity? Subtract(CqlQuantity? left, CqlQuantity? right)
-        {
-            if (left == null || right == null)
-                return null;
-            else if (left.value == null || right.value == null)
-                return null;
-            else if (left.unit != right.unit)
-            {
-                string leftUnit = left.unit ?? string.Empty;
-                string rightUnit = right.unit ?? string.Empty;
-
-                // CQL treats singular/plural calendar duration units as equivalent (e.g. day/days)
-                if (UcumConversionExtensions.AreSameCqlCalendarUnit(leftUnit, rightUnit))
-                    return QuantityOrNull(Subtract(left.value, right.value), left.unit);
-
-                return TryUcumBinaryOp(
-                    left.value.Value,
-                    leftUnit,
-                    right.value.Value,
-                    rightUnit,
-                    MetricServiceExtensions.TrySubtract,
-                    "Subtract",
-                    preferMostGranularResultUnit: true);
-            }
-            else return QuantityOrNull(Subtract(left.value, right.value), left.unit);
-        }
-
-        private delegate bool MetricBinaryOp(
-            IMetricService service,
-            (decimal value, string unit, string? codesystem) q1,
-            (decimal value, string unit, string? codesystem) q2,
-            out (decimal value, string unit, string? codesystem)? result);
-
-        private CqlQuantity? TryUcumBinaryOp(
-            decimal leftValue, string leftUnit,
-            decimal rightValue, string rightUnit,
-            MetricBinaryOp tryOp,
-            string opName,
-            bool preferMostGranularResultUnit = false)
-        {
-            try
-            {
-                if (tryOp(MetricService,
-                        (leftValue, leftUnit, UcumConversionExtensions.UcumSystemUrl),
-                        (rightValue, rightUnit, UcumConversionExtensions.UcumSystemUrl),
-                        out var result))
-                {
-                    if (preferMostGranularResultUnit
-                        && TryExpressResultInMostGranularUnit(result!.Value, leftUnit, rightUnit, out var granularResult))
-                    {
-                        result = granularResult;
-                    }
-
-                    return new CqlQuantity(result!.Value.Item1, result.Value.Item2);
-                }
-            }
-            catch (NotImplementedException)
-            {
-                throw new NotSupportedException(
-                    $"The configured IMetricService does not implement {opName} for units {leftUnit} and {rightUnit}. Inject a full IMetricService implementation to enable cross-unit arithmetic.");
-            }
-            catch (OverflowException)
-            {
-                // The metric service scales each value to its unit's base, which can leave the range of Decimal; the
-                // overflow happens inside the service, so it cannot be ruled out up front.
-                return Overflowed<CqlQuantity>(new { leftValue, leftUnit, rightValue, rightUnit }, $"CqlOperators.ArithmeticOperators.{opName}", "type quantity unit conversion");
-            }
-
-            return null;
-        }
-
-        private bool TryExpressResultInMostGranularUnit(
-            (decimal value, string unit, string? codesystem) result,
-            string leftUnit,
-            string rightUnit,
-            out (decimal value, string unit, string? codesystem) convertedResult)
-        {
-            convertedResult = result;
-
-            if (leftUnit == rightUnit || !TryGetMostGranularUnit(leftUnit, rightUnit, out var targetUnit))
-                return false;
-
-            if (MetricServiceExtensions.TryConvertTo(MetricService, result, targetUnit, out var converted))
-            {
-                convertedResult = converted!.Value;
-                return true;
-            }
-
-            return false;
-        }
-
-        private bool TryGetMostGranularUnit(string leftUnit, string rightUnit, [NotNullWhen(true)] out string? mostGranularUnit)
-        {
-            mostGranularUnit = null;
-
-            if (!MetricServiceExtensions.TryCanonicalize(MetricService, (1m, leftUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalLeft)
-                || !MetricServiceExtensions.TryCanonicalize(MetricService, (1m, rightUnit, UcumConversionExtensions.UcumSystemUrl), out var canonicalRight)
-                || canonicalLeft!.Value.Item2 != canonicalRight!.Value.Item2)
-            {
-                return false;
-            }
-
-            mostGranularUnit = canonicalLeft.Value.Item1 <= canonicalRight.Value.Item1 ? leftUnit : rightUnit;
-            return true;
-        }
+        public CqlQuantity? Subtract(CqlQuantity? left, CqlQuantity? right) =>
+            Calculate(left, right, MetricServiceExtensions.TrySubtract, "Subtract", requiresSameDimension: true);
 
         #endregion
 
@@ -1058,27 +873,8 @@ namespace Hl7.Cql.Operators
                     ? Math.Truncate(quotient)
                     : Overflowed<decimal?>(new { left, right }, "CqlOperators.ArithmeticOperators.TruncatedDivide", "type decimal division");
         }
-        public CqlQuantity? TruncatedDivide(CqlQuantity? left, CqlQuantity? right)
-        {
-            if (left == null || right == null)
-                return null;
-            else if (left.value == null || right.value == null || right.value == 0m)
-                return null;
-            else if (left.unit == null || right.unit == null)
-                return null;
-            else if (left.unit == right.unit)
-                return QuantityOrNull(TruncatedDivide(left.value.Value, right.value.Value), UCUMUnits.Default);
-            else if (right.unit == UCUMUnits.Default)
-                return QuantityOrNull(TruncatedDivide(left.value.Value, right.value.Value), left.unit);
-            else
-            {
-                var divided = TryUcumBinaryOp(left.value.Value, left.unit, right.value.Value, right.unit, MetricServiceExtensions.TryDivide, "TruncatedDivide");
-                if (divided?.value == null)
-                    return null;
-
-                return new CqlQuantity(Math.Truncate(divided.value.Value), divided.unit);
-            }
-        }
+        public CqlQuantity? TruncatedDivide(CqlQuantity? left, CqlQuantity? right) =>
+            right?.value == 0m ? null : Calculate(left, right, MetricServiceExtensions.TryTruncatedDivide, "TruncatedDivide", requiresSameDimension: false);
         #endregion
 
         #region Uncertainty

@@ -133,8 +133,8 @@ namespace Hl7.Cql.Operators
         /// quantity without a unit has the unit <c>'1'</c>.
         /// </summary>
         /// <remarks>
-        /// Quantities whose units are written the same way keep their values. Otherwise every value is converted, as
-        /// <see cref="ConvertQuantity"/> converts, into the most granular unit among the elements, as addition does:
+        /// A unit that is not valid UCUM has no values, as it has no sum with <c>+</c>. Quantities whose units are written the same way keep their values. Otherwise every value is converted into the
+        /// most granular unit among the elements, as addition does:
         /// "The unit of the result will be the most granular unit of either input" (CQL 1.5.3 Errata 2, Appendix B -
         /// CQL Reference, section "Arithmetic Operators", "Add"), so the result does not depend on the order of the
         /// elements. Of two units of the same size the one that comes first is used. A CQL calendar duration keyword
@@ -159,65 +159,46 @@ namespace Hl7.Cql.Operators
             if (units.Count == 0)
                 return null;
             if (sameUnit)
-                return (values, units[0]);
+            {
+                if (MetricService.IsValidUnit(CalendarDurations.ToUcumUnit(units[0])))
+                    return (values, units[0]);
+
+                InconsistentUnits(new { source }, code, operation);
+                return null;
+            }
 
             // The most granular unit: the first unit, replaced by each later unit of which one is less than one of it.
-            // A unit that does not convert to it has no common unit with the others.
+            // A unit that does not compare with it has no common unit with the others.
             var commonUnit = units[0];
-            var commonUcumUnit = UcumConversionExtensions.ToUcumUnit(commonUnit);
-            var seen = new HashSet<string>(StringComparer.Ordinal) { commonUnit };
-            foreach (var unit in units)
+            foreach (var unit in units.Distinct(StringComparer.Ordinal))
             {
-                if (!seen.Add(unit))
-                    continue;
-
-                if (factorTo(unit, commonUcumUnit) is not { } size)
+                if (MetricService.Compare(1m, CalendarDurations.ToUcumUnit(unit), 1m, CalendarDurations.ToUcumUnit(commonUnit)) is not { } order)
                 {
                     InconsistentUnits(new { source }, code, operation);
                     return null;
                 }
 
-                if (size < 1m)
-                    (commonUnit, commonUcumUnit) = (unit, UcumConversionExtensions.ToUcumUnit(unit));
+                if (order < 0)
+                    commonUnit = unit;
             }
 
-            // One factor for each distinct unit; a conversion between two units of one dimension is a multiplication.
-            var factors = new Dictionary<string, decimal>(StringComparer.Ordinal);
+            var commonUcumUnit = CalendarDurations.ToUcumUnit(commonUnit);
             for (var i = 0; i < values.Count; i++)
             {
-                if (!factors.TryGetValue(units[i], out var factor))
-                {
-                    if (factorTo(units[i], commonUcumUnit) is not { } converted)
-                    {
-                        InconsistentUnits(new { source }, code, operation);
-                        return null;
-                    }
-
-                    factors.Add(units[i], factor = converted);
-                }
-
-                if (factor == 1m)
+                var ucumUnit = CalendarDurations.ToUcumUnit(units[i]);
+                if (ucumUnit == commonUcumUnit)
                     continue;
 
-                if (OverflowGuard.Multiply(values[i], factor) is not { } scaled)
+                if (MetricService.Convert(values[i], ucumUnit, commonUcumUnit) is not { } converted)
                 {
                     Overflowed<CqlQuantity>(new { source }, code, "type quantity unit conversion");
                     return null;
                 }
 
-                values[i] = scaled;
+                values[i] = converted;
             }
 
             return (values, commonUnit);
-
-            // How many of the target unit one of the unit is, by the converter behind ConvertQuantity.
-            decimal? factorTo(string unit, string targetUcumUnit)
-            {
-                var ucumUnit = UcumConversionExtensions.ToUcumUnit(unit);
-                return ucumUnit == targetUcumUnit
-                    ? 1m
-                    : UnitConverter.ChangeUnits(new CqlQuantity(1m, ucumUnit), targetUcumUnit)?.value;
-            }
         }
 
         #endregion
@@ -652,7 +633,9 @@ namespace Hl7.Cql.Operators
                     return Overflowed<CqlQuantity>(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
                 product = next;
             }
-            return new CqlQuantity(product, unit ?? "1");
+            return MetricService.IsValidUnit(CalendarDurations.ToUcumUnit(unit ?? "1"))
+                ? new CqlQuantity(product, unit ?? "1")
+                : InconsistentUnits(new { argument }, "CqlOperators.AggregateFunctions.Product", "type CqlQuantity product");
         }
 
         /// <summary>
