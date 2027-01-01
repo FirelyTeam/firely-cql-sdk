@@ -22,8 +22,9 @@ namespace Hl7.Cql.CqlToElm.Test
     /// through an implicit conversion if need be, and in method syntax the function is defined as fluent. A FHIRPath
     /// method that the specification defines as a System function with the target as its first argument, as
     /// <c>X.toString()</c> is <c>ToString(X)</c>, is resolved as that call in function syntax is, once no fluent function
-    /// of the method's name applies. An infix operator always means the System operator. A function that hides a System operator or FHIRPath method of its
-    /// name is reported with a warning. The probes are those of the spec expert's report on the fluent functions.
+    /// of the method's name applies. An infix operator always means the System operator. A function that hides a
+    /// System operator or FHIRPath method of its name is reported with a warning. The probes are those of the spec
+    /// expert's report on the fluent functions.
     /// </summary>
     [TestClass]
     public class OwnFunctionsFirstTest : Base

@@ -132,8 +132,6 @@ namespace Hl7.Cql.CqlToElm.Builtin
             "round" => "Round",
             "startsWith" => "StartsWith",
             "substring" => "Substring",
-            "subsumes" => "Subsumes",
-            "subsumedBy" => "SubsumedBy",
             "toBoolean" => "ToBoolean",
             "toChars" => "ToChars",
             "toDate" => "ToDate",
