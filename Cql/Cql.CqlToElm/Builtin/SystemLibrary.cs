@@ -336,7 +336,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef ToConcept = unary<ToConcept>(T, ConceptType).For(T, CodeType, CodeType.ToListType());
         public static OverloadedFunctionDef ToDate = unary<ToDate>(T, DateType).For(T, DateTimeType, StringType);
         public static OverloadedFunctionDef ToDateTime = unary<ToDateTime>(T, DateTimeType).For(T, DateType, StringType);
-        public static OverloadedFunctionDef ToDecimal = unary<ToDecimal>(T, DecimalType).For(T,BooleanType, StringType);
+        public static OverloadedFunctionDef ToDecimal = unary<ToDecimal>(T, DecimalType).For(T, BooleanType, IntegerType, LongType, StringType);
         public static OverloadedFunctionDef ToInteger = unary<ToInteger>(T, IntegerType).For(T, BooleanType, StringType, LongType);
         public static SystemFunction<Today> Today = nullary<Today>(DateType);
         public static OverloadedFunctionDef ToQuantity = unary<ToQuantity>(T, QuantityType).For(T, DecimalType, IntegerType, RatioType, StringType);
