@@ -339,7 +339,7 @@ public class CqlDateTimeTests
 
         Assert.IsTrue(CqlDateTime.TryParse("2021-02-28", out cqlStartDate));
         boundariesBetween = new CqlDateTime(startDate!).WholeCalendarPeriodsBetween(cqlStartDate!, "month");
-        Assert.AreEqual(11, boundariesBetween); // 1 full year occurs on mar 1, not feb 28
+        Assert.AreEqual(12, boundariesBetween); // the twelfth month ends on 28 February, the last day of its month
 
         Assert.IsTrue(CqlDateTime.TryParse("2021-03-01", out cqlStartDate));
         boundariesBetween = new CqlDateTime(startDate!).WholeCalendarPeriodsBetween(cqlStartDate!, "month");
