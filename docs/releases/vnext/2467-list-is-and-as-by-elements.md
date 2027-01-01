@@ -8,7 +8,7 @@
   `List<Any>{ 1, null } is List<Integer>` are now `true` (were `false`), and `List<Integer>{} is List<Integer>` is
   now `false` (was `true`). The translator no longer folds an `is` against a type with a list of anything but `Any`
   in it to a null test, so regenerate ELM and C#
-  ([#PR](https://github.com/FirelyTeam/firely-cql-sdk/pull/PR),
+  ([#2467](https://github.com/FirelyTeam/firely-cql-sdk/pull/2467),
   [#2466](https://github.com/FirelyTeam/firely-cql-sdk/issues/2466)).
 - **Code generation and runtime** — `as` and `cast` to a list type now give the list where `is` is `true`, and for a
   list with no elements or with only null elements, which can be cast to any list type: `{ null } as List<Integer>`
@@ -16,5 +16,5 @@
   `ICqlOperators` has two new members for this, `AsList<T>(object?)` and `CastAsList<T>(object?)`. A class of your
   own that implements `ICqlOperators` has to add them. Generated C# that calls them needs this runtime.
   `GeneratorToolVersion` is now 7.2.0.0
-  ([#PR](https://github.com/FirelyTeam/firely-cql-sdk/pull/PR),
+  ([#2467](https://github.com/FirelyTeam/firely-cql-sdk/pull/2467),
   [#2466](https://github.com/FirelyTeam/firely-cql-sdk/issues/2466)).
