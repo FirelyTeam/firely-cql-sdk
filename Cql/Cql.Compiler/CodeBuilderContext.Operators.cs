@@ -26,17 +26,19 @@ partial class CodeBuilderContext
     #region ArithmeticOperators
 
     private const string Int32MaxPlusOneAsString = "2147483648";
+    private const string Int64MaxPlusOneAsString = "9223372036854775808";
 
     private CodeExpression NegateLiteral(Negate e, Literal literal)
     {
-        // handle things like -2147483648 which gets translated to Negate(2147483648)
-        // since int.MaxValue is 2147483647, we have to handle this specially
+        // The minimum of Integer and of Long can be written as Negate over a literal that holds
+        // the digits alone: -2147483648 as Negate(2147483648), -9223372036854775808L as
+        // Negate(9223372036854775808). The digits are one above the maximum of the type, so the
+        // literal has no value of its own; the pair is the minimum.
         var literalType = TypeFor(literal);
         if (literalType == typeof(int?) && literal.value == Int32MaxPlusOneAsString)
             return new CodeConstant(int.MinValue, typeof(int));
 
-        if (literalType == typeof(long?)
-            && literal.value == long.MinValue.ToString(CultureInfo.InvariantCulture))
+        if (literalType == typeof(long?) && literal.value == Int64MaxPlusOneAsString)
             return new CodeConstant(long.MinValue, typeof(long));
 
         return BindCqlOperator(nameof(ICqlOperators.Negate), e.operand);

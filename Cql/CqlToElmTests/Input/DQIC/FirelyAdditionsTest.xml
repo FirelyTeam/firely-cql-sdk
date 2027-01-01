@@ -1107,6 +1107,54 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="MinimumIntegerAndLongLiterals">
+		<!-- A minus sign directly before the digits of the minimum Integer or Long makes one literal with them
+		     (https://jira.hl7.org/browse/FHIR-60583). Negating that minimum is an operation, and overflows. -->
+		<test name="IntegerMinimumLiteral">
+			<expression>-2147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="LongMinimumLiteral">
+			<expression>-9223372036854775808L</expression>
+			<output>-9223372036854775808L</output>
+		</test>
+		<test name="IntegerMinimumLiteralAfterWhitespace">
+			<expression>- 2147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="IntegerMinimumLiteralWithLeadingZero">
+			<expression>-02147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="LongMinimumLiteralWithLeadingZero">
+			<expression>-09223372036854775808L</expression>
+			<output>-9223372036854775808L</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegated">
+			<expression>--2147483648</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegatedInParentheses">
+			<expression>-(-2147483648)</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegatedTwice">
+			<expression>---2147483648</expression>
+			<output>null</output>
+		</test>
+		<test name="LongMinimumLiteralNegated">
+			<expression>--9223372036854775808L</expression>
+			<output>null</output>
+		</test>
+		<test name="LongMinimumLiteralNegatedTwice">
+			<expression>---9223372036854775808L</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerAboveMinimumNegated">
+			<expression>--2147483647</expression>
+			<output>2147483647</output>
+		</test>
+	</group>
 	<group name="IntegerAndLongPowerAtTheLimits">
 		<!-- The Power cases of cqframework/cql-tests pull request 206. Up to CQL 1.5.3 a whole-number power
 		     outside the range of its operand type is null. -->
