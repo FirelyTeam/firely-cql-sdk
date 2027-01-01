@@ -21,4 +21,5 @@
   and the literals that translate do not change. Such a value is greater than `maximum Decimal`, and is still in an
   interval with a closed null high boundary.
 
-  ([#2451](https://github.com/FirelyTeam/firely-cql-sdk/issues/2451))
+  ([#2455](https://github.com/FirelyTeam/firely-cql-sdk/pull/2455),
+  [#2451](https://github.com/FirelyTeam/firely-cql-sdk/issues/2451))
