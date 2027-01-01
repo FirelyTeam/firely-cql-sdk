@@ -172,8 +172,8 @@ namespace Hl7.Cql.CqlToElm.Builtin
                 .For(T, IntegerType, LongType, DecimalType, QuantityType, DateType, DateTimeType, TimeType)
                 .Combine(binary<Collapse>(T.ToIntervalType().ToListType(), QuantityType, T.ToIntervalType().ToListType())
                     .For(T, IntegerType, LongType, DecimalType, QuantityType, DateType, DateTimeType, TimeType));
-        // The null literal as the source of collapse: the reference translator's signature for it, over intervals of Any.
-        internal static readonly SystemFunction<Collapse> CollapseOfNull =
+        // Collapse of the null literal or of a list of intervals of Any: the reference translator's signature for it.
+        internal static readonly SystemFunction<Collapse> CollapseOfIntervalsOfAny =
             binary<Collapse>(AnyType.ToIntervalType().ToListType(), QuantityType, AnyType.ToIntervalType().ToListType());
         public static SystemFunction<Combine> Combine = nary<Combine>(new TypeSpecifier[] { StringType.ToListType(), StringType }, 1, StringType);
         public static SystemFunction<Concatenate> Concatenate = binary<Concatenate>(StringType, StringType, StringType);
@@ -336,7 +336,7 @@ namespace Hl7.Cql.CqlToElm.Builtin
         public static OverloadedFunctionDef ToConcept = unary<ToConcept>(T, ConceptType).For(T, CodeType, CodeType.ToListType());
         public static OverloadedFunctionDef ToDate = unary<ToDate>(T, DateType).For(T, DateTimeType, StringType);
         public static OverloadedFunctionDef ToDateTime = unary<ToDateTime>(T, DateTimeType).For(T, DateType, StringType);
-        public static OverloadedFunctionDef ToDecimal = unary<ToDecimal>(T, DecimalType).For(T,BooleanType, StringType);
+        public static OverloadedFunctionDef ToDecimal = unary<ToDecimal>(T, DecimalType).For(T, BooleanType, IntegerType, LongType, StringType);
         public static OverloadedFunctionDef ToInteger = unary<ToInteger>(T, IntegerType).For(T, BooleanType, StringType, LongType);
         public static SystemFunction<Today> Today = nullary<Today>(DateType);
         public static OverloadedFunctionDef ToQuantity = unary<ToQuantity>(T, QuantityType).For(T, DecimalType, IntegerType, RatioType, StringType);

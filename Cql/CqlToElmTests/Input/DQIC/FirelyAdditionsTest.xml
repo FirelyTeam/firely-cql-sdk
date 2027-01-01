@@ -494,6 +494,10 @@
 			<expression>convert (days between DateTime(2014, 1, 15) and DateTime(2014, 2)) to Decimal</expression>
 			<output>null</output>
 		</test>
+		<test name="UncertainToDecimalFunction">
+			<expression>ToDecimal((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
+			<output>null</output>
+		</test>
 		<test name="UncertainToLong">
 			<expression>ToLong((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
 			<output>null</output>
@@ -1197,6 +1201,24 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="CollapseExcludesNullElements">
+		<test name="CollapseIntervalAndNullElement">
+			<expression>collapse { Interval[1, 5], null }</expression>
+			<output>{ Interval[1, 5] }</output>
+		</test>
+		<test name="CollapseNullElementBetweenIntervalsThatMeet">
+			<expression>collapse { Interval[1, 2], null, Interval[3, 4] }</expression>
+			<output>{ Interval[1, 4] }</output>
+		</test>
+		<test name="CollapseOnlyNullElements">
+			<expression>Count(collapse { null as Interval&lt;Integer&gt;, null as Interval&lt;Integer&gt; })</expression>
+			<output>0</output>
+		</test>
+		<test name="CollapseDateIntervalAndNullElementPerDay">
+			<expression>collapse { Interval[@2012-01-01, @2012-01-05], null, Interval[@2012-01-06, @2012-01-09] } per day</expression>
+			<output>{ Interval[@2012-01-01, @2012-01-09] }</output>
+		</test>
+	</group>
 	<group name="DurationBetweenAtMonthEnd">
 		<test name="MonthsBetweenMonthEnd">
 			<expression>months between @2024-01-31 and @2024-02-29</expression>
@@ -1237,6 +1259,44 @@
 		<test name="CalculateAgeInMonthsAtMonthEnd">
 			<expression>CalculateAgeInMonthsAt(@2024-03-31, @2024-04-30)</expression>
 			<output>1</output>
+		</test>
+	</group>
+	<group name="ToDecimalOfIntegerAndLong">
+		<test name="ToDecimalInteger">
+			<expression>ToDecimal(5)</expression>
+			<output>5.0</output>
+		</test>
+		<test name="ToDecimalNegativeInteger">
+			<expression>ToDecimal(minimum Integer)</expression>
+			<output>-2147483648.0</output>
+		</test>
+		<test name="ToDecimalLong">
+			<expression>ToDecimal(5L)</expression>
+			<output>5.0</output>
+		</test>
+		<test name="ToDecimalLongBeyondInteger">
+			<expression>ToDecimal(4294967297L)</expression>
+			<output>4294967297.0</output>
+		</test>
+		<test name="ToDecimalMaximumLong">
+			<expression>ToDecimal(maximum Long)</expression>
+			<output>9223372036854775807.0</output>
+		</test>
+		<test name="ToDecimalBoolean">
+			<expression>ToDecimal(true)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="ToDecimalNullAsLong">
+			<expression>ToDecimal(null as Long)</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDecimalNullAsInteger">
+			<expression>ToDecimal(null as Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDecimalCertainDuration">
+			<expression>ToDecimal(days between @2014-01-15 and @2014-02-01)</expression>
+			<output>17.0</output>
 		</test>
 	</group>
 	<group name="ExpandAtThePrecisionOfThePer">
