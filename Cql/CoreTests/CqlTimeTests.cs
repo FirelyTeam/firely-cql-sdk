@@ -66,6 +66,12 @@ public class CqlTimeTests
     [DataTestMethod]
     [DataRow("year")]
     [DataRow("month")]
+    [DataRow("week")]
+    [DataRow("weeks")]
+    [DataRow("wk")]
+    [DataRow("day")]
+    [DataRow("days")]
+    [DataRow("d")]
     [DataRow("1")]
     [DataRow("cm")]
     public void AddAndSubtract_NonTimeUnit_ThrowsCqlUnsupportedTemporalUnitError(string unit)
