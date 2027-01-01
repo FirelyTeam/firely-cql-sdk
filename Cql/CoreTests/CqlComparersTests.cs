@@ -959,7 +959,7 @@ public class CqlComparersTests
     }
 
     [TestMethod]
-    public void Interval_OpenNullLowBoundary_HashesWithoutThrowing_AndIsEquivalentButNotKnownEqual()
+    public void Interval_OpenNullLowBoundary_IsEquivalentButNotKnownEqual_SoNeedsNoCommonHashCode()
     {
         var operators = FhirCqlContext.WithDataSource().Operators;
         var comparers = new CqlComparers().AddIntervalComparisons(operators);
@@ -970,7 +970,6 @@ public class CqlComparersTests
         Assert.IsNull(comparers.Compare(left, right, null));
         Assert.IsNull(comparers.Equals(left, right, null));
         Assert.IsTrue(comparers.Equivalent(left, right, null));
-        Assert.AreEqual(comparers.GetHashCode(left), comparers.GetHashCode(right));
     }
 
     [TestMethod]

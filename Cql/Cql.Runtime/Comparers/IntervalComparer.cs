@@ -35,6 +35,47 @@ namespace Hl7.Cql.Comparers
         protected override bool DefaultEqualityImpliesEquality => false;
 
         /// <summary>
+        /// An interval is known to equal itself when both its boundaries are known, as <see cref="Normalise"/> has it:
+        /// each is closed, or has a value with a successor or predecessor.
+        /// </summary>
+        public override bool IsKnownToEqualItself(CqlInterval<T> value) =>
+            HasKnownBoundaries(value)
+            ?? ((value.lowClosed == true || Successor(value.low) is not null)
+                && (value.highClosed == true || Predecessor(value.high) is not null));
+
+        /// <summary>
+        /// Whether both boundaries are known, or <see langword="null"/> when that depends on the successor or predecessor
+        /// of an open boundary.
+        /// </summary>
+        internal static bool? HasKnownBoundaries(CqlInterval<T> value)
+        {
+            if (value is { lowClosed: true, highClosed: true })
+                return true;
+
+            if ((value.lowClosed != true && value.low is null) || (value.highClosed != true && value.high is null))
+                return false;
+
+            return (value.lowClosed == true || IsFarFromTheExtremes(value.low))
+                && (value.highClosed == true || IsFarFromTheExtremes(value.high))
+                ? true
+                : null;
+        }
+
+        /// <summary>
+        /// Whether the value certainly has a successor and a predecessor. This is for the types whose successor and
+        /// predecessor are new objects, and saves making one.
+        /// </summary>
+        private static bool IsFarFromTheExtremes(T value) =>
+            typeof(T) != typeof(object)
+            && value switch
+            {
+                CqlDate date         => date.Value.Year is > 10 and < 9990,
+                CqlDateTime dateTime => dateTime.Value.Year is > 10 and < 9990,
+                CqlTime time         => time.Value.Hour is > 0 and < 23,
+                _                    => false,
+            };
+
+        /// <summary>
         /// Orders intervals by their Start, then by their End. A null closed boundary is the minimum
         /// or maximum value of the point type, and compares equal to that value written out; a null
         /// open boundary (or an open boundary whose closed equivalent cannot be represented) is
@@ -115,9 +156,12 @@ namespace Hl7.Cql.Comparers
             // boundaries. Precision-specific comparisons (e.g. date/day precision) cannot be
             // represented here because GetHashCode has no precision parameter.
             var (low, high) = Normalise(value);
-            return HashCode.Combine(
-                low.Unknown ? GetHashCodeForNull() : PointComparer.GetHashCode(low.Value),
-                high.Unknown ? GetHashCodeForNull() : PointComparer.GetHashCode(high.Value));
+
+            // An interval with an unknown boundary equals no interval. The hash code of the instance keeps a hash set
+            // with many of them from comparing each with all others.
+            return low.Unknown || high.Unknown
+                ? RuntimeHelpers.GetHashCode(value)
+                : HashCode.Combine(PointComparer.GetHashCode(low.Value), PointComparer.GetHashCode(high.Value));
         }
     }
 }

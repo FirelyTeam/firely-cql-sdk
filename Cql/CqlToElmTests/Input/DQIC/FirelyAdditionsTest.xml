@@ -1249,6 +1249,70 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="EqualityOfAValueWithItself">
+		<!-- An interval with an unknown boundary, or a ratio with a null part, is not known to equal itself, and neither
+		     is a tuple or a list that holds one. -->
+		<test name="TupleWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>Tuple { a: Interval[1, null) } = Tuple { a: Interval[1, null) }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithUnknownIntervalStartIsNotKnownToEqualItself">
+			<expression>Tuple { a: Interval(null, 5] } = Tuple { a: Interval(null, 5] }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithUnboundedIntervalEqualsItself">
+			<expression>Tuple { a: Interval[1, null] } = Tuple { a: Interval[1, null] }</expression>
+			<output>true</output>
+		</test>
+		<test name="TupleWithHalfOpenIntervalEqualsItself">
+			<expression>Tuple { a: Interval[1, 5) } = Tuple { a: Interval[1, 5) }</expression>
+			<output>true</output>
+		</test>
+		<test name="TupleWithNullElementEqualsItself">
+			<expression>Tuple { a: null as Integer } = Tuple { a: null as Integer }</expression>
+			<output>true</output>
+		</test>
+		<test name="ListWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>{ Interval[1, null) } = { Interval[1, null) }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleOfListWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>Tuple { a: { Interval[1, null) } } = Tuple { a: { Interval[1, null) } }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithRatioWithoutDenominatorIsNotKnownToEqualItself">
+			<expression>Tuple { a: Ratio { numerator: 1 'mg', denominator: null as Quantity } } = Tuple { a: Ratio { numerator: 1 'mg', denominator: null as Quantity } }</expression>
+			<output>null</output>
+		</test>
+		<test name="DistinctKeepsTuplesNotKnownToBeEqual">
+			<expression>Count(distinct { Tuple { a: Interval[1, null) }, Tuple { a: Interval[1, null) } })</expression>
+			<output>2</output>
+		</test>
+		<test name="DistinctRemovesEqualTuples">
+			<expression>Count(distinct { Tuple { a: Interval[1, 5) }, Tuple { a: Interval[1, 5) } })</expression>
+			<output>1</output>
+		</test>
+		<test name="ReturnKeepsTuplesNotKnownToBeEqual">
+			<expression>Count(({ 1, 2 }) I return Tuple { a: Interval[1, null) })</expression>
+			<output>2</output>
+		</test>
+		<test name="UnionKeepsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } union { Tuple { a: Interval[1, null) } })</expression>
+			<output>2</output>
+		</test>
+		<test name="IntersectOmitsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } intersect { Tuple { a: Interval[1, null) } })</expression>
+			<output>0</output>
+		</test>
+		<test name="ExceptKeepsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } except { Tuple { a: Interval[1, null) } })</expression>
+			<output>1</output>
+		</test>
+		<test name="TupleEquivalentToItselfWithUnknownIntervalEnd">
+			<expression>Tuple { a: Interval[1, null) } ~ Tuple { a: Interval[1, null) }</expression>
+			<output>true</output>
+		</test>
+	</group>
 	<group name="CollapseExcludesNullElements">
 		<test name="CollapseIntervalAndNullElement">
 			<expression>collapse { Interval[1, 5], null }</expression>

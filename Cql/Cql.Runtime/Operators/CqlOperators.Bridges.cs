@@ -41,8 +41,11 @@ partial class CqlOperators
     {
         public new bool Equals(object? x, object? y) =>
             (x, y) is (null,null) // #REVIEW: This is overriding the spec which says that nulls are not equal
-            || ReferenceEquals(x, y)
+            || (ReferenceEquals(x, y) && IsKnownToEqualItself(x!))
             || (owningCqlOperators.Comparer.Equals(x, y, null) ?? coalesceEqualTo);
+
+        private bool IsKnownToEqualItself(object value) =>
+            owningCqlOperators.Comparer is not ITypedCqlComparer comparer || comparer.IsKnownToEqualItself(value);
 
         public int GetHashCode(object obj) =>
             owningCqlOperators.Comparer.GetHashCode(obj);
