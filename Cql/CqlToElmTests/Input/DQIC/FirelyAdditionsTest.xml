@@ -72,6 +72,52 @@
 			<expression>Split('abc', 'xyz')</expression>
 			<output>{'abc'}</output>
 		</test>
+		<test name="SplitEmptyStringComma">
+			<expression>Split('', ',')</expression>
+			<output>{ '' }</output>
+		</test>
+		<test name="SplitABCEmptySeparator">
+			<expression>Split('ABC', '')</expression>
+			<output>{ 'A', 'B', 'C' }</output>
+		</test>
+		<test name="SplitEmptyStringEmptySeparator">
+			<expression>Split('', '')</expression>
+			<output>{ '' }</output>
+		</test>
+	</group>
+	<group name="SubstringLength">
+		<test name="SubstringNullLength">
+			<expression>Substring('abc', 1, null)</expression>
+			<output>'bc'</output>
+		</test>
+		<test name="SubstringZeroLength">
+			<expression>Substring('abc', 1, 0) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeLength">
+			<expression>Substring('abc', 1, -1) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeLengthFromTheLastCharacter">
+			<expression>Substring('abc', 2, -5) = ''</expression>
+			<output>true</output>
+		</test>
+		<test name="SubstringNegativeStartAndNegativeLength">
+			<expression>Substring('abc', -1, -1)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringStartAtLengthAndNegativeLength">
+			<expression>Substring('abc', 3, -1)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringEmptyStringStartAtLength">
+			<expression>Substring('', 0)</expression>
+			<output>null</output>
+		</test>
+		<test name="SubstringStartAtLengthWithLength">
+			<expression>Substring('ab', 2, 1)</expression>
+			<output>null</output>
+		</test>
 	</group>
 	<group name="AvgQuantity">
 		<test name="AvgQuantity">
@@ -1213,6 +1259,48 @@
 		<test name="TupleEquivalentToItselfWithUnknownIntervalEnd">
 			<expression>Tuple { a: Interval[1, null) } ~ Tuple { a: Interval[1, null) }</expression>
 			<output>true</output>
+		</test>
+	</group>
+	<group name="DurationBetweenAtMonthEnd">
+		<test name="MonthsBetweenMonthEnd">
+			<expression>months between @2024-01-31 and @2024-02-29</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEnd30">
+			<expression>months between @2024-03-31 and @2024-04-30</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenAddOneMonth">
+			<expression>months between @2024-01-31 and (@2024-01-31 + 1 month)</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndNegative">
+			<expression>months between @2024-02-29 and @2024-01-31</expression>
+			<output>-1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndDateTime">
+			<expression>months between @2024-01-31T10:00:00.000Z and @2024-02-29T10:00:00.000Z</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndEarlierTime">
+			<expression>months between @2024-01-31T10:00:00.000Z and @2024-02-29T09:00:00.000Z</expression>
+			<output>0</output>
+		</test>
+		<test name="YearsBetweenLeapDayEarlierTime">
+			<expression>years between @2000-02-29T12:00:00.000Z and @2001-02-28T09:00:00.000Z</expression>
+			<output>0</output>
+		</test>
+		<test name="YearsBetweenLeapDayNextDayEarlierTime">
+			<expression>years between @2000-02-29T12:00:00.000Z and @2001-03-01T09:00:00.000Z</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenBeforeMonthEnd">
+			<expression>months between @2024-01-31 and @2024-02-28</expression>
+			<output>0</output>
+		</test>
+		<test name="CalculateAgeInMonthsAtMonthEnd">
+			<expression>CalculateAgeInMonthsAt(@2024-03-31, @2024-04-30)</expression>
+			<output>1</output>
 		</test>
 	</group>
 </tests>
