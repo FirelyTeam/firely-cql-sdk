@@ -274,6 +274,48 @@ namespace Hl7.Cql.Operators
         public IEnumerable<CqlInterval<CqlTime?>?>? Collapse(IEnumerable<CqlInterval<CqlTime?>?>? intervals, string? precision) =>
             CollapseHelper(intervals, precision, Meets, ToClosed);
 
+        // Intervals of Any: the point type is not known, so a boundary cannot be stepped, compared or put in
+        // order, and per has nothing to apply to. What is known comes from the boundaries that are null. A
+        // closed null boundary is the start or the end of the whole domain, an open one is unknown. Two
+        // intervals are merged only where it is certain that they overlap:
+        // - an interval with both boundaries null and closed covers every other interval, so it is the result;
+        // - intervals that start at the start of the domain and have an unknown end overlap each other, and so
+        //   do intervals that end at the end of the domain and have an unknown start;
+        // - every other interval is kept as it is, because whether it overlaps another is unknown.
+        // Null elements are excluded.
+        public IEnumerable<CqlInterval<object?>?>? Collapse(IEnumerable<CqlInterval<object?>?>? intervals, string? precision)
+        {
+            if (intervals == null) return null;
+
+            var result = new List<CqlInterval<object?>?>();
+            var hasFromStart = false;
+            var hasToEnd = false;
+            foreach (var interval in intervals)
+            {
+                switch (interval)
+                {
+                    case null:
+                        break;
+                    case { low: null, high: null, lowClosed: true, highClosed: true }:
+                        return new[] { interval };
+                    case { low: null, high: null, lowClosed: true }:
+                        if (!hasFromStart)
+                            result.Add(interval);
+                        hasFromStart = true;
+                        break;
+                    case { low: null, high: null, highClosed: true }:
+                        if (!hasToEnd)
+                            result.Add(interval);
+                        hasToEnd = true;
+                        break;
+                    default:
+                        result.Add(interval);
+                        break;
+                }
+            }
+            return result;
+        }
+
         private IEnumerable<CqlInterval<T?>?>? CollapseHelper<T>(IEnumerable<CqlInterval<T?>?>? intervals, string? precision,
             Func<CqlInterval<T?>?, CqlInterval<T?>?, string?, bool?> meets, Func<CqlInterval<T?>?, CqlInterval<T?>?> toClosed)
         {
