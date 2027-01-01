@@ -114,7 +114,8 @@ namespace Hl7.Cql.Primitives
         /// <remarks>
         /// A year or a month that ends on the anniversary date is whole once the time of day of the start has been
         /// reached (CQL Appendix H – Time Interval Calculations, "Calculating Duration in Years" and "Calculating
-        /// Duration in Months"). The times of day are compared to <paramref name="timeOfDayPrecision"/>, the finest
+        /// Duration in Months"). The anniversary date is the day of the start, or the last day of the ending month when
+        /// that month has no such day. The times of day are compared to <paramref name="timeOfDayPrecision"/>, the finest
         /// precision both arguments specify; at day precision or coarser they are not compared.
         /// <para>
         /// For years and months, when one argument specifies the time of day further than the other, the result is
@@ -229,14 +230,20 @@ namespace Hl7.Cql.Primitives
 
                 case "month":
                     var monthDiff = (12 * (secondDto.Year - firstDto.Year) + secondDto.Month - firstDto.Month);
-                    // On the anniversary date the time of day decides.
-                    var dayInMonthOrder = secondDto.Day.CompareTo(firstDto.Day);
+
+                    // Counted back, the whole months are the negative of those counted forwards from the earlier
+                    // month to the later one.
+                    if (monthDiff < 0)
+                        return -WholeCalendarPeriodsBetween(secondDto, firstDto, precision, timeOfDayPrecision);
+
+                    // The anniversary date is the day of the start in the ending month, or the last day of that
+                    // month when it has no such day. On the anniversary date the time of day decides.
+                    var anniversaryDay = Math.Min(firstDto.Day, DateTime.DaysInMonth(secondDto.Year, secondDto.Month));
+                    var dayInMonthOrder = secondDto.Day.CompareTo(anniversaryDay);
                     if (dayInMonthOrder == 0)
                         dayInMonthOrder = CompareTimeOfDay(secondDto, firstDto, timeOfDayPrecision);
                     if (monthDiff > 0 && dayInMonthOrder < 0)
                         monthDiff -= 1;
-                    else if (monthDiff < 0 && dayInMonthOrder > 0)
-                        monthDiff += 1;
                     return monthDiff;
 
                 // A count outside the range of Integer cannot be represented.

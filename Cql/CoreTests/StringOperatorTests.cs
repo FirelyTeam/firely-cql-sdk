@@ -253,6 +253,31 @@ public class StringOperatorTests
 
     #endregion
 
+    #region Split
+
+    /// <summary>
+    /// §9.B Split says nothing about an empty separator; HL7 ticket FHIR-57841 proposes that it gives the
+    /// individual characters. A character is a Unicode code point, as for <c>ToChars</c>, and the empty string
+    /// stays one element.
+    /// </summary>
+    [TestMethod]
+    [DataRow("ABC", new[] { "A", "B", "C" }, DisplayName = "one element per character")]
+    [DataRow("A", new[] { "A" }, DisplayName = "a single character")]
+    [DataRow("", new[] { "" }, DisplayName = "the empty string stays one element")]
+    [DataRow("a\U0001F600b", new[] { "a", "\U0001F600", "b" }, DisplayName = "a surrogate pair stays one character")]
+    public void Split_EmptySeparator_GivesTheCharacters(string stringToSplit, string[] expected) =>
+        CollectionAssert.AreEqual(expected, Operators().Split(stringToSplit, "")!.ToArray());
+
+    [TestMethod]
+    public void Split_EmptyStringWithSeparator_IsOneEmptyElement() =>
+        CollectionAssert.AreEqual(new[] { "" }, Operators().Split("", ",")!.ToArray());
+
+    [TestMethod]
+    public void Split_NullSeparator_IsTheUnsplitString() =>
+        CollectionAssert.AreEqual(new[] { "ABC" }, Operators().Split("ABC", null!)!.ToArray());
+
+    #endregion
+
     #region SplitOnMatches
 
     /// <summary>
