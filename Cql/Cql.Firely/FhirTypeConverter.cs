@@ -366,7 +366,7 @@ namespace Hl7.Cql.Fhir
                 : QuantityIntervalToRange(interval));
             converter.AddConversion((CqlInterval<decimal?> interval) => interval is null
                 ? null
-                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, CqlOperators.MinDecimalPrecisionValue, decimal.MinValue, decimal.MaxValue));
+                : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, CqlOperators.MinDecimalPrecisionValue, CqlOperators.MinDecimalValue, CqlOperators.MaxDecimalValue));
             converter.AddConversion((CqlInterval<int?> interval) => interval is null
                 ? null
                 : NumericIntervalToRange(interval.low, interval.high, interval.lowClosed, interval.highClosed, 1m, int.MinValue, int.MaxValue));
@@ -958,8 +958,8 @@ namespace Hl7.Cql.Fhir
         private static CqlInterval<CqlQuantity> QuantityRangeToInterval(M.Range range, Func<M.Quantity, CqlQuantity?> toPoint)
         {
             var interval = RangeToInterval(range, toPoint);
-            var low = interval.low?.value is decimal.MinValue ? null : interval.low;
-            var high = interval.high?.value is decimal.MaxValue ? null : interval.high;
+            var low = interval.low?.value is CqlOperators.MinDecimalValue ? null : interval.low;
+            var high = interval.high?.value is CqlOperators.MaxDecimalValue ? null : interval.high;
             return new CqlInterval<CqlQuantity>(low, high, interval.lowClosed, interval.highClosed);
         }
 
@@ -1068,10 +1068,10 @@ namespace Hl7.Cql.Fhir
             const decimal step = CqlOperators.MinDecimalPrecisionValue;
             var limitUnit = (interval.low?.value is not null ? interval.low : interval.high)?.unit ?? "1";
             var range = new M.Range();
-            if (RangeBound(interval.low?.value, interval.lowClosed, step, decimal.MinValue) is { } low)
+            if (RangeBound(interval.low?.value, interval.lowClosed, step, CqlOperators.MinDecimalValue) is { } low)
                 range.Low = new M.Quantity(low, interval.low?.value is null ? limitUnit : interval.low.unit ?? "1");
 
-            if (RangeBound(interval.high?.value, interval.highClosed, -step, decimal.MaxValue) is { } high)
+            if (RangeBound(interval.high?.value, interval.highClosed, -step, CqlOperators.MaxDecimalValue) is { } high)
                 range.High = new M.Quantity(high, interval.high?.value is null ? limitUnit : interval.high.unit ?? "1");
 
             return range;

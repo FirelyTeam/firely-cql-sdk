@@ -82,10 +82,10 @@ public class IntervalSizeTests
         Assert.AreEqual(int.MaxValue - 2, operators.Size(new CqlInterval<int?>(3, null, true, true)));
         Assert.AreEqual(int.MaxValue - 4, operators.Size(new CqlInterval<int?>(null, -6, true, true)));
         Assert.AreEqual(long.MaxValue - 2, operators.Size(new CqlInterval<long?>(3L, null, true, true)));
-        Assert.AreEqual(decimal.MaxValue - 3m + 0.00000001m, operators.Size(new CqlInterval<decimal?>(3m, null, true, true)));
+        Assert.AreEqual(99999999999999999999.99999999m - 3m + 0.00000001m, operators.Size(new CqlInterval<decimal?>(3m, null, true, true)));
 
         var quantity = operators.Size(new CqlInterval<CqlQuantity?>(new CqlQuantity(3m, "mg"), null, true, true));
-        Assert.AreEqual(decimal.MaxValue - 3m + 0.00000001m, quantity?.value);
+        Assert.AreEqual(99999999999999999999.99999999m - 3m + 0.00000001m, quantity?.value);
         Assert.AreEqual("mg", quantity?.unit);
     }
 
