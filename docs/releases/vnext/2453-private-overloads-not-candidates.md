@@ -6,4 +6,5 @@
   qualified call, for a call on the sorted element in `sort by`, and for a private fluent function in an earlier include
   beside a public one in a later include. A private function is still reported where no other function applies. The
   Java translator reports these calls as errors. CQL that translated before is not affected.
-  ([#2452](https://github.com/FirelyTeam/firely-cql-sdk/issues/2452))
+  ([#2453](https://github.com/FirelyTeam/firely-cql-sdk/pull/2453),
+  [#2452](https://github.com/FirelyTeam/firely-cql-sdk/issues/2452))
