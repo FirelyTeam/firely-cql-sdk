@@ -581,7 +581,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                     return setOperation(setOperator, funcName, paramList[0], paramList[1], locator, calledAs: funcName);
 
                 // None is applicable: report the call against the first candidate that takes the arguments in functions
-                // that are not fluent, else as unresolved.
+                // that are not fluent, those the call can reach before the private ones of an include, else as unresolved.
+                foreach (var (candidateLibrary, functions) in candidates())
+                {
+                    if (callWhereTaken(notFluentOverloads(reachableOverloads(functions, candidateLibrary)), candidateLibrary, paramList, fluent: true) is { } notFluentCall)
+                        return notFluentCall;
+                }
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
                     if (callWhereTaken(notFluentOverloads(functions), candidateLibrary, paramList, fluent: true) is { } notFluentCall)
@@ -656,7 +661,17 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // A call in function syntax to the functions a library defines itself: to the functions that are not fluent
             // when one applies or several do ambiguously; else, when a fluent function or several apply, the call is reported
             // as one that needs method syntax, rather than left to a System function of the name; else null.
-            Expression? ownFunctionCall(IFunctionElement functions, string? library) =>
+            // Of the functions of an included library, the public ones are matched first: a private function takes the call,
+            // and is reported, only where no public one applies.
+            Expression? ownFunctionCall(IFunctionElement functions, string? library)
+            {
+                if (library is not null && reachableOverloads(functions, library) is var reachable && reachable != functions
+                    && (reachable is null ? null : callInFunctionSyntax(reachable, library)) is { } reachableCall)
+                    return reachableCall;
+                return callInFunctionSyntax(functions, library);
+            }
+
+            Expression? callInFunctionSyntax(IFunctionElement functions, string? library) =>
                 callWhereTaken(notFluentOverloads(functions), library, paramList, fluent: false)
                 ?? callWhereTaken(fluentOverloads(functions), library, paramList, fluent: false);
 
@@ -768,9 +783,16 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // The call in method syntax to the first candidate, in search order, with fluent overloads that take the
             // arguments, under the name of the library that defines it; null if no candidate has one. As in function
             // syntax, a candidate with several that take them equally well ends the search: that is reported, and no later
-            // candidate is called in their place.
+            // candidate is called in their place. The private functions of an included library are not candidates: one
+            // takes the call, and is reported, only where no candidate has a function the call can reach that applies.
             Expression? fluentCall(Expression[] arguments)
             {
+                foreach (var (candidateLibrary, functions) in candidates())
+                {
+                    if (reachableOverloads(functions, candidateLibrary) is { } reachable
+                        && callWhereTaken(fluentOverloads(reachable), candidateLibrary, arguments, fluent: true) is { } call)
+                        return call;
+                }
                 foreach (var (candidateLibrary, functions) in candidates())
                 {
                     if (callWhereTaken(fluentOverloads(functions), candidateLibrary, arguments, fluent: true) is { } call)
@@ -801,6 +823,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 functions.Overloads().Where(predicate).ToArray<IFunctionElement>() is { Length: > 0 } selected
                     ? OverloadedFunctionDef.Create(selected)
                     : null;
+
+            // The overloads a call can reach: all of this library's own, and the public ones of an included library; the
+            // functions as given when that is all of them, and null when it is none.
+            static IFunctionElement? reachableOverloads(IFunctionElement functions, string? library) =>
+                library is null || functions.Overloads().All(function => function.Access != AccessModifier.Private)
+                    ? functions
+                    : overloadsWhere(functions, function => function.Access != AccessModifier.Private);
 
             // The overloads defined as fluent, the only ones a call in method syntax can invoke; null if there are none.
             static OverloadedFunctionDef? fluentOverloads(IFunctionElement functions) =>

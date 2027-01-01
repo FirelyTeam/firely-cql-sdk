@@ -12,9 +12,9 @@ using Hl7.Cql.Elm;
 namespace Hl7.Cql.CqlToElm.Test;
 
 /// <summary>
-/// A definition marked private can only be referenced from the library that defines it. As the reference translator
-/// does, a reference to it from another library, qualified by the include or, for a function, called fluently, is
-/// reported.
+/// A definition marked private can only be referenced from the library that defines it. A reference to it from
+/// another library, qualified by the include or, for a function, called fluently, is reported. A private function
+/// is not a candidate for a call from another library that a public function applies to.
 /// </summary>
 [TestClass]
 public class PrivateAccessTest
@@ -107,11 +107,29 @@ public class PrivateAccessTest
     }
 
     [TestMethod]
-    public void A_Private_Fluent_Function_In_An_Earlier_Include_Is_Reported_Rather_Than_Skipped()
+    public void A_Private_Fluent_Function_In_An_Earlier_Include_Is_Skipped_For_A_Public_One_In_A_Later_Include()
     {
         var library = Toolkit(
                 "library B version '1.0.0'\n\ndefine private fluent function g(x Integer): 'B'",
                 "library C version '1.0.0'\n\ndefine fluent function g(x Integer): 'C'")
+            .MakeLibrary("""
+                library Caller version '1.0.0'
+
+                include B version '1.0.0'
+                include C version '1.0.0'
+
+                define ref: 1.g()
+                """);
+
+        Expression(library).Should().BeOfType<FunctionRef>().Which.libraryName.Should().Be("C");
+    }
+
+    [TestMethod]
+    public void A_Private_Fluent_Function_Is_Reported_When_No_Include_Has_A_Public_One_That_Applies()
+    {
+        var library = Toolkit(
+                "library B version '1.0.0'\n\ndefine private fluent function g(x Integer): 'B'",
+                "library C version '1.0.0'\n\ndefine fluent function g(x String): 'C'")
             .MakeLibrary("""
                 library Caller version '1.0.0'
 
@@ -156,21 +174,21 @@ public class PrivateAccessTest
     }
 
     [DataTestMethod]
-    [DataRow("A.F(1)")]
-    [DataRow("1.F()")]
-    public void A_Private_Overload_That_Matches_Better_Is_Reported_Rather_Than_Passed_Over_For_A_Public_One(string call)
+    [DataRow("A.F(1)", "Function F(Integer) is a fluent function and can only be invoked with fluent syntax.")]
+    [DataRow("1.F()", null)]
+    public void A_Private_Overload_That_Matches_Better_Is_Passed_Over_For_A_Public_One(string call, string? error)
     {
-        // As the reference translator does, the call resolves without regard to access, and the overload it resolves
-        // to is then checked: the private exact match wins over the public one that applies through a conversion.
+        // Only the public functions of an include are candidates: the public function that applies through a
+        // conversion is called, not the private exact match.
         var library = Toolkit("""
                 library A version '1.0.0'
 
                 define fluent function F(x Decimal): 'public'
                 define private fluent function F(x Integer): 'private'
                 """)
-            .MakeLibrary(Caller($"define ref: {call}"), PrivateError("F"));
+            .MakeLibrary(Caller($"define ref: {call}"), error is null ? [] : [error]);
 
-        Expression(library).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Which.Should().BeOfType<Literal>();
+        Expression(library).Should().BeOfType<FunctionRef>().Which.operand.Should().ContainSingle().Which.Should().BeOfType<ToDecimal>();
     }
 
     [TestMethod]
@@ -211,12 +229,12 @@ public class PrivateAccessTest
         Toolkit(LibraryA).MakeLibrary(Caller(definition, "include A version '1.0.0' called Alias"), PrivateError(identifier));
     }
 
-    // In a sort, a call on the sorted element that a private function of an include takes as well as a public one is reported
-    // as private, and one that two public functions take as well is ambiguous over those two.
+    // In a sort, a call on the sorted element that a private function of an include takes as well as a public one calls the
+    // public one, and one that two public functions take as well is ambiguous over those two.
     [DataTestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void A_Tie_With_A_Private_Fluent_Function_On_The_Sorted_Element_Is_Reported(bool reversed)
+    public void A_Tie_With_A_Private_Fluent_Function_On_The_Sorted_Element_Calls_The_Public_One(bool reversed)
     {
         string[] functions =
         [
@@ -226,7 +244,7 @@ public class PrivateAccessTest
         ];
         var included = $"library A version '1.0.0'\n\n{string.Join('\n', reversed ? functions.Reverse() : functions)}";
 
-        Toolkit(included).MakeLibrary(Caller("define ref: ({1, 2}) X sort by F()"), PrivateError("F"));
+        Toolkit(included).MakeLibrary(Caller("define ref: ({1, 2}) X sort by F()"));
 
         Toolkit(included).MakeLibrary(Caller("define ref: ({null, null}) X sort by F()"),
             TestHelpers.AmbiguousCall("F(Any)", "F(Long)", "F(String)"));
