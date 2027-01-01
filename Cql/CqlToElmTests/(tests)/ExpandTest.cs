@@ -52,8 +52,9 @@ namespace Hl7.Cql.CqlToElm.Test
             var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
             expand.operand.Length.Should().Be(2);
             expand.operand[0].Should().HaveType(SystemTypes.DecimalType.ToIntervalType().ToListType());
-            var result = Run(expand, lib);
-            // not implemented correctly
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            result!.Select(i => (i!.low, i.high)).Should().Equal((10.0m, 10.0m));
         }
 
         [TestMethod]
@@ -61,10 +62,145 @@ namespace Hl7.Cql.CqlToElm.Test
         {
             var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[10, 10] } per 0.1");
             var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
-            // The spec (§9.B, expand) requires { Interval[10.0, 10.0], ..., Interval[10.9, 10.9] } here, i.e. intervals of
-            // Decimal, which the Integer-typed overload cannot represent. The invoker does not wrap exceptions, so the
-            // runtime error surfaces directly.
+            // CQL 1.5.3, Appendix B, Expand: "For numeric intervals, adding the per to the lower boundary produces a more
+            // precise value for the output intervals." An interval of Integer cannot hold such a value, so a per with a
+            // fractional component signals an error. The invoker does not wrap exceptions, so the run-time error
+            // surfaces directly.
             Assert.ThrowsException<CqlException<CqlExpandFractionalPerError>>(() => Run(expand, lib));
+        }
+
+        [TestMethod]
+        public void ExpandSingleIntegerIntervalPerFractional()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand Interval[10, 10] per 0.1");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            Assert.ThrowsException<CqlException<CqlExpandFractionalPerError>>(() => Run(expand, lib));
+        }
+
+        [TestMethod]
+        public void ExpandIntegerIntervalPer1D0()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[1, 3] } per 1.0");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<int?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // A per of 1.0 has no fractional component, so it is compatible with an Integer interval.
+            result!.Select(i => (i!.low, i.high)).Should().Equal((1, 1), (2, 2), (3, 3));
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalPer0D1()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[10.0, 10.3] } per 0.1");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // The boundaries of the resulting intervals have the precision of the per.
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (10.0m, 10.0m),
+                (10.1m, 10.1m),
+                (10.2m, 10.2m),
+                (10.3m, 10.3m));
+        }
+
+        [TestMethod]
+        public void ExpandSingleDecimalIntervalPer0D1()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand Interval[10.0, 10.3] per 0.1");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<decimal?>>(expand, lib);
+            result.Should().NotBeNull();
+            result!.Should().Equal(10.0m, 10.1m, 10.2m, 10.3m);
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalPer0D5EndsBeforeUpperBoundary()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[10.0, 12.5] } per 0.5");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // The candidate starting at 12.5 would end at 12.9, past the upper boundary.
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (10.0m, 10.4m),
+                (10.5m, 10.9m),
+                (11.0m, 11.4m),
+                (11.5m, 11.9m),
+                (12.0m, 12.4m));
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalPer1D0()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[10.0, 12.5] } per 1.0");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // A per of 1.0 has one decimal, unlike a per of 1, so the intervals end at one decimal. The candidate
+            // starting at 12.0 would end at 12.9, past the upper boundary.
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (10.0m, 10.9m),
+                (11.0m, 11.9m));
+        }
+
+        [TestMethod]
+        public void ExpandSingleDecimalIntervalPer1D0()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand Interval[10.0, 12.5] per 1.0");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<decimal?>>(expand, lib);
+            result.Should().NotBeNull();
+            result!.Should().Equal(10.0m, 11.0m);
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalPer1D00()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[10.0, 12.5] } per 1.00");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // The per has two decimals, so the intervals end at two decimals.
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (10.0m, 10.99m),
+                (11.0m, 11.99m));
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalOpenUpperBoundaryPer0D5()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[1.0, 2.0) } per 0.5");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (1.0m, 1.4m),
+                (1.5m, 1.9m));
+        }
+
+        [TestMethod]
+        public void ExpandSingleDecimalIntervalPer0D5()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand Interval[10.0, 12.5] per 0.5");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<decimal?>>(expand, lib);
+            result.Should().NotBeNull();
+            // The point form returns the starting point of each interval the list form would contribute.
+            result!.Should().Equal(10.0m, 10.5m, 11.0m, 11.5m, 12.0m);
+        }
+
+        [TestMethod]
+        public void ExpandDecimalIntervalPerFinerThanBoundaries()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[1.0, 1.5] } per 0.25");
+            var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
+            var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
+            result.Should().NotBeNull();
+            // CQL 1.5.3, Appendix B, Expand: "For numeric intervals, adding the per to the lower boundary produces a
+            // more precise value for the output intervals." The candidate starting at 1.50 would end at 1.74.
+            result!.Select(i => (i!.low, i.high)).Should().Equal(
+                (1.0m, 1.24m),
+                (1.25m, 1.49m));
         }
 
         [TestMethod]
@@ -114,10 +250,10 @@ namespace Hl7.Cql.CqlToElm.Test
             var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
             var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
             result.Should().NotBeNull();
-            // Each interval is [start, Predecessor(start + per)]; only those ending on or before 2.0 are contributed.
+            // Each interval ends one unit of per's scale below the next start; only those ending on or before 2.0 are contributed.
             result!.Select(i => (i!.low, i.high)).Should().Equal(
-                (1.0m, 1.49999999m),
-                (1.5m, 1.99999999m));
+                (1.0m, 1.4m),
+                (1.5m, 1.9m));
         }
 
         [TestMethod]
@@ -151,7 +287,7 @@ namespace Hl7.Cql.CqlToElm.Test
             var lib = CreateCqlToolkit().MakeLibraryFromExpression("expand { Interval[1.0, 1.2] } per 0.5");
             var expand = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Expand>();
             var result = Run<IEnumerable<CqlInterval<decimal?>>>(expand, lib);
-            // The only candidate, [1.0, 1.49999999], ends past the upper boundary.
+            // The only candidate, [1.0, 1.4], ends past the upper boundary.
             result.Should().NotBeNull().And.BeEmpty();
         }
 
