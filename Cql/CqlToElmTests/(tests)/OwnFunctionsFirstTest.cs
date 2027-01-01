@@ -647,8 +647,9 @@ namespace Hl7.Cql.CqlToElm.Test
                 "Function F(Integer) is a fluent function and can only be invoked with fluent syntax.");
         }
 
-        // A call that private functions of an included library take as well as any other is reported as one that a single
-        // private function takes is, unless the caller can call two or more of those that take it equally well.
+        // The private functions of an included library are not candidates where a public one applies: the call is
+        // to the public function, whether a private one takes it better or as well. Where only private functions
+        // apply, the call is reported as one that a single private function takes is.
         [TestMethod]
         [DataRow("fluent function", "1.F()")]
         [DataRow("function", "1.F()")]
@@ -656,16 +657,24 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("fluent function", "Included.F(1)")]
         public void A_Call_Is_Not_Ambiguous_Over_Private_Functions_Of_An_Include(string kind, string call)
         {
-            string[][] libraries =
+            const string privateError = "Identifier F in library Included is marked private and cannot be referenced from another library.";
+            // A function called in the other syntax than it is defined for is reported for that.
+            string? syntaxError(string signature) => (kind, call) switch
+            {
+                ("fluent function", "1.F()") or ("function", "Included.F(1)") => null,
+                ("fluent function", _) => "Function F(Integer) is a fluent function and can only be invoked with fluent syntax.",
+                _ => $"Call to F(Integer) uses fluent syntax, but the function {signature} of library Included is not marked as fluent.",
+            };
+            (string[] Functions, string? Error)[] libraries =
             [
-                [$"define private {kind} F(x Long): 1"],
-                [$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"],
+                ([$"define private {kind} F(x Long): 1"], privateError),
+                ([$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"], privateError),
                 // The public function takes the call too, but not as well.
-                [$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2", $"define {kind} F(x Quantity): 3"],
-                [$"define private {kind} F(x Long): 1", $"define {kind} F(x Decimal): 2"],
-                [$"define {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"],
+                ([$"define private {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2", $"define {kind} F(x Quantity): 3"], syntaxError("F(Quantity)")),
+                ([$"define private {kind} F(x Long): 1", $"define {kind} F(x Decimal): 2"], syntaxError("F(Decimal)")),
+                ([$"define {kind} F(x Long): 1", $"define private {kind} F(x Decimal): 2"], syntaxError("F(Long)")),
             ];
-            foreach (var functions in libraries)
+            foreach (var (functions, error) in libraries)
             {
                 var toolkit = CreateCqlToolkit();
                 toolkit.MakeLibrary($"""
@@ -677,7 +686,7 @@ namespace Hl7.Cql.CqlToElm.Test
                     include Included version '1.0.0'
                     define T: {call}
                     """,
-                    "Identifier F in library Included is marked private and cannot be referenced from another library.");
+                    error is null ? [] : [error]);
             }
         }
 
