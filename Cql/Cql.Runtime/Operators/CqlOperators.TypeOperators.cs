@@ -569,15 +569,124 @@ namespace Hl7.Cql.Operators
 
         #endregion
 
+        // See: https://cql.hl7.org/09-b-cqlreference.html#as
+        #region As
+
+        // Casts the argument to a list of T. A list that was created with another element type, such as the
+        // List<Any> of { null } or a List<Choice<Integer, String>>, is a list of T when every element that is not
+        // null is a T, and then the result is a list of T with the same elements. That includes a list with no
+        // elements or with only null elements, which can be cast to any list type, as null can be cast to any type.
+        public IEnumerable<T>? AsList<T>(object? argument) =>
+            argument switch
+            {
+                null => null,
+                IEnumerable<T> list => list,
+                _ => ListOfElementType(argument, typeof(T), TypeResolver) as IEnumerable<T>,
+            };
+
+        public IEnumerable<T>? CastAsList<T>(object? argument) =>
+            argument is null
+                ? null
+                : AsList<T>(argument)
+                  ?? throw new InvalidCastException($"Unable to cast a value of type '{argument.GetType()}' to type '{typeof(IEnumerable<T>)}'.");
+
+        // An array of the element type with the elements of the list, or null when the value is not a list or has
+        // an element that is not of the element type. An element that is itself a list is converted the same way.
+        private static Array? ListOfElementType(object value, Type elementType, TypeResolver typeResolver)
+        {
+            if (value is not IEnumerable elements || !IsCqlList(value.GetType(), typeResolver))
+                return null;
+
+            List<object?> converted = [];
+            foreach (var element in elements)
+            {
+                if (element is null || elementType.IsInstanceOfType(element))
+                    converted.Add(element);
+                else if (GenericArgumentOf(elementType, typeof(IEnumerable<>)) is { } nestedElementType
+                         && ListOfElementType(element, nestedElementType, typeResolver) is { } nestedList)
+                    converted.Add(nestedList);
+                else
+                    return null;
+            }
+
+            var result = Array.CreateInstance(elementType, converted.Count);
+            for (var i = 0; i < converted.Count; i++)
+                result.SetValue(converted[i], i);
+            return result;
+        }
+
+        #endregion
+
         // See: https://cql.hl7.org/09-b-cqlreference.html#is
         #region Is
 
-        // Tests the run-time type of the argument against T under the CQL subtype rules (Developer's Guide, Types,
+        // Tests the run-time value of the argument against T under the CQL subtype rules (Developer's Guide, Types,
         // Subtyping): every type is a subtype of Any, and List and Interval are covariant in their element and point
         // types. A .NET type test cannot decide this for a generic type, because a CqlInterval<int?> is not a
         // CqlInterval<object>, nor a List<int?> an IEnumerable<object>.
-        public bool? Is<T>(object? argument) =>
-            argument is not null && CqlSubtypesOf<T>.For(TypeResolver).Contains(argument.GetType());
+        // A list is tested by its elements, not by the type it was created with, which is the type its expression
+        // declares, such as List<Choice<Integer, String>>, and not the type of the values it holds.
+        public bool? Is<T>(object? argument)
+        {
+            if (argument is null)
+                return false;
+
+            var subtypes = CqlSubtypesOf<T>.For(TypeResolver);
+            return subtypes.TestedElementType is { } elementType
+                ? HasOnlyElementsOf(argument, elementType, TypeResolver)
+                : subtypes.Contains(argument.GetType());
+        }
+
+        // Whether the value is a list with at least one element that is not null, where every such element is of the
+        // element type. Null elements say nothing about the type of a list, so a list with no elements, or with only
+        // null elements, is a List<Any> and of no more specific list type.
+        private static bool HasOnlyElementsOf(object value, Type elementType, TypeResolver typeResolver)
+        {
+            if (value is not IEnumerable elements || !IsCqlList(value.GetType(), typeResolver))
+                return false;
+
+            var hasElement = false;
+            foreach (var element in elements)
+            {
+                if (element is null)
+                    continue;
+                if (!IsValueOf(element, elementType, typeResolver))
+                    return false;
+                hasElement = true;
+            }
+
+            return hasElement;
+        }
+
+        private static bool IsValueOf(object value, Type type, TypeResolver typeResolver) =>
+            TestedElementTypeOf(type) is { } elementType
+                ? HasOnlyElementsOf(value, elementType, typeResolver)
+                : CqlElementSubtypes.For(typeResolver).Contains(value.GetType(), type);
+
+        // The element type of a list type whose elements decide the test. A list type that is tested for is always
+        // an IEnumerable<T>. Every list is a List<Any>, whatever it holds, so that type has no such element type.
+        private static Type? TestedElementTypeOf(Type type) =>
+            GenericArgumentOf(type, typeof(IEnumerable<>)) is { } elementType && elementType != typeof(object)
+                ? elementType
+                : null;
+
+        // The answers for the elements of a list, whose types are only known at run time. As with CqlSubtypesOf<T>,
+        // there is one set of answers per type resolver.
+        private sealed class CqlElementSubtypes(TypeResolver typeResolver)
+        {
+            private static readonly ConditionalWeakTable<TypeResolver, CqlElementSubtypes> ByTypeResolver = new();
+
+            private readonly ConcurrentDictionary<(Type Subtype, Type Supertype), bool> _answers = new();
+
+            public static CqlElementSubtypes For(TypeResolver typeResolver) =>
+                ByTypeResolver.GetValue(typeResolver, static typeResolver => new(typeResolver));
+
+            public bool Contains(Type subtype, Type supertype) =>
+                _answers.GetOrAdd(
+                    (subtype, supertype),
+                    static (types, typeResolver) => IsCqlSubtype(types.Subtype, types.Supertype, typeResolver),
+                    typeResolver);
+        }
 
         // The run-time types that are subtypes of T, as far as they have been asked for. The answers depend on the type
         // resolver, which decides what a list is, so there is one set of answers per type resolver, shared by every
@@ -587,6 +696,9 @@ namespace Hl7.Cql.Operators
             private static readonly ConditionalWeakTable<TypeResolver, CqlSubtypesOf<T>> ByTypeResolver = new();
 
             private readonly ConcurrentDictionary<Type, bool> _answers = new();
+
+            // The element type when T is a list type whose elements decide the test.
+            public Type? TestedElementType { get; } = TestedElementTypeOf(typeof(T));
 
             public static CqlSubtypesOf<T> For(TypeResolver typeResolver) =>
                 ByTypeResolver.GetValue(typeResolver, static typeResolver => new(typeResolver));

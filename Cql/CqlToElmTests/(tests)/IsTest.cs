@@ -344,7 +344,6 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval[1, 2] is Interval<Any>", true)]
         [DataRow("Interval[@2014-01-01, @2015-01-01] is Interval<Any>", true)]
         [DataRow("{ 1, 2 } is List<Any>", true)]
-        [DataRow("{ Interval[1, 2] } is List<Interval<Any>>", true)]
         [DataRow("Tuple { a: 1 } is Tuple { a Any }", true)]
         [DataRow("5 is Any", true)]
         [DataRow("(null as Interval<Integer>) is Interval<Any>", false)]
@@ -386,6 +385,10 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("((({ 1, 2, 3 }) X where X > 1) as Any) is List<Integer>", true)]
         [DataRow("({} as Any) is List<Any>", true)]
         [DataRow("(List<Integer>{} as Any) is List<Any>", true)]
+        [DataRow("{ Interval[1, 2] } is List<Interval<Any>>", true)]
+        [DataRow("List<Interval<Integer>>{} is List<Interval<Any>>", false)]
+        [DataRow("List<List<Integer>>{} is List<List<Any>>", false)]
+        [DataRow("Tuple { a: List<Integer>{} } is Tuple { a List<Decimal> }", false)]
         public void Operand_Not_Of_Proper_Subtype_Stays_Is(string cql, bool expected)
         {
             var library = CreateCqlToolkit().MakeLibrary($"""
@@ -396,6 +399,66 @@ namespace Hl7.Cql.CqlToElm.Test
             var expression = library.statements[0].expression;
             Assert.IsInstanceOfType(expression, typeof(Is));
             AssertResult(expression, expected);
+        }
+
+        /// <summary>
+        /// A list is tested by its elements, not by the type its expression declares: it is of a list type when
+        /// every element that is not null is of the element type. A list with no elements, or with only null
+        /// elements, is a List&lt;Any&gt; and of no more specific list type.
+        /// </summary>
+        [TestMethod]
+        [DataRow("List<Choice<Integer, String>>{ 1, 2 } is List<Integer>", true)]
+        [DataRow("List<Choice<Integer, String>>{ 1, 2 } is List<String>", false)]
+        [DataRow("List<Choice<Integer, String>>{ 'a', 'b' } is List<String>", true)]
+        [DataRow("List<Choice<Integer, String>>{ 1, 'a' } is List<Integer>", false)]
+        [DataRow("List<Choice<Integer, String>>{ 1, 'a' } is List<Choice<Integer, String>>", true)]
+        [DataRow("List<Any>{ 1, 2 } is List<Integer>", true)]
+        [DataRow("List<Any>{ 1, null } is List<Integer>", true)]
+        [DataRow("{ 1, null } is List<Integer>", true)]
+        [DataRow("{ 1, null } is List<String>", false)]
+        [DataRow("{ 1, 2 } is List<Decimal>", false)]
+        [DataRow("List<Integer>{} is List<Integer>", false)]
+        [DataRow("List<Integer>{} is List<Any>", true)]
+        [DataRow("(List<Integer>{} as Any) is List<Integer>", false)]
+        [DataRow("{} is List<Integer>", false)]
+        [DataRow("{ null } is List<Integer>", false)]
+        [DataRow("{ null } is List<Any>", true)]
+        [DataRow("{ null as Integer } is List<Integer>", false)]
+        [DataRow("{ { 1 }, { 2 } } is List<List<Integer>>", true)]
+        [DataRow("List<Any>{ { 1 }, List<Integer>{} } is List<List<Integer>>", false)]
+        [DataRow("List<Any>{ { 1 }, List<Integer>{} } is List<List<Any>>", true)]
+        [DataRow("List<Any>{ Interval[1, 2], null } is List<Interval<Integer>>", true)]
+        [DataRow("List<Any>{ Interval[1, 2] } is List<Interval<Any>>", true)]
+        [DataRow("List<Any>{ Interval[1, 2] } is List<Interval<Decimal>>", false)]
+        [DataRow("(5 as Any) is List<Integer>", false)]
+        [DataRow("('abc' as Any) is List<String>", false)]
+        [DataRow("(null as List<Integer>) is List<Integer>", false)]
+        public void List_Is_Tested_By_Its_Elements(string cql, bool expected)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library IsTest version '1.0.0'
+
+                define private ListIs: {cql}
+                """);
+            AssertResult(library.statements[0].expression, expected);
+        }
+
+        /// <summary>
+        /// An <c>is</c> of a list that guards an <c>if</c> agrees with the <c>as</c> in its branch.
+        /// </summary>
+        [TestMethod]
+        [DataRow("Count(IfListOfInteger(List<Any>{ 1, 2 })) = 2", true)]
+        [DataRow("IfListOfInteger(List<Any>{ 1, 'a' }) is null", true)]
+        [DataRow("IfListOfInteger(5) is null", true)]
+        public void Is_Of_A_List_Guarding_A_Branch_Agrees_With_As(string cql, bool expected)
+        {
+            var library = CreateCqlToolkit().MakeLibrary($"""
+                library IsTest version '1.0.0'
+
+                define function IfListOfInteger(x Any): if x is List<Integer> then x as List<Integer> else null
+                define private Guarded: {cql}
+                """);
+            Assert.AreEqual(expected, Evaluate(library, "Guarded"));
         }
 
         /// <summary>
