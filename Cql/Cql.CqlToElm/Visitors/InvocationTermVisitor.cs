@@ -580,6 +580,14 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 if (setOperatorNamed(funcName, fluent: true) is { } setOperator && paramList.Length == 2)
                     return setOperation(setOperator, funcName, paramList[0], paramList[1], locator, calledAs: funcName);
 
+                // X.toString() is the FHIRPath method the spec defines as ToString(X), and so for the other methods that are
+                // a System function with the target as its first argument. The call is resolved as that call in function
+                // syntax is: to a function of the library itself that applies, fluent or not, before the System function.
+                if (SystemLibrary.FhirPathMethodFunction(funcName) is { } functionName
+                    && createFunctionInvocation(null, functionName, paramList, fluent: false, locator) is var functionCall
+                    && !functionCall.HasOwnError())
+                    return functionCall;
+
                 // None is applicable: report the call against the first candidate that takes the arguments in functions
                 // that are not fluent, those the call can reach before the private ones of an include, else as unresolved.
                 foreach (var (candidateLibrary, functions) in candidates())

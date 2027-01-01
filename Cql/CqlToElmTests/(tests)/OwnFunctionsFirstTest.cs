@@ -17,11 +17,14 @@ namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
     /// A library function that shares its name with a System function, operator or FHIRPath method. A name is resolved
-    /// in the library's own functions first (local, or in the named library for a qualified call), and a System function
-    /// or method comes into view only when no own function applies: the name matches case-sensitively, the arguments fit,
-    /// through an implicit conversion if need be, and in method syntax the function is defined as fluent. An infix
-    /// operator always means the System operator. A function that hides a System operator or FHIRPath method of its
-    /// name is reported with a warning. The probes are those of the spec expert's report on the fluent functions.
+    /// in the library's own functions first (local, or in the named library for a qualified call), and a System
+    /// function or method comes into view only when no own function applies: the name matches case-sensitively, the
+    /// arguments fit, through an implicit conversion if need be, and in method syntax the function is defined as
+    /// fluent. A FHIRPath method that the specification defines as a System function with the target as its first
+    /// argument, as <c>X.toString()</c> is <c>ToString(X)</c>, is resolved as that call in function syntax is, once no
+    /// fluent function of the method's name applies. An infix operator always means the System operator. A function
+    /// that hides a System operator or FHIRPath method of its name is reported with a warning. The probes are those of
+    /// the spec expert's report on the fluent functions.
     /// </summary>
     [TestClass]
     public class OwnFunctionsFirstTest : Base
@@ -186,23 +189,108 @@ namespace Hl7.Cql.CqlToElm.Test
 
         #endregion
 
-        #region Class 3: the FHIRPath method behind an own function that does not apply
+        #region Class 3: a FHIRPath method that is a System function with the target as its first argument
 
-        // The own function does not apply: it is not fluent, and its name differs in case. The call is therefore
-        // translated as it is without the own function. That the FHIRPath method first itself does not translate yet is
-        // tracked in #2183.
+        // X.first() is First(X), and is resolved as that call in function syntax is: the own function of that name takes
+        // it, although it is not fluent and its name differs in case from the method's.
         [TestMethod]
-        public void Q5D22_An_Own_First_That_Is_Not_Fluent_Leaves_The_Call_As_It_Is_Without_It()
+        public void Q5D22_An_Own_First_That_Is_Not_Fluent_Takes_The_Method_As_It_Takes_The_Function_Call()
         {
-            const string error = "Could not resolve call to first(List<Integer>).";
-            var without = Translate("define T: {1}.first()", error);
-            var with = Translate("""
+            ShouldBeTheSameElm(Statement(Translate("define T: {1}.first()")), Statement(Translate("define T: First({1})")));
+
+            var library = Translate("""
                 define function First(L List<Integer>): 42
                 define T: {1}.first()
-                """, WarningPattern("First", "the System operator"), error);
+                define F: First({1})
+                """, WarningPattern("First", "the System operator"));
 
-            ShouldBeTheSameElm(Statement(with), Statement(without));
+            ShouldCallOwnFunction(Statement(library), "First", null, "List<Integer>");
+            ShouldBeTheSameElm(Statement(library), Statement(library, "F"));
+            Evaluate("T", library).Should().Be(42);
         }
+
+        [TestMethod]
+        public void An_Own_ToString_That_Is_Not_Fluent_Takes_The_Method_toString()
+        {
+            var library = Translate("""
+                define function ToString(x Integer): 'local'
+                define T: 5.toString()
+                define S: true.toString()
+                """, WarningPattern("ToString", "the System operator"));
+
+            ShouldCallOwnFunction(Statement(library), "ToString", null, "Integer");
+            Evaluate("T", library).Should().Be("local");
+            // The own function does not take a Boolean, so this is the System function.
+            Statement(library, "S").Should().BeOfType<Elm.ToString>();
+        }
+
+        // An own fluent function of the method's own name comes before the method, as it does for every method.
+        [TestMethod]
+        public void An_Own_Fluent_toString_Comes_Before_An_Own_ToString_That_Is_Not_Fluent()
+        {
+            var library = Translate("""
+                define function ToString(x Integer): 'function'
+                define fluent function toString(x Integer): 'fluent'
+                define T: 5.toString()
+                """, WarningPattern("ToString", "the System operator"), WarningPattern("toString", "the FHIRPath method"));
+
+            ShouldCallOwnFunction(Statement(library), "toString", null, "Integer");
+        }
+
+        [TestMethod]
+        [DataRow("(-1).abs()", "Abs(-1)")]
+        [DataRow("{true}.allTrue()", "AllTrue({true})")]
+        [DataRow("{true}.anyTrue()", "AnyTrue({true})")]
+        [DataRow("(1.5).ceiling()", "Ceiling(1.5)")]
+        [DataRow("'true'.convertsToBoolean()", "ConvertsToBoolean('true')")]
+        [DataRow("'2020'.convertsToDate()", "ConvertsToDate('2020')")]
+        [DataRow("'2020'.convertsToDateTime()", "ConvertsToDateTime('2020')")]
+        [DataRow("'1'.convertsToDecimal()", "ConvertsToDecimal('1')")]
+        [DataRow("'1'.convertsToInteger()", "ConvertsToInteger('1')")]
+        [DataRow("'1'.convertsToQuantity()", "ConvertsToQuantity('1')")]
+        [DataRow("'T10'.convertsToTime()", "ConvertsToTime('T10')")]
+        [DataRow("{1, 2}.count()", "Count({1, 2})")]
+        [DataRow("'ab'.endsWith('b')", "EndsWith('ab', 'b')")]
+        [DataRow("(0.0).exp()", "Exp(0.0)")]
+        [DataRow("{7}.first()", "First({7})")]
+        [DataRow("(1.5).floor()", "Floor(1.5)")]
+        [DataRow("{8}.last()", "Last({8})")]
+        [DataRow("'abc'.length()", "Length('abc')")]
+        [DataRow("(1.0).ln()", "Ln(1.0)")]
+        [DataRow("(8.0).log(2.0)", "Log(8.0, 2.0)")]
+        [DataRow("'AB'.lower()", "Lower('AB')")]
+        [DataRow("'ab'.matches('a.')", "Matches('ab', 'a.')")]
+        [DataRow("(2).power(3)", "Power(2, 3)")]
+        [DataRow("'ab'.replaceMatches('a', 'c')", "ReplaceMatches('ab', 'a', 'c')")]
+        [DataRow("(1.5).round()", "Round(1.5)")]
+        [DataRow("(1.26).round(1)", "Round(1.26, 1)")]
+        [DataRow("'ab'.startsWith('a')", "StartsWith('ab', 'a')")]
+        [DataRow("'abc'.substring(1)", "Substring('abc', 1)")]
+        [DataRow("'abc'.substring(1, 1)", "Substring('abc', 1, 1)")]
+        [DataRow("'true'.toBoolean()", "ToBoolean('true')")]
+        [DataRow("'ab'.toChars()", "ToChars('ab')")]
+        [DataRow("'2020'.toDate()", "ToDate('2020')")]
+        [DataRow("'2020'.toDateTime()", "ToDateTime('2020')")]
+        [DataRow("'1.5'.toDecimal()", "ToDecimal('1.5')")]
+        [DataRow("'5'.toInteger()", "ToInteger('5')")]
+        [DataRow("'1'.toQuantity()", "ToQuantity('1')")]
+        [DataRow("5.toString()", "ToString(5)")]
+        [DataRow("'T10'.toTime()", "ToTime('T10')")]
+        [DataRow("(1.7).truncate()", "Truncate(1.7)")]
+        [DataRow("'ab'.upper()", "Upper('ab')")]
+        public void A_FHIRPath_Method_That_Is_A_System_Function_Translates_As_The_Call_To_That_Function(string method, string function)
+        {
+            var expected = Statement(Translate($"define T: {function}"));
+
+            expected.Should().NotBeOfType<FunctionRef>();
+            ShouldBeTheSameElm(Statement(Translate($"define T: {method}")), expected);
+        }
+
+        [TestMethod]
+        [DataRow("'a'.abs()", "abs(String)")]
+        [DataRow("5.toString(1)", "toString(Integer, Integer)")]
+        public void A_FHIRPath_Method_With_Arguments_Its_System_Function_Does_Not_Take_Is_Not_Resolved(string call, string written) =>
+            Translate($"define T: {call}", $"Could not resolve call to {written}.");
 
         // Integer converts implicitly to both Long and Decimal, and both are implicit conversions to a simple type, of
         // the same precedence: both own functions apply, so the System method does not come into view, and the call
