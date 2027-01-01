@@ -287,7 +287,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 }
                 else
                 {
-                    var match = InvocationBuilder.MatchSignature(SystemLibrary.In, args);
+                    var match = MatchNullListToListOverload(
+                        InvocationBuilder.MatchSignature(SystemLibrary.In, args), SystemLibrary.In, 1, args);
                     if (match.Compatible)
                         expression = InvocationBuilder.Invoke(match);
                     else
@@ -298,7 +299,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             }
             else
             {
-                var match = InvocationBuilder.MatchSignature(SystemLibrary.Contains, new[] { lhs, rhs });
+                Expression[] args = [lhs, rhs];
+                var match = MatchNullListToListOverload(
+                    InvocationBuilder.MatchSignature(SystemLibrary.Contains, args), SystemLibrary.Contains, 0, args);
                 if (match.Compatible)
                     expression = InvocationBuilder.Invoke(match);
                 else
@@ -310,6 +313,21 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithId()
                 .WithLocator(context.Locator());
 
+        }
+
+        // An untyped null in the collection position fits both the list and the interval overload of Contains and
+        // In, so the call ties. §9.B gives false for a null list (List Operators, Contains and In) as it does for a
+        // null interval, and Appendix B gives `null contains 4` and `5 in null` as List Operators examples, so the
+        // tie goes to the list overload, with the element type taken from the other operand.
+        private SignatureMatchResult MatchNullListToListOverload(
+            SignatureMatchResult match, OverloadedFunctionDef function, int collectionIndex, Expression[] args)
+        {
+            if (match.Compatible || args.Length != 2 || args[collectionIndex] is not Null)
+                return match;
+            var listOverload = function.Functions.Single(overload =>
+                overload.Operands.ElementAt(collectionIndex).operandTypeSpecifier is ListTypeSpecifier);
+            var listMatch = InvocationBuilder.MatchSignature(listOverload, args);
+            return listMatch.Compatible ? listMatch : match;
         }
 
         // expression ('|' | 'union' | 'intersect' | 'except') expression 

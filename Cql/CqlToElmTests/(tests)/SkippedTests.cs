@@ -26,8 +26,6 @@ namespace Hl7.Cql.CqlToElm.Test
             { "ExpandNull", "Expand over an Any operand is ambiguous with every typed interval overload (#1627)." },
             { "ExpandPer0D1IntervalOverload", "Signals CqlExpandFractionalPerError: a per with a fractional component is not compatible with an Integer interval (Appendix B, Expand: the per must be \"compatible with the interval point type\"). The expected Decimal points are extrapolated from an example of the section that is reported as incorrect (FHIR-58705); cqframework/cql-tests#249 changes the test to expect the error." },
 
-            { "ContainsIsAlsoFalse", "An untyped null list argument does not resolve to the list Contains overload (#2039); Appendix B, List Operators, Contains: the result is false." },
-            { "InIsAlsoFalse", "An untyped null list argument does not resolve to the list In overload (#2039); Appendix B, List Operators, In: the result is false." },
         };
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
