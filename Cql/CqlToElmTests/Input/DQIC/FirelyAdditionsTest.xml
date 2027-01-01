@@ -1172,6 +1172,18 @@
 			<expression>ToDecimal(4294967297L)</expression>
 			<output>4294967297.0</output>
 		</test>
+		<test name="ToDecimalMaximumLong">
+			<expression>ToDecimal(maximum Long)</expression>
+			<output>9223372036854775807.0</output>
+		</test>
+		<test name="ToDecimalBoolean">
+			<expression>ToDecimal(true)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="ToDecimalNullAsLong">
+			<expression>ToDecimal(null as Long)</expression>
+			<output>null</output>
+		</test>
 		<test name="ToDecimalNullAsInteger">
 			<expression>ToDecimal(null as Integer)</expression>
 			<output>null</output>
