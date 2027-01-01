@@ -141,7 +141,11 @@ namespace Hl7.Cql.Operators
                 return null;
             if (separator == null)
                 return new[] { stringToSplit };
-            else return stringToSplit.Split([separator], StringSplitOptions.None);
+            // An empty separator splits the string into its characters, as ToChars does (the clarification HL7
+            // proposes in FHIR-57841); the empty string has no characters and stays one element.
+            if (separator.Length == 0)
+                return stringToSplit.Length == 0 ? new[] { stringToSplit } : ToChars(stringToSplit);
+            return stringToSplit.Split([separator], StringSplitOptions.None);
         }
         #endregion
 

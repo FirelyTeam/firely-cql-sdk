@@ -72,6 +72,18 @@
 			<expression>Split('abc', 'xyz')</expression>
 			<output>{'abc'}</output>
 		</test>
+		<test name="SplitEmptyStringComma">
+			<expression>Split('', ',')</expression>
+			<output>{ '' }</output>
+		</test>
+		<test name="SplitABCEmptySeparator">
+			<expression>Split('ABC', '')</expression>
+			<output>{ 'A', 'B', 'C' }</output>
+		</test>
+		<test name="SplitEmptyStringEmptySeparator">
+			<expression>Split('', '')</expression>
+			<output>{ '' }</output>
+		</test>
 	</group>
 	<group name="AvgQuantity">
 		<test name="AvgQuantity">
