@@ -617,14 +617,14 @@ public class CqlComparersTests
         Assert.AreEqual(true, operators.In<CqlQuantity?>(milligrams, new CqlInterval<CqlQuantity?>(new CqlQuantity(1m, "ug"), null, true, true), null));
 
         // The maximum equals its own value in any unit, while those two are not comparable with each other.
-        var maximumInMilligrams = new CqlQuantity(decimal.MaxValue, "mg");
-        var maximumInCentimeters = new CqlQuantity(decimal.MaxValue, "cm");
+        var maximumInMilligrams = new CqlQuantity(99999999999999999999.99999999m, "mg");
+        var maximumInCentimeters = new CqlQuantity(99999999999999999999.99999999m, "cm");
         Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInMilligrams));
         Assert.AreEqual(true, operators.Equal(operators.MaxValue<CqlQuantity>(), maximumInCentimeters));
         Assert.IsNull(operators.Equal(maximumInCentimeters, maximumInMilligrams));
 
-        var minimumInMilligrams = new CqlQuantity(decimal.MinValue, "mg");
-        var minimumInCentimeters = new CqlQuantity(decimal.MinValue, "cm");
+        var minimumInMilligrams = new CqlQuantity(-99999999999999999999.99999999m, "mg");
+        var minimumInCentimeters = new CqlQuantity(-99999999999999999999.99999999m, "cm");
         Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInMilligrams));
         Assert.AreEqual(true, operators.Equal(operators.MinValue<CqlQuantity>(), minimumInCentimeters));
         Assert.IsNull(operators.Equal(minimumInCentimeters, minimumInMilligrams));
