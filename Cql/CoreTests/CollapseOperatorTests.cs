@@ -166,23 +166,33 @@ public class CollapseOperatorTests
         AssertInterval(result[0], 1, 5);
     }
 
-    /// <summary>
-    /// Locks the pre-existing null-element handling. NOTE: this behavior DEVIATES from the
-    /// specification - CQL 1.5.3 section 9.B says of `collapse` that "If the list of intervals contains
-    /// nulls, they will be excluded from the resulting list", but both `develop` and this
-    /// implementation keep them. A null element sorts ahead of everything (SortBy puts null keys first,
-    /// ascending) and never merges, because a merge needs two non-null intervals. Correcting that is out
-    /// of scope for this performance-only change (issue #1473); a follow-up issue tracks it. This test
-    /// pins today's behavior so the refactor cannot silently alter it.
-    /// </summary>
+    // "If the list of intervals contains nulls, they will be excluded from the resulting list."
+    // (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Collapse")
     [TestMethod]
-    public void Collapse_NullElement_IsSortedFirstAndKeptSeparate()
+    public void Collapse_NullElement_IsExcluded()
     {
         var result = Collapsed(Sut().Collapse(new CqlInterval<int?>?[] { Ints(1, 2), null, Ints(3, 4) }, null));
 
-        Assert.AreEqual(2, result.Count);
-        Assert.IsNull(result[0]);
-        AssertInterval(result[1], 1, 4);
+        Assert.AreEqual(1, result.Count);
+        AssertInterval(result[0], 1, 4);
+    }
+
+    [TestMethod]
+    public void Collapse_OnlyNullElements_IsEmpty()
+    {
+        var result = Sut().Collapse(new CqlInterval<int?>?[] { null, null }, null);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(0, result.Count());
+    }
+
+    [TestMethod]
+    public void Collapse_NullElementInALazySource_IsExcluded()
+    {
+        var result = Collapsed(Sut().Collapse(LazyIntervals().Append(null), null));
+
+        Assert.AreEqual(3, result.Count);
+        Assert.IsFalse(result.Contains(null));
     }
 
     [TestMethod]
@@ -329,14 +339,8 @@ public class CollapseOperatorTests
         AssertInterval(result[2], DateTime(20, 0), DateTime(21, 0));
     }
 
-    /// <summary>
-    /// Locks the pre-existing null-element handling for the date/time overload. As with the integer
-    /// case above, this DEVIATES from CQL 1.5.3 section 9.B ("If the list of intervals contains nulls,
-    /// they will be excluded from the resulting list") - both `develop` and this implementation keep
-    /// them. Out of scope for this performance-only change (issue #1473); a follow-up issue tracks it.
-    /// </summary>
     [TestMethod]
-    public void Collapse_NullDateTimeElement_IsSortedFirstAndKeptSeparate()
+    public void Collapse_NullDateTimeElement_IsExcluded()
     {
         var intervals = new CqlInterval<CqlDateTime?>?[]
         {
@@ -346,9 +350,8 @@ public class CollapseOperatorTests
 
         var result = Collapsed(Sut().Collapse(intervals, null));
 
-        Assert.AreEqual(2, result.Count);
-        Assert.IsNull(result[0]);
-        AssertInterval(result[1], DateTime(1, 0), DateTime(2, 0));
+        Assert.AreEqual(1, result.Count);
+        AssertInterval(result[0], DateTime(1, 0), DateTime(2, 0));
     }
 
     [TestMethod]

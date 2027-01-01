@@ -288,9 +288,11 @@ namespace Hl7.Cql.Operators
             // its own precision later than the raw value, so two raw lows can tie - or compare equal - where
             // the effective ones do not, which would otherwise hand TryCombine its operands the wrong way
             // round and drop the earlier part of the range.
-            // need null check on i because i!.low! causes HL7 unit test TestCollapseNull_Test to fail since i is null
-            var sorted = SortBy(items, i => i == null ? null! : toClosed(i)!.low!, ListSortDirection.Ascending)?.ToList();
-            if (sorted is null || sorted.Count == 0) return null;
+            // "If the list of intervals contains nulls, they will be excluded from the resulting list."
+            // (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Collapse")
+            var sorted = SortBy(items.Where(i => i is not null), i => toClosed(i)!.low!, ListSortDirection.Ascending)?.ToList();
+            if (sorted is null || sorted.Count == 0)
+                return new CqlInterval<T?>[0];
 
             CqlInterval<T?>? TryCombine(CqlInterval<T?>? x, CqlInterval<T?>? y)
             {
