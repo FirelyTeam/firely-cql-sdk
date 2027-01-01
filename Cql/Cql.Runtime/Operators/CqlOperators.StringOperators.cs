@@ -198,8 +198,8 @@ namespace Hl7.Cql.Operators
             }
             else
             {
-                if (length.Value < 0)
-                    return null;
+                if (length.Value <= 0)
+                    return string.Empty;
                 var subLength = Math.Min(length.Value, source.Length - startIndex.Value);
                 return source.Substring(startIndex.Value, subLength);
             }
