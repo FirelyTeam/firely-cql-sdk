@@ -17,14 +17,14 @@ namespace Hl7.Cql.CqlToElm.Test
 {
     /// <summary>
     /// A library function that shares its name with a System function, operator or FHIRPath method. A name is resolved
-    /// in the library's own functions first (local, or in the named library for a qualified call), and a System function
-    /// or method comes into view only when no own function applies: the name matches case-sensitively, the arguments fit,
-    /// through an implicit conversion if need be, and in method syntax the function is defined as fluent. A FHIRPath
-    /// method that the specification defines as a System function with the target as its first argument, as
-    /// <c>X.toString()</c> is <c>ToString(X)</c>, is resolved as that call in function syntax is, once no fluent function
-    /// of the method's name applies. An infix operator always means the System operator. A function that hides a
-    /// System operator or FHIRPath method of its name is reported with a warning. The probes are those of the spec
-    /// expert's report on the fluent functions.
+    /// in the library's own functions first (local, or in the named library for a qualified call), and a System
+    /// function or method comes into view only when no own function applies: the name matches case-sensitively, the
+    /// arguments fit, through an implicit conversion if need be, and in method syntax the function is defined as
+    /// fluent. A FHIRPath method that the specification defines as a System function with the target as its first
+    /// argument, as <c>X.toString()</c> is <c>ToString(X)</c>, is resolved as that call in function syntax is, once no
+    /// fluent function of the method's name applies. An infix operator always means the System operator. A function
+    /// that hides a System operator or FHIRPath method of its name is reported with a warning. The probes are those of
+    /// the spec expert's report on the fluent functions.
     /// </summary>
     [TestClass]
     public class OwnFunctionsFirstTest : Base
