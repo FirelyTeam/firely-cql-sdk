@@ -377,6 +377,44 @@ namespace Hl7.Cql.CqlToElm.Test
             var lib = CreateCqlToolkit().MakeLibraryFromExpression("-9223372036854775808L");
             var literal = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Literal>(false);
             literal.Should().HaveType(SystemTypes.LongType);
+            Assert.AreEqual("-9223372036854775808", literal.value);
+        }
+
+        [TestMethod]
+        [DataRow("-2147483648", "Integer", "-2147483648")]
+        [DataRow("- 2147483648", "Integer", "-2147483648")]
+        [DataRow("-02147483648", "Integer", "-2147483648")]
+        [DataRow("-09223372036854775808L", "Long", "-9223372036854775808")]
+        public void MinimumLiteral_IsOneLiteral(string cql, string type, string value)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(cql);
+            var literal = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Literal>(false);
+            Assert.AreEqual($"{{{SystemUri}}}{type}", literal.resultTypeName.Name);
+            Assert.AreEqual(value, literal.value);
+        }
+
+        [TestMethod]
+        [DataRow("--2147483648", "-2147483648")]
+        [DataRow("-(-2147483648)", "-2147483648")]
+        [DataRow("--9223372036854775808L", "-9223372036854775808")]
+        public void NegatedMinimumLiteral_StaysANegation(string cql, string operandValue)
+        {
+            // The positive counterpart is outside the range of the type, so no literal can hold it.
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(cql);
+            var negate = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Negate>(false);
+            Assert.AreEqual(operandValue, ((Literal)negate.operand).value);
+        }
+
+        [TestMethod]
+        [DataRow("2147483648")]
+        [DataRow("+2147483648")]
+        [DataRow("-(2147483648)")]
+        [DataRow("-2147483649")]
+        [DataRow("9223372036854775808L")]
+        [DataRow("-9223372036854775809L")]
+        public void LiteralOutsideTheRange_IsAnError(string cql)
+        {
+            CreateCqlToolkit().MakeLibraryFromExpression(cql, ["Unparseable*"]);
         }
 
         #endregion
