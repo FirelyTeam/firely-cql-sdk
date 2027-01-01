@@ -334,6 +334,33 @@ public class CqlOperatorsBinderFusionTests
         Assert.AreSame(source, call.Arguments.Single());
     }
 
+    [TestMethod]
+    public void Distinct_OverDistinct_BindsOneDistinct()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+
+        var inner = binder.BindToMethod(nameof(ICqlOperators.Distinct), [source], []);
+        var outer = binder.BindToMethod(nameof(ICqlOperators.Distinct), [inner], []);
+
+        Assert.AreSame(inner, outer);
+    }
+
+    [TestMethod]
+    public void Distinct_OverSelectDistinct_KeepsTheSelectDistinct()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+        var selector = SelectorToString(typeof(int?));
+
+        var select = binder.BindToMethod(nameof(ICqlOperators.Select), [source, selector], []);
+        var selectDistinct = binder.BindToMethod(nameof(ICqlOperators.Distinct), [select], []);
+        var outer = binder.BindToMethod(nameof(ICqlOperators.Distinct), [selectDistinct], []);
+
+        Assert.AreEqual(nameof(ICqlOperators.SelectDistinct), AssertOperatorsInvoke(selectDistinct).Method.Name);
+        Assert.AreSame(selectDistinct, outer);
+    }
+
     #endregion
 
     #region Declines — these are correctness guards, not missed optimizations

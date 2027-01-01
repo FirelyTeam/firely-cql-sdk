@@ -1204,6 +1204,18 @@
 			<expression>(5) N where N &gt; 1</expression>
 			<output>5</output>
 		</test>
+		<test name="SingleElementListIsUnchanged">
+			<expression>({1}) N</expression>
+			<output>{1}</output>
+		</test>
+		<test name="EmptyListIsUnchanged">
+			<expression>(List&lt;Integer&gt;{}) N</expression>
+			<output>List&lt;Integer&gt;{}</output>
+		</test>
+		<test name="QueryOverQueryWithoutReturnRemovesDuplicates">
+			<expression>(({1, 1, 2, 3}) A where A &gt; 0) B where B &lt; 3</expression>
+			<output>{1, 2}</output>
+		</test>
 		<test name="ExistsOverQueryWithoutReturn">
 			<expression>exists (({1, 1, 2}) N where N &gt; 1)</expression>
 			<output>true</output>

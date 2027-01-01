@@ -329,7 +329,10 @@ public class FusedOperatorTests
         var actual = op.SelectDistinct(source, fusedTrace.StringSelector(FirstChar));
 
         AssertSameResult(expected, actual, $"SelectDistinct/{what}");
-        AssertSameResultType(expected, actual, $"SelectDistinct/{what}");
+        // Distinct hands back a list of at most one element as it is, so only a longer list
+        // comes out of both forms as the same type.
+        if (source is not { Count: <= 1 })
+            AssertSameResultType(expected, actual, $"SelectDistinct/{what}");
         Assert.AreEqual(composedTrace.ForB, fusedTrace.ForB, $"SelectDistinct/{what}: selector trace differs.");
     }
 

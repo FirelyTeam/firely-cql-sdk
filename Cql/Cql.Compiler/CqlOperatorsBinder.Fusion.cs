@@ -25,8 +25,9 @@ namespace Hl7.Cql.Compiler;
 /// <item><term><c>Distinct(Select(s, f))</c></term><description><c>SelectDistinct(s, f)</c></description></item>
 /// </list>
 ///
-/// <para>One rewrite removes a call instead of fusing two: <c>Exists(Distinct(s))</c> becomes
-/// <c>Exists(s)</c>, which then fuses with a <c>Where</c> beneath it.</para>
+/// <para>Two rewrites remove a call instead of fusing two: <c>Exists(Distinct(s))</c> becomes
+/// <c>Exists(s)</c>, which then fuses with a <c>Where</c> beneath it, and a <c>Distinct</c> over
+/// the result of <c>Distinct</c> or <c>SelectDistinct</c> becomes that result.</para>
 ///
 /// <para><b>Where this lives, and why.</b> Fusion runs on the IR, at the moment
 /// <see cref="CqlOperatorsBinder.BindToMethod"/> finishes building the consumer's
@@ -114,6 +115,15 @@ partial class CqlOperatorsBinder
             return ExistsWithoutDistinct(consumer, producer) is { } exists
                 ? Fuse(exists)
                 : expression;
+        }
+
+        // The result of Distinct or SelectDistinct holds no duplicates, so a Distinct over it
+        // returns the same list.
+        if (consumerDefinition == DistinctMethod
+            && (producerDefinition == DistinctMethod || producerDefinition == SelectDistinctMethod)
+            && consumer.Type == producer.Type)
+        {
+            return producer;
         }
 
         var fused = (consumerDefinition, producerDefinition) switch
