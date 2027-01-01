@@ -162,7 +162,7 @@ partial class CqlComparers
         /// compares that way.
         /// </remarks>
         private static bool IsExtreme(CqlQuantity quantity) =>
-            quantity.value is decimal.MaxValue or decimal.MinValue && UnitOrDefault(quantity) == UCUMUnits.Default;
+            quantity.value is Operators.CqlOperators.MaxDecimalValue or Operators.CqlOperators.MinDecimalValue && UnitOrDefault(quantity) == UCUMUnits.Default;
 
         /// <summary>
         /// Canonicalizes <paramref name="quantity"/>, with a canonical unit that names the dimension

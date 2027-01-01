@@ -171,7 +171,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 var result = Run(extent, library, FhirCqlContext.ForBundle());
                 Assert.IsNotNull(result);
                 Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(decimal.MinValue, result);
+                Assert.AreEqual(-99999999999999999999.99999999m, result);
             }
 
         }
@@ -203,7 +203,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 var result = Run(extent, library, FhirCqlContext.ForBundle());
                 Assert.IsNotNull(result);
                 Assert.IsInstanceOfType(result, typeof(decimal?));
-                Assert.AreEqual(decimal.MaxValue, result);
+                Assert.AreEqual(99999999999999999999.99999999m, result);
             }
         }
 
@@ -235,7 +235,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(result);
                 Assert.IsInstanceOfType(result, typeof(CqlQuantity));
                 var quantity = (CqlQuantity)result;
-                Assert.AreEqual(decimal.MinValue, quantity.value);
+                Assert.AreEqual(-99999999999999999999.99999999m, quantity.value);
                 Assert.AreEqual(UCUMUnits.Default, quantity.unit);
             }
 
@@ -269,7 +269,7 @@ namespace Hl7.Cql.CqlToElm.Test
                 Assert.IsNotNull(result);
                 Assert.IsInstanceOfType(result, typeof(CqlQuantity));
                 var quantity = (CqlQuantity)result;
-                Assert.AreEqual(decimal.MaxValue, quantity.value);
+                Assert.AreEqual(99999999999999999999.99999999m, quantity.value);
                 Assert.AreEqual(UCUMUnits.Default, quantity.unit);
             }
 

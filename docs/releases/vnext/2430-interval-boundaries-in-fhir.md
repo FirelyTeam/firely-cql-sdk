@@ -17,8 +17,8 @@
   | Open with a value, of Quantity | One step inward: `Interval[1 'mg', 4 'mg')` has a `high` of 3.99999999 `mg` | The value itself, 4 `mg` |
 
   - An open null bound of a `Range`, an open null `start` and a closed null `end` of a `Period` are still left out.
-  - The limits of Decimal and Quantity are the SDK's own, -79228162514264337593543950335 and
-    79228162514264337593543950335. The limit of a Quantity has the unit of the other boundary, or `1` when there is none.
+  - The limits of Decimal and Quantity are -99999999999999999999.99999999 and 99999999999999999999.99999999. The limit
+    of a Quantity has the unit of the other boundary, or `1` when there is none.
   - An empty or crossing interval is still written without an error.
 
   Reading:
@@ -30,7 +30,7 @@
   | `Period` with an `end` that has no value and a `data-absent-reason` of `unknown` | Open null: unknown | Closed null: the maximum |
 
   A bound that is present is still a closed boundary with that value, also when the value is the minimum or maximum of
-  the point type. The exception is a Quantity: a `low` at the SDK's minimum or a `high` at its maximum is read as a
+  the point type. The exception is a Quantity: a `low` at the minimum or a `high` at the maximum is read as a
   closed null, which compares with a quantity of any unit. A `Period` without an `end` still runs to the maximum.
 
   This changes results for a host that converts a FHIR `Range` or `Period` with `FhirTypeConverter`, with
