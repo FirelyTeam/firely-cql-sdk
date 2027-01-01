@@ -121,8 +121,6 @@ namespace Hl7.Cql.Primitives
             {
                 UCUMUnits.Minute or "minute" or "minutes" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromMinutes(Math.Truncate((double)v)))),
                 UCUMUnits.Millisecond or "millisecond" or "milliseconds" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromMilliseconds(Math.Truncate((double)v)))),
-                UCUMUnits.Day or "day" or "days" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromDays(Math.Truncate((double)v)))),
-                UCUMUnits.Week or "week" or "weeks" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromDays(Math.Truncate((double)v) * CqlDateTimeMath.DaysPerWeekDouble))),
                 UCUMUnits.Hour or "hour" or "hours" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromHours(Math.Truncate((double)v)))),
                 UCUMUnits.Second or "second" or "seconds" => OverflowGuard.Shift(Value.TimeSpan, value, static (s, v) => s.Add(TimeSpan.FromSeconds(Math.Truncate((double)v)))),
                 _ => throw new CqlUnsupportedTemporalUnitError(unit, "Time").ToException(),

@@ -7,6 +7,6 @@
   a query whose source holds duplicates can therefore give another result, and a retrieve
   that yields two resources of the same type and id now yields one. A query with an
   `aggregate` clause and a query with `return all` keep their duplicates. Generated C#
-  changes for nearly every library (`GeneratorToolVersion` 7.0.1.0), so regenerate it.
+  changes for nearly every library (`GeneratorToolVersion` 7.1.1.0), so regenerate it.
   ([#2454](https://github.com/FirelyTeam/firely-cql-sdk/pull/2454), for
   [cqframework/cql-tests#234](https://github.com/cqframework/cql-tests/pull/234))

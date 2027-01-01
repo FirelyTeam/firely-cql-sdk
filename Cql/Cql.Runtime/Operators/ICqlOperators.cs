@@ -167,6 +167,7 @@ namespace Hl7.Cql.Operators
         IEnumerable<CqlInterval<decimal?>?>?     Collapse(IEnumerable<CqlInterval<decimal?>?>? intervals, string? precision);
         IEnumerable<CqlInterval<int?>?>?         Collapse(IEnumerable<CqlInterval<int?>?>? intervals, string? precision);
         IEnumerable<CqlInterval<long?>?>?        Collapse(IEnumerable<CqlInterval<long?>?>? intervals, string? precision);
+        IEnumerable<CqlInterval<object?>?>?      Collapse(IEnumerable<CqlInterval<object?>?>? intervals, string? precision);
         string?                                  Combine(IEnumerable<string> source, string? separator);
         string?                                  Concatenate(string? left, string? right);
         bool?                                    ConceptInValueSet(CqlConcept? concept, CqlValueSet? valueSet);

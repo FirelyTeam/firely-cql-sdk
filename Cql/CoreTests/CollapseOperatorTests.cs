@@ -166,23 +166,33 @@ public class CollapseOperatorTests
         AssertInterval(result[0], 1, 5);
     }
 
-    /// <summary>
-    /// Locks the pre-existing null-element handling. NOTE: this behavior DEVIATES from the
-    /// specification - CQL 1.5.3 section 9.B says of `collapse` that "If the list of intervals contains
-    /// nulls, they will be excluded from the resulting list", but both `develop` and this
-    /// implementation keep them. A null element sorts ahead of everything (SortBy puts null keys first,
-    /// ascending) and never merges, because a merge needs two non-null intervals. Correcting that is out
-    /// of scope for this performance-only change (issue #1473); a follow-up issue tracks it. This test
-    /// pins today's behavior so the refactor cannot silently alter it.
-    /// </summary>
+    // "If the list of intervals contains nulls, they will be excluded from the resulting list."
+    // (CQL 1.5.3 Errata 2, Appendix B - CQL Reference, section "Collapse")
     [TestMethod]
-    public void Collapse_NullElement_IsSortedFirstAndKeptSeparate()
+    public void Collapse_NullElement_IsExcluded()
     {
         var result = Collapsed(Sut().Collapse(new CqlInterval<int?>?[] { Ints(1, 2), null, Ints(3, 4) }, null));
 
-        Assert.AreEqual(2, result.Count);
-        Assert.IsNull(result[0]);
-        AssertInterval(result[1], 1, 4);
+        Assert.AreEqual(1, result.Count);
+        AssertInterval(result[0], 1, 4);
+    }
+
+    [TestMethod]
+    public void Collapse_OnlyNullElements_IsEmpty()
+    {
+        var result = Sut().Collapse(new CqlInterval<int?>?[] { null, null }, null);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(0, result.Count());
+    }
+
+    [TestMethod]
+    public void Collapse_NullElementInALazySource_IsExcluded()
+    {
+        var result = Collapsed(Sut().Collapse(LazyIntervals().Append(null), null));
+
+        Assert.AreEqual(3, result.Count);
+        Assert.IsFalse(result.Contains(null));
     }
 
     [TestMethod]
@@ -329,14 +339,8 @@ public class CollapseOperatorTests
         AssertInterval(result[2], DateTime(20, 0), DateTime(21, 0));
     }
 
-    /// <summary>
-    /// Locks the pre-existing null-element handling for the date/time overload. As with the integer
-    /// case above, this DEVIATES from CQL 1.5.3 section 9.B ("If the list of intervals contains nulls,
-    /// they will be excluded from the resulting list") - both `develop` and this implementation keep
-    /// them. Out of scope for this performance-only change (issue #1473); a follow-up issue tracks it.
-    /// </summary>
     [TestMethod]
-    public void Collapse_NullDateTimeElement_IsSortedFirstAndKeptSeparate()
+    public void Collapse_NullDateTimeElement_IsExcluded()
     {
         var intervals = new CqlInterval<CqlDateTime?>?[]
         {
@@ -346,9 +350,8 @@ public class CollapseOperatorTests
 
         var result = Collapsed(Sut().Collapse(intervals, null));
 
-        Assert.AreEqual(2, result.Count);
-        Assert.IsNull(result[0]);
-        AssertInterval(result[1], DateTime(1, 0), DateTime(2, 0));
+        Assert.AreEqual(1, result.Count);
+        AssertInterval(result[0], DateTime(1, 0), DateTime(2, 0));
     }
 
     [TestMethod]
@@ -364,6 +367,72 @@ public class CollapseOperatorTests
     public void Collapse_NullDateTimeInput_ReturnsNull()
     {
         Assert.IsNull(Sut().Collapse((IEnumerable<CqlInterval<CqlDateTime?>?>?)null, null));
+    }
+
+    #endregion
+
+    #region Intervals of Any
+
+    private static CqlInterval<object?> Any(bool lowClosed, bool highClosed) => new(null, null, lowClosed, highClosed);
+
+    private static string Shape(IEnumerable<CqlInterval<object?>?>? result) =>
+        string.Join(" ", result!.Select(i => (i!.lowClosed == true ? "[" : "(") + (i.highClosed == true ? "]" : ")")));
+
+    [TestMethod]
+    public void CollapseOfAny_NullList_IsNull() =>
+        Assert.IsNull(Sut().Collapse((IEnumerable<CqlInterval<object?>?>?)null, null));
+
+    [TestMethod]
+    public void CollapseOfAny_SingleUnknownInterval_IsKept()
+    {
+        var interval = Any(false, false);
+
+        var result = Sut().Collapse(new[] { interval }, null)!.ToList();
+
+        Assert.AreEqual(1, result.Count);
+        Assert.AreSame(interval, result[0]);
+    }
+
+    [TestMethod]
+    public void CollapseOfAny_NullElements_AreExcluded() =>
+        Assert.AreEqual("()", Shape(Sut().Collapse(new[] { null, Any(false, false), null }, null)));
+
+    [TestMethod]
+    public void CollapseOfAny_OnlyNullElements_IsEmpty() =>
+        Assert.AreEqual(0, Sut().Collapse(new CqlInterval<object?>?[] { null }, null)!.Count());
+
+    // Whether two intervals with unknown boundaries overlap is unknown, so they are not merged.
+    [TestMethod]
+    public void CollapseOfAny_UnknownIntervals_AreNotMerged() =>
+        Assert.AreEqual("() ()", Shape(Sut().Collapse(new[] { Any(false, false), Any(false, false) }, null)));
+
+    // The interval from the start to the end of the domain covers every other interval.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void CollapseOfAny_WholeDomain_IsTheResult(bool wholeDomainFirst)
+    {
+        CqlInterval<object?>?[] others = [Any(false, false), Any(true, false), new CqlInterval<object?>(1, 5, true, true)];
+        var intervals = wholeDomainFirst ? others.Prepend(Any(true, true)) : others.Append(Any(true, true));
+
+        Assert.AreEqual("[]", Shape(Sut().Collapse(intervals, null)));
+    }
+
+    // Intervals that share the start of the domain overlap, whatever their unknown ends are; likewise
+    // for the end of the domain.
+    [TestMethod]
+    public void CollapseOfAny_IntervalsSharingAnEndOfTheDomain_AreMerged() =>
+        Assert.AreEqual("[) () (]", Shape(Sut().Collapse(new[] { Any(true, false), Any(false, false), Any(false, true), Any(true, false), Any(false, true) }, null)));
+
+    // An interval converted from a typed one keeps its values; without a point type they cannot be compared.
+    [TestMethod]
+    public void CollapseOfAny_IntervalsWithValues_AreKeptAsTheyAre()
+    {
+        var result = Sut().Collapse(new[] { new CqlInterval<object?>(1, 5, true, true), new CqlInterval<object?>(3, 8, true, true) }, null)!.ToList();
+
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual(1, result[0]!.low);
+        Assert.AreEqual(3, result[1]!.low);
     }
 
     #endregion

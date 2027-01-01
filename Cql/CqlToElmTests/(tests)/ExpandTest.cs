@@ -391,5 +391,48 @@ namespace Hl7.Cql.CqlToElm.Test
             collapse.Should().HaveType(SystemTypes.IntegerType.ToIntervalType().ToListType());
             Run(collapse, lib).Should().BeNull();
         }
+
+        // Appendix B, Interval Operators, Collapse: "If the list of intervals contains a single interval, the
+        // result is a list with that interval. If the list of intervals contains nulls, they will be excluded
+        // from the resulting list." An interval of Any has no point type: a closed null boundary is the start or
+        // the end of the whole domain, an open one is unknown, and only intervals known to overlap are merged.
+        [DataTestMethod]
+        [DataRow("collapse { Interval(null, null) }", "()")]
+        [DataRow("collapse { Interval(null, null) } per day", "()")]
+        [DataRow("collapse { Interval[null, null] }", "[]")]
+        [DataRow("collapse { Interval(null, null), Interval(null, null) }", "() ()")]
+        [DataRow("collapse { Interval[null, null], Interval[null, null] }", "[]")]
+        [DataRow("collapse { Interval(null, null), Interval[null, null] }", "[]")]
+        [DataRow("collapse { Interval[null, null], Interval(null, null) }", "[]")]
+        [DataRow("collapse { Interval[null, null), Interval(null, null), Interval[null, null) }", "[) ()")]
+        [DataRow("collapse { Interval(null, null], Interval[null, null), Interval(null, null] }", "(] [)")]
+        public void CollapseOfIntervalsOfAny_MergesOnlyWhatIsKnownToOverlap(string cql, string expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(cql);
+            var collapse = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Collapse>();
+            var intervalsOfAny = SystemTypes.AnyType.ToIntervalType().ToListType();
+            collapse.Should().HaveType(intervalsOfAny);
+            collapse.operand[0].Should().HaveType(intervalsOfAny);
+            var result = ((IEnumerable<CqlInterval<object>?>)Run(collapse, lib)!).ToList();
+            result.Should().OnlyContain(interval => interval != null && interval.low == null && interval.high == null);
+            string.Join(" ", result.Select(interval => (interval!.lowClosed == true ? "[" : "(") + (interval.highClosed == true ? "]" : ")")))
+                  .Should().Be(expected);
+        }
+
+        [TestMethod]
+        public void CollapseOfATypedNullListOfIntervalsOfAny_IsNull()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("collapse (null as List<Interval<Any>>)");
+            var collapse = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Collapse>();
+            Run(collapse, lib).Should().BeNull();
+        }
+
+        [TestMethod]
+        public void CollapseOfIntervalsOfAny_IsAListThatExists()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression("exists (collapse { Interval(null, null) })");
+            var exists = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Exists>();
+            Run(exists, lib).Should().Be(true);
+        }
     }
 }

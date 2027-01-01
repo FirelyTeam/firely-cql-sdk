@@ -3842,15 +3842,23 @@ namespace CoreTests
 
             Assert.IsNull(ops.Successor(int.MaxValue));
             Assert.IsNull(ops.Successor(long.MaxValue));
+            Assert.IsNull(ops.Successor(99999999999999999999.99999999m));
+            Assert.IsNull(ops.Successor(new CqlQuantity(99999999999999999999.99999999m, "1")));
+            Assert.IsNull(ops.Successor(1e25m));
             Assert.IsNull(ops.Successor(decimal.MaxValue));
-            Assert.IsNull(ops.Successor(new CqlQuantity(decimal.MaxValue, "1")));
+            Assert.IsNull(ops.Successor(-1e25m));
+            Assert.AreEqual(99999999999999999999.99999999m, ops.Successor(99999999999999999999.99999998m));
             Assert.IsNull(ops.Successor(new CqlDate(9999, 12, 31)));
             Assert.IsNull(ops.Successor(new CqlTime(23, 59, 59, 999, null, null)));
 
             Assert.IsNull(ops.Predecessor(int.MinValue));
             Assert.IsNull(ops.Predecessor(long.MinValue));
+            Assert.IsNull(ops.Predecessor(-99999999999999999999.99999999m));
+            Assert.IsNull(ops.Predecessor(new CqlQuantity(-99999999999999999999.99999999m, "1")));
+            Assert.IsNull(ops.Predecessor(-1e25m));
             Assert.IsNull(ops.Predecessor(decimal.MinValue));
-            Assert.IsNull(ops.Predecessor(new CqlQuantity(decimal.MinValue, "1")));
+            Assert.IsNull(ops.Predecessor(1e25m));
+            Assert.AreEqual(-99999999999999999999.99999999m, ops.Predecessor(-99999999999999999999.99999998m));
             Assert.IsNull(ops.Predecessor(new CqlDate(1, 1, 1)));
             Assert.IsNull(ops.Predecessor(new CqlTime(0, 0, 0, 0, null, null)));
 
@@ -4062,6 +4070,20 @@ namespace CoreTests
             Assert.IsNull(ops.IntervalProperlyIncludedInInterval(unknown, wholeRange, null));
         }
 
+        /// <summary>
+        /// A Decimal can hold a value above <c>maximum Decimal</c>. A closed null boundary still lies beyond it, as
+        /// it does for every other value of the type.
+        /// </summary>
+        [TestMethod]
+        public void DecimalBeyondTheMaximum_IsInAnIntervalWithAClosedNullBoundary()
+        {
+            var ops = GetNewContext().Operators;
+
+            Assert.AreEqual(true, ops.In<decimal?>(1e25m, new CqlInterval<decimal?>(3m, null, true, true), null));
+            Assert.AreEqual(true, ops.In<decimal?>(-1e25m, new CqlInterval<decimal?>(null, 3m, true, true), null));
+            Assert.AreEqual(true, ops.Greater(1e25m, ops.MaxValue<decimal?>()));
+        }
+
         [TestMethod]
         public void StartAndEndOfMaxIntervalAreTheTypeExtremes()
         {
@@ -4069,7 +4091,7 @@ namespace CoreTests
             Assert.AreEqual(int.MinValue, ops.Start(new CqlInterval<int?>(null, null, true, true)));
             Assert.AreEqual(int.MaxValue, ops.End(new CqlInterval<int?>(null, null, true, true)));
             Assert.AreEqual(long.MinValue, ops.Start(new CqlInterval<long?>(null, null, true, true)));
-            Assert.AreEqual(decimal.MaxValue, ops.End(new CqlInterval<decimal?>(null, null, true, true)));
+            Assert.AreEqual(99999999999999999999.99999999m, ops.End(new CqlInterval<decimal?>(null, null, true, true)));
             Assert.AreEqual(0, ops.Comparer.Compare(CqlDate.MinValue, ops.Start(new CqlInterval<CqlDate?>(null, null, true, true)), null));
             Assert.AreEqual(0, ops.Comparer.Compare(CqlTime.MaxValue, ops.End(new CqlInterval<CqlTime?>(null, null, true, true)), null));
 
