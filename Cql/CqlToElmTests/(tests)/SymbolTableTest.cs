@@ -329,6 +329,7 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("ProperBetween(1, 0, 2)", "ProperBetween", "Integer, Integer, Integer")]
         [DataRow("\"Interval\"(1, 10, true, true)", "Interval", "Integer, Integer, Boolean, Boolean")]
         [DataRow("NotEqual(1, 2)", "NotEqual", "Integer, Integer")]
+        [DataRow("Negate(5)", "Negate", "Integer")]
         [DataRow("\"NotEqual\"(1, 2)", "NotEqual", "Integer, Integer")]
         [DataRow("Case(true, 1, 2)", "Case", "Boolean, Integer, Integer")]
         [DataRow("ToList(1)", "ToList", "Integer")]
