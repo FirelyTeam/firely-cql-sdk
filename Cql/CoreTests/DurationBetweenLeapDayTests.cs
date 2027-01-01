@@ -86,20 +86,68 @@ public class DurationBetweenLeapDayTests
 
     /// <summary>
     /// An earlier and a later date, one of them 29 February, and the whole months from the earlier to the later. A
-    /// month that would end on a day its end month does not have ends on the first day of the next month, as the
-    /// definition in Appendix H, "Calculating Duration in Months", gives it.
+    /// month that would end on a day its end month does not have ends on the last day of that month, which is where
+    /// adding a month lands and where a year from 29 February ends. CQL 2.0.0, Appendix H, "Calculating Duration in
+    /// Months", ends it "at the last calendar date of the ending calendar month, if the same calendar date of the
+    /// ending month in the ending year does not exist"; the definition in CQL 1.5.3 names "the immediately following
+    /// calendar date", and the conformance suite expects the last day for 1.5.3 as well.
     /// </summary>
     private static IEnumerable<object[]> MonthCases =>
     [
         ["2012-01-15", "2012-02-29", 1],
         ["2012-01-29", "2012-02-29", 1],
-        ["2012-01-30", "2012-02-29", 0],
-        ["2012-01-31", "2012-02-29", 0],
+        ["2012-01-30", "2012-02-29", 1],
+        ["2012-01-31", "2012-02-29", 1],
+        ["2012-01-31", "2012-02-28", 0],
         ["2012-02-29", "2012-03-28", 0],
         ["2012-02-29", "2012-03-29", 1],
-        ["2012-02-29", "2013-02-28", 11],
+        ["2012-02-29", "2013-02-27", 11],
+        ["2012-02-29", "2013-02-28", 12],
         ["2012-02-29", "2013-03-01", 12],
         ["2011-02-28", "2012-02-29", 12],
+    ];
+
+    /// <summary>
+    /// An earlier and a later date and the whole months from the earlier to the later, where the earlier is a day
+    /// the later's month does not have, so that the month ends on the last day of that month.
+    /// </summary>
+    private static IEnumerable<object[]> MonthEndCases =>
+    [
+        ["2024-01-31", "2024-02-28", 0],
+        ["2024-01-31", "2024-02-29", 1],
+        ["2024-01-31", "2024-03-01", 1],
+        ["2024-01-31", "2024-03-30", 1],
+        ["2024-01-31", "2024-03-31", 2],
+        ["2024-01-30", "2024-02-29", 1],
+        ["2023-01-29", "2023-02-27", 0],
+        ["2023-01-29", "2023-02-28", 1],
+        ["2023-01-31", "2023-02-28", 1],
+        ["2024-03-31", "2024-04-29", 0],
+        ["2024-03-31", "2024-04-30", 1],
+        ["2024-03-31", "2024-05-30", 1],
+        ["2024-03-31", "2024-05-31", 2],
+        ["2023-12-31", "2024-02-29", 2],
+        ["2023-08-31", "2024-02-29", 6],
+        ["2023-08-31", "2025-02-27", 17],
+        ["2023-08-31", "2025-02-28", 18],
+        // The last day of a shorter month is not the anniversary date in a longer one.
+        ["2024-02-29", "2024-03-29", 1],
+        ["2024-04-30", "2024-05-29", 0],
+        ["2024-04-30", "2024-05-30", 1],
+    ];
+
+    /// <summary>
+    /// On the last day of the ending month, as the anniversary date, the time of day decides.
+    /// </summary>
+    private static IEnumerable<object[]> MonthEndTimeOfDayCases =>
+    [
+        ["2024-01-31T10:00:00.000Z", "2024-02-29T09:59:59.999Z", 0],
+        ["2024-01-31T10:00:00.000Z", "2024-02-29T10:00:00.000Z", 1],
+        ["2024-01-31T10:00:00.000Z", "2024-02-29T09:00:00.000Z", 0],
+        ["2024-01-31T10:00:00.000Z", "2024-03-01T09:00:00.000Z", 1],
+        ["2024-03-31T10:00:00", "2024-04-30T09:59:59", 0],
+        ["2024-03-31T10:00:00", "2024-04-30T10:00:00", 1],
+        ["2024-01-31T10:00:00.000Z", "2024-03-31T09:00:00.000Z", 1],
     ];
 
     [TestMethod]
@@ -144,6 +192,30 @@ public class DurationBetweenLeapDayTests
     {
         Assert.AreEqual(months, Between(Dt(earlier + TimeOfDay), Dt(later + TimeOfDay), "month"), "forwards");
         Assert.AreEqual(-months, Between(Dt(later + TimeOfDay), Dt(earlier + TimeOfDay), "month"), "backwards");
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(MonthEndCases))]
+    public void MonthsBetween_Dates_AMonthEndsOnTheLastDayOfAShorterMonth_InBothDirections(string earlier, string later, int months)
+    {
+        Assert.AreEqual(months, Between(D(earlier), D(later), "month"), "forwards");
+        Assert.AreEqual(-months, Between(D(later), D(earlier), "month"), "backwards");
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(MonthEndCases))]
+    public void MonthsBetween_DateTimes_AMonthEndsOnTheLastDayOfAShorterMonth_InBothDirections(string earlier, string later, int months)
+    {
+        Assert.AreEqual(months, Between(Dt(earlier + TimeOfDay), Dt(later + TimeOfDay), "month"), "forwards");
+        Assert.AreEqual(-months, Between(Dt(later + TimeOfDay), Dt(earlier + TimeOfDay), "month"), "backwards");
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(MonthEndTimeOfDayCases))]
+    public void MonthsBetween_DateTimes_OnTheLastDayOfAShorterMonth_TheTimeOfDayDecides_InBothDirections(string earlier, string later, int months)
+    {
+        Assert.AreEqual(months, Between(Dt(earlier), Dt(later), "month"), "forwards");
+        Assert.AreEqual(-months, Between(Dt(later), Dt(earlier), "month"), "backwards");
     }
 
     /// <summary>

@@ -1197,4 +1197,46 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="DurationBetweenAtMonthEnd">
+		<test name="MonthsBetweenMonthEnd">
+			<expression>months between @2024-01-31 and @2024-02-29</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEnd30">
+			<expression>months between @2024-03-31 and @2024-04-30</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenAddOneMonth">
+			<expression>months between @2024-01-31 and (@2024-01-31 + 1 month)</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndNegative">
+			<expression>months between @2024-02-29 and @2024-01-31</expression>
+			<output>-1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndDateTime">
+			<expression>months between @2024-01-31T10:00:00.000Z and @2024-02-29T10:00:00.000Z</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenMonthEndEarlierTime">
+			<expression>months between @2024-01-31T10:00:00.000Z and @2024-02-29T09:00:00.000Z</expression>
+			<output>0</output>
+		</test>
+		<test name="YearsBetweenLeapDayEarlierTime">
+			<expression>years between @2000-02-29T12:00:00.000Z and @2001-02-28T09:00:00.000Z</expression>
+			<output>0</output>
+		</test>
+		<test name="YearsBetweenLeapDayNextDayEarlierTime">
+			<expression>years between @2000-02-29T12:00:00.000Z and @2001-03-01T09:00:00.000Z</expression>
+			<output>1</output>
+		</test>
+		<test name="MonthsBetweenBeforeMonthEnd">
+			<expression>months between @2024-01-31 and @2024-02-28</expression>
+			<output>0</output>
+		</test>
+		<test name="CalculateAgeInMonthsAtMonthEnd">
+			<expression>CalculateAgeInMonthsAt(@2024-03-31, @2024-04-30)</expression>
+			<output>1</output>
+		</test>
+	</group>
 </tests>
