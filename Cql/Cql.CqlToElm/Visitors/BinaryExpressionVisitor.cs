@@ -331,6 +331,8 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithLocator(context.Locator());
         }
 
+        private static readonly TypeSpecifier IntervalsOfAny = SystemTypes.AnyType.ToIntervalType().ToListType();
+
         //  ('expand' | 'collapse') expression ('per' (dateTimePrecision | expression))?
         public override Expression VisitSetAggregateExpressionTerm([NotNull] cqlParser.SetAggregateExpressionTermContext context)
         {
@@ -350,13 +352,15 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 _ when expressions.Length is 2 => expressions,
                 _                              => throw new InvalidOperationException($"Expecting 1 or 2 arguments, but found {expressions.Length}")
             };
-            // The null literal as the source of collapse matches every typed overload alike. The result is null
-            // whichever is taken, so the call takes the signature over intervals of Any, as the reference translator
-            // does.
+            // The null literal and a list of intervals of Any as the source of collapse match every typed overload
+            // alike. No point type can be taken for them, so the call takes the signature over intervals of Any, as
+            // the reference translator does.
             var invocation = (keyword, arguments[0]) switch
             {
                 (CqlKeyword.Collapse, Null { resultTypeSpecifier: var type }) when type == SystemTypes.AnyType =>
-                    InvocationBuilder.Invoke(SystemLibrary.CollapseOfNull, arguments),
+                    InvocationBuilder.Invoke(SystemLibrary.CollapseOfIntervalsOfAny, arguments),
+                (CqlKeyword.Collapse, { resultTypeSpecifier: var type }) when type == IntervalsOfAny =>
+                    InvocationBuilder.Invoke(SystemLibrary.CollapseOfIntervalsOfAny, arguments),
                 _ => InvocationBuilder.Invoke(function, arguments)
             };
             return invocation

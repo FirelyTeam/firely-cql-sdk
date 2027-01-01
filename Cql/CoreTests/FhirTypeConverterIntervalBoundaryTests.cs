@@ -130,8 +130,8 @@ namespace CoreTests
                 (1L, 2L, long.MinValue), ("1 '1' precision 0", "2 '1' precision 0", "-9223372036854775808 '1' precision 0"),
                 (5000000000L, 4999999999L, long.MaxValue), ("5000000000 '1' precision 0", "4999999999 '1' precision 0", "9223372036854775807 '1' precision 0")),
             .. RangeCases<decimal?>("Decimal",
-                (1.0m, 1.00000001m, decimal.MinValue), ("1.0 '1' precision 1", "1.00000001 '1' precision 8", "-79228162514264337593543950335 '1' precision 0"),
-                (1.40m, 1.39999999m, decimal.MaxValue), ("1.40 '1' precision 2", "1.39999999 '1' precision 8", "79228162514264337593543950335 '1' precision 0")),
+                (1.0m, 1.00000001m, -99999999999999999999.99999999m), ("1.0 '1' precision 1", "1.00000001 '1' precision 8", "-99999999999999999999.99999999 '1' precision 8"),
+                (1.40m, 1.39999999m, 99999999999999999999.99999999m), ("1.40 '1' precision 2", "1.39999999 '1' precision 8", "99999999999999999999.99999999 '1' precision 8")),
             .. QuantityCases(),
             .. PeriodCases<CqlDate>("Date",
                 (new(2024, 1, 1), new(2024, 1, 2), new(1, 1, 1)), ("2024-01-01", "2024-01-02", "0001-01-01"),
@@ -152,8 +152,8 @@ namespace CoreTests
         // the closed null.
         private static IEnumerable<Case> QuantityCases() =>
             RangeCases<CqlQuantity>("Quantity",
-                    (new(1.0m, "mg"), new(1.00000001m, "mg"), null!), ("1.0 'mg'", "1.00000001 'mg'", "-79228162514264337593543950335 'mg'"),
-                    (new(1.4m, "mg"), new(1.39999999m, "mg"), null!), ("1.4 'mg'", "1.39999999 'mg'", "79228162514264337593543950335 'mg'"))
+                    (new(1.0m, "mg"), new(1.00000001m, "mg"), null!), ("1.0 'mg'", "1.00000001 'mg'", "-99999999999999999999.99999999 'mg'"),
+                    (new(1.4m, "mg"), new(1.39999999m, "mg"), null!), ("1.4 'mg'", "1.39999999 'mg'", "99999999999999999999.99999999 'mg'"))
                 .Select(c => c.Interval is CqlInterval<CqlQuantity> { low: null, high: null }
                     ? c with
                     {
@@ -340,7 +340,7 @@ namespace CoreTests
             var range = Converter.Convert<M.Range>(new CqlInterval<CqlQuantity>(new CqlQuantity(5m, null), null, true, true))!;
 
             Assert.AreEqual("5 '1'", Describe(range.Low));
-            Assert.AreEqual("79228162514264337593543950335 '1'", Describe(range.High), Source + ClosedNullIsExtreme);
+            Assert.AreEqual("99999999999999999999.99999999 '1'", Describe(range.High), Source + ClosedNullIsExtreme);
         }
 
         /// <summary>
@@ -358,10 +358,10 @@ namespace CoreTests
             var toValue = Converter.Convert<M.Range>(new CqlInterval<CqlQuantity>(noValue, value, true, true))!;
             var fromValue = Converter.Convert<M.Range>(new CqlInterval<CqlQuantity>(value, noValue, true, true))!;
 
-            Assert.AreEqual($"-79228162514264337593543950335 {expected}", Describe(toValue.Low), Source + ClosedNullIsExtreme);
+            Assert.AreEqual($"-99999999999999999999.99999999 {expected}", Describe(toValue.Low), Source + ClosedNullIsExtreme);
             Assert.AreEqual($"4 {expected}", Describe(toValue.High));
             Assert.AreEqual($"4 {expected}", Describe(fromValue.Low));
-            Assert.AreEqual($"79228162514264337593543950335 {expected}", Describe(fromValue.High), Source + ClosedNullIsExtreme);
+            Assert.AreEqual($"99999999999999999999.99999999 {expected}", Describe(fromValue.High), Source + ClosedNullIsExtreme);
         }
 
         /// <summary>

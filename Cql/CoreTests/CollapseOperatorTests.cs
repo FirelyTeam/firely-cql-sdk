@@ -367,4 +367,70 @@ public class CollapseOperatorTests
     }
 
     #endregion
+
+    #region Intervals of Any
+
+    private static CqlInterval<object?> Any(bool lowClosed, bool highClosed) => new(null, null, lowClosed, highClosed);
+
+    private static string Shape(IEnumerable<CqlInterval<object?>?>? result) =>
+        string.Join(" ", result!.Select(i => (i!.lowClosed == true ? "[" : "(") + (i.highClosed == true ? "]" : ")")));
+
+    [TestMethod]
+    public void CollapseOfAny_NullList_IsNull() =>
+        Assert.IsNull(Sut().Collapse((IEnumerable<CqlInterval<object?>?>?)null, null));
+
+    [TestMethod]
+    public void CollapseOfAny_SingleUnknownInterval_IsKept()
+    {
+        var interval = Any(false, false);
+
+        var result = Sut().Collapse(new[] { interval }, null)!.ToList();
+
+        Assert.AreEqual(1, result.Count);
+        Assert.AreSame(interval, result[0]);
+    }
+
+    [TestMethod]
+    public void CollapseOfAny_NullElements_AreExcluded() =>
+        Assert.AreEqual("()", Shape(Sut().Collapse(new[] { null, Any(false, false), null }, null)));
+
+    [TestMethod]
+    public void CollapseOfAny_OnlyNullElements_IsEmpty() =>
+        Assert.AreEqual(0, Sut().Collapse(new CqlInterval<object?>?[] { null }, null)!.Count());
+
+    // Whether two intervals with unknown boundaries overlap is unknown, so they are not merged.
+    [TestMethod]
+    public void CollapseOfAny_UnknownIntervals_AreNotMerged() =>
+        Assert.AreEqual("() ()", Shape(Sut().Collapse(new[] { Any(false, false), Any(false, false) }, null)));
+
+    // The interval from the start to the end of the domain covers every other interval.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void CollapseOfAny_WholeDomain_IsTheResult(bool wholeDomainFirst)
+    {
+        CqlInterval<object?>?[] others = [Any(false, false), Any(true, false), new CqlInterval<object?>(1, 5, true, true)];
+        var intervals = wholeDomainFirst ? others.Prepend(Any(true, true)) : others.Append(Any(true, true));
+
+        Assert.AreEqual("[]", Shape(Sut().Collapse(intervals, null)));
+    }
+
+    // Intervals that share the start of the domain overlap, whatever their unknown ends are; likewise
+    // for the end of the domain.
+    [TestMethod]
+    public void CollapseOfAny_IntervalsSharingAnEndOfTheDomain_AreMerged() =>
+        Assert.AreEqual("[) () (]", Shape(Sut().Collapse(new[] { Any(true, false), Any(false, false), Any(false, true), Any(true, false), Any(false, true) }, null)));
+
+    // An interval converted from a typed one keeps its values; without a point type they cannot be compared.
+    [TestMethod]
+    public void CollapseOfAny_IntervalsWithValues_AreKeptAsTheyAre()
+    {
+        var result = Sut().Collapse(new[] { new CqlInterval<object?>(1, 5, true, true), new CqlInterval<object?>(3, 8, true, true) }, null)!.ToList();
+
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual(1, result[0]!.low);
+        Assert.AreEqual(3, result[1]!.low);
+    }
+
+    #endregion
 }
