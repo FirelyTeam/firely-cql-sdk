@@ -448,6 +448,10 @@
 			<expression>convert (days between DateTime(2014, 1, 15) and DateTime(2014, 2)) to Decimal</expression>
 			<output>null</output>
 		</test>
+		<test name="UncertainToDecimalFunction">
+			<expression>ToDecimal((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
+			<output>null</output>
+		</test>
 		<test name="UncertainToLong">
 			<expression>ToLong((days between DateTime(2014, 1, 15) and DateTime(2014, 2)))</expression>
 			<output>null</output>
@@ -1149,6 +1153,32 @@
 		<test name="PowerLongExponentOutsideIntegerRange">
 			<expression>2L^4294967297L</expression>
 			<output>null</output>
+		</test>
+	</group>
+	<group name="ToDecimalOfIntegerAndLong">
+		<test name="ToDecimalInteger">
+			<expression>ToDecimal(5)</expression>
+			<output>5.0</output>
+		</test>
+		<test name="ToDecimalNegativeInteger">
+			<expression>ToDecimal(minimum Integer)</expression>
+			<output>-2147483648.0</output>
+		</test>
+		<test name="ToDecimalLong">
+			<expression>ToDecimal(5L)</expression>
+			<output>5.0</output>
+		</test>
+		<test name="ToDecimalLongBeyondInteger">
+			<expression>ToDecimal(4294967297L)</expression>
+			<output>4294967297.0</output>
+		</test>
+		<test name="ToDecimalNullAsInteger">
+			<expression>ToDecimal(null as Integer)</expression>
+			<output>null</output>
+		</test>
+		<test name="ToDecimalCertainDuration">
+			<expression>ToDecimal(days between @2014-01-15 and @2014-02-01)</expression>
+			<output>17.0</output>
 		</test>
 	</group>
 </tests>
