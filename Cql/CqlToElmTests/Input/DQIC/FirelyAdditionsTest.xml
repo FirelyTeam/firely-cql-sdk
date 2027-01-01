@@ -1299,4 +1299,30 @@
 			<output>17.0</output>
 		</test>
 	</group>
+	<group name="ExpandAtThePrecisionOfThePer">
+		<test name="ExpandDecimalPer0D1">
+			<expression>expand { Interval[10.0, 10.3] } per 0.1</expression>
+			<output>{ Interval[10.0, 10.0], Interval[10.1, 10.1], Interval[10.2, 10.2], Interval[10.3, 10.3] }</output>
+		</test>
+		<test name="ExpandDecimalPer0D1IntervalOverload">
+			<expression>expand Interval[10.0, 10.3] per 0.1</expression>
+			<output>{ 10.0, 10.1, 10.2, 10.3 }</output>
+		</test>
+		<test name="ExpandDecimalPer0D5">
+			<expression>expand { Interval[10.0, 12.5] } per 0.5</expression>
+			<output>{ Interval[10.0, 10.4], Interval[10.5, 10.9], Interval[11.0, 11.4], Interval[11.5, 11.9], Interval[12.0, 12.4] }</output>
+		</test>
+		<test name="ExpandDecimalPer1D0">
+			<expression>expand { Interval[10.0, 12.5] } per 1.0</expression>
+			<output>{ Interval[10.0, 10.9], Interval[11.0, 11.9] }</output>
+		</test>
+		<test name="ExpandDecimalPer1D0IntervalOverload">
+			<expression>expand Interval[10.0, 12.5] per 1.0</expression>
+			<output>{ 10.0, 11.0 }</output>
+		</test>
+		<test name="ExpandIntegerPer1D0">
+			<expression>expand { Interval[1, 3] } per 1.0</expression>
+			<output>{ Interval[1, 1], Interval[2, 2], Interval[3, 3] }</output>
+		</test>
+	</group>
 </tests>
