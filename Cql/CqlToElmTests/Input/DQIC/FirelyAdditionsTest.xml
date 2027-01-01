@@ -1313,6 +1313,70 @@
 			<output>true</output>
 		</test>
 	</group>
+	<group name="ListIsTestedAndCastByItsElements">
+		<!-- A list is of a list type when every element that is not null is of the element type. A list with no
+		     elements, or with only null elements, is a List&lt;Any&gt;, which can be cast to any list type. -->
+		<test name="ListOfChoiceOfIntegersIsListOfInteger">
+			<expression>List&lt;Choice&lt;Integer, String&gt;&gt;{ 1, 2 } is List&lt;Integer&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfChoiceOfStringsIsListOfString">
+			<expression>List&lt;Choice&lt;Integer, String&gt;&gt;{ 'a', 'b' } is List&lt;String&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfAnyOfIntegersIsListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, null } is List&lt;Integer&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfAnyOfIntegerAndStringIsNotListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, 'a' } is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="EmptyListOfIntegerIsNotListOfInteger">
+			<expression>List&lt;Integer&gt;{} is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="EmptyListOfIntegerIsListOfAny">
+			<expression>List&lt;Integer&gt;{} is List&lt;Any&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfTypedNullIsNotListOfInteger">
+			<expression>{ null as Integer } is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfListsIsTestedByItsLists">
+			<expression>List&lt;Any&gt;{ { 1 }, List&lt;Integer&gt;{} } is List&lt;List&lt;Integer&gt;&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfNullAsListOfIntegerIsNotNull">
+			<expression>({ null } as List&lt;Integer&gt;) is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfNullAsListOfIntegerKeepsItsElement">
+			<expression>Count(({ null } as List&lt;Integer&gt;) X return all 1)</expression>
+			<output>1</output>
+		</test>
+		<test name="ListOfAnyOfIntegersAsListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, 2 } as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="ListOfAnyBehindAnyAsListOfInteger">
+			<expression>(List&lt;Any&gt;{ 1, 2 } as Any) as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="CastListOfAnyOfIntegersAsListOfInteger">
+			<expression>cast List&lt;Any&gt;{ 1, 2 } as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="ListOfAnyOfIntegerAndStringAsListOfIntegerIsNull">
+			<expression>(List&lt;Any&gt;{ 1, 'a' } as List&lt;Integer&gt;) is null</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfListsOfAnyAsListOfListsOfInteger">
+			<expression>Count(Flatten(List&lt;Any&gt;{ List&lt;Any&gt;{ 1 }, List&lt;Any&gt;{}, List&lt;Any&gt;{ 2, 3 } } as List&lt;List&lt;Integer&gt;&gt;))</expression>
+			<output>3</output>
+		</test>
+	</group>
 	<group name="CollapseExcludesNullElements">
 		<test name="CollapseIntervalAndNullElement">
 			<expression>collapse { Interval[1, 5], null }</expression>

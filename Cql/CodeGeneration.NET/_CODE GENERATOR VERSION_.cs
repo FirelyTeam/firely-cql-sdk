@@ -24,7 +24,7 @@ internal partial class LibrarySetCSharpCodeGenerator
     /// Also, it is important to ensure the library invoker toolkit is updated to support the new version,
     /// for this you need to update the LibraryInvoker.SupportsVersion method, or create a new version of the LibraryInvoker.
     /// </remarks>
-    internal const string GeneratorToolVersion = "7.1.1.0";
+    internal const string GeneratorToolVersion = "7.2.0.0";
 
     /// <summary>
     /// Gets the name of this <see cref="LibrarySetCSharpCodeGenerator"/> as will appear
