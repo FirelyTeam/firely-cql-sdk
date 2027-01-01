@@ -12,20 +12,19 @@ namespace Hl7.Cql.CqlToElm.Test
     {
         internal static Dictionary<string, string> DoesNotCompile = new()
         {
-            { "TestCollapseNull", "Collapse over a list of Interval<Any> is ambiguous with every typed interval overload (#1627)." },
 
 
             { "Decimal10Pow28ToZeroOneStepDecimalMaxValue", "The expected value 9999999999999999999999999999.99999999 has 36 significant digits, more than a .NET decimal holds exactly, so that literal does not translate; it also exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum), and the specification sets 28 digits as a minimum precision, not a maximum. The operand literal 10^27 translates, with a warning that it is above that maximum. See cqframework/cql-tests#145." },
             { "DecimalPos10Pow28ToZeroOneStepDecimalMaxValue", "The expected value 9999999999999999999999999999.99999999 has 36 significant digits, more than a .NET decimal holds exactly, so that literal does not translate; it also exceeds the maximum Decimal 99999999999999999999.99999999 (Appendix B, Maximum), and the specification sets 28 digits as a minimum precision, not a maximum. The operand literal 10^27 translates, with a warning that it is above that maximum. See cqframework/cql-tests#145." },
             { "DecimalNeg10Pow28ToZeroOneStepDecimalMinValue", "The expected value -9999999999999999999999999999.99999999 has 36 significant digits, more than a .NET decimal holds exactly, so that literal does not translate; it also lies below the minimum Decimal -99999999999999999999.99999999 (Appendix B, Minimum), and the specification sets 28 digits as a minimum precision, not a maximum. The operand literal 10^27 translates, with a warning that it is above the maximum in magnitude. See cqframework/cql-tests#145." },
 
-            { "ExpandPer0D1", "Throws NotSupportedException: a fractional per over an integer interval would produce Decimal intervals (value-dependent typing). The specification contradicts itself here: the Expand signature yields List<Interval<T>> with T the integer point type, while the section's own example gives Decimal intervals for this expression." },
+            { "ExpandPer0D1", "Signals CqlExpandFractionalPerError: a per with a fractional component is not compatible with an Integer interval (Appendix B, Expand: the per must be \"compatible with the interval point type\"). The expected Decimal intervals come from an example of the section that is reported as incorrect (FHIR-58705); cqframework/cql-tests#249 changes the test to expect the error." },
 
             { "TestMaxIntervalExceptNull", "Except over two Interval<Any> operands is ambiguous with every typed interval overload (#1627)." },
             { "ExpandListWithNull", "Expand over a List<Any> operand is ambiguous with every typed interval overload (#1627)." },
             { "ExpandEmptyList", "Expand over a List<Any> operand is ambiguous with every typed interval overload (#1627)." },
             { "ExpandNull", "Expand over an Any operand is ambiguous with every typed interval overload (#1627)." },
-            { "ExpandPer0D1IntervalOverload", "Throws NotSupportedException: a fractional per over an integer interval would produce Decimal values (value-dependent typing). The Expand signature yields List<T> with T the integer point type; the suite extrapolates the Decimal result from the list overload's example." },
+            { "ExpandPer0D1IntervalOverload", "Signals CqlExpandFractionalPerError: a per with a fractional component is not compatible with an Integer interval (Appendix B, Expand: the per must be \"compatible with the interval point type\"). The expected Decimal points are extrapolated from an example of the section that is reported as incorrect (FHIR-58705); cqframework/cql-tests#249 changes the test to expect the error." },
 
             { "ContainsIsAlsoFalse", "An untyped null list argument does not resolve to the list Contains overload (#2039); Appendix B, List Operators, Contains: the result is false." },
             { "InIsAlsoFalse", "An untyped null list argument does not resolve to the list In overload (#2039); Appendix B, List Operators, In: the result is false." },
@@ -33,9 +32,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
         internal static Dictionary<string, string> DoesNotMatchExpectation = new()
         {
+            { "TestCollapseNull", "Returns { Interval(null, null) } where the suite expects { }; Appendix B, Collapse: \"If the list of intervals contains a single interval, the result is a list with that interval.\" The rule that an interval with an open null boundary contributes nothing is only in Expand. See https://github.com/cqframework/cql-tests/pull/247." },
             { "DateTimeDurationBetweenUncertainDiv", "Expects an error, but dividing one uncertain Integer by another gives the range of the quotients, Interval[ 1, 11 ] here: see UncertainDiv in FirelyAdditionsTest.xml and https://github.com/cqframework/cql-tests/issues/218." },
-            { "DecimalMaxValue", "Returns System.Decimal.MaxValue (79228162514264337593543950335) where the suite expects the minimum required maximum 99999999999999999999.99999999; Appendix B, Maximum: implementations that support larger values \"will return the maximum representable decimal for the implementation\"." },
-            { "DecimalMinValue", "Returns System.Decimal.MinValue (-79228162514264337593543950335) where the suite expects the minimum required minimum -99999999999999999999.99999999; Appendix B, Minimum: implementations that support larger values \"will return the minimum representable decimal for the implementation\"." },
             { "ReplaceMatchesSpaces", "Returns 'All\\$that...': .NET keeps backslash escapes in the Regex.Replace substitution literally, unlike Java's Matcher." },
 
 

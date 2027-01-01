@@ -217,7 +217,7 @@ namespace CoreTests
         {
             var interval = new CqlInterval<decimal?>(1, 10, true, true);
             var quantity = new CqlQuantity(1.5m, null);
-            // The candidate starting at 10 ends at 11.49999999, past the upper boundary.
+            // The candidate starting at 10 ends at 11.4, past the upper boundary.
             List<decimal?> expected = [1, 2.5m, 4, 5.5m, 7, 8.5m];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
@@ -271,11 +271,8 @@ namespace CoreTests
         {
             var interval = new CqlInterval<decimal?>(1, 10, true, true);
             var quantity = new CqlQuantity(1, "1");
-            // The scale-0 boundaries are not finer than per's scale, so no truncation applies and the
-            // candidate starting at 10 ends at 10.99999999, past the upper boundary. The scale-1 literal
-            // case (expand Interval[1.0, 10.0] per 1 '1') truncates and keeps 10; it is pinned by
-            // ExpandCollapseTest.ExpandSingleDecimalIntervalPer1.
-            List<decimal?> expected = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+            // The intervals have per's precision, so the candidate starting at 10 ends at 10, on the upper boundary.
+            List<decimal?> expected = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
 
@@ -354,6 +351,23 @@ namespace CoreTests
         /// Boundaries at which adding 0.5 rounds back to the boundary itself, so a per of 0.5 does not advance.
         /// </summary>
         private static readonly decimal[] BoundariesThatAbsorbHalf = [1e28m, decimal.MaxValue - 1];
+
+        [TestMethod]
+        public void Expand_Interval_Decimal_EndingAtDecimalMaximum_KeepsLastPartition()
+        {
+            var rc = GetNewContext(); var fcq = rc.Operators;
+            var interval = new CqlInterval<decimal?>(decimal.MaxValue - 2, decimal.MaxValue, true, true);
+            var per = new CqlQuantity(1, "1");
+
+            // The partition starting at the maximum ends on it, although there is no next start.
+            List<decimal?> expected = [decimal.MaxValue - 2, decimal.MaxValue - 1, decimal.MaxValue];
+            Assert.IsTrue(fcq.Expand(interval, per)!.SequenceEqual(expected));
+
+            var intervals = fcq.Expand(new List<CqlInterval<decimal?>> { interval }, per)!.ToArray();
+            Assert.AreEqual(3, intervals.Length);
+            Assert.AreEqual(decimal.MaxValue, intervals[2].low);
+            Assert.AreEqual(decimal.MaxValue, intervals[2].high);
+        }
 
         /// <summary>
         /// expand Interval[1e28, 1e28] per 0.5, and the same at decimal.MaxValue - 1
@@ -1331,15 +1345,16 @@ namespace CoreTests
         }
 
         [TestMethod]
-        public void ExpandList_Interval_Decimal_Quantity_DecimalPrecision_DoesNotTruncate_To_IntegerPrecision()
+        public void ExpandList_Interval_Decimal_Quantity_DecimalPrecision_Expands_At_Per_Precision()
         {
             List<CqlInterval<decimal?>> interval = [new CqlInterval<decimal?>(10.0m, 12.0m, true, true)];
             var quantity = new CqlQuantity(1.0m, "1");
-            // Without truncation the candidate starting at 12.0 ends at 12.99999999, past the upper boundary.
+            // The intervals end one unit of per's scale below the next start. The candidate starting at 12.0 ends
+            // at 12.9, past the upper boundary.
             CqlInterval<decimal>[] expected =
             [
-                new CqlInterval<decimal>(10.0m, 10.99999999m, true, true),
-                new CqlInterval<decimal>(11.0m, 11.99999999m, true, true)
+                new CqlInterval<decimal>(10.0m, 10.9m, true, true),
+                new CqlInterval<decimal>(11.0m, 11.9m, true, true)
             ];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
@@ -1365,15 +1380,15 @@ namespace CoreTests
         {
             List<CqlInterval<decimal?>> interval = [new CqlInterval<decimal?>(1, 10, true, true)];
             var quantity = new CqlQuantity(1.5m, null);
-            // The candidate starting at 10 ends at 11.49999999, past the upper boundary.
+            // The candidate starting at 10 ends at 11.4, past the upper boundary.
             CqlInterval<decimal>[] expected =
             [
-                new CqlInterval<decimal>(1,2.49999999m, true, true),
-                new CqlInterval<decimal>(2.5m, 3.99999999m, true, true),
-                new CqlInterval<decimal>(4,5.49999999m, true, true),
-                new CqlInterval<decimal>(5.5m, 6.99999999m, true, true),
-                new CqlInterval<decimal>(7,8.49999999m, true, true),
-                new CqlInterval<decimal>(8.5m, 9.99999999m, true, true)
+                new CqlInterval<decimal>(1, 2.4m, true, true),
+                new CqlInterval<decimal>(2.5m, 3.9m, true, true),
+                new CqlInterval<decimal>(4, 5.4m, true, true),
+                new CqlInterval<decimal>(5.5m, 6.9m, true, true),
+                new CqlInterval<decimal>(7, 8.4m, true, true),
+                new CqlInterval<decimal>(8.5m, 9.9m, true, true)
             ];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
@@ -1445,22 +1460,23 @@ namespace CoreTests
             var quantity = new CqlQuantity(1, "1");
             List<CqlInterval<decimal>> expected =
             [
-                new CqlInterval<decimal>(1, 1.99999999m, true, true),
-                new CqlInterval<decimal>(2, 2.99999999m, true, true),
-                new CqlInterval<decimal>(3, 3.99999999m, true, true),
-                new CqlInterval<decimal>(4, 4.99999999m, true, true),
-                new CqlInterval<decimal>(5, 5.99999999m, true, true),
-                new CqlInterval<decimal>(6, 6.99999999m, true, true),
-                new CqlInterval<decimal>(7, 7.99999999m, true, true),
-                new CqlInterval<decimal>(8, 8.99999999m, true, true),
-                new CqlInterval<decimal>(9, 9.99999999m, true, true),
-                new CqlInterval<decimal>(10, 10.99999999m, true, true)
+                new CqlInterval<decimal>(1, 1, true, true),
+                new CqlInterval<decimal>(2, 2, true, true),
+                new CqlInterval<decimal>(3, 3, true, true),
+                new CqlInterval<decimal>(4, 4, true, true),
+                new CqlInterval<decimal>(5, 5, true, true),
+                new CqlInterval<decimal>(6, 6, true, true),
+                new CqlInterval<decimal>(7, 7, true, true),
+                new CqlInterval<decimal>(8, 8, true, true),
+                new CqlInterval<decimal>(9, 9, true, true),
+                new CqlInterval<decimal>(10, 10, true, true)
             ];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
 
             var expand = fcq.Expand(interval, quantity)!.ToArray();
             Assert.IsNotNull(expand);
+            Assert.AreEqual(expected.Count, expand.Length);
             for (var i = 0; i < expand.Length; i++)
             {
                 var actual = expand[i];
@@ -1688,18 +1704,19 @@ namespace CoreTests
                 new CqlInterval<decimal?>(5, 10, true, true)
             ];
             var quantity = new CqlQuantity(1, "1");
-            // Same-scale boundaries are not truncated, so the candidate starting at 10 ends past the upper boundary.
+            // The intervals have per's precision, so the candidate starting at 10 ends at 10, on the upper boundary.
             CqlInterval<decimal>[] expected =
             [
-                new CqlInterval<decimal>(1,1.99999999m, true, true),
-                new CqlInterval<decimal>(2,2.99999999m, true, true),
-                new CqlInterval<decimal>(3,3.99999999m, true, true),
-                new CqlInterval<decimal>(4,4.99999999m, true, true),
-                new CqlInterval<decimal>(5,5.99999999m, true, true),
-                new CqlInterval<decimal>(6,6.99999999m, true, true),
-                new CqlInterval<decimal>(7,7.99999999m, true, true),
-                new CqlInterval<decimal>(8,8.99999999m, true, true),
-                new CqlInterval<decimal>(9,9.99999999m, true, true)
+                new CqlInterval<decimal>(1, 1, true, true),
+                new CqlInterval<decimal>(2, 2, true, true),
+                new CqlInterval<decimal>(3, 3, true, true),
+                new CqlInterval<decimal>(4, 4, true, true),
+                new CqlInterval<decimal>(5, 5, true, true),
+                new CqlInterval<decimal>(6, 6, true, true),
+                new CqlInterval<decimal>(7, 7, true, true),
+                new CqlInterval<decimal>(8, 8, true, true),
+                new CqlInterval<decimal>(9, 9, true, true),
+                new CqlInterval<decimal>(10, 10, true, true)
             ];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
@@ -1808,16 +1825,18 @@ namespace CoreTests
                 new CqlInterval<decimal?>(7, 10, true, true)
             ];
             var quantity = new CqlQuantity(1, "1");
-            // The candidates starting at each upper boundary end past it, so they are not contributed.
+            // The intervals have per's precision, so the candidates starting at each upper boundary end on it.
             CqlInterval<decimal>[] expected =
             [
-                new CqlInterval<decimal>(1,1.99999999m, true, true),
-                new CqlInterval<decimal>(2,2.99999999m, true, true),
-                new CqlInterval<decimal>(3,3.99999999m, true, true),
-                new CqlInterval<decimal>(4,4.99999999m, true, true),
-                new CqlInterval<decimal>(7,7.99999999m, true, true),
-                new CqlInterval<decimal>(8,8.99999999m, true, true),
-                new CqlInterval<decimal>(9,9.99999999m, true, true)
+                new CqlInterval<decimal>(1, 1, true, true),
+                new CqlInterval<decimal>(2, 2, true, true),
+                new CqlInterval<decimal>(3, 3, true, true),
+                new CqlInterval<decimal>(4, 4, true, true),
+                new CqlInterval<decimal>(5, 5, true, true),
+                new CqlInterval<decimal>(7, 7, true, true),
+                new CqlInterval<decimal>(8, 8, true, true),
+                new CqlInterval<decimal>(9, 9, true, true),
+                new CqlInterval<decimal>(10, 10, true, true)
             ];
 
             var rc = GetNewContext(); var fcq = rc.Operators;
@@ -3842,15 +3861,23 @@ namespace CoreTests
 
             Assert.IsNull(ops.Successor(int.MaxValue));
             Assert.IsNull(ops.Successor(long.MaxValue));
+            Assert.IsNull(ops.Successor(99999999999999999999.99999999m));
+            Assert.IsNull(ops.Successor(new CqlQuantity(99999999999999999999.99999999m, "1")));
+            Assert.IsNull(ops.Successor(1e25m));
             Assert.IsNull(ops.Successor(decimal.MaxValue));
-            Assert.IsNull(ops.Successor(new CqlQuantity(decimal.MaxValue, "1")));
+            Assert.IsNull(ops.Successor(-1e25m));
+            Assert.AreEqual(99999999999999999999.99999999m, ops.Successor(99999999999999999999.99999998m));
             Assert.IsNull(ops.Successor(new CqlDate(9999, 12, 31)));
             Assert.IsNull(ops.Successor(new CqlTime(23, 59, 59, 999, null, null)));
 
             Assert.IsNull(ops.Predecessor(int.MinValue));
             Assert.IsNull(ops.Predecessor(long.MinValue));
+            Assert.IsNull(ops.Predecessor(-99999999999999999999.99999999m));
+            Assert.IsNull(ops.Predecessor(new CqlQuantity(-99999999999999999999.99999999m, "1")));
+            Assert.IsNull(ops.Predecessor(-1e25m));
             Assert.IsNull(ops.Predecessor(decimal.MinValue));
-            Assert.IsNull(ops.Predecessor(new CqlQuantity(decimal.MinValue, "1")));
+            Assert.IsNull(ops.Predecessor(1e25m));
+            Assert.AreEqual(-99999999999999999999.99999999m, ops.Predecessor(-99999999999999999999.99999998m));
             Assert.IsNull(ops.Predecessor(new CqlDate(1, 1, 1)));
             Assert.IsNull(ops.Predecessor(new CqlTime(0, 0, 0, 0, null, null)));
 
@@ -4062,6 +4089,20 @@ namespace CoreTests
             Assert.IsNull(ops.IntervalProperlyIncludedInInterval(unknown, wholeRange, null));
         }
 
+        /// <summary>
+        /// A Decimal can hold a value above <c>maximum Decimal</c>. A closed null boundary still lies beyond it, as
+        /// it does for every other value of the type.
+        /// </summary>
+        [TestMethod]
+        public void DecimalBeyondTheMaximum_IsInAnIntervalWithAClosedNullBoundary()
+        {
+            var ops = GetNewContext().Operators;
+
+            Assert.AreEqual(true, ops.In<decimal?>(1e25m, new CqlInterval<decimal?>(3m, null, true, true), null));
+            Assert.AreEqual(true, ops.In<decimal?>(-1e25m, new CqlInterval<decimal?>(null, 3m, true, true), null));
+            Assert.AreEqual(true, ops.Greater(1e25m, ops.MaxValue<decimal?>()));
+        }
+
         [TestMethod]
         public void StartAndEndOfMaxIntervalAreTheTypeExtremes()
         {
@@ -4069,7 +4110,7 @@ namespace CoreTests
             Assert.AreEqual(int.MinValue, ops.Start(new CqlInterval<int?>(null, null, true, true)));
             Assert.AreEqual(int.MaxValue, ops.End(new CqlInterval<int?>(null, null, true, true)));
             Assert.AreEqual(long.MinValue, ops.Start(new CqlInterval<long?>(null, null, true, true)));
-            Assert.AreEqual(decimal.MaxValue, ops.End(new CqlInterval<decimal?>(null, null, true, true)));
+            Assert.AreEqual(99999999999999999999.99999999m, ops.End(new CqlInterval<decimal?>(null, null, true, true)));
             Assert.AreEqual(0, ops.Comparer.Compare(CqlDate.MinValue, ops.Start(new CqlInterval<CqlDate?>(null, null, true, true)), null));
             Assert.AreEqual(0, ops.Comparer.Compare(CqlTime.MaxValue, ops.End(new CqlInterval<CqlTime?>(null, null, true, true)), null));
 

@@ -24,6 +24,19 @@ namespace Hl7.Cql.Operators
         /// </summary>
         internal const decimal MinDecimalPrecisionValue = 0.00000001m;
 
+        /// <summary>
+        /// The maximum Decimal value, (10^28 - 1) / 10^8: what <see cref="MaxValue{T}"/> returns and a closed null
+        /// high boundary of a Decimal interval stands for (CQL spec §9.B, section "Maximum"). A Decimal can hold a
+        /// larger value; <see cref="Successor(decimal?)"/> has no result from this value on.
+        /// </summary>
+        internal const decimal MaxDecimalValue = 99999999999999999999.99999999m;
+
+        /// <summary>
+        /// The minimum Decimal value, (-10^28 + 1) / 10^8, the counterpart of <see cref="MaxDecimalValue"/>
+        /// (CQL spec §9.B, section "Minimum").
+        /// </summary>
+        internal const decimal MinDecimalValue = -MaxDecimalValue;
+
         // HighBoundary and LowBoundary use the greatest precision of the input's type when no precision is given.
         // CQL spec §9.B, sections "HighBoundary" and "LowBoundary": "If no precision is specified, the greatest
         // precision of the type of the input value is used (i.e. at least 8 for Decimal, 4 for Date, at least 17
@@ -447,9 +460,9 @@ namespace Hl7.Cql.Operators
             { typeof(int), int.MaxValue },
             { typeof(long?), long.MaxValue },
             { typeof(long), long.MaxValue },
-            { typeof(decimal), decimal.MaxValue },
-            { typeof(decimal?), decimal.MaxValue },
-            { typeof(CqlQuantity), new CqlQuantity(decimal.MaxValue, "1") },
+            { typeof(decimal), MaxDecimalValue },
+            { typeof(decimal?), MaxDecimalValue },
+            { typeof(CqlQuantity), new CqlQuantity(MaxDecimalValue, "1") },
             { typeof(CqlDate), CqlDate.MaxValue },
             { typeof(CqlDateTime), CqlDateTime.MaxValue },
             { typeof(CqlTime), CqlTime.MaxValue },
@@ -469,9 +482,9 @@ namespace Hl7.Cql.Operators
             { typeof(int?), int.MinValue },
             { typeof(long), long.MinValue },
             { typeof(long?), long.MinValue },
-            { typeof(decimal), decimal.MinValue },
-            { typeof(decimal?), decimal.MinValue },
-            { typeof(CqlQuantity), new CqlQuantity(decimal.MinValue, "1")},
+            { typeof(decimal), MinDecimalValue },
+            { typeof(decimal?), MinDecimalValue },
+            { typeof(CqlQuantity), new CqlQuantity(MinDecimalValue, "1")},
             { typeof(CqlDate), CqlDate.MinValue },
             { typeof(CqlDateTime), CqlDateTime.MinValue },
             { typeof(CqlTime), CqlTime.MinValue },
@@ -731,9 +744,11 @@ namespace Hl7.Cql.Operators
         }
         public decimal? Predecessor(decimal? argument)
         {
-            if (argument == null || argument == decimal.MinValue)
+            // At or below the minimum there is no predecessor; above the maximum a value can be too large to hold
+            // the step, and a result that is not smaller is no predecessor either.
+            if (argument == null || argument <= MinDecimalValue)
                 return null;
-            else return argument - MinDecimalPrecisionValue;
+            else return argument - MinDecimalPrecisionValue is { } result && result < argument ? result : null;
         }
         public CqlQuantity? Predecessor(CqlQuantity? argument)
         {
@@ -990,9 +1005,11 @@ namespace Hl7.Cql.Operators
         }
         public decimal? Successor(decimal? argument)
         {
-            if (argument == null || argument == decimal.MaxValue)
+            // At or above the maximum there is no successor; below the minimum a value can be too large to hold
+            // the step, and a result that is not greater is no successor either.
+            if (argument == null || argument >= MaxDecimalValue)
                 return null;
-            else return argument + MinDecimalPrecisionValue;
+            else return argument + MinDecimalPrecisionValue is { } result && result > argument ? result : null;
         }
         public CqlQuantity? Successor(CqlQuantity? argument)
         {
