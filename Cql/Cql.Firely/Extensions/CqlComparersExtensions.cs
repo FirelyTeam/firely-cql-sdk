@@ -44,7 +44,6 @@ namespace Hl7.Cql.Fhir.Extensions
             comparers.Register(typeof(UnsignedInt), new IValueComparer<int?>());
             comparers.Register(typeof(Uuid), new IValueComparer<string?>());
             comparers.Register(typeof(Identifier), new IdentifierComparer(comparers, comparers));
-            comparers.Register(typeof(CodeableConcept), new CodeableConceptVsCqlCodeComparer());
 
             comparers.Register(typeof(Code<>), (type, self) =>
             {
@@ -67,7 +66,9 @@ namespace Hl7.Cql.Fhir.Extensions
                 return typeSwapPredicates.Add(("FhirTypeHigherPriorityThanCqlType", ShouldSwap: (xType, yType) => xType.Namespace!.StartsWith("Hl7.Cql") && yType.Namespace!.StartsWith("Hl7.Fhir")));
             });
 
-            comparers.Register(typeof(Base), new BaseComparer(comparers));
+            BaseComparer baseComparer = new(comparers);
+            comparers.Register(typeof(CodeableConcept), new CodeableConceptVsCqlCodeComparer(baseComparer));
+            comparers.Register(typeof(Base), baseComparer);
 
             return comparers;
         }
