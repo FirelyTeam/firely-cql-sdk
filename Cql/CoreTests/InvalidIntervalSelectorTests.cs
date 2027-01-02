@@ -18,7 +18,7 @@ namespace CoreTests
     /// "Note that the ending boundary must be greater than or equal to the starting boundary to construct a valid
     /// interval. Attempting to specify an invalid Interval will result in a run-time error." (CQL 1.5.3 Errata 2,
     /// Author's Guide, Interval Values). These are the selectors the translator does not let CQL text reach:
-    /// quantities whose units differ.
+    /// quantities whose units differ, or that have no value.
     /// </summary>
     [TestClass]
     [TestCategory("UnitTest")]
@@ -65,6 +65,16 @@ namespace CoreTests
             var interval = Context.Operators.Interval(Q(5, "mg"), Q(3, "mm"), lowClosed, highClosed);
 
             interval.Should().NotBeNull();
+        }
+
+        // The boundary is unknown, not the limit of the point type.
+        [TestMethod]
+        public void QuantitySelector_OpenBoundaryWithoutAValue_GivesTheInterval()
+        {
+            var unknown = new CqlQuantity(null, "mg");
+
+            Context.Operators.Interval(unknown, null, false, true).Should().NotBeNull();
+            Context.Operators.Interval(null, unknown, true, false).Should().NotBeNull();
         }
     }
 }

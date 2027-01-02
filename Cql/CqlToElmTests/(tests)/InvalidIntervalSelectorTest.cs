@@ -51,7 +51,27 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval(5, 6)")]
         [DataRow("Interval(5L, 6L)")]
         [DataRow("Interval(5.0, 5.00000001)")]
+        // An open boundary at the limit of the point type: no point lies beyond it, whatever the other boundary is.
+        [DataRow("Interval(2147483647, null]")]
+        [DataRow("Interval(2147483647, null)")]
+        [DataRow("Interval[null, -2147483648)")]
+        [DataRow("Interval(null, -2147483648)")]
+        [DataRow("Interval(9223372036854775807L, null]")]
+        [DataRow("Interval[null, -9223372036854775808L)")]
+        [DataRow("Interval(99999999999999999999.99999999, null]")]
+        [DataRow("Interval[null, -99999999999999999999.99999999)")]
+        [DataRow("Interval(99999999999999999999.99999999 'mg', null]")]
+        [DataRow("Interval[null, -99999999999999999999.99999999 'mg')")]
+        [DataRow("Interval(@9999-12-31, null]")]
+        [DataRow("Interval[null, @0001-01-01)")]
+        [DataRow("Interval(@9999-12-31T23:59:59.999, null]")]
+        [DataRow("Interval[null, @0001-01-01T00:00:00.000)")]
+        [DataRow("Interval(@T23:59:59.999, null]")]
+        [DataRow("Interval[null, @T00:00:00.000)")]
+        [DataRow("start of Interval(2147483647, null]")]
+        [DataRow("2147483647 in Interval(2147483647, null]")]
         // Boundaries computed at run time.
+        [DataRow("Interval(maximum Integer, null]")]
         [DataRow("Interval[Max({ 5, 4 }), Min({ 3, 4 })]")]
         [DataRow("Interval[@2024-03-01, @2024-03-01 - 1 day]")]
         public void InvalidSelector_SignalsAnError(string cql)
@@ -78,6 +98,21 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval(5, null)")]
         [DataRow("Interval[null as Integer, null as Integer]")]
         [DataRow("Interval[@2024-03-01, null)")]
+        // A closed boundary at the limit of the point type, or an open one just inside it.
+        [DataRow("Interval[2147483647, null]")]
+        [DataRow("Interval[2147483647, null)")]
+        [DataRow("Interval(2147483646, null]")]
+        [DataRow("Interval[null, -2147483648]")]
+        [DataRow("Interval[null, -2147483647)")]
+        [DataRow("Interval(99999999999999999999.99999998, null]")]
+        [DataRow("Interval(99999999999999999999.99999998 'mg', null]")]
+        [DataRow("Interval[@9999-12-31, null]")]
+        [DataRow("Interval(@9999-12-30, null]")]
+        [DataRow("Interval[null, @0001-01-02)")]
+        [DataRow("Interval(@T23:59:59.998, null]")]
+        // A date or time of a coarser precision is not known to be the limit.
+        [DataRow("Interval(@9999, null]")]
+        [DataRow("Interval[null, @T00:00)")]
         // The order of the boundaries is unknown, so the selector is not known to be invalid.
         [DataRow("Interval[@2024, @2024-03]")]
         [DataRow("Interval[@2024-03, @2024]")]
@@ -97,6 +132,17 @@ namespace Hl7.Cql.CqlToElm.Test
             thrown.Error.GetMessage().Should().Be(
                 "The interval (5, 6) is not valid: the low boundary must be less than the high boundary, "
                 + "or equal to it when both boundaries are closed, and the interval must contain at least one point.");
+        }
+
+        [TestMethod]
+        public void InvalidSelector_NamesANullBoundary()
+        {
+            var thrown = Assert.ThrowsException<CqlException<CqlInvalidIntervalError>>(
+                () => Evaluate("Interval(2147483647, null]"));
+
+            thrown.Error.Low.Should().Be(int.MaxValue);
+            thrown.Error.High.Should().BeNull();
+            thrown.Error.GetMessage().Should().StartWith("The interval (2147483647, null] is not valid: ");
         }
 
         [TestMethod]
