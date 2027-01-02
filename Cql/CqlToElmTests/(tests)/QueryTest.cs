@@ -497,6 +497,37 @@ namespace Hl7.Cql.CqlToElm.Test
                 ["The sort clause cannot follow this aggregate clause: the aggregate's result is of type '*Integer*', and only a list can be sorted."]);
 
         [TestMethod]
+        [DataRow("(5) X sort asc", "5")]
+        [DataRow("(5) X sort desc", "5")]
+        [DataRow("(5) X sort by $this", "5")]
+        [DataRow("(5) X where X > 1 sort asc", "5")]
+        [DataRow("(5) X where X > 9 sort asc", null)]
+        [DataRow("(5) X return X + 1 sort desc", "6")]
+        [DataRow("('a') X sort asc", "a")]
+        [DataRow("(Interval[1, 3]) X sort desc", "[1, 3]")]
+        [DataRow("(null as Integer) X sort asc", null)]
+        public void SingleValueSource_Sorted_GivesThatValue(string expression, string? expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            var result = Run<object>(query, lib);
+            result?.ToString().Should().Be(expected);
+            (result is null).Should().Be(expected is null);
+        }
+
+        [TestMethod]
+        [DataRow("({ 4, 5, 1, 6, 2, 1 }) X sort asc", "1, 1, 2, 4, 5, 6")]
+        [DataRow("({ 4, 5, 1, 6, 2, 1 }) X sort desc", "6, 5, 4, 2, 1, 1")]
+        [DataRow("({ 'b', 'c', 'a' }) X sort asc", "a, b, c")]
+        public void ListSource_SortedByDirection(string expression, string expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(expression);
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            var result = Run<System.Collections.IEnumerable>(query, lib);
+            string.Join(", ", result!.Cast<object>()).Should().Be(expected);
+        }
+
+        [TestMethod]
         public void AggregateFactorialDistinct()
         {
             var lib = CreateCqlToolkit().MakeLibrary("""

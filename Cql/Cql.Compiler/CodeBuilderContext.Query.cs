@@ -414,7 +414,12 @@ partial class CodeBuilderContext
                         }
                         default:
                         {
-                            @return = BindCqlOperator(nameof(ICqlOperators.ListSort), @return, new CodeConstant(order, typeof(ListSortDirection)));
+                            // A single-value source was promoted to an array, whose element type the binder does not infer.
+                            var returnElementType = _typeResolver.GetListElementType(@return.Type, true)!;
+                            @return = BindCqlOperator(
+                                nameof(ICqlOperators.ListSort),
+                                [@return, new CodeConstant(order, typeof(ListSortDirection))],
+                                [returnElementType]);
                             break;
                         }
                     }
