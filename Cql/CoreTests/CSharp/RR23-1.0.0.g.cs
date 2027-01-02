@@ -12,7 +12,7 @@ using Hl7.Fhir.Model;
 using Range = Hl7.Fhir.Model.Range;
 using Task = Hl7.Fhir.Model.Task;
 
-[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.0.0")]
+[System.CodeDom.Compiler.GeneratedCode("Hl7.Cql.CodeGeneration.NET", "7.0.1.0")]
 [CqlLibrary("RR23", "1.0.0")]
 public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
 {
@@ -108,28 +108,29 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
         IEnumerable<Condition> b_ = context.Operators.Retrieve<Condition>(new RetrieveParameters(default, a_, default, "http://hl7.org/fhir/StructureDefinition/Condition"));
 
         bool? c_(Condition C) {
-            DataType e_ = C?.Onset;
-            object i_ = e_ switch
+            DataType f_ = C?.Onset;
+            object j_ = f_ switch
             {
-                FhirDateTime f_ => context.Operators.Convert<CqlDateTime>(f_),
-                Age g_ => g_.ValueElement,
-                FhirString h_ => h_.Value,
+                FhirDateTime g_ => context.Operators.Convert<CqlDateTime>(g_),
+                Age h_ => h_.ValueElement,
+                FhirString i_ => i_.Value,
                 _ => null,
             };
-            object j_ = this.Measurement_Period(context);
-            CqlDate k_ = ((CqlInterval<CqlDate>)j_)?.low;
-            CqlDateTime l_ = context.Operators.ConvertDateToDateTime(k_);
-            CqlDate m_ = ((CqlInterval<CqlDate>)j_)?.high;
-            CqlDateTime n_ = context.Operators.ConvertDateToDateTime(m_);
-            bool? o_ = ((CqlInterval<CqlDate>)j_)?.lowClosed;
-            bool? p_ = ((CqlInterval<CqlDate>)j_)?.highClosed;
-            CqlInterval<CqlDateTime> q_ = context.Operators.Interval(l_, n_, o_, p_);
-            bool? r_ = context.Operators.In<CqlDateTime>(i_ as CqlDateTime, q_, (string)default);
-            return r_;
+            object k_ = this.Measurement_Period(context);
+            CqlDate l_ = ((CqlInterval<CqlDate>)k_)?.low;
+            CqlDateTime m_ = context.Operators.ConvertDateToDateTime(l_);
+            CqlDate n_ = ((CqlInterval<CqlDate>)k_)?.high;
+            CqlDateTime o_ = context.Operators.ConvertDateToDateTime(n_);
+            bool? p_ = ((CqlInterval<CqlDate>)k_)?.lowClosed;
+            bool? q_ = ((CqlInterval<CqlDate>)k_)?.highClosed;
+            CqlInterval<CqlDateTime> r_ = context.Operators.Interval(m_, o_, p_, q_);
+            bool? s_ = context.Operators.In<CqlDateTime>(j_ as CqlDateTime, r_, (string)default);
+            return s_;
         }
 
         IEnumerable<Condition> d_ = context.Operators.Where<Condition>(b_, c_);
-        return d_;
+        IEnumerable<Condition> e_ = context.Operators.Distinct<Condition>(d_);
+        return e_;
     }
 
 
@@ -142,22 +143,23 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
     private Condition Latest_injury_due_to_falling_rock_Compute(CqlContext context)
     {
         IEnumerable<Condition> a_ = this.Injury_due_to_falling_rock_within_measurement_period(context);
+        IEnumerable<Condition> b_ = context.Operators.Distinct<Condition>(a_);
 
-        object b_(Condition @this) {
-            DataType e_ = @this?.Onset;
-            object i_ = e_ switch
+        object c_(Condition @this) {
+            DataType f_ = @this?.Onset;
+            object j_ = f_ switch
             {
-                Age f_ => f_.ValueElement,
-                FhirDateTime g_ => context.Operators.Convert<CqlDateTime>(g_),
-                FhirString h_ => h_.Value,
+                Age g_ => g_.ValueElement,
+                FhirDateTime h_ => context.Operators.Convert<CqlDateTime>(h_),
+                FhirString i_ => i_.Value,
                 _ => null,
             };
-            return i_ as CqlDateTime;
+            return j_ as CqlDateTime;
         }
 
-        IEnumerable<Condition> c_ = context.Operators.SortBy<Condition>(a_, b_, System.ComponentModel.ListSortDirection.Ascending);
-        Condition d_ = context.Operators.Last<Condition>(c_);
-        return d_;
+        IEnumerable<Condition> d_ = context.Operators.SortBy<Condition>(b_, c_, System.ComponentModel.ListSortDirection.Ascending);
+        Condition e_ = context.Operators.Last<Condition>(d_);
+        return e_;
     }
 
 
@@ -176,46 +178,47 @@ public partial class RR23_1_0_0 : ILibrary, ISingleton<RR23_1_0_0>
         IEnumerable<SupplyDelivery> a_ = context.Operators.Retrieve<SupplyDelivery>(new RetrieveParameters(default, default, default, "http://hl7.org/fhir/StructureDefinition/SupplyDelivery"));
 
         bool? b_(SupplyDelivery SD) {
-            SupplyDelivery.SuppliedItemComponent d_ = SD?.SuppliedItem;
-            DataType e_ = d_?.Item;
-            CqlConcept f_ = FHIRHelpers_4_0_1.Instance.ToConcept(context, e_ as CodeableConcept);
-            CqlCode g_ = this.Tiny_Umbrella(context);
-            CqlConcept h_ = context.Operators.ConvertCodeToConcept(g_);
-            bool? i_ = context.Operators.Equivalent(f_, h_);
-            Condition j_ = this.Latest_injury_due_to_falling_rock(context);
-            Condition[] k_ = [
-                j_,
+            SupplyDelivery.SuppliedItemComponent e_ = SD?.SuppliedItem;
+            DataType f_ = e_?.Item;
+            CqlConcept g_ = FHIRHelpers_4_0_1.Instance.ToConcept(context, f_ as CodeableConcept);
+            CqlCode h_ = this.Tiny_Umbrella(context);
+            CqlConcept i_ = context.Operators.ConvertCodeToConcept(h_);
+            bool? j_ = context.Operators.Equivalent(g_, i_);
+            Condition k_ = this.Latest_injury_due_to_falling_rock(context);
+            Condition[] l_ = [
+                k_,
             ];
 
-            bool? l_(Condition C) {
-                DataType q_ = C?.Onset;
-                object u_ = q_ switch
+            bool? m_(Condition C) {
+                DataType r_ = C?.Onset;
+                object v_ = r_ switch
                 {
-                    FhirDateTime r_ => context.Operators.Convert<CqlDateTime>(r_),
-                    Age s_ => s_.ValueElement,
-                    FhirString t_ => t_.Value,
+                    FhirDateTime s_ => context.Operators.Convert<CqlDateTime>(s_),
+                    Age t_ => t_.ValueElement,
+                    FhirString u_ => u_.Value,
                     _ => null,
                 };
-                DataType v_ = SD?.Occurrence;
-                CqlDateTime x_ = v_ is FhirDateTime w_ ? context.Operators.Convert<CqlDateTime>(w_) : null;
-                CqlQuantity y_ = context.Operators.Quantity(7m, "days");
-                CqlDateTime z_ = context.Operators.Subtract(x_, y_);
-                CqlInterval<CqlDateTime> aa_ = context.Operators.Interval(z_, x_, true, false);
-                bool? ab_ = context.Operators.In<CqlDateTime>(u_ as CqlDateTime, aa_, (string)default);
-                bool? ac_ = context.Operators.Not((bool?)(x_ is null));
-                bool? ad_ = context.Operators.And(ab_, ac_);
-                return ad_;
+                DataType w_ = SD?.Occurrence;
+                CqlDateTime y_ = w_ is FhirDateTime x_ ? context.Operators.Convert<CqlDateTime>(x_) : null;
+                CqlQuantity z_ = context.Operators.Quantity(7m, "days");
+                CqlDateTime aa_ = context.Operators.Subtract(y_, z_);
+                CqlInterval<CqlDateTime> ab_ = context.Operators.Interval(aa_, y_, true, false);
+                bool? ac_ = context.Operators.In<CqlDateTime>(v_ as CqlDateTime, ab_, (string)default);
+                bool? ad_ = context.Operators.Not((bool?)(y_ is null));
+                bool? ae_ = context.Operators.And(ac_, ad_);
+                return ae_;
             }
 
-            IEnumerable<Condition> m_ = context.Operators.Where<Condition>((IEnumerable<Condition>)k_, l_);
-            Condition n_ = context.Operators.SingletonFrom<Condition>(m_);
-            bool? o_ = context.Operators.Not((bool?)(n_ is null));
-            bool? p_ = context.Operators.And(i_, o_);
-            return p_;
+            IEnumerable<Condition> n_ = context.Operators.Where<Condition>((IEnumerable<Condition>)l_, m_);
+            Condition o_ = context.Operators.SingletonFrom<Condition>(n_);
+            bool? p_ = context.Operators.Not((bool?)(o_ is null));
+            bool? q_ = context.Operators.And(j_, p_);
+            return q_;
         }
 
         IEnumerable<SupplyDelivery> c_ = context.Operators.Where<SupplyDelivery>(a_, b_);
-        return c_;
+        IEnumerable<SupplyDelivery> d_ = context.Operators.Distinct<SupplyDelivery>(c_);
+        return d_;
     }
 
 

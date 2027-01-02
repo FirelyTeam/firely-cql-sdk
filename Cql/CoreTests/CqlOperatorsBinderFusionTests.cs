@@ -305,6 +305,62 @@ public class CqlOperatorsBinderFusionTests
         Assert.AreSame(source, call.Arguments.Single());
     }
 
+    [TestMethod]
+    public void Exists_OverDistinctOverWhere_DropsDistinctAndFusesToWhereAny()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+        var predicate = Predicate(typeof(int?));
+
+        var where = binder.BindToMethod(nameof(ICqlOperators.Where), [source, predicate], []);
+        var distinct = binder.BindToMethod(nameof(ICqlOperators.Distinct), [where], []);
+        var call = AssertOperatorsInvoke(binder.BindToMethod(nameof(ICqlOperators.Exists), [distinct], []));
+
+        Assert.AreEqual(nameof(ICqlOperators.WhereAny), call.Method.Name);
+        Assert.AreSame(source, call.Arguments[0]);
+        Assert.AreSame(predicate, call.Arguments[1]);
+    }
+
+    [TestMethod]
+    public void Exists_OverDistinctOverPlainSource_DropsDistinct()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+
+        var distinct = binder.BindToMethod(nameof(ICqlOperators.Distinct), [source], []);
+        var call = AssertOperatorsInvoke(binder.BindToMethod(nameof(ICqlOperators.Exists), [distinct], []));
+
+        Assert.AreEqual(nameof(ICqlOperators.Exists), call.Method.Name);
+        Assert.AreSame(source, call.Arguments.Single());
+    }
+
+    [TestMethod]
+    public void Distinct_OverDistinct_BindsOneDistinct()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+
+        var inner = binder.BindToMethod(nameof(ICqlOperators.Distinct), [source], []);
+        var outer = binder.BindToMethod(nameof(ICqlOperators.Distinct), [inner], []);
+
+        Assert.AreSame(inner, outer);
+    }
+
+    [TestMethod]
+    public void Distinct_OverSelectDistinct_KeepsTheSelectDistinct()
+    {
+        var binder = CreateBinder();
+        var source = IntSource();
+        var selector = SelectorToString(typeof(int?));
+
+        var select = binder.BindToMethod(nameof(ICqlOperators.Select), [source, selector], []);
+        var selectDistinct = binder.BindToMethod(nameof(ICqlOperators.Distinct), [select], []);
+        var outer = binder.BindToMethod(nameof(ICqlOperators.Distinct), [selectDistinct], []);
+
+        Assert.AreEqual(nameof(ICqlOperators.SelectDistinct), AssertOperatorsInvoke(selectDistinct).Method.Name);
+        Assert.AreSame(selectDistinct, outer);
+    }
+
     #endregion
 
     #region Declines — these are correctness guards, not missed optimizations

@@ -110,6 +110,14 @@ partial class CodeBuilderContext
                 @return = Where(queryWhere, scopeParameter, @return);
             }
 
+            // A query returns distinct results by default, also when it has no return clause.
+            // An aggregate clause carries its own modifier, and a query over single values
+            // has nothing to remove.
+            if (query.@return is null && query.aggregate is null && !sourcesPreviouslySingletons.All(b => b))
+            {
+                @return = BindCqlOperator(nameof(ICqlOperators.Distinct), [@return]);
+            }
+
             if (query.@return != null)
             {
                 using (PushElement(query.@return))

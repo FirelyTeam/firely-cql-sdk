@@ -39,6 +39,8 @@ namespace Hl7.Cql.CqlToElm.Test
 
 
 
+            { "simpleSortAsc", "Returns { 1, 2, 4, 5, 6 }: a query without a return clause returns distinct results (Author's Guide, Shaping), where the suite still expects the duplicate 1. Corrected by cqframework/cql-tests#234; see QueryWithoutReturnRemovesDuplicates in FirelyAdditionsTest.xml." },
+            { "simpleSortDesc", "Returns { 6, 5, 4, 2, 1 }: a query without a return clause returns distinct results (Author's Guide, Shaping), where the suite still expects the duplicate 1. Corrected by cqframework/cql-tests#234; see QueryWithoutReturnRemovesDuplicates in FirelyAdditionsTest.xml." },
             { "SubstringEmptyAnd0", "Returns null for a startIndex equal to the string's length; the suite expects ''. The specification is ambiguous: Appendix B, Substring leaves \"out of range\" undefined, the Developer's Guide, String Operators says null only when the index is \"greater than the length of the string\", and the suite's own SubstringAB2 expects null for the same situation. See cqframework/cql-tests#149." },
             { "TestIntersectNull", "The expected result, Interval[5, null), has a null boundary, so comparing it with CQL Equal is null and cannot confirm it; CoreTests.IntervalIntersectNullBoundaryTests checks the boundaries directly." },
         };

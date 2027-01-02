@@ -92,6 +92,9 @@ namespace Hl7.Cql.Operators
         {
             if (source == null)
                 return null;
+            // A list of at most one element holds no duplicates.
+            if (source is ICollection<T> { Count: <= 1 })
+                return source;
             var result = new List<object?>();
             var seen = new HashSet<object>(EqualityComparer);
             var nullAdded = false;
