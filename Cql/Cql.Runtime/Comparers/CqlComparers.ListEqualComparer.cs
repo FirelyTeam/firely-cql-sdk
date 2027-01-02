@@ -11,7 +11,7 @@ namespace Hl7.Cql.Comparers;
 partial class CqlComparers
 {
     private class ListEqualComparer(CqlComparers elementComparer) :
-        CqlComparer<IEnumerable>
+        CqlComparer<IEnumerable>, IQuickHashCodeProvider
     {
         /// <summary>
         /// Equivalence is decided by the elements' comparers, even for one list against itself, since an element need
@@ -156,6 +156,21 @@ partial class CqlComparers
             }
 
             return hash;
+        }
+
+        /// <summary>
+        /// The quick hash code of a list is made from the quick hash codes of its elements, in their order, and
+        /// from the full hash code of an element that has no quick one. Two lists that are equal have equal
+        /// elements in the same order, so they have the same quick hash code.
+        /// </summary>
+        public int GetQuickHashCode(object value, out bool isFull)
+        {
+            isFull = false;
+            HashCode combined = new();
+            foreach (var element in (IEnumerable)value)
+                combined.Add(element is null ? 0 : elementComparer.GetQuickHashCode(element, out _));
+
+            return combined.ToHashCode();
         }
     }
 }

@@ -10,7 +10,7 @@ using Hl7.Cql.Abstractions;
 
 namespace Hl7.Cql.Comparers;
 
-partial class CqlComparers : CqlComparer<object>
+partial class CqlComparers : CqlComparer<object>, IQuickHashCodeProvider
 {
     private ImmutableList<(string Name, Func<Type, Type, bool> ShouldSwap)> _shouldTypeSwapPredicates =
     [
@@ -255,5 +255,19 @@ partial class CqlComparers : CqlComparer<object>
         }
 
         throw new ArgumentException($"Cannot generate a hash code for {xType.Name}", nameof(value));
+    }
+
+    /// <summary>
+    /// Gets the quick hash code that the comparer for the type of <paramref name="value"/> gives it, or the full
+    /// hash code when that comparer has no quick one.
+    /// </summary>
+    public int GetQuickHashCode(object value, out bool isFull)
+    {
+        var comparer = SelectComparer(value, GetKeyTypeForComparers(value));
+        if (comparer is IQuickHashCodeProvider provider)
+            return provider.GetQuickHashCode(value, out isFull);
+
+        isFull = true;
+        return comparer is null ? GetHashCode(value) : comparer.GetHashCode(value);
     }
 }
