@@ -26,7 +26,19 @@ internal class BaseComparer(CqlComparers valueComparer) : CqlComparer<Base>
     protected override bool EquivalentValues(Base x, Base y, string? precision) =>
         x == y || valueComparer.Equivalent(x.EnumerateElements(), y.EnumerateElements(), precision);
 
-    /// <inheritdoc />
-    protected override int GetHashCodeValue(Base value) =>
-        valueComparer.GetHashCode(value.EnumerateElements());
+    /// <summary>
+    /// The hash code of an element is made from the names and the hash codes of all its children, in their order.
+    /// Two elements that are equal have equal children, so they have the same hash code.
+    /// </summary>
+    protected override int GetHashCodeValue(Base value)
+    {
+        HashCode hashCode = new();
+        foreach (var (name, child) in value.EnumerateElements())
+        {
+            hashCode.Add(name);
+            hashCode.Add(valueComparer.GetHashCode(child));
+        }
+
+        return hashCode.ToHashCode();
+    }
 }

@@ -139,6 +139,19 @@ namespace Hl7.Cql.Operators
             if (source == null)
                 return null;
 
+            // The selected items of a short list go through the same path as a short list in Distinct, and so
+            // do those of a source that cannot tell its length.
+            if (source is not ICollection<T?> collection)
+                return Distinct(source.Select(select).ToList());
+
+            if (collection.Count <= DistinctShortListLength)
+            {
+                var selected = new List<TR>(collection.Count);
+                foreach (var element in collection)
+                    selected.Add(select(element));
+                return Distinct(selected);
+            }
+
             // Same shape as Distinct: a List<object?> of the kept items, one HashSet keyed by the
             // shared EqualityComparer, at most one null, and an array as the result.
             var result = new List<object?>();

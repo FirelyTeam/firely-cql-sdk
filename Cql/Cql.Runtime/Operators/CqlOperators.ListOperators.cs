@@ -7,6 +7,8 @@
  * available at https://raw.githubusercontent.com/FirelyTeam/firely-cql-sdk/main/LICENSE
  */
 
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Exceptions;
@@ -88,10 +90,26 @@ namespace Hl7.Cql.Operators
 
         #region Distinct
 
+        /// <summary>
+        /// The longest list whose duplicates are found by comparing hash codes pair by pair. A longer list goes
+        /// through a hash set.
+        /// </summary>
+        private const int DistinctShortListLength = 16;
+
         public IEnumerable<T>? Distinct<T>(IEnumerable<T> source)
         {
             if (source == null)
                 return null;
+
+            // A list or an array that holds no duplicates is its own result.
+            switch (source)
+            {
+                case T[] array when array.Length <= DistinctShortListLength:
+                    return DistinctOfShortList(source, array);
+                case List<T> list when list.Count <= DistinctShortListLength:
+                    return DistinctOfShortList(source, CollectionsMarshal.AsSpan(list));
+            }
+
             var result = new List<object?>();
             var seen = new HashSet<object>(EqualityComparer);
             var nullAdded = false;
@@ -111,6 +129,61 @@ namespace Hl7.Cql.Operators
                 }
             }
             return result.CastToArray<object?, T>();
+        }
+
+        /// <summary>
+        /// Removes the duplicates of a short list. Two elements are compared only when their hash codes are the
+        /// same, as a hash set does, and the result is <paramref name="source"/> itself when it holds no duplicate.
+        /// </summary>
+        /// <param name="source">The list or the array that <paramref name="items"/> are the elements of.</param>
+        /// <param name="items">The elements, at most <see cref="DistinctShortListLength"/> of them.</param>
+        private IEnumerable<T> DistinctOfShortList<T>(IEnumerable<T> source, ReadOnlySpan<T> items)
+        {
+            if (items.Length <= 1)
+                return source;
+
+            var equalityComparer = EqualityComparer;
+            Span<int> hashCodes = stackalloc int[DistinctShortListLength];
+            uint duplicates = 0; // Bit i is set when items[i] is a duplicate of an earlier element.
+            uint nulls = 0;      // Bit i is set when items[i] is null.
+
+            for (var i = 0; i < items.Length; i++)
+            {
+                object? item = items[i];
+                if (item == null)
+                {
+                    if (nulls != 0)
+                        duplicates |= 1u << i;
+                    nulls |= 1u << i;
+                    continue;
+                }
+
+                var hashCode = equalityComparer.GetHashCode(item);
+                hashCodes[i] = hashCode;
+                var skipped = duplicates | nulls;
+                for (var j = 0; j < i; j++)
+                {
+                    if (hashCodes[j] == hashCode
+                        && (skipped & (1u << j)) == 0
+                        && equalityComparer.Equals(items[j], item))
+                    {
+                        duplicates |= 1u << i;
+                        break;
+                    }
+                }
+            }
+
+            if (duplicates == 0)
+                return source;
+
+            var result = new T[items.Length - BitOperations.PopCount(duplicates)];
+            var next = 0;
+            for (var i = 0; i < items.Length; i++)
+            {
+                if ((duplicates & (1u << i)) == 0)
+                    result[next++] = items[i];
+            }
+            return result;
         }
 
         #endregion
