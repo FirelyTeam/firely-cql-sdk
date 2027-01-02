@@ -69,4 +69,15 @@ internal class CodeOfTComparer(ICqlComparer inner) :
             (CodeOfT, string) or (CodeOfT, CqlCode) => true,
             _                                       => inner is not ITypedCqlComparer typedInner || typedInner.CanCompare(x, y),
         };
+
+    /// <summary>
+    /// The hash code of a <c>Code&lt;T&gt;</c> is that of its code, so that two codes that compare as equal have the
+    /// same hash code.
+    /// </summary>
+    protected override int GetHashCodeValue(object value) =>
+        value is CodeOfT { JsonValue: string code }
+            ? StringComparer.Ordinal.GetHashCode(code)
+            : value is CodeOfT
+                ? GetHashCodeForNull()
+                : value.GetHashCode();
 }
