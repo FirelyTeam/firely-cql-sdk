@@ -26,17 +26,19 @@ partial class CodeBuilderContext
     #region ArithmeticOperators
 
     private const string Int32MaxPlusOneAsString = "2147483648";
+    private const string Int64MaxPlusOneAsString = "9223372036854775808";
 
     private CodeExpression NegateLiteral(Negate e, Literal literal)
     {
-        // handle things like -2147483648 which gets translated to Negate(2147483648)
-        // since int.MaxValue is 2147483647, we have to handle this specially
+        // The minimum of Integer and of Long can be written as Negate over a literal that holds
+        // the digits alone: -2147483648 as Negate(2147483648), -9223372036854775808L as
+        // Negate(9223372036854775808). The digits are one above the maximum of the type, so the
+        // literal has no value of its own; the pair is the minimum.
         var literalType = TypeFor(literal);
         if (literalType == typeof(int?) && literal.value == Int32MaxPlusOneAsString)
             return new CodeConstant(int.MinValue, typeof(int));
 
-        if (literalType == typeof(long?)
-            && literal.value == long.MinValue.ToString(CultureInfo.InvariantCulture))
+        if (literalType == typeof(long?) && literal.value == Int64MaxPlusOneAsString)
             return new CodeConstant(long.MinValue, typeof(long));
 
         return BindCqlOperator(nameof(ICqlOperators.Negate), e.operand);
@@ -418,6 +420,9 @@ partial class CodeBuilderContext
                         return known;
 
                     var converted = ChangeType(operand, type, out var typeConversion, considerSafeUpcast: true);
+                    if (typeConversion != TypeConversion.OperatorConvert && AsListOfElements(operand, @as.asTypeSpecifier, type, castKind) is { } listOfElements)
+                        return listOfElements;
+
                     switch (typeConversion)
                     {
                         case TypeConversion.NoMatch:
@@ -490,6 +495,22 @@ partial class CodeBuilderContext
                 ? upcast
                 : AsOfNarrowed(operand, type, castKind, element);
 
+    // A cast to a list type, which ICqlOperators.AsList decides by the elements of the list: a list that was created
+    // with another element type, such as the List<Any> of { null }, can be a list of the type it is cast to. A list of
+    // a choice resolves to the same .NET type as List<Any> and keeps the .NET cast; null when the cast is not to a
+    // list type this applies to.
+    private CodeExpression? AsListOfElements(CodeExpression operand, TypeSpecifier specifier, Type type, CodeCastKind castKind)
+    {
+        if (specifier is not ListTypeSpecifier list
+            || ContainsChoice(list.elementType)
+            || _typeResolver.GetListElementType(type) is not { } elementType)
+            return null;
+
+        var methodName = castKind == CodeCastKind.Cast ? nameof(ICqlOperators.CastAsList) : nameof(ICqlOperators.AsList);
+        var call = _cqlOperatorsBinder.BindToMethod(methodName, [operand], [elementType]);
+        return call.Type == type ? call : new CodeCast(call, type, CodeCastKind.Cast);
+    }
+
     protected CodeExpression Is(Is @is) // @TODO: Cast - Is
     {
         var op = TranslateArg(@is.operand!);
@@ -548,17 +569,28 @@ partial class CodeBuilderContext
                 ? test
             : operand.NewTypeIsExpression(type);
 
-    // A list or interval type with Any in it, such as Interval<Any> or List<Interval<Any>>, is tested with
-    // ICqlOperators.Is, which applies the CQL subtype rules: a .NET type test fails for a CqlInterval<int?> tested as
-    // a CqlInterval<object>, because generic classes are not covariant, nor is IEnumerable<T> for a value type.
-    // Every other type keeps the .NET type test. The decision is made on the ELM type, not on the .NET type it
-    // resolves to, because a choice also resolves to object: List<Choice<Integer, String>> is not List<Any>.
+    // A list type, and an interval type with Any in it such as Interval<Any>, are tested with ICqlOperators.Is.
+    // It applies the CQL subtype rules, where a .NET type test fails for a CqlInterval<int?> tested as a
+    // CqlInterval<object>, because generic classes are not covariant, nor is IEnumerable<T> for a value type. And it
+    // tests a list by its elements, where a .NET type test sees only the type the list was created with: a
+    // List<Choice<Integer, String>> that holds Integers is a List<Integer>.
+    // Every other type keeps the .NET type test, and so does a list of a choice, which resolves to the same .NET type
+    // as List<Any>. The decision is made on the ELM type, not on the .NET type it resolves to, for that reason.
     // A narrowing test in an if or case condition (NarrowingTest) leaves these types to this test as well.
     private static bool NeedsCqlSubtypeTest(TypeSpecifier? specifier) =>
         specifier switch
         {
-            ListTypeSpecifier list => ContainsAny(list.elementType),
+            ListTypeSpecifier list => !ContainsChoice(list.elementType),
             IntervalTypeSpecifier interval => ContainsAny(interval.pointType),
+            _ => false,
+        };
+
+    private static bool ContainsChoice(TypeSpecifier? specifier) =>
+        specifier switch
+        {
+            ChoiceTypeSpecifier => true,
+            ListTypeSpecifier list => ContainsChoice(list.elementType),
+            IntervalTypeSpecifier interval => ContainsChoice(interval.pointType),
             _ => false,
         };
 

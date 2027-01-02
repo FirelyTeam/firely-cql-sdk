@@ -465,6 +465,38 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("sort asc", "1, 2, 3")]
+        [DataRow("sort desc", "3, 2, 1")]
+        [DataRow("sort by $this desc", "3, 2, 1")]
+        public void Aggregate_ListResult_IsSorted(string sort, string expected)
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(
+                $"({{ 3, 1, 2 }}) Num aggregate Result starting (null as List<Integer>): Result union {{ Num }} {sort}");
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            var result = Run<IEnumerable<int?>>(query, lib);
+            string.Join(", ", result!).Should().Be(expected);
+        }
+
+        [TestMethod]
+        public void Aggregate_ListResult_SortAppliesToTheResultNotTheSource()
+        {
+            var lib = CreateCqlToolkit().MakeLibraryFromExpression(
+                "({ 3, 1, 2 }) Num aggregate Result starting (null as List<Integer>): Result union { -Num } sort desc");
+            var query = lib.Should().BeACorrectlyInitializedLibraryWithStatementOfType<Query>();
+            var result = Run<IEnumerable<int?>>(query, lib);
+            string.Join(", ", result!).Should().Be("-1, -2, -3");
+        }
+
+        [TestMethod]
+        [DataRow("sort asc")]
+        [DataRow("sort desc")]
+        [DataRow("sort by $this")]
+        public void Aggregate_NonListResult_CannotBeSorted(string sort) =>
+            CreateCqlToolkit().MakeLibraryFromExpression(
+                $"({{ 3, 1, 2 }}) Num aggregate Result starting 0: Result + Num {sort}",
+                ["The sort clause cannot follow this aggregate clause: the aggregate's result is of type '*Integer*', and only a list can be sorted."]);
+
+        [TestMethod]
         public void AggregateFactorialDistinct()
         {
             var lib = CreateCqlToolkit().MakeLibrary("""

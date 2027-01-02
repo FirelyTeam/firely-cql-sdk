@@ -82,3 +82,38 @@ public readonly record struct CqlUcumMonthArithmeticError : ICqlArithmeticError
         "the evaluation will end and signal an error to the calling environment. " +
         "Use 'month' or 'months' instead of UCUM unit 'mo'.";
 }
+
+/// <summary>
+/// An <see cref="ICqlEvaluationError"/> raised when an operator is asked for a precision that the type of its
+/// Date or Time operands does not have.
+/// </summary>
+/// <remarks>
+/// Per the CQL specification (Appendix B - CQL Reference, section "Date and Time Operators", "Component From",
+/// "Difference", "Duration" and the precision comparisons such as "Same As"), "For Date values, precision must be one
+/// of: year, month, or day", with weeks as well for difference and duration, and "For Time values, precision must be
+/// one of: hour, minute, second, or millisecond". No section defines a result for any other precision, so such a
+/// precision signals an error to the calling environment.
+/// </remarks>
+public readonly record struct CqlUnsupportedTemporalPrecisionError : ICqlEvaluationError
+{
+    internal CqlUnsupportedTemporalPrecisionError(string precision, string type)
+    {
+        Precision = precision;
+        Type = type;
+    }
+
+    /// <summary>The precision that was asked for.</summary>
+    public string Precision { get; }
+
+    /// <summary>The CQL type of the operands: <c>Date</c> or <c>Time</c>.</summary>
+    public string Type { get; }
+
+    /// <inheritdoc/>
+    public string GetMessage() =>
+        $"The precision '{Precision}' is not supported for {Type} values. " + Type switch
+        {
+            "Date" => "For Date values, precision must be one of: year, month, or day; difference and duration also take week.",
+            "Time" => "For Time values, precision must be one of: hour, minute, second, or millisecond.",
+            _ => "The precision must be one the type has.",
+        };
+}

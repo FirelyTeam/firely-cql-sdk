@@ -24,6 +24,40 @@ partial class CqlComparers
         /// </summary>
         protected override bool DefaultEqualityImpliesEquivalence => false;
 
+        /// <summary>
+        /// A tuple is known to equal itself when each of its elements is, or is null.
+        /// </summary>
+        public override bool IsKnownToEqualItself(ITuple value)
+        {
+            var answer = SelfEquality.Of(value);
+            return !answer.CanBeUnknown || areElementsKnown();
+
+            bool areElementsKnown()
+            {
+                if (answer.OtherTupleElements is not { } elements)
+                {
+                    for (var i = 0; i < value.Length; i++)
+                    {
+                        if (value[i] is { } element && !MemberComparer.IsKnownToEqualItself(element))
+                            return false;
+                    }
+
+                    return true;
+                }
+
+                if (answer.AreUncertaintiesCertain is { } areCertain && !areCertain(value))
+                    return false;
+
+                foreach (var (index, check) in elements)
+                {
+                    if (value[index] is { } element && !(check?.IsKnownToEqualItself(element) ?? MemberComparer.IsKnownToEqualItself(element)))
+                        return false;
+                }
+
+                return true;
+            }
+        }
+
         protected override int? CompareValues(
             ITuple x,
             ITuple y,

@@ -139,10 +139,7 @@ public class CqlUncertainComparerTests
 
         foreach (var (x, y) in new[] { (a, b), (b, a) })
         {
-            // Left out: the same wide range in both tuples. The answer should be unknown, but the comparer of tuples calls
-            // two tuples equal when .NET does, without a look at their elements.
-            if (!x.Equals(y) || equal == true)
-                Assert.AreEqual(equal, operators.Equal((metadata, x, "same"), (metadata, y, "same")), $"{pair}: (x) = (y)");
+            Assert.AreEqual(equal, operators.Equal((metadata, x, "same"), (metadata, y, "same")), $"{pair}: (x) = (y)");
             Assert.AreEqual(equivalent, operators.Equivalent((metadata, x, "same"), (metadata, y, "same")), $"{pair}: (x) ~ (y)");
         }
     }

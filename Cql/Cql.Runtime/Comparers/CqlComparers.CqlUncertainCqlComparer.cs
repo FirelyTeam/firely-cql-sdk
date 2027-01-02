@@ -31,6 +31,10 @@ partial class CqlComparers
         /// <summary>The same range twice is not known to be the same value.</summary>
         protected override bool DefaultEqualityImpliesEquality => false;
 
+        /// <inheritdoc />
+        public override bool IsKnownToEqualItself(object value) =>
+            value is not CqlUncertain<T> { IsCertain: false };
+
         /// <inheritdoc cref="DefaultEqualityImpliesEquality"/>
         protected override bool DefaultEqualityImpliesEquivalence => false;
 
@@ -65,11 +69,18 @@ partial class CqlComparers
             && ToUncertain(y).CertainValue is { } right
             && pointComparer.Equivalent(left, right, precision);
 
-        /// <inheritdoc />
-        protected override int GetHashCodeValue(object value) =>
-            ToUncertain(value).CertainValue is { } point
+        /// <summary>
+        /// A certain value has the hash code of its point value. A wider one equals no value, so any hash code agrees with
+        /// equality; that of its range keeps different ranges apart. The hash code of the instance would not do, since a
+        /// tuple boxes its element again each time it is read, which gives one tuple a different hash code every time.
+        /// </summary>
+        protected override int GetHashCodeValue(object value)
+        {
+            var uncertain = ToUncertain(value);
+            return uncertain.CertainValue is { } point
                 ? pointComparer.GetHashCode(point)
-                : typeof(CqlUncertain<T>).GetHashCode();
+                : HashCode.Combine(uncertain.Low, uncertain.High);
+        }
 
         private static CqlUncertain<T> ToUncertain(object value) =>
             value is CqlUncertain<T> uncertain ? uncertain : (T)value;

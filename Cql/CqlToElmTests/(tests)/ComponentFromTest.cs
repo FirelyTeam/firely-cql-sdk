@@ -40,6 +40,19 @@ namespace Hl7.Cql.CqlToElm.Test
         }
 
         [TestMethod]
+        [DataRow("year from @T10:00")]
+        [DataRow("month from @T10:00")]
+        [DataRow("day from @T10:00")]
+        public void DateComponentFromTime_ReportsTranslationError(string expression) =>
+            CreateCqlToolkit().MakeLibraryFromExpression(expression, ["For Time values, precision must be one of*"]);
+
+        [TestMethod]
+        [DataRow("hour from @2020-01-01")]
+        [DataRow("millisecond from @2020-01-01")]
+        public void TimeComponentFromDate_ReportsTranslationError(string expression) =>
+            CreateCqlToolkit().MakeLibraryFromExpression(expression, ["For Date values, precision must be one of*"]);
+
+        [TestMethod]
         public void TimezoneOffsetFromDateTime()
         {
             var lib = CreateCqlToolkit().MakeLibraryFromExpression("timezoneoffset from DateTime(2003, 10, 29, 20, 50, 33, 955, 5.5)");

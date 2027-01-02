@@ -334,6 +334,8 @@ namespace Hl7.Cql.Operators
         int?                                     IntervalSize(CqlInterval<int?>? argument);
         long?                                    IntervalSize(CqlInterval<long?>? argument);
         bool?                                    Is<T>(object? argument);
+        IEnumerable<T>?                          AsList<T>(object? argument);
+        IEnumerable<T>?                          CastAsList<T>(object? argument);
 
         /// <summary>
         /// Determines whether the argument evaluates to false.

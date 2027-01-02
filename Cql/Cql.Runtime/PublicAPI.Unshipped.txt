@@ -74,3 +74,5 @@ Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlTime? low,
 *REMOVED*Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlDateTime? low, Hl7.Cql.Primitives.CqlDateTime? high, string? precision) -> int?
 *REMOVED*Hl7.Cql.Operators.ICqlOperators.DurationBetween(Hl7.Cql.Primitives.CqlTime? low, Hl7.Cql.Primitives.CqlTime? high, string? precision) -> int?
 Hl7.Cql.Operators.ICqlOperators.Collapse(System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlInterval<object?>?>? intervals, string? precision) -> System.Collections.Generic.IEnumerable<Hl7.Cql.Primitives.CqlInterval<object?>?>?
+Hl7.Cql.Operators.ICqlOperators.AsList<T>(object? argument) -> System.Collections.Generic.IEnumerable<T>?
+Hl7.Cql.Operators.ICqlOperators.CastAsList<T>(object? argument) -> System.Collections.Generic.IEnumerable<T>?

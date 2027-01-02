@@ -1157,6 +1157,54 @@
 			<output>null</output>
 		</test>
 	</group>
+	<group name="MinimumIntegerAndLongLiterals">
+		<!-- A minus sign directly before the digits of the minimum Integer or Long makes one literal with them
+		     (https://jira.hl7.org/browse/FHIR-60583). Negating that minimum is an operation, and overflows. -->
+		<test name="IntegerMinimumLiteral">
+			<expression>-2147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="LongMinimumLiteral">
+			<expression>-9223372036854775808L</expression>
+			<output>-9223372036854775808L</output>
+		</test>
+		<test name="IntegerMinimumLiteralAfterWhitespace">
+			<expression>- 2147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="IntegerMinimumLiteralWithLeadingZero">
+			<expression>-02147483648</expression>
+			<output>-2147483648</output>
+		</test>
+		<test name="LongMinimumLiteralWithLeadingZero">
+			<expression>-09223372036854775808L</expression>
+			<output>-9223372036854775808L</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegated">
+			<expression>--2147483648</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegatedInParentheses">
+			<expression>-(-2147483648)</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerMinimumLiteralNegatedTwice">
+			<expression>---2147483648</expression>
+			<output>null</output>
+		</test>
+		<test name="LongMinimumLiteralNegated">
+			<expression>--9223372036854775808L</expression>
+			<output>null</output>
+		</test>
+		<test name="LongMinimumLiteralNegatedTwice">
+			<expression>---9223372036854775808L</expression>
+			<output>null</output>
+		</test>
+		<test name="IntegerAboveMinimumNegated">
+			<expression>--2147483647</expression>
+			<output>2147483647</output>
+		</test>
+	</group>
 	<group name="IntegerAndLongPowerAtTheLimits">
 		<!-- The Power cases of cqframework/cql-tests pull request 206. Up to CQL 1.5.3 a whole-number power
 		     outside the range of its operand type is null. -->
@@ -1199,6 +1247,134 @@
 		<test name="PowerLongExponentOutsideIntegerRange">
 			<expression>2L^4294967297L</expression>
 			<output>null</output>
+		</test>
+	</group>
+	<group name="EqualityOfAValueWithItself">
+		<!-- An interval with an unknown boundary, or a ratio with a null part, is not known to equal itself, and neither
+		     is a tuple or a list that holds one. -->
+		<test name="TupleWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>Tuple { a: Interval[1, null) } = Tuple { a: Interval[1, null) }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithUnknownIntervalStartIsNotKnownToEqualItself">
+			<expression>Tuple { a: Interval(null, 5] } = Tuple { a: Interval(null, 5] }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithUnboundedIntervalEqualsItself">
+			<expression>Tuple { a: Interval[1, null] } = Tuple { a: Interval[1, null] }</expression>
+			<output>true</output>
+		</test>
+		<test name="TupleWithHalfOpenIntervalEqualsItself">
+			<expression>Tuple { a: Interval[1, 5) } = Tuple { a: Interval[1, 5) }</expression>
+			<output>true</output>
+		</test>
+		<test name="TupleWithNullElementEqualsItself">
+			<expression>Tuple { a: null as Integer } = Tuple { a: null as Integer }</expression>
+			<output>true</output>
+		</test>
+		<test name="ListWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>{ Interval[1, null) } = { Interval[1, null) }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleOfListWithUnknownIntervalEndIsNotKnownToEqualItself">
+			<expression>Tuple { a: { Interval[1, null) } } = Tuple { a: { Interval[1, null) } }</expression>
+			<output>null</output>
+		</test>
+		<test name="TupleWithRatioWithoutDenominatorIsNotKnownToEqualItself">
+			<expression>Tuple { a: Ratio { numerator: 1 'mg', denominator: null as Quantity } } = Tuple { a: Ratio { numerator: 1 'mg', denominator: null as Quantity } }</expression>
+			<output>null</output>
+		</test>
+		<test name="DistinctKeepsTuplesNotKnownToBeEqual">
+			<expression>Count(distinct { Tuple { a: Interval[1, null) }, Tuple { a: Interval[1, null) } })</expression>
+			<output>2</output>
+		</test>
+		<test name="DistinctRemovesEqualTuples">
+			<expression>Count(distinct { Tuple { a: Interval[1, 5) }, Tuple { a: Interval[1, 5) } })</expression>
+			<output>1</output>
+		</test>
+		<test name="ReturnKeepsTuplesNotKnownToBeEqual">
+			<expression>Count(({ 1, 2 }) I return Tuple { a: Interval[1, null) })</expression>
+			<output>2</output>
+		</test>
+		<test name="UnionKeepsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } union { Tuple { a: Interval[1, null) } })</expression>
+			<output>2</output>
+		</test>
+		<test name="IntersectOmitsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } intersect { Tuple { a: Interval[1, null) } })</expression>
+			<output>0</output>
+		</test>
+		<test name="ExceptKeepsTuplesNotKnownToBeEqual">
+			<expression>Count({ Tuple { a: Interval[1, null) } } except { Tuple { a: Interval[1, null) } })</expression>
+			<output>1</output>
+		</test>
+		<test name="TupleEquivalentToItselfWithUnknownIntervalEnd">
+			<expression>Tuple { a: Interval[1, null) } ~ Tuple { a: Interval[1, null) }</expression>
+			<output>true</output>
+		</test>
+	</group>
+	<group name="ListIsTestedAndCastByItsElements">
+		<!-- A list is of a list type when every element that is not null is of the element type. A list with no
+		     elements, or with only null elements, is a List&lt;Any&gt;, which can be cast to any list type. -->
+		<test name="ListOfChoiceOfIntegersIsListOfInteger">
+			<expression>List&lt;Choice&lt;Integer, String&gt;&gt;{ 1, 2 } is List&lt;Integer&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfChoiceOfStringsIsListOfString">
+			<expression>List&lt;Choice&lt;Integer, String&gt;&gt;{ 'a', 'b' } is List&lt;String&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfAnyOfIntegersIsListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, null } is List&lt;Integer&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfAnyOfIntegerAndStringIsNotListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, 'a' } is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="EmptyListOfIntegerIsNotListOfInteger">
+			<expression>List&lt;Integer&gt;{} is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="EmptyListOfIntegerIsListOfAny">
+			<expression>List&lt;Integer&gt;{} is List&lt;Any&gt;</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfTypedNullIsNotListOfInteger">
+			<expression>{ null as Integer } is List&lt;Integer&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfListsIsTestedByItsLists">
+			<expression>List&lt;Any&gt;{ { 1 }, List&lt;Integer&gt;{} } is List&lt;List&lt;Integer&gt;&gt;</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfNullAsListOfIntegerIsNotNull">
+			<expression>({ null } as List&lt;Integer&gt;) is null</expression>
+			<output>false</output>
+		</test>
+		<test name="ListOfNullAsListOfIntegerKeepsItsElement">
+			<expression>Count(({ null } as List&lt;Integer&gt;) X return all 1)</expression>
+			<output>1</output>
+		</test>
+		<test name="ListOfAnyOfIntegersAsListOfInteger">
+			<expression>List&lt;Any&gt;{ 1, 2 } as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="ListOfAnyBehindAnyAsListOfInteger">
+			<expression>(List&lt;Any&gt;{ 1, 2 } as Any) as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="CastListOfAnyOfIntegersAsListOfInteger">
+			<expression>cast List&lt;Any&gt;{ 1, 2 } as List&lt;Integer&gt;</expression>
+			<output>{ 1, 2 }</output>
+		</test>
+		<test name="ListOfAnyOfIntegerAndStringAsListOfIntegerIsNull">
+			<expression>(List&lt;Any&gt;{ 1, 'a' } as List&lt;Integer&gt;) is null</expression>
+			<output>true</output>
+		</test>
+		<test name="ListOfListsOfAnyAsListOfListsOfInteger">
+			<expression>Count(Flatten(List&lt;Any&gt;{ List&lt;Any&gt;{ 1 }, List&lt;Any&gt;{}, List&lt;Any&gt;{ 2, 3 } } as List&lt;List&lt;Integer&gt;&gt;))</expression>
+			<output>3</output>
 		</test>
 	</group>
 	<group name="CollapseExcludesNullElements">
@@ -1367,6 +1543,32 @@
 		<test name="ExistsOverQueryWithoutReturn">
 			<expression>exists (({1, 1, 2}) N where N &gt; 1)</expression>
 			<output>true</output>
+		</test>
+	</group>
+	<group name="ExpandAtThePrecisionOfThePer">
+		<test name="ExpandDecimalPer0D1">
+			<expression>expand { Interval[10.0, 10.3] } per 0.1</expression>
+			<output>{ Interval[10.0, 10.0], Interval[10.1, 10.1], Interval[10.2, 10.2], Interval[10.3, 10.3] }</output>
+		</test>
+		<test name="ExpandDecimalPer0D1IntervalOverload">
+			<expression>expand Interval[10.0, 10.3] per 0.1</expression>
+			<output>{ 10.0, 10.1, 10.2, 10.3 }</output>
+		</test>
+		<test name="ExpandDecimalPer0D5">
+			<expression>expand { Interval[10.0, 12.5] } per 0.5</expression>
+			<output>{ Interval[10.0, 10.4], Interval[10.5, 10.9], Interval[11.0, 11.4], Interval[11.5, 11.9], Interval[12.0, 12.4] }</output>
+		</test>
+		<test name="ExpandDecimalPer1D0">
+			<expression>expand { Interval[10.0, 12.5] } per 1.0</expression>
+			<output>{ Interval[10.0, 10.9], Interval[11.0, 11.9] }</output>
+		</test>
+		<test name="ExpandDecimalPer1D0IntervalOverload">
+			<expression>expand Interval[10.0, 12.5] per 1.0</expression>
+			<output>{ 10.0, 11.0 }</output>
+		</test>
+		<test name="ExpandIntegerPer1D0">
+			<expression>expand { Interval[1, 3] } per 1.0</expression>
+			<output>{ Interval[1, 1], Interval[2, 2], Interval[3, 3] }</output>
 		</test>
 	</group>
 </tests>

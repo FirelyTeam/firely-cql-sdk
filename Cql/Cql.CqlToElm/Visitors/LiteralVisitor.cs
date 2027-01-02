@@ -334,10 +334,13 @@ namespace Hl7.Cql.CqlToElm.Visitors
         public override Expression VisitPolarityExpressionTerm([Antlr4.Runtime.Misc.NotNull] cqlParser.PolarityExpressionTermContext context)
         {
             var text = context.GetText();
-            if (text == "-2147483648")
+            // A minus sign directly before the digits of the minimum Integer or the minimum Long
+            // makes one literal with them: the digits alone are one above the maximum of the type.
+            var negatedDigits = text.StartsWith('-') ? text[1..].TrimStart('0') : null;
+            if (negatedDigits == "2147483648")
                 return ElmFactory.Literal(-2147483648)
                                  .WithLocator(context.Locator());
-            else if (text == "-9223372036854775808L")
+            else if (negatedDigits == "9223372036854775808L")
                 return ElmFactory.Literal(-9223372036854775808L)
                                  .WithLocator(context.Locator());
             else if (text == "-99999999999999999999.99999999")
@@ -350,7 +353,7 @@ namespace Hl7.Cql.CqlToElm.Visitors
 
                 // A sign in front of a number literal is part of the literal. A literal that failed to parse
                 // has no numeric type and already carries its own error, so it takes the sign as well.
-                if (expression is Literal literal && !IsStringOrBoolean(literal))
+                if (expression is Literal literal && !IsStringOrBoolean(literal) && !(sign == "-" && isMinimumOfItsType(literal)))
                 {
                     literal.value = apply(sign, literal.value);
                     return literal;
@@ -389,6 +392,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 static bool IsStringOrBoolean(Literal literal) =>
                     literal.resultTypeSpecifier is { } type
                     && (type.Equals(SystemTypes.StringType) || type.Equals(SystemTypes.BooleanType));
+
+                // The minimum has no positive counterpart in its type, so its negation stays an
+                // operation, which overflows, instead of a literal outside the range of the type.
+                static bool isMinimumOfItsType(Literal literal) =>
+                    literal.resultTypeSpecifier == SystemTypes.IntegerType && literal.value == "-2147483648"
+                    || literal.resultTypeSpecifier == SystemTypes.LongType && literal.value == "-9223372036854775808";
 
                 string apply(string polarity, string number)
                 {

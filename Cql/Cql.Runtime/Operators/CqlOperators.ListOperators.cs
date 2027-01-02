@@ -475,18 +475,25 @@ namespace Hl7.Cql.Operators
 
                     while (true)
                     {
-                        // A next start beyond the range of Decimal lies beyond the upper boundary as well.
+                        // Where the next start lies beyond the range of Decimal, the last partition can still end within it, at
+                        // the start plus per less one unit of per's scale.
                         if (OverflowGuard.Add(listItem, perValue) is not { } next)
+                        {
+                            if (usesDefaultDecimalUnit
+                                && OverflowGuard.Add(listItem, perValue - UnitAtScale(perScale)) is { } lastHigh
+                                && lastHigh <= highBoundary)
+                                expanded.Add(new CqlInterval<decimal?>(listItem, lastHigh, true, true));
                             break;
+                        }
 
                         // Adding a per too small for the magnitude of the start rounds it away, so the partitions never advance
                         // and, as for a per of zero, no expansion can be computed.
                         if (next <= listItem)
                             return null;
 
-                        // Truncation expands at per's scale, so the interval ends one unit of that scale below the next
-                        // start (N -> N-1 for an integer per), not at the decimal epsilon predecessor.
-                        var high = needsTruncation ? decimal.Subtract(next, UnitAtScale(perScale)) : Predecessor(next);
+                        // The boundaries of the result have the precision of per, so the interval ends one unit of per's
+                        // scale below the next start (10.4 before 10.5 for a per of 0.5), not at the decimal epsilon predecessor.
+                        var high = usesDefaultDecimalUnit ? decimal.Subtract(next, UnitAtScale(perScale)) : Predecessor(next);
 
                         // Only intervals of size per that end on or before the upper boundary are contributed.
                         var endsOnOrBeforeHigh = high is not null && Comparer.Compare(high, highBoundary, null) <= 0;

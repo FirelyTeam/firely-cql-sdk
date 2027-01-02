@@ -156,6 +156,19 @@ namespace Hl7.Cql.CqlToElm.Visitors
                 .WithLocator(context.Locator());
         }
 
+        // Whether the type has a list type in it whose elements decide a type test, which is every list type but
+        // List<Any>.
+        private static bool TestsListElements(TypeSpecifier? typeSpecifier) =>
+            typeSpecifier switch
+            {
+                ListTypeSpecifier list => list.elementType is not NamedTypeSpecifier named
+                                          || named.name != SystemTypes.AnyType.name,
+                IntervalTypeSpecifier interval => TestsListElements(interval.pointType),
+                TupleTypeSpecifier tuple => tuple.element?.Any(element => TestsListElements(element.elementType)) ?? false,
+                ChoiceTypeSpecifier choice => choice.choice?.Any(TestsListElements) ?? false,
+                _ => false,
+            };
+
         //   expression ('is' | 'as') typeSpecifier
         public override Expression VisitTypeExpression([NotNull] cqlParser.TypeExpressionContext context)
         {
@@ -169,9 +182,12 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // a subtype of Any), the only value that fails the test is null, so it translates to
             // `not (operand is null)`. This gives the specified answer where a run-time type test cannot, such as
             // `Interval[1, 2] is Interval<Any>`, because the run-time representation of a generic type is not
-            // covariant. A test against the operand's own type stays a run-time test.
+            // covariant. A test against the operand's own type stays a run-time test, and so does a test against a
+            // type with a list of anything but Any in it: a list is tested by its elements, and a list with no
+            // elements, or with only null elements, is not of any list type more specific than List<Any>.
             if (@operator == "is" && operand.resultTypeSpecifier is { } operandType
                 && operandType != typeSpecifier
+                && !TestsListElements(typeSpecifier)
                 && operandType.IsProperSubtypeOf(typeSpecifier, ModelProvider))
             {
                 expression = new Not

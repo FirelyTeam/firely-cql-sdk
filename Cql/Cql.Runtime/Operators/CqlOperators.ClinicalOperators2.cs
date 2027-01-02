@@ -123,10 +123,10 @@ namespace Hl7.Cql.Operators
         {
             if (asOf == null)
                 return null;
-            if (birthDate == null)
+            if (birthDate == null || precision == null)
                 return null;
-            var durr = DurationBetween(birthDate, asOf, precision);
-            return durr;
+            // An age in hours or finer reads the birth date as a DateTime, so the precisions are not those of a Date.
+            return Uncertain(birthDate.WholeCalendarPeriodsRangeBetween(asOf, precision));
         }
         public CqlUncertain<int>? CalculateAgeAt(CqlDateTime? birthDate, CqlDateTime? asOf, string? precision)
         {

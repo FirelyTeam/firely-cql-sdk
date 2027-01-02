@@ -21,3 +21,14 @@ static Hl7.Cql.Primitives.CqlUncertain<T>.implicit operator Hl7.Cql.Primitives.C
 static Hl7.Cql.Primitives.CqlUncertain<T>.operator !=(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool
 static Hl7.Cql.Primitives.CqlUncertain<T>.operator ==(Hl7.Cql.Primitives.CqlUncertain<T> left, Hl7.Cql.Primitives.CqlUncertain<T> right) -> bool
 ~override Hl7.Cql.Primitives.CqlUncertain<T>.Equals(object obj) -> bool
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.CqlUnsupportedTemporalPrecisionError() -> void
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.Equals(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError other) -> bool
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.GetMessage() -> string!
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.Precision.get -> string!
+Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.Type.get -> string!
+override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.GetHashCode() -> int
+static Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.operator !=(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError left, Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError right) -> bool
+static Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.operator ==(Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError left, Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError right) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.Equals(object obj) -> bool
+~override Hl7.Cql.Primitives.Errors.CqlUnsupportedTemporalPrecisionError.ToString() -> string

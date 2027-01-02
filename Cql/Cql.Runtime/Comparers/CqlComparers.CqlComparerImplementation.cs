@@ -39,6 +39,17 @@ partial class CqlComparers : CqlComparer<object>
     /// </summary>
     protected override bool DefaultEqualityImpliesEquivalence => false;
 
+    /// <summary>
+    /// The comparer registered for the value's type knows. A value of a type with no registered comparer equals a value
+    /// that its own equality considers equal.
+    /// </summary>
+    public override bool IsKnownToEqualItself(object value) =>
+        SelfEquality.Of(value).Check?.IsKnownToEqualItself(value)
+        ?? IsKnownToItsComparerToEqualItself(value);
+
+    private bool IsKnownToItsComparerToEqualItself(object value) =>
+        SelectComparer(value, GetKeyTypeForComparers(value)) is not ITypedCqlComparer comparer || comparer.IsKnownToEqualItself(value);
+
     protected override int? CompareValues(
         object x,
         object y,
