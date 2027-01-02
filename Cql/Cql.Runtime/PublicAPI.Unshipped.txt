@@ -21,9 +21,9 @@ Hl7.Cql.Operators.Errors.CqlInvalidIntervalError
 Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.CqlInvalidIntervalError() -> void
 Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Equals(Hl7.Cql.Operators.Errors.CqlInvalidIntervalError other) -> bool
 Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.GetMessage() -> string!
-Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.High.get -> object!
+Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.High.get -> object?
 Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.HighClosed.get -> bool
-Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Low.get -> object!
+Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.Low.get -> object?
 Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.LowClosed.get -> bool
 override Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.GetHashCode() -> int
 static Hl7.Cql.Operators.Errors.CqlInvalidIntervalError.operator !=(Hl7.Cql.Operators.Errors.CqlInvalidIntervalError left, Hl7.Cql.Operators.Errors.CqlInvalidIntervalError right) -> bool

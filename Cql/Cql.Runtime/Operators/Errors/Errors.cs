@@ -246,8 +246,9 @@ public readonly record struct CqlPointFromNonUnitIntervalError : ICqlEvaluationE
 }
 
 /// <summary>
-/// An <see cref="ICqlEvaluationError"/> raised when an interval selector is given a low boundary that is
-/// greater than its high boundary, or two equal boundaries of which at least one is open.
+/// An <see cref="ICqlEvaluationError"/> raised when an interval selector denotes an interval without a point: its
+/// low boundary is greater than its high boundary, its boundaries are equal and at least one of them is open, or an
+/// open boundary lies at the limit of the point type, as in <c>Interval(2147483647, null]</c>.
 /// </summary>
 /// <remarks>
 /// Per the CQL specification (Author's Guide, Interval Values), "the ending boundary must be greater than or equal
@@ -257,8 +258,8 @@ public readonly record struct CqlPointFromNonUnitIntervalError : ICqlEvaluationE
 public readonly record struct CqlInvalidIntervalError : ICqlEvaluationError
 {
     internal CqlInvalidIntervalError(
-        object low,
-        object high,
+        object? low,
+        object? high,
         bool lowClosed,
         bool highClosed)
     {
@@ -268,11 +269,11 @@ public readonly record struct CqlInvalidIntervalError : ICqlEvaluationError
         HighClosed = highClosed;
     }
 
-    /// <summary>The interval's low boundary value.</summary>
-    public object Low { get; }
+    /// <summary>The interval's low boundary value, or <see langword="null"/> when it is null.</summary>
+    public object? Low { get; }
 
-    /// <summary>The interval's high boundary value.</summary>
-    public object High { get; }
+    /// <summary>The interval's high boundary value, or <see langword="null"/> when it is null.</summary>
+    public object? High { get; }
 
     /// <summary>Whether the interval's low boundary is closed.</summary>
     public bool LowClosed { get; }
@@ -283,7 +284,7 @@ public readonly record struct CqlInvalidIntervalError : ICqlEvaluationError
     /// <inheritdoc/>
     public string GetMessage() =>
         string.Create(CultureInfo.InvariantCulture,
-            $"The interval {(LowClosed ? "[" : "(")}{Low}, {High}{(HighClosed ? "]" : ")")} is not valid: ")
+            $"The interval {(LowClosed ? "[" : "(")}{Low ?? "null"}, {High ?? "null"}{(HighClosed ? "]" : ")")} is not valid: ")
         + "the low boundary must be less than the high boundary, or equal to it when both boundaries are closed, "
         + "and the interval must contain at least one point.";
 }

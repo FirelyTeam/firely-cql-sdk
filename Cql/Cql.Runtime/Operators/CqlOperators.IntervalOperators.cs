@@ -9,6 +9,7 @@
 
 using Hl7.Cql.Abstractions;
 using Hl7.Cql.Exceptions;
+using Hl7.Cql.Iso8601;
 using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Primitives;
 
@@ -53,15 +54,20 @@ namespace Hl7.Cql.Operators
         // construct a valid interval. Attempting to specify an invalid Interval will result in a
         // run-time error." with the examples "Interval[1, -1] // Invalid interval" and
         // "Interval[1, 1) // Invalid interval, conflicting to say it both includes and excludes 1"
-        // (CQL 1.5.3 Errata 2, Author's Guide, Interval Values). An interval is invalid only when the
-        // comparison of its boundaries is known: a null boundary, or two boundaries that cannot be
-        // compared (differing precisions, units of different dimensions), leave it as written.
-        private CqlInterval<T>? Valid<T>(CqlInterval<T>? interval)
+        // (CQL 1.5.3 Errata 2, Author's Guide, Interval Values). Such an interval has no point in it, and
+        // neither has one that starts after the maximum value of its point type or ends before the minimum
+        // value, whatever its other boundary is. An interval is invalid only when that is known: a null
+        // boundary, or two boundaries that cannot be compared (differing precisions, units of different
+        // dimensions), leave it as written.
+        private CqlInterval<T> Valid<T>(CqlInterval<T> interval)
         {
+            var lowClosed = interval.lowClosed ?? false;
+            var highClosed = interval.highClosed ?? false;
+            if ((!lowClosed && IsMaximum(interval.low)) || (!highClosed && IsMinimum(interval.high)))
+                throw new CqlInvalidIntervalError(interval.low, interval.high, lowClosed, highClosed).ToException();
+
             if (interval is { low: { } low, high: { } high })
             {
-                var lowClosed = interval.lowClosed ?? false;
-                var highClosed = interval.highClosed ?? false;
                 var order = Comparer.Compare(low, high, null);
                 if (order > 0 || (order == 0 && !(lowClosed && highClosed)))
                     throw new CqlInvalidIntervalError(low, high, lowClosed, highClosed).ToException();
@@ -69,6 +75,33 @@ namespace Hl7.Cql.Operators
 
             return interval;
         }
+
+        // Whether no value of the point type lies above the point. A date or time value of a coarser precision
+        // than its type allows, such as @9999, is not known to be the maximum.
+        private bool IsMaximum<T>(T point) => point switch
+        {
+            int i                                                      => i == int.MaxValue,
+            long l                                                     => l == long.MaxValue,
+            decimal d                                                  => d >= MaxDecimalValue,
+            CqlQuantity q                                              => q.value >= MaxDecimalValue,
+            CqlDate { Precision: DateTimePrecision.Day } d             => Successor(d) is null,
+            CqlDateTime { Precision: DateTimePrecision.Millisecond } d => Successor(d) is null,
+            CqlTime { Precision: DateTimePrecision.Millisecond } t     => Successor(t) is null,
+            _                                                          => false,
+        };
+
+        // Whether no value of the point type lies below the point; see IsMaximum for date and time values.
+        private bool IsMinimum<T>(T point) => point switch
+        {
+            int i                                                      => i == int.MinValue,
+            long l                                                     => l == long.MinValue,
+            decimal d                                                  => d <= MinDecimalValue,
+            CqlQuantity q                                              => q.value <= MinDecimalValue,
+            CqlDate { Precision: DateTimePrecision.Day } d             => Predecessor(d) is null,
+            CqlDateTime { Precision: DateTimePrecision.Millisecond } d => Predecessor(d) is null,
+            CqlTime { Precision: DateTimePrecision.Millisecond } t     => Predecessor(t) is null,
+            _                                                          => false,
+        };
 
         // The closed form of a valid selector can still be without a point, as Interval(5, 6) of Integer is: its
         // starting boundary 6 lies beyond its ending boundary 5.

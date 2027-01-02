@@ -24,7 +24,6 @@ namespace Hl7.Cql.CqlToElm.Test
         [DataRow("Interval(null, 5]", Unknown, Unknown)]
         [DataRow("Interval[@2020-01-01, null)", Unknown, Unknown)]
         [DataRow("Interval[DateTime(2020, 1, 1), null)", Unknown, Unknown)]
-        [DataRow("Interval(maximum Integer, null]", Unknown, Unknown)]
         [DataRow("Ratio { numerator: 1 'mg', denominator: null as Quantity }", Unknown, Unknown)]
         [DataRow("days between DateTime(2014, 1, 15) and DateTime(2014, 2)", Unknown, Unknown)]
         [DataRow("days between @2014-01-01 and @2014-01-06", Known, Known)]
