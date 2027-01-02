@@ -10,6 +10,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Hl7.Cql.Abstractions;
+using Hl7.Cql.Comparers;
 using Hl7.Cql.Abstractions.Infrastructure;
 using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators.Errors;
@@ -135,6 +136,10 @@ namespace Hl7.Cql.Operators
         /// Removes the duplicates of a short list. Two elements are compared only when their hash codes are the
         /// same, as a hash set does, and the result is <paramref name="source"/> itself when it holds no duplicate.
         /// </summary>
+        /// <remarks>
+        /// Where the comparer has a quick hash code for an element, that one is computed first, and the full hash
+        /// code only for the elements whose quick hash codes are the same.
+        /// </remarks>
         /// <param name="source">The list or the array that <paramref name="items"/> are the elements of.</param>
         /// <param name="items">The elements, at most <see cref="DistinctShortListLength"/> of them.</param>
         private IEnumerable<T> DistinctOfShortList<T>(IEnumerable<T> source, ReadOnlySpan<T> items)
@@ -143,7 +148,10 @@ namespace Hl7.Cql.Operators
                 return source;
 
             var equalityComparer = EqualityComparer;
-            Span<int> hashCodes = stackalloc int[DistinctShortListLength];
+            var quickHashCodes = Comparer as IQuickHashCodeProvider;
+            Span<int> quick = stackalloc int[DistinctShortListLength];
+            Span<int> full = stackalloc int[DistinctShortListLength];
+            uint hasFull = 0;    // Bit i is set when full[i] holds the full hash code of items[i].
             uint duplicates = 0; // Bit i is set when items[i] is a duplicate of an earlier element.
             uint nulls = 0;      // Bit i is set when items[i] is null.
 
@@ -158,14 +166,36 @@ namespace Hl7.Cql.Operators
                     continue;
                 }
 
-                var hashCode = equalityComparer.GetHashCode(item);
-                hashCodes[i] = hashCode;
+                // An element without a quick hash code takes its full hash code in its place.
+                var isFull = true;
+                var quickHashCode = quickHashCodes is null
+                    ? equalityComparer.GetHashCode(item)
+                    : quickHashCodes.GetQuickHashCode(item, out isFull);
+                if (isFull)
+                {
+                    full[i] = quickHashCode;
+                    hasFull |= 1u << i;
+                }
+                quick[i] = quickHashCode;
+
                 var skipped = duplicates | nulls;
                 for (var j = 0; j < i; j++)
                 {
-                    if (hashCodes[j] == hashCode
-                        && (skipped & (1u << j)) == 0
-                        && equalityComparer.Equals(items[j], item))
+                    if (quick[j] != quickHashCode || (skipped & (1u << j)) != 0)
+                        continue;
+
+                    if ((hasFull & (1u << i)) == 0)
+                    {
+                        full[i] = equalityComparer.GetHashCode(item);
+                        hasFull |= 1u << i;
+                    }
+                    if ((hasFull & (1u << j)) == 0)
+                    {
+                        full[j] = equalityComparer.GetHashCode(items[j]!);
+                        hasFull |= 1u << j;
+                    }
+
+                    if (full[j] == full[i] && equalityComparer.Equals(items[j], item))
                     {
                         duplicates |= 1u << i;
                         break;

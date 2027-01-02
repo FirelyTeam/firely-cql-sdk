@@ -162,6 +162,95 @@ public class DistinctShortListTests
     }
 
     [TestMethod]
+    public void Distinct_FhirElementsThatDifferInAComplexChildOnly_KeepsAll()
+    {
+        List<Claim.ItemComponent> items = [Item(1, "a"), Item(1, "b"), Item(1, "c")];
+
+        Assert.AreSame(items, Operators.Distinct(items));
+    }
+
+    [TestMethod]
+    public void Distinct_FhirElementsWithAChoiceOfAnotherType_KeepsBoth()
+    {
+        Claim.ItemComponent onADay = Item(1);
+        onADay.Serviced = new Date(2026, 3, 1);
+        Claim.ItemComponent onAnotherDay = Item(1);
+        onAnotherDay.Serviced = new Date(2026, 3, 2);
+        List<Claim.ItemComponent> items = [onADay, onAnotherDay, Item(1)];
+
+        Assert.AreSame(items, Operators.Distinct(items));
+    }
+
+    [TestMethod]
+    public void Distinct_PrimitivesWithAnExtensionOnly_AreComparedAsTheHashSetPathDoes()
+    {
+        Claim.ItemComponent WithExtension() =>
+            new() { SequenceElement = new PositiveInt { Extension = [new Extension("http://example.org/e", new FhirString("x"))] } };
+        List<Claim.ItemComponent> items = [WithExtension(), Item(1), WithExtension()];
+
+        var expected = Operators.Distinct(AsSequence(items))!.ToList();
+        var actual = Operators.Distinct(items)!.ToList();
+
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    public void Distinct_ListsOfFhirElements_RemovesTheEqualList()
+    {
+        List<IEnumerable<Claim.ItemComponent>> lists =
+        [
+            new List<Claim.ItemComponent> { Item(1), Item(2) },
+            new List<Claim.ItemComponent> { Item(1), Item(3) },
+            new List<Claim.ItemComponent> { Item(1), Item(2) },
+            new List<Claim.ItemComponent>(),
+            new List<Claim.ItemComponent> { Item(2), Item(1) },
+        ];
+
+        var expected = Operators.Distinct(AsSequence(lists))!.ToList();
+        var actual = Operators.Distinct(lists)!.ToList();
+
+        Assert.AreEqual(4, actual.Count);
+        CollectionAssert.AreEqual(expected, actual);
+        Assert.AreSame(lists[0], actual[0]);
+    }
+
+    [TestMethod]
+    public void Distinct_ListsOfIntegersWithNulls_MatchesTheHashSetPath()
+    {
+        List<IEnumerable<int?>> lists =
+        [
+            new List<int?> { 1, null },
+            new List<int?> { null, 1 },
+            new List<int?> { 1, null },
+            new int?[] { 1, null },
+            new List<int?> { 1 },
+        ];
+
+        var expected = Operators.Distinct(AsSequence(lists))!.ToList();
+        var actual = Operators.Distinct(lists)!.ToList();
+
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    public void Distinct_ElementsOfATypeTheModelDoesNotDescribe_RemovesTheEqualOne()
+    {
+        DynamicDataType Dynamic(string value)
+        {
+            DynamicDataType element = new();
+            element.SetValue("text", new FhirString(value));
+            return element;
+        }
+        List<DynamicDataType> elements = [Dynamic("a"), Dynamic("b"), Dynamic("a")];
+
+        var expected = Operators.Distinct(AsSequence(elements))!.ToList();
+        var actual = Operators.Distinct(elements)!.ToList();
+
+        Assert.AreEqual(2, actual.Count);
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
     public void SelectDistinct_ShortList_MatchesDistinctOfSelect()
     {
         List<Claim.ItemComponent> items = [Item(1), Item(2), Item(1), Item(3)];
