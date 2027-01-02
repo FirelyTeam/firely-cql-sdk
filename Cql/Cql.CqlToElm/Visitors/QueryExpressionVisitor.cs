@@ -88,6 +88,9 @@ namespace Hl7.Cql.CqlToElm.Visitors
             // sorting operates on the values being returned, and nothing in the main query scope,
             // such as the retrieve aliases, are allowed to be in scope in the sort statement
             query.sort = handleSort(context.sortClause(), returnType);
+            // A sort after an aggregate clause orders the list the aggregate returns; any other result cannot be sorted.
+            if (query.sort is not null && query.aggregate is not null && returnType is not ListTypeSpecifier)
+                query.sort.AddError($"The sort clause cannot follow this aggregate clause: the aggregate's result is of type '{returnType}', and only a list can be sorted.");
 
             if (query.source.Length == 0)
                 query.AddError($"At least one source is required for this query");
