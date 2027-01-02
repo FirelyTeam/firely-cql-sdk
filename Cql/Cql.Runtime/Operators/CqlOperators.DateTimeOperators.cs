@@ -12,6 +12,7 @@ using Hl7.Cql.Exceptions;
 using Hl7.Cql.Operators.Errors;
 using Hl7.Cql.Iso8601;
 using Hl7.Cql.Primitives;
+using Hl7.Cql.Primitives.Errors;
 
 namespace Hl7.Cql.Operators
 {
@@ -145,8 +146,26 @@ namespace Hl7.Cql.Operators
         #endregion
 
         #region Date and Time Component From
+
+        // The Reference lists the precisions of each type for component from, difference and duration; it defines no
+        // result for any other precision, so such a precision is an error whatever the operands are.
+        private static void RequireDatePrecision(string? precision, bool allowWeek)
+        {
+            if (precision is null or "year" or "month" or "day" || (allowWeek && precision is "week"))
+                return;
+            throw new CqlUnsupportedTemporalPrecisionError(precision, "Date").ToException();
+        }
+
+        private static void RequireTimePrecision(string? precision)
+        {
+            if (precision is null or "hour" or "minute" or "second" or "millisecond")
+                return;
+            throw new CqlUnsupportedTemporalPrecisionError(precision, "Time").ToException();
+        }
+
         public int? DateTimeComponentFrom(CqlDate? argument, string? precision)
         {
+            RequireDatePrecision(precision, allowWeek: false);
             if (argument == null || precision == null)
                 return null;
             else return argument.Component(precision);
@@ -160,6 +179,7 @@ namespace Hl7.Cql.Operators
 
         public int? DateTimeComponentFrom(CqlTime? argument, string? precision)
         {
+            RequireTimePrecision(precision);
             if (argument == null || precision == null)
                 return null;
             else return argument.Component(precision);
@@ -202,6 +222,7 @@ namespace Hl7.Cql.Operators
 
         public CqlUncertain<int>? DifferenceBetween(CqlDate? low, CqlDate? high, string? precision)
         {
+            RequireDatePrecision(precision, allowWeek: true);
             if (low == null || high == null || precision == null)
                 return null;
             else return Uncertain(low.BoundariesRangeBetween(high, precision));
@@ -216,6 +237,7 @@ namespace Hl7.Cql.Operators
 
         public CqlUncertain<int>? DifferenceBetween(CqlTime? low, CqlTime? high, string? precision)
         {
+            RequireTimePrecision(precision);
             if (low == null || high == null || precision == null)
                 return null;
             else return Uncertain(low.BoundariesRangeBetween(high, precision));
@@ -230,6 +252,7 @@ namespace Hl7.Cql.Operators
 
         public CqlUncertain<int>? DurationBetween(CqlDate? low, CqlDate? high, string? precision)
         {
+            RequireDatePrecision(precision, allowWeek: true);
             if (low == null || high == null || precision == null)
                 return null;
             else return Uncertain(low.WholeCalendarPeriodsRangeBetween(high, precision));
@@ -250,6 +273,7 @@ namespace Hl7.Cql.Operators
 
         public CqlUncertain<int>? DurationBetween(CqlTime? low, CqlTime? high, string? precision)
         {
+            RequireTimePrecision(precision);
             if (low == null || high == null || precision == null)
                 return null;
             else return Uncertain(low.WholeCalendarPeriodsRangeBetween(high, precision));

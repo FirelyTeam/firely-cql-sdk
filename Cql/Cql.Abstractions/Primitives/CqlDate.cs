@@ -263,7 +263,7 @@ namespace Hl7.Cql.Primitives
                 dtp = precision.ToDateTimePrecision() ?? DateTimePrecision.Unknown;
             }
             if (dtp == DateTimePrecision.Unknown)
-                throw new ArgumentException($"Invalid precision {precision}", nameof(precision));
+                throw new CqlUnsupportedTemporalPrecisionError(precision ?? "", "Date").ToException();
             switch (dtp)
             {
                 case DateTimePrecision.Year:
@@ -299,7 +299,7 @@ namespace Hl7.Cql.Primitives
                 case DateTimePrecision.Millisecond:
                 case DateTimePrecision.Unknown:
                 default:
-                    throw new ArgumentException($"Invalid precision {precision}", nameof(precision));
+                    throw new CqlUnsupportedTemporalPrecisionError(precision ?? "", "Date").ToException();
             }
         }
 
