@@ -20,8 +20,8 @@ namespace CoreTests
     /// precision is specified, the greatest precision of the type of the input value is used (i.e. at least 8 for
     /// Decimal, 4 for Date, at least 17 for DateTime, and at least 9 for Time). If the precision is greater than the
     /// maximum possible precision of the implementation, the result is null." The greatest precision of a Date is its
-    /// day (8). The HL7 CQL conformance suite (CqlArithmeticFunctionsTest) expects
-    /// <c>HighBoundaryNullPrecision</c> and <c>LowBoundaryNullPrecision</c> below.
+    /// day (8). A Decimal boundary is half a step either side of the last digit given (see
+    /// <see cref="DecimalBoundaryTests"/>).
     /// </summary>
     [TestClass]
     [TestCategory("UnitTest")]
@@ -63,19 +63,17 @@ namespace CoreTests
 
         [TestMethod]
         public void HighBoundary_Decimal_NullPrecision_UsesPrecision8() =>
-            // Conformance case HighBoundaryNullPrecision.
-            AssertDecimal("1.58888999", Context.Operators.HighBoundary(1.58888m, null));
+            AssertDecimal("1.58888500", Context.Operators.HighBoundary(1.58888m, null));
 
         [TestMethod]
         public void LowBoundary_Decimal_NullPrecision_UsesPrecision8() =>
-            // Conformance case LowBoundaryNullPrecision.
-            AssertDecimal("1.58888000", Context.Operators.LowBoundary(1.58888m, null));
+            AssertDecimal("1.58887500", Context.Operators.LowBoundary(1.58888m, null));
 
         [TestMethod]
         public void Boundary_Decimal_ExplicitPrecision_UsesThatPrecision()
         {
-            AssertDecimal("1.58799999", Context.Operators.HighBoundary(1.587m, 8));
-            AssertDecimal("1.58700000", Context.Operators.LowBoundary(1.587m, 8));
+            AssertDecimal("1.58750000", Context.Operators.HighBoundary(1.587m, 8));
+            AssertDecimal("1.58650000", Context.Operators.LowBoundary(1.587m, 8));
         }
 
         [TestMethod]

@@ -76,7 +76,7 @@ public class UncertaintyCodeTests
         ("Round Exact", "1.23457"),
         ("Round Operand", "null"),
         ("Low Boundary", "null"),
-        ("Low Boundary Exact", "1.58700"),
+        ("Low Boundary Exact", "1.58650"),
         ("Greater", "True"),
         ("Greater Unknown", "null"),
         ("Greater False", "False"),

@@ -1501,4 +1501,72 @@
 			<output>{ Interval[1, 1], Interval[2, 2], Interval[3, 3] }</output>
 		</test>
 	</group>
+	<group name="DecimalBoundaryIsHalfAStepEitherSide">
+		<!-- A Decimal boundary is half a step either side of the last digit given, so 1.587 is from 1.5865 to 1.5875:
+		     the values of cqframework/cql-tests#254, which corrects the suite's own Decimal boundary cases. -->
+		<test name="DecimalLowBoundaryPrecision8">
+			<expression>LowBoundary(1.587, 8)</expression>
+			<output>1.58650000</output>
+		</test>
+		<test name="DecimalLowBoundaryNullPrecision">
+			<expression>LowBoundary(1.58888, null)</expression>
+			<output>1.58887500</output>
+		</test>
+		<test name="DecimalLowBoundaryPrecision6">
+			<expression>LowBoundary(1.587, 6)</expression>
+			<output>1.586500</output>
+		</test>
+		<test name="DecimalLowBoundaryPrecision2">
+			<expression>LowBoundary(1.587, 2)</expression>
+			<output>1.58</output>
+		</test>
+		<test name="DecimalLowBoundaryPrecision0">
+			<expression>LowBoundary(1.587, 0)</expression>
+			<output>1.0</output>
+		</test>
+		<test name="DecimalLowBoundaryNegativePrecision8">
+			<expression>LowBoundary(-1.587, 8)</expression>
+			<output>-1.58750000</output>
+		</test>
+		<test name="DecimalLowBoundaryNegativePrecision2">
+			<expression>LowBoundary(-1.587, 2)</expression>
+			<output>-1.59</output>
+		</test>
+		<test name="DecimalLowBoundaryNegativePrecision0">
+			<expression>LowBoundary(-1.587, 0)</expression>
+			<output>-2.0</output>
+		</test>
+		<test name="DecimalHighBoundaryPrecision8">
+			<expression>HighBoundary(1.587, 8)</expression>
+			<output>1.58750000</output>
+		</test>
+		<test name="DecimalHighBoundaryNullPrecision">
+			<expression>HighBoundary(1.58888, null)</expression>
+			<output>1.58888500</output>
+		</test>
+		<test name="DecimalHighBoundaryPrecision6">
+			<expression>HighBoundary(1.587, 6)</expression>
+			<output>1.587500</output>
+		</test>
+		<test name="DecimalHighBoundaryPrecision2">
+			<expression>HighBoundary(1.587, 2)</expression>
+			<output>1.59</output>
+		</test>
+		<test name="DecimalHighBoundaryPrecision0">
+			<expression>HighBoundary(1.587, 0)</expression>
+			<output>2.0</output>
+		</test>
+		<test name="DecimalHighBoundaryNegativePrecision8">
+			<expression>HighBoundary(-1.587, 8)</expression>
+			<output>-1.58650000</output>
+		</test>
+		<test name="DecimalHighBoundaryNegativePrecision2">
+			<expression>HighBoundary(-1.587, 2)</expression>
+			<output>-1.58</output>
+		</test>
+		<test name="DecimalHighBoundaryNegativePrecision0">
+			<expression>HighBoundary(-1.587, 0)</expression>
+			<output>-1.0</output>
+		</test>
+	</group>
 </tests>
