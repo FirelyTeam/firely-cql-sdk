@@ -230,11 +230,12 @@ namespace Hl7.Cql.Operators
 
         /// <summary>
         /// The greatest or least Decimal value the input can stand for at the requested number of decimals.
-        /// A Decimal with <c>s</c> decimals stands for every value that shares those digits; at a finer precision the
-        /// missing decimals are completed with 9s for the greatest value and 0s for the least, at a coarser one the
-        /// surplus decimals are dropped. The digits are those of the magnitude, so for a negative value the greatest
-        /// completion is the least magnitude and the other way round. The greatest precision a Decimal has is
-        /// <see cref="MaxDecimalBoundaryPrecision"/> decimals; a precision beyond it has no answer.
+        /// A Decimal with <c>s</c> decimals stands for every value within half a unit of its last decimal, so
+        /// <c>1.587</c> is from <c>1.5865</c> to <c>1.5875</c>. At a precision that holds that half step the boundary
+        /// is written out in full; at a coarser one the least value is rounded down and the greatest value up
+        /// (CQL 2.0 Reference, sections "HighBoundary" and "LowBoundary": <c>LowBoundary(1.587, 8) // 1.58650000</c>,
+        /// <c>HighBoundary(1.587, 2) // 1.59</c>, <c>HighBoundary(1.587, 0) // 2</c>). The greatest precision a
+        /// Decimal has is <see cref="MaxDecimalBoundaryPrecision"/> decimals; a precision beyond it has no answer.
         /// </summary>
         private decimal? DecimalBoundary(decimal? input, int? precision, bool greatest)
         {
@@ -245,20 +246,34 @@ namespace Hl7.Cql.Operators
                 return null;
             var scale = (byte)requested;
 
-            var negative = value < 0;
-            var magnitude = Math.Abs(value);
-            var kept = magnitude.Scale <= scale ? magnitude : decimal.Round(magnitude, scale, MidpointRounding.ToZero);
-            // Only the completion asked for is computed, so the other one cannot overflow on its behalf. A completion of
-            // a value at the edge of the decimal range cannot be represented.
-            var completed = OverflowGuard.Add(kept, greatest != negative ? UnitAtScale(kept.Scale) - UnitAtScale(scale) : ZeroAtScale(scale));
-            if (completed is not { } completion)
+            decimal? boundary;
+            int exactScale;
+            if (value.Scale < scale)
+            {
+                // The requested precision holds the half step, so nothing is rounded.
+                exactScale = value.Scale + 1;
+                var halfStep = new decimal(5, 0, 0, false, (byte)exactScale);
+                boundary = OverflowGuard.Add(value, greatest ? halfStep : -halfStep);
+            }
+            else
+            {
+                // The half step lies below the requested precision. Rounding the input itself down or up gives the
+                // same answer, unless the input has no decimals beyond that precision: then the half step carries
+                // the boundary to the next value at that precision.
+                exactScale = scale;
+                var rounded = decimal.Round(value, scale, greatest ? MidpointRounding.ToPositiveInfinity : MidpointRounding.ToNegativeInfinity);
+                var step = rounded == value ? UnitAtScale(scale) : ZeroAtScale(scale);
+                boundary = OverflowGuard.Add(rounded, greatest ? step : -step);
+            }
+            if (boundary is not { } exact)
                 return Overflowed<decimal?>(new { input, precision, greatest }, "CqlOperators.ArithmeticOperators.DecimalBoundary", "a decimal boundary");
-            // Decimal keeps at most 28 to 29 significant digits. Where the completion needs more, the addition
-            // rounds and drops decimals instead of throwing, so a result that lost the requested scale is not
-            // the boundary; only values beyond the CQL Decimal range (whose whole part has at most 20 digits) get here.
-            if (completion.Scale != scale)
+            // Decimal keeps at most 28 to 29 significant digits. Where the boundary needs more, the addition
+            // rounds and drops decimals instead of throwing, so a result that lost decimals is not the boundary;
+            // only values beyond the CQL Decimal range (whose whole part has at most 20 digits) get here.
+            if (exact.Scale != exactScale)
                 return null;
-            return negative ? -completion : completion;
+            var result = exact + ZeroAtScale(scale);
+            return result.Scale == scale ? result : null;
         }
 
         /// <summary>The value 1 at the given number of decimals (10 to the power of minus <paramref name="scale"/>), e.g. a scale of 2 yields 0.01.</summary>
